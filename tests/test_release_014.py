@@ -185,7 +185,7 @@ assert "standardIndex(long slot)" in SCENE_SCHEDULE
 assert "SiegeSceneCatalog.featuredIndex()" in SCENE_SCHEDULE
 assert "SiegeSceneCatalog.anomalyIndex()" not in SCENE_SCHEDULE
 
-assert "SiegeLacontinuacion.exaroton.me:18736" in MULTIPLAYER
+assert "SiegeTercero.exaroton.me:18736" in MULTIPLAYER
 assert "original.onPress()" in MULTIPLAYER
 for state in ("QUERYING", "OFFLINE", "NO_RESPONSE", "INCOMPATIBLE", "ONLINE"):
     assert state in DEPLOYMENT
