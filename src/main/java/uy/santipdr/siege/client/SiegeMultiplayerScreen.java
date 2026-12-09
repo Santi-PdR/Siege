@@ -20,7 +20,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
  */
 public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
     private static final int RED = 0xFFE54852;
-    private static final String OFFICIAL_ADDRESS = "SiegeLacontinuacion.exaroton.me:18736";
+    private static final String OFFICIAL_ADDRESS = "SiegeTercero.exaroton.me:18736";
     private final Screen parent;
     private final List<Control> controls = new ArrayList<>();
     private SiegeMultiplayerLayout layout;
