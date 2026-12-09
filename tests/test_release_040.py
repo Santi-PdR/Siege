@@ -86,7 +86,7 @@ for profile in ("CINEMATIC", "TACTICAL", "PERFORMANCE", "CALM", "READING", "CLAS
 assert '"siege.menu.deployment"' in MENU_EVENTS
 assert "new SiegeBriefingScreen(screen)" in MENU_EVENTS
 assert "new SiegeOperationsHubScreen(screen)" in MENU_EVENTS
-assert "SiegeLacontinuacion.exaroton.me:18736" in MULTI
+assert "SiegeTercero.exaroton.me:18736" in MULTI
 assert "GLFW_KEY_S && Screen.hasControlDown()" in TITLE
 for forbidden in ("FAVORITES", "toggleFavoriteIntel", "favoriteButton", "addIndexButton", "copyText", "GUARDAR"):
     assert forbidden not in INTEL
