@@ -141,7 +141,7 @@ assert "SiegeClientProfile.Profile.STRONGHOLD" in PROFILE_SPEC
 assert "38, 0, 34, 78" in PROFILE_SPEC
 
 # Major-release invariants remain intact.
-assert "SiegeLacontinuacion.exaroton.me:18736" in MULTI
+assert "SiegeTercero.exaroton.me:18736" in MULTI
 assert "GLFW_KEY_S && Screen.hasControlDown()" in TITLE
 assert '"tempest_jutcherson"' in EASTER
 assert '"tempest_jutcherson"' not in SCENES
