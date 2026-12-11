@@ -81,7 +81,9 @@ public final class MenuAudioEngineTest {
         writeWav(root().resolve("personal.wav"), 1);
         SiegePersonalLibrary library = SiegePersonalMusic.library();
         library.addFile("Mi canción", "personal.wav", 1_000L, 1L);
-        SiegePersonalMusic.reload();
+        // reload() vuelve a leer el archivo del jugador (aqui vacio) y borra lo
+        // que se agrego en memoria; para refrescar el motor alcanza onChange().
+        SiegePersonalMusic.onChange();
 
         List<SiegeMenuAudio.Entry> all = SiegeMenuAudio.entries();
         check(all.stream().anyMatch(entry -> entry.personal() && entry.title().equals("Mi canción")),
@@ -94,7 +96,9 @@ public final class MenuAudioEngineTest {
     private static void playlistsAndModes() {
         int bundled = SiegeMusic.bundledCount();
         SiegeConfig.musicSource = SiegeConfig.MusicSource.MIX;
-        SiegePersonalMusic.reload();
+        // reload() vuelve a leer el archivo del jugador (aqui vacio) y borra lo
+        // que se agrego en memoria; para refrescar el motor alcanza onChange().
+        SiegePersonalMusic.onChange();
         check(SiegeMenuAudio.audibleCount() == bundled + 1, "Mix = bundled + personal");
 
         SiegeConfig.musicSource = SiegeConfig.MusicSource.PERSONAL_ONLY;
@@ -163,8 +167,11 @@ public final class MenuAudioEngineTest {
 
         // Removing personal audio must re-plan the queue without crashing.
         SiegePersonalLibrary library = SiegePersonalMusic.library();
+        check(library.size() >= 1, "hay una entrada personal para quitar");
         library.remove(library.get(0).id());
-        SiegePersonalMusic.reload();
+        // reload() vuelve a leer el archivo del jugador (aqui vacio) y borra lo
+        // que se agrego en memoria; para refrescar el motor alcanza onChange().
+        SiegePersonalMusic.onChange();
         SiegeMenuAudio.refreshPersonal();
         check(SiegeMenuAudio.entries().stream().noneMatch(SiegeMenuAudio.Entry::personal),
                 "Removed personal audio leaves the queue");
