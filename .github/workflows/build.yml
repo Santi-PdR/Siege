@@ -153,6 +153,15 @@ jobs:
           $report navigation javac -Xlint:-options -d build/navigation-tests $stub_sources $navigation_sources tests/NavigationIdentityTest.java
           $report navigation-run java -cp build/navigation-tests NavigationIdentityTest
 
+      - name: Upload compile-check logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: compile-check-logs
+          path: build/ci-*.log
+          if-no-files-found: ignore
+          retention-days: 3
+
       - name: Verify menu theme scope and drawing bounds
         run: |
           javac -d build/theme-tests src/main/java/uy/santipdr/siege/client/SiegeMenuPolicy.java tests/MenuThemePolicyTest.java

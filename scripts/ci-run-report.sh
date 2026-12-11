@@ -29,12 +29,15 @@ fi
 echo "[${label}] FALLÓ: $*"
 tail -n 80 "${log}" || true
 
-payload="$(base64 -w0 "${log}" 2>/dev/null || base64 "${log}")"
-index=0
-while [ -n "${payload}" ]; do
-  printf '::error title=CI %s %d::%s\n' "${label}" "${index}" "${payload:0:12000}"
-  payload="${payload:12000}"
-  index=$((index + 1))
-  [ "${index}" -ge 8 ] && break
-done
+# Las anotaciones de GitHub se cortan alrededor de 1000 caracteres, así que se
+# publica una por línea de error (las de javac son cortas y autocontenidas).
+line_count=0
+while IFS= read -r line; do
+  [ -z "${line}" ] && continue
+  short="${line:0:900}"
+  printf '::error title=CI %s::%s\n' "${label}" "${short}"
+  line_count=$((line_count + 1))
+  [ "${line_count}" -ge 20 ] && break
+done <"${log}"
+echo "[${label}] publicado en $((line_count)) anotaciones; log completo en ${log}"
 exit 1
