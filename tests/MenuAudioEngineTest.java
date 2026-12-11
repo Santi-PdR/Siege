@@ -78,11 +78,13 @@ public final class MenuAudioEngineTest {
     }
 
     private static void personalEntries() throws Exception {
-        writeWav(root().resolve("personal.wav"), 1);
+        // La biblioteca se carga antes de dejar el archivo: al arrancar adopta lo
+        // que ya este en la carpeta, y esa adopcion le pondria al tema el nombre
+        // del archivo en vez del titulo que pone el jugador.
         SiegePersonalLibrary library = SiegePersonalMusic.library();
-        library.addFile("Mi canción", "personal.wav", 1_000L, 1L);
-        // reload() vuelve a leer el archivo del jugador (aqui vacio) y borra lo
-        // que se agrego en memoria; para refrescar el motor alcanza onChange().
+        writeWav(root().resolve("personal.wav"), 1);
+        check(library.addFile("Mi canción", "personal.wav", 1_000L, 1L), "entrada personal agregada");
+        // onChange() alcanza para que el motor replantee su cola.
         SiegePersonalMusic.onChange();
 
         List<SiegeMenuAudio.Entry> all = SiegeMenuAudio.entries();
