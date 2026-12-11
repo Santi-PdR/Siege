@@ -1,7 +1,7 @@
 package uy.santipdr.siege.client;
 
 /**
- * El único lugar donde las piezas del cliente se conocen entre sí.
+ * El único lugar donde las piezas de CopyPasteMod se conocen entre sí.
  *
  * El lector de teclas de CopyPasteMod no importa pantallas y el punto de
  * entrada del mod no importa nada de la interfaz: acá se enchufa la ficha al

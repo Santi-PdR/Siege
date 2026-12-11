@@ -128,7 +128,7 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegeCopyPasteKeys.java \
             src/main/java/uy/santipdr/siege/client/SiegeCopyPasteHotkeys.java \
             src/main/java/uy/santipdr/siege/client/SiegeKeyCapture.java \
-            src/main/java/uy/santipdr/siege/client/SiegeClientWiring.java \
+            src/main/java/uy/santipdr/siege/client/SiegeUiText.java \
             src/main/java/uy/santipdr/siege/SiegeMod.java"
           navigation_sources="src/main/java/uy/santipdr/siege/client/SiegeUiLayout.java \
             src/main/java/uy/santipdr/siege/client/SiegeTheme.java \

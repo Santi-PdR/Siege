@@ -82,8 +82,10 @@ assert "SiegeSettingsScreen" not in HOTKEYS
 assert "SiegeKeyCapture.dispatch(event.getKeyCode(), event.getModifiers())" in HOTKEYS
 WIRING = read("src/main/java/uy/santipdr/siege/client/SiegeClientWiring.java")
 MOD = read("src/main/java/uy/santipdr/siege/SiegeMod.java")
+SETUP = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteSetup.java")
 assert "SiegeCopyPasteHotkeys.setOpener(SiegeCopyPasteScreen.OPENER)" in WIRING
-assert "SiegeClientWiring.install();" in MOD
+assert "SiegeClientWiring.install();" in SETUP
+assert "SiegeClientWiring" not in MOD, "el entrypoint no debe conocer el cliente"
 
 # la ficha y su integracion al menu
 assert "public final class SiegeCopyPasteScreen extends Screen" in SCREEN

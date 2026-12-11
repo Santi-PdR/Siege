@@ -9,7 +9,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
-import uy.santipdr.siege.SiegeMod;
 
 /**
  * CopyPasteMod — los atajos, que es el sistema de CopyL en su parte viva.
@@ -35,7 +34,7 @@ import uy.santipdr.siege.SiegeMod;
  * las teclas pertenecen a quien escribe. Tampoco se envia desde el inventario ni
  * desde menus: ahi no hay a donde mandar el mensaje, y disparar seria ruido.
  */
-@Mod.EventBusSubscriber(modid = SiegeMod.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = SiegeCopyPasteLibrary.MOD_ID, value = Dist.CLIENT)
 public final class SiegeCopyPasteHotkeys {
     private static final SiegeCopyPasteTrigger TRIGGER = new SiegeCopyPasteTrigger();
     private static int antiRepeatSlot = SiegeCopyPasteLibrary.UNBOUND;

@@ -33,6 +33,8 @@ import java.util.Locale;
  * en {@link SiegeCopyPasteHotkeys} y la ficha en {@link SiegeCopyPasteScreen}.
  */
 public final class SiegeCopyPasteLibrary {
+    /** Identificador del mod, para que las clases del modelo no dependan del entrypoint. */
+    public static final String MOD_ID = "siege";
     /** Cuantas ranuras ofrece la ficha. Veinte llenan dos paginas de diez. */
     public static final int SLOT_COUNT = 20;
     /** Sin tecla asignada. */

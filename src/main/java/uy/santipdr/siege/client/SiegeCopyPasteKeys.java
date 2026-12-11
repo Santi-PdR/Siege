@@ -5,7 +5,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.fml.common.Mod;
-import uy.santipdr.siege.SiegeMod;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -24,7 +23,7 @@ import org.lwjgl.glfw.GLFW;
  * el bus lo entrega, y una pasada perezosa la primera vez que se consulta la
  * tecla. Es idempotente, asi que no importa cual llegue primero.
  */
-@Mod.EventBusSubscriber(modid = SiegeMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD,
+@Mod.EventBusSubscriber(modid = SiegeCopyPasteLibrary.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD,
         value = net.minecraftforge.api.distmarker.Dist.CLIENT)
 public final class SiegeCopyPasteKeys {
     public static final String CATEGORY = "key.categories.siege";
