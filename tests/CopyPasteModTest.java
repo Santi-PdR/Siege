@@ -208,7 +208,7 @@ public final class CopyPasteModTest {
                 {
                   "names": ["Entrada", "Saludo"],
                   "messages": ["Entro por el portal", "/spawn"],
-                  "keyCodes": [344, 345]
+                  "keyCodes": [66, 67]
                 }
                 """, StandardCharsets.UTF_8);
         // 298 = F9: distinto de AltGr para probar que la apertura se importa de verdad.
@@ -219,7 +219,10 @@ public final class CopyPasteModTest {
         check(imported.message(0).equals("Entro por el portal"), "mensaje importado de CopyL");
         check(imported.name(0).equals("Entrada"), "nombre importado de CopyL");
         check(imported.message(1).equals("/spawn"), "comando importado de CopyL");
-        check(imported.key(0) == GLFW.GLFW_KEY_LEFT_SHIFT, "tecla importada de CopyL");
+        // 66 y 67 son B y C. Los modificadores sueltos (344, 345 en CopyL) no
+        // sirven como atajo y se descartan a proposito.
+        check(imported.key(0) == GLFW.GLFW_KEY_B && imported.key(1) == GLFW.GLFW_KEY_C,
+                "teclas importadas de CopyL");
         check(imported.openKey() == GLFW.GLFW_KEY_F9,
                 "la tecla de apertura se importa de copyl.json");
         check(SiegeCopyPaste.importedFrom().equals("copyl-messages.json"), "se recuerda de donde vino");
