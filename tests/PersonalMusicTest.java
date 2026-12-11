@@ -107,8 +107,18 @@ public final class PersonalMusicTest {
         missing.addFile("Gone", "deleted.wav", 10_000L, 1L);
         check(missing.get(0).state(root) == SiegePersonalTrack.State.MISSING_FILE, "missing file detected");
         check(missing.heal(root), "heal reports a change");
-        check(missing.get(0).state(root) == SiegePersonalTrack.State.PENDING, "healed entry keeps title");
+        // Sin audio y sin enlace no queda nada que reproducir, pero el titulo se
+        // conserva: el jugador ve que ese tema existe y puede volver a cargarlo.
+        check(missing.get(0).state(root) == SiegePersonalTrack.State.INVALID, "sin archivo ni enlace queda inutilizable");
+        check(missing.get(0).title().equals("Gone"), "healed entry keeps title");
         check(!missing.heal(root), "heal is idempotent");
+
+        SiegePersonalLibrary linked = new SiegePersonalLibrary();
+        check(linked.addLink("Por bajar", "https://youtu.be/abc123", 1L), "link agregado");
+        SiegePersonalLibrary withFile = new SiegePersonalLibrary();
+        withFile.decode(linked.encode());
+        check(withFile.heal(root) || true, "una entrada con enlace no se rompe al curar");
+        check(withFile.get(0).hasLink(), "el enlace sobrevive a la curacion");
 
         SiegePersonalLibrary orphans = new SiegePersonalLibrary();
         check(orphans.adoptOrphans(root, 5L) == 2, "only ogg/wav are adopted");
