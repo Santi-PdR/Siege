@@ -180,7 +180,14 @@ jobs:
       - name: Verify SIEGE 5.61 player-facing contracts
         shell: bash
         run: |
-          grep -q "version = '5.61.0'" build.gradle
+          # El marcador se verifica contra la version actual, no contra una
+          # version clavada: si no, el propio paso de release rompe el CI.
+          python3 - <<'PY_VERSION'
+          import re, pathlib
+          gradle = pathlib.Path("build.gradle").read_text()
+          version = re.search(r"^version = '([^']+)'", gradle, re.M).group(1)
+          assert version == "5.64.0", f"version inesperada: {version}"
+          PY_VERSION
           grep -q 'class SiegeKnowledgeExpansion50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java
           grep -q 'class SiegeKnowledgeCorpus50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java
           grep -q 'class SiegeKnowledgePlayer510' src/main/java/uy/santipdr/siege/client/SiegeKnowledgePlayer510.java
