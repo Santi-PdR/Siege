@@ -100,7 +100,7 @@ jobs:
           #   2. the navigation model plus its geometry and button.
           # Screens are compiled by the real Forge build below, where every
           # Minecraft class is available.
-          stub_sources="$(find tests/stubs -name '*.java' -print)"
+          stub_sources="$(find tests/stubs -name '*.java' -print | sort | tr '\n' ' ')"
           core_sources="src/main/java/uy/santipdr/siege/client/SiegeMusicLink.java \
             src/main/java/uy/santipdr/siege/client/SiegePersonalTrack.java \
             src/main/java/uy/santipdr/siege/client/SiegePersonalLibrary.java \
@@ -139,14 +139,19 @@ jobs:
 
           # Cada conjunto se compila y corre por separado: si algo falla, la
           # anotación del check dice cuál y con qué error.
+          report=scripts/ci-run-report.sh
           mkdir -p build/audio-check
-          scripts/ci-run-report.sh audio "javac -Xlint:-options -d build/audio-check $stub_sources $core_sources tests/PersonalMusicTest.java && java -cp build/audio-check PersonalMusicTest"
+          $report audio javac -Xlint:-options -d build/audio-check $stub_sources $core_sources tests/PersonalMusicTest.java
+          $report audio-run java -cp build/audio-check PersonalMusicTest
           mkdir -p build/engine-check
-          scripts/ci-run-report.sh engine "javac -Xlint:-options -d build/engine-check $stub_sources $core_sources tests/MenuAudioEngineTest.java && java -cp build/engine-check MenuAudioEngineTest"
+          $report engine javac -Xlint:-options -d build/engine-check $stub_sources $core_sources tests/MenuAudioEngineTest.java
+          $report engine-run java -cp build/engine-check MenuAudioEngineTest
           mkdir -p build/copypaste-check
-          scripts/ci-run-report.sh copypaste "javac -Xlint:-options -d build/copypaste-check $stub_sources $core_sources tests/CopyPasteModTest.java && java -cp build/copypaste-check CopyPasteModTest"
+          $report copypaste javac -Xlint:-options -d build/copypaste-check $stub_sources $core_sources tests/CopyPasteModTest.java
+          $report copypaste-run java -cp build/copypaste-check CopyPasteModTest
           mkdir -p build/navigation-tests
-          scripts/ci-run-report.sh navigation "javac -Xlint:-options -d build/navigation-tests $stub_sources $navigation_sources tests/NavigationIdentityTest.java && java -cp build/navigation-tests NavigationIdentityTest"
+          $report navigation javac -Xlint:-options -d build/navigation-tests $stub_sources $navigation_sources tests/NavigationIdentityTest.java
+          $report navigation-run java -cp build/navigation-tests NavigationIdentityTest
 
       - name: Verify menu theme scope and drawing bounds
         run: |
