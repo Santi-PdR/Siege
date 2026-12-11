@@ -150,7 +150,9 @@ jobs:
           $report copypaste javac -Xlint:-options -d build/copypaste-check $stub_sources $core_sources tests/CopyPasteModTest.java
           $report copypaste-run java -cp build/copypaste-check CopyPasteModTest
           mkdir -p build/navigation-tests
-          $report navigation javac -Xlint:-options -d build/navigation-tests $stub_sources $navigation_sources tests/NavigationIdentityTest.java
+          # La navegacion apoya en la configuracion (misma paquete, sin import),
+          # asi que se compila junto con el nucleo: sigue sin ninguna pantalla.
+          $report navigation javac -Xlint:-options -d build/navigation-tests $stub_sources $core_sources $navigation_sources tests/NavigationIdentityTest.java
           $report navigation-run java -cp build/navigation-tests NavigationIdentityTest
 
       - name: Upload compile-check logs on failure
