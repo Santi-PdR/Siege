@@ -14,6 +14,8 @@ public @interface Mod {
         String modid();
         net.minecraftforge.api.distmarker.Dist[] value() default {};
         Bus bus() default Bus.FORGE;
+
+        /** Igual que Forge: el enum vive dentro de la anotación. */
+        enum Bus { FORGE, MOD }
     }
-    enum Bus { FORGE, MOD }
 }

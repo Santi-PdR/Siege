@@ -1,7 +1,9 @@
 package uy.santipdr.siege.client;
 
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -257,7 +259,8 @@ public final class SiegeAudioImporter {
         builder.redirectErrorStream(true);
         Process process = builder.start();
         Thread reader = new Thread(() -> {
-            try (var lines = process.getInputStream().bufferedReader(StandardCharsets.UTF_8)) {
+            try (BufferedReader lines = new BufferedReader(
+                    new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = lines.readLine()) != null) {
                     if (logger != null) logger.accept(line);
