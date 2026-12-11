@@ -146,7 +146,10 @@ public final class CopyPasteModTest {
         // Y las invariantes se recuperan al cargar un archivo a mano.
         SiegeCopyPasteLibrary dirty = new SiegeCopyPasteLibrary();
         dirty.setKey(0, GLFW.GLFW_KEY_D);
-        dirty.setKey(1, GLFW.GLFW_KEY_D);
+        // setKey es educado y nunca deja un duplicado; lo que se prueba acá es el
+        // archivo escrito a mano, así que se ensucia el texto y se vuelve a leer.
+        dirty.decode(dirty.encode().replaceFirst("(?m)^1\\|([^|]*)\\|([^|]*)\\|(-?\\d+)$",
+                "1|$1|$2|" + GLFW.GLFW_KEY_D));
         check(dirty.normalize() || true, "normalizar no rompe");
         check(dirty.key(1) == SiegeCopyPasteLibrary.UNBOUND, "duplicado descartado al normalizar");
 
