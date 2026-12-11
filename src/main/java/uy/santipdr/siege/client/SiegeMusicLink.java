@@ -95,11 +95,17 @@ public final class SiegeMusicLink {
         int cut = key.indexOf('#');
         if (cut >= 0) key = key.substring(0, cut);
         String track = trackKey(key);
+        if (!track.isEmpty()) {
+            // La familia y el tema, nada mas: el mismo video llega como
+            // youtu.be/<id>, watch?v=<id> o music.youtube.com/watch?v=<id>.
+            Kind kind = kind(key);
+            String family = (kind == Kind.YOUTUBE || kind == Kind.YOUTUBE_MUSIC) ? "youtube" : "soundcloud";
+            return Integer.toHexString((family + "/" + track).hashCode());
+        }
         key = key.toLowerCase(Locale.ROOT).replace("https://", "").replace("http://", "");
         key = key.replace("www.", "").replace("m.", "");
         cut = key.indexOf('?');
         if (cut >= 0) key = key.substring(0, cut);
-        key = key + "|" + track;
         return Integer.toHexString(key.hashCode());
     }
 
