@@ -91,8 +91,10 @@ public final class CopyPasteModTest {
 
         check(library.setName(4, "Aviso"), "nombre corto");
         check(library.name(4).equals("Aviso"), "nombre guardado");
-        check(library.setName(5, ""), "un nombre vacio se rellena");
+        check(library.setName(5, "Temporal"), "se puede poner un nombre");
+        check(library.setName(5, ""), "borrarlo cuenta como cambio");
         check(library.name(5).equals("Mensaje 6"), "vuelve al nombre por defecto");
+        check(!library.setName(5, ""), "volver a vaciarlo no marca cambio");
 
         check(!library.setMessage(0, library.message(0)), "escribir lo mismo no marca cambio");
         check(!library.setMessage(999, "x") && !library.setName(-1, "x"), "ranura fuera de rango ignorada");
