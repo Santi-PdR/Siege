@@ -2,9 +2,38 @@
 
 Cliente Forge **1.20.1** para Eternal Craft: SIEGE. Reemplaza y amplía la experiencia de menús de Minecraft con una interfaz táctica propia, Intel, multimedia, fondos operacionales, navegación del servidor y herramientas de diagnóstico.
 
-## SIEGE 5.62 — Rotation Fairness + Command Polish
+## SIEGE 5.63 — Orden de interfaces + música personal
 
-La versión actual en desarrollo es **5.62.0**. Esta revisión continúa Scene Intelligence y corrige dos problemas de uso: la rotación destacada ya no puede saltear fondos normales y el Centro de Operaciones conserva el contexto de búsqueda mientras navegás.
+La versión actual en desarrollo es **5.63.0**. Esta revisión ordena el acceso a las pantallas y suma música propia por enlace.
+
+### Navegación uniforme
+
+- La portada usa **cinco filas uniformes**: `DESPLIEGUE`, `OPERACIONES`, `INTEL`, `ARCHIVO` (Archivo | Arsenal) y `AJUSTES`.
+- Una sola tabla (`SiegeMainMenu`) define posición, ancho, etiqueta, icono y destino; ninguna otra clase reescribe botones después de creados.
+- Un único acceso por destino: sin fragmentos de fila, sin duplicados y sin botones que se renombran solos.
+- `Ajustes` absorbió el Centro de Comando (Sistema conserva `DIAGNÓSTICO Y RECUPERACIÓN`) y ganó `CONTRASTE AUTOMÁTICO`.
+- La guía se presenta como `BIBLIOTECA DE REFERENCIA`.
+
+### Música personal (sólo tu cliente)
+
+- `Ajustes → Audio → FUENTE DE MÚSICA`: **mezcla**, **sólo personal** o **sólo integrada**.
+- `Ajustes → Audio → MIS MÚSICAS` (también desde la Sala Multimedia): pegás un link de **YouTube / YouTube Music / SoundCloud**, lo descargás y lo escuchás.
+- La lista queda en `config/siege/siege-personal-music.txt` y el audio en `config/siege/personal-music/`; nada se envía al servidor.
+- La importación por enlace usa **`yt-dlp` + `ffmpeg` que aporta el jugador** (no se incluyen). Si faltan, la pantalla lo explica y la descarga queda deshabilitada; una pista sólo entra a la lista cuando el audio existe de verdad.
+- Con `ffmpeg` instalado, las pistas locales se pueden convertir a WAV desde la propia lista.
+- La carpeta acepta `.wav` y `.ogg`, pero el mezclador sólo reproduce PCM WAV: un `.ogg` se marca `CONVERTIR` en vez de figurar como listo.
+
+### Optimización
+
+- La lista audible del motor de audio se memoiza por modo y revisión de biblioteca (antes se recalculaba en cada frame).
+- El índice de escena de fondo se cachea por slot de rotación.
+- La pantalla de música personal no reasigna etiquetas en cada tecla y ya no compite con el motor por detener su propia instancia.
+
+### Continuidad
+
+- Sin cambios de mundo ni de protocolo: actualización de cliente.
+- Se mantiene todo lo de 5.62: rotación destacada justa, procedencia de fondos, Intel y Sala Multimedia.
+
 
 ### Presentación y fondos
 
@@ -108,6 +137,7 @@ Un PR no se considera listo sólo porque el código compile: también deben pasa
 
 ## Documentación actual
 
+- [Cambios de SIEGE 5.63](docs/CHANGELOG-5.63.0.md)
 - [Cambios de SIEGE 5.62](docs/CHANGELOG-5.62.0.md)
 - [Cambios de SIEGE 5.61](docs/CHANGELOG-5.61.0.md)
 - [Cambios de SIEGE 5.60](docs/CHANGELOG-5.60.0.md)

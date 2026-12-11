@@ -1,8 +1,6 @@
 package uy.santipdr.siege.client;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
@@ -44,53 +42,77 @@ public final class SiegeTitleScreen extends Screen {
     protected void init() {
         SiegeUiSounds.resetHover();
         boolean compact = SiegeUiLayout.compactTitle(width, height);
-        double guiScale = minecraft.getWindow().getGuiScale();
-        boolean scaleThree = guiScale >= 2.75D && guiScale < 3.75D && !compact;
         int margin = compact ? 9 : Math.max(14, width / 55);
-        menuWidth = scaleThree
-                ? Math.min(218, Math.max(198, width / 5))
-                : Math.min(compact ? 176 : 212, Math.max(138, width / (compact ? 2 : 5)));
-        menuWidth = Math.min(menuWidth, width - margin * 2);
-        int buttonHeight = compact ? 18 : scaleThree ? 23 : 22;
-        int gap = compact ? 3 : scaleThree ? 5 : 5;
-        int totalHeight = buttonHeight * 5 + gap * 4;
-        menuX = margin;
+        // One geometry source for every row: no post-hoc listener surgery.
+        SiegeMainMenu.Layout layout = SiegeMainMenu.layout(width, height, margin, compact);
+        menuX = layout.x();
+        menuWidth = layout.width();
+        menuTop = layout.top();
+        menuBottom = layout.bottom();
 
-        int desiredTop = compact ? 72 : 112;
-        menuTop = desiredTop;
-        menuTop = Math.min(menuTop, Math.max(50, height - totalHeight - 14));
-        menuBottom = menuTop + totalHeight;
-
-        int y = menuTop;
-        SiegeButton deployment = addRenderableWidget(command(menuX, y, menuWidth, buttonHeight, "siege.menu.deployment",
-                b -> minecraft.setScreen(new SiegeMultiplayerScreen(this))));
-        setInitialFocus(deployment);
-        addRenderableWidget(command(menuX, y += buttonHeight + gap, menuWidth, buttonHeight, "siege.menu.intel",
-                b -> minecraft.setScreen(new IntelScreenV3(this))));
-        addRenderableWidget(command(menuX, y += buttonHeight + gap, menuWidth, buttonHeight, "siege.menu.armory",
-                b -> minecraft.setScreen(new OptionsScreen(this, minecraft.options))));
-        addRenderableWidget(command(menuX, y += buttonHeight + gap, menuWidth, buttonHeight, "siege.menu.settings",
-                b -> minecraft.setScreen(new SiegeSettingsScreen(this))));
-        addRenderableWidget(command(menuX, y += buttonHeight + gap, menuWidth, buttonHeight, "siege.menu.quit",
-                b -> requestQuit()));
+        SiegeButton first = null;
+        for (SiegeMainMenu.Slot slot : layout.slots()) {
+            SiegeButton button = addRenderableWidget(menuButton(slot, compact));
+            if (first == null) first = button;
+        }
+        if (first != null) setInitialFocus(first);
 
         int trackWidth = compact ? 88 : 100;
         int musicY = SiegeUiLayout.musicButtonY(height, compact);
         musicButton = addRenderableWidget(new SiegeButton(width - trackWidth - 9, musicY, trackWidth, compact ? 18 : 20,
                 Component.literal(musicButtonLabel()), b -> changeTrack(), 0xFFD64B4B).setCompactCenter(true).withIcon("music"));
-
     }
 
-    private SiegeButton command(int x, int y, int width, int height, String key, Button.OnPress press) {
-        return new SiegeButton(x, y, width, height, Component.translatable(key), button -> {
-            SiegeUiSounds.click();
-            press.onPress(button);
-        }, 0xFFE54852).setMainMenuStyle(true).withIcon(switch (key) {
-            case "siege.menu.deployment" -> "connect";
-            case "siege.menu.intel" -> "intel";
-            case "siege.menu.settings", "siege.menu.armory" -> "settings";
-            default -> "";
-        });
+    /** Builds one home button from the shared menu table. */
+    private SiegeButton menuButton(SiegeMainMenu.Slot slot, boolean compact) {
+        SiegeMainMenu.Item item = slot.item();
+        String text = SiegeMainMenu.labelFor(item, slot.width(), spanish(), value -> font.width(value));
+        SiegeButton button = new SiegeButton(slot.x(), slot.y(), slot.width(), slot.height(),
+                Component.literal(text), b -> {
+                    SiegeUiSounds.click();
+                    openMenuAction(item.action());
+                }, item.accent()).setMainMenuStyle(true).setCompactCenter(true).withIcon(item.icon());
+        button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.literal(menuHint(item.action(), compact))));
+        return button;
+    }
+
+    /** The only place where a home action turns into a screen. */
+    private void openMenuAction(SiegeMainMenu.Action action) {
+        switch (action) {
+            case BRIEFING -> minecraft.setScreen(new SiegeBriefingScreen(this));
+            case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
+            case OPERATIONS -> minecraft.setScreen(new SiegeOperationsHubScreen(this));
+            case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
+            case ARCHIVE -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideScreen.Mode.ARCHIVE));
+            case ARMORY -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideScreen.Mode.ARMORY));
+            case COPYPE -> minecraft.setScreen(new SiegeCopyPasteScreen(this));
+            case SETTINGS -> minecraft.setScreen(new SiegeSettingsScreen(this));
+            case QUIT -> requestQuit();
+        }
+    }
+
+    private String menuHint(SiegeMainMenu.Action action, boolean compact) {
+        return switch (action) {
+            case BRIEFING -> label("Lo esencial del servidor antes de entrar a sistemas peligrosos.",
+                    "Server essentials before entering dangerous systems.");
+            case DEPLOYMENT -> label("Servidor oficial, estado y conexión.", "Official server, status and connection.");
+            case OPERATIONS -> label("Atlas, razas, progresión, amenazas, multimedia y búsqueda.",
+                    "Atlas, races, progression, threats, media and search.");
+            case INTEL -> label("Dossiers de unidades, avanzados, tanques, jefes, élites y super-unidades.",
+                    "Dossiers for units, advanced, tanks, bosses, elites and super-units.");
+            case ARCHIVE -> label("Qué es SIEGE, contexto, operaciones, dificultad y crónicas.",
+                    "What SIEGE is, context, operations, difficulty and chronicles.");
+            case ARMORY -> label("Equipo, objetos y registros multimedia de armamento.",
+                    "Equipment, items and armament multimedia records.");
+            case COPYPE -> label("CopyPasteMod: guardá textos y atalos a cualquier tecla.",
+                    "CopyPasteMod: save text and bind it to any key.");
+            case SETTINGS -> compact
+                    ? label("Apariencia, audio, Intel y accesibilidad.", "Appearance, audio, Intel and accessibility.")
+                    : label("Un único centro: apariencia, movimiento, audio, Intel, accesibilidad, fondos, atajos, sistema y tu música.",
+                            "One center: appearance, motion, audio, Intel, accessibility, backgrounds, hotkeys, system and your music.");
+            case QUIT -> label("Cierra Minecraft.", "Closes Minecraft.");
+        };
     }
 
     @Override

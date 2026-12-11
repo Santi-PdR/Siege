@@ -1,11 +1,6 @@
 package uy.santipdr.siege.client;
 
-import java.util.List;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -17,90 +12,16 @@ import uy.santipdr.siege.SiegeMod;
 public final class Siege250MenuEvents {
     private Siege250MenuEvents() { }
 
+    /**
+     * Home buttons are no longer re-cut here. Since 5.63 {@link SiegeMainMenu}
+     * owns the rows, their widths and their destinations, so this listener only
+     * keeps the session trail.
+     */
     @SubscribeEvent
     public static void initialized(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof SiegeTitleScreen screen)) return;
-        boolean deploymentDone = false;
-        boolean settingsDone = false;
-        for (var listener : List.copyOf(event.getListenersList())) {
-            if (!(listener instanceof SiegeButton original)) continue;
-            String key = translationKey(original.getMessage());
-
-            if (!deploymentDone && "siege.menu.deployment".equals(key)) {
-                splitDeploymentRow(event, screen, original);
-                deploymentDone = true;
-                continue;
-            }
-            if (!settingsDone && "siege.menu.settings".equals(key)) {
-                splitSettingsRow(event, screen, original);
-                settingsDone = true;
-            }
-        }
-    }
-
-    private static void splitDeploymentRow(ScreenEvent.Init.Post event, SiegeTitleScreen screen, SiegeButton original) {
-        int x = original.getX(), y = original.getY(), full = original.getWidth(), h = original.getHeight();
-        int gap = full >= 150 ? 4 : 2;
-        int briefingW = Math.max(1, Math.round((full - gap) * 0.42F));
-        int deploymentW = Math.max(1, full - gap - briefingW);
-        event.removeListener(original);
-
-        SiegeButton briefing = new SiegeButton(x, y, briefingW, h,
-                Component.literal(buttonLabel("BRIEFING", "BRF", briefingW)), b -> {
-            SiegeUiSounds.confirm();
-            Minecraft.getInstance().setScreen(new SiegeBriefingScreen(screen));
-        }, SiegeTheme.ORANGE).setMainMenuStyle(true).withIcon("shield").setCompactCenter(true);
-        briefing.setTooltip(Tooltip.create(Component.literal(label(
-                "Lo esencial del servidor antes de entrar a sistemas peligrosos.",
-                "Server essentials before entering dangerous systems."))));
-
-        SiegeButton deployment = new SiegeButton(x + briefingW + gap, y, deploymentW, h,
-                Component.literal(buttonLabel(label("DESPLIEGUE", "DEPLOYMENT"), "DEP", deploymentW)), b -> {
-            SiegeUiSounds.confirm();
-            Minecraft.getInstance().setScreen(new SiegeMultiplayerScreen(screen));
-        }, SiegeTheme.RED).setMainMenuStyle(true).withIcon("connect").setCompactCenter(true);
-        deployment.setTooltip(Tooltip.create(Component.literal(label(
-                "Servidor oficial, estado y conexión.",
-                "Official server, status and connection."))));
-
-        event.addListener(briefing);
-        event.addListener(deployment);
-    }
-
-    private static void splitSettingsRow(ScreenEvent.Init.Post event, SiegeTitleScreen screen, SiegeButton original) {
-        int x = original.getX(), y = original.getY(), full = original.getWidth(), h = original.getHeight();
-        int gap = full >= 150 ? 4 : 2;
-        int opsW = Math.max(1, Math.round((full - gap) * 0.60F));
-        int settingsW = Math.max(1, full - gap - opsW);
-        event.removeListener(original);
-
-        SiegeButton operations = new SiegeButton(x, y, opsW, h,
-                Component.literal(buttonLabel(label("OPERACIONES", "OPERATIONS"), "OPS", opsW)), b -> {
-            SiegeUiSounds.confirm();
-            Minecraft.getInstance().setScreen(new SiegeOperationsHubScreen(screen));
-        }, SiegeTheme.CYAN).setMainMenuStyle(true).withIcon("overview").setCompactCenter(true);
-        operations.setTooltip(Tooltip.create(Component.literal(label(
-                "Atlas, razas, progresión, amenazas, multimedia, búsqueda y herramientas.",
-                "Atlas, races, progression, threats, media, search and tools."))));
-
-        SiegeButton settings = new SiegeButton(x + opsW + gap, y, settingsW, h,
-                Component.literal(buttonLabel(label("AJUSTES", "SETTINGS"), label("AJ.", "CFG"), settingsW)), b -> {
-            SiegeUiSounds.confirm();
-            Minecraft.getInstance().setScreen(new SiegeSettingsScreen(screen));
-        }, SiegeTheme.RED).setMainMenuStyle(true).withIcon("settings").setCompactCenter(true);
-        settings.setTooltip(Tooltip.create(Component.literal(label(
-                "Apariencia, movimiento, audio, Intel y accesibilidad.",
-                "Appearance, motion, audio, Intel and accessibility."))));
-        event.addListener(operations);
-        event.addListener(settings);
-    }
-
-    /** Measures the rendered label instead of guessing from the full row width. */
-    private static String buttonLabel(String full, String shortLabel, int width) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft == null) return shortLabel;
-        int usable = Math.max(1, width - 30); // icon + padding
-        return minecraft.font.width(full) <= usable ? full : shortLabel;
+        if (!(event.getScreen() instanceof SiegeTitleScreen)) return;
+        SiegeOperationsIndex.Route route = routeFor("SiegeTitleScreen");
+        if (route != null) SiegeRouteHistory.record(route);
     }
 
     @SubscribeEvent
@@ -129,14 +50,5 @@ public final class Siege250MenuEvents {
             case "SiegeSceneScreen" -> SiegeOperationsIndex.Route.BACKGROUNDS;
             default -> null;
         };
-    }
-
-    private static String translationKey(Component component) {
-        return component != null && component.getContents() instanceof TranslatableContents tr ? tr.getKey() : "";
-    }
-
-    private static String label(String es, String en) {
-        Minecraft minecraft = Minecraft.getInstance();
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_") ? es : en;
     }
 }

@@ -25,5 +25,13 @@
   "siege.settings.graphics.cinematic": "CINEMÁTICO",
   "siege.common.on": "ACTIVADO",
   "siege.common.off": "DESACTIVADO",
-  "siege.common.back": "VOLVER"
+  "siege.common.back": "VOLVER",
+  "key.categories.siege": "SIEGE",
+  "key.siege.copypaste.open": "Abrir CopyPasteMod",
+  "siege.copypaste.title": "CopyPasteMod",
+  "siege.copypaste.section": "Atajos",
+  "siege.copypaste.section.desc": "Mensajes guardados en una tecla.",
+  "siege.copypaste.enabled": "Atajos en partida",
+  "siege.copypaste.open_key": "Tecla de apertura: %s",
+  "siege.copypaste.open_key.change": "Cambiar tecla de apertura"
 }

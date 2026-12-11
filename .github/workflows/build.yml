@@ -88,6 +88,76 @@ jobs:
           python3 tests/test_release_550.py
           python3 tests/test_release_560.py
           python3 tests/test_release_561.py
+          python3 tests/test_release_562.py
+          python3 tests/test_release_564.py
+
+      - name: Compile-check navigation and personal-music engines
+        shell: bash
+        run: |
+          # The client double in tests/stubs lets the real engine classes be compiled
+          # and executed headlessly, so audio and navigation regressions fail here
+          # instead of inside the game.
+          mkdir -p build/stub-check
+          stub_sources="$(find tests/stubs -name '*.java' -print)"
+          engine_sources="src/main/java/uy/santipdr/siege/client/SiegeMusicLink.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalTrack.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalLibrary.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalPaths.java \
+            src/main/java/uy/santipdr/siege/client/SiegeAudioImporter.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalMusic.java \
+            src/main/java/uy/santipdr/siege/client/SiegeWavDecoder.java \
+            src/main/java/uy/santipdr/siege/client/SiegePcmMixer.java \
+            src/main/java/uy/santipdr/siege/client/SiegePcmStream.java \
+            src/main/java/uy/santipdr/siege/client/SiegeSoundTrackSource.java \
+            src/main/java/uy/santipdr/siege/client/SiegeMenuAudio.java \
+            src/main/java/uy/santipdr/siege/client/SiegeBundledTrackSource.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalTrackSource.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalTrackSound.java \
+            src/main/java/uy/santipdr/siege/client/SiegeTrackSound.java \
+            src/main/java/uy/santipdr/siege/client/SiegeMusic.java \
+            src/main/java/uy/santipdr/siege/client/SiegeUiSounds.java \
+            src/main/java/uy/santipdr/siege/client/SiegeUiText.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPasteLibrary.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPasteTrigger.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPaste.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPasteKeys.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPasteHotkeys.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPasteScreen.java \
+            src/main/java/uy/santipdr/siege/client/SiegeAudioHealth.java \
+            src/main/java/uy/santipdr/siege/client/SiegeConfig.java \
+            src/main/java/uy/santipdr/siege/client/SiegeSceneCatalog.java \
+            src/main/java/uy/santipdr/siege/client/SiegeSceneSchedule.java \
+            src/main/java/uy/santipdr/siege/SiegeMod.java"
+          javac -Xlint:-options -d build/stub-check $stub_sources $engine_sources \
+            src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java \
+            src/main/java/uy/santipdr/siege/client/SiegeUiLayout.java \
+            src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java \
+            src/main/java/uy/santipdr/siege/client/SiegeTheme.java \
+            src/main/java/uy/santipdr/siege/client/SiegeControlLayout.java \
+            src/main/java/uy/santipdr/siege/client/SiegeButton.java \
+            src/main/java/uy/santipdr/siege/client/SiegeScreenChrome.java \
+            tests/PersonalMusicTest.java
+          java -cp build/stub-check PersonalMusicTest
+          mkdir -p build/copypaste-check
+          javac -Xlint:-options -d build/copypaste-check $stub_sources $engine_sources \
+            src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java \
+            src/main/java/uy/santipdr/siege/client/SiegeUiLayout.java \
+            src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java \
+            src/main/java/uy/santipdr/siege/client/SiegeTheme.java \
+            src/main/java/uy/santipdr/siege/client/SiegeControlLayout.java \
+            src/main/java/uy/santipdr/siege/client/SiegeButton.java \
+            src/main/java/uy/santipdr/siege/client/SiegeScreenChrome.java \
+            tests/CopyPasteModTest.java
+          java -cp build/copypaste-check CopyPasteModTest
+          mkdir -p build/engine-check
+          javac -Xlint:-options -d build/engine-check $stub_sources $engine_sources \
+            tests/MenuAudioEngineTest.java
+          java -cp build/engine-check MenuAudioEngineTest
+          javac -d build/navigation-tests $stub_sources src/main/java/uy/santipdr/siege/client/SiegeUiLayout.java \
+            src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java \
+            src/main/java/uy/santipdr/siege/client/SiegeTheme.java \
+            src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java tests/NavigationIdentityTest.java
+          java -cp build/navigation-tests NavigationIdentityTest
 
       - name: Verify menu theme scope and drawing bounds
         run: |
@@ -99,8 +169,6 @@ jobs:
           java -cp build/theme-tests ControlLayoutTest
           javac -d build/theme-tests src/main/java/uy/santipdr/siege/client/SiegeScreenRouter.java tests/ScreenRouterTest.java
           java -cp build/theme-tests ScreenRouterTest
-          javac -d build/navigation-tests src/main/java/uy/santipdr/siege/client/SiegeUiLayout.java src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java tests/NavigationIdentityTest.java
-          java -cp build/navigation-tests NavigationIdentityTest
           javac -d build/theme-drawing tests/theme-stubs/net/minecraft/client/gui/GuiGraphics.java src/main/java/uy/santipdr/siege/client/SiegeTheme.java tests/MenuThemeDrawingTest.java
           java -cp build/theme-drawing MenuThemeDrawingTest
 

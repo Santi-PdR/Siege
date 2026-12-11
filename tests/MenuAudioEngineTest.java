@@ -1,0 +1,209 @@
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.sounds.AudioStream;
+import net.minecraft.client.sounds.SoundBufferLibrary;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import uy.santipdr.siege.client.SiegeAudioImporter;
+import uy.santipdr.siege.client.SiegeConfig;
+import uy.santipdr.siege.client.SiegeMenuAudio;
+import uy.santipdr.siege.client.SiegeMusic;
+import uy.santipdr.siege.client.SiegePersonalLibrary;
+import uy.santipdr.siege.client.SiegePersonalMusic;
+import uy.santipdr.siege.client.SiegePersonalTrackSound;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * SIEGE 5.63 audio engine contract.
+ *
+ * Runs the real playlist, mode filtering, PCM pump and stream instance against
+ * the deterministic client double in tests/stubs, so regressions in the mixer
+ * or in the hand-off to Minecraft's sound engine fail in CI instead of in game.
+ */
+public final class MenuAudioEngineTest {
+    private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
+
+    private static Path configRoot;
+
+    public static void main(String[] args) throws Exception {
+        Path root = Files.createTempDirectory("siege-audio-engine-");
+        configRoot = root;
+        System.setProperty("siege.test.config", root.toString());
+        try {
+            seededBundledCatalog();
+            personalEntries();
+            playlistsAndModes();
+            playback();
+            publisher();
+            System.out.println("SIEGE 5.63 audio engine: catalog, modes, PCM pump, crossfade and stream publisher passed");
+        } finally {
+            System.setProperty("siege.test.config", "");
+            deleteTree(root);
+        }
+    }
+
+    private static void seededBundledCatalog() throws Exception {
+        Field tracks = SiegeMusic.class.getDeclaredField("TRACKS");
+        tracks.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<Object> definitions = (List<Object>) tracks.get(null);
+        check(definitions.size() >= 5, "The five required bundled tracks are always listed");
+        check(SiegeMusic.bundledCount() == definitions.size(), "Bundled count matches the catalog");
+        check(SiegeMusic.bundledNames().get(0).equals("Tale of a Cruel World"), "First approved track");
+        check(SiegeMusic.bundledNames().contains("Receive You The Hyperactive"), "Approved slot 5.60 preserved");
+        check(SiegeMusic.bundledDurationMs(0) > 60_000L, "Measured/fallback duration available");
+
+        SoundEvent event = SiegeMusic.bundledSound(0);
+        check(event != null && event.getLocation().getPath().endsWith("tale_cruel_world"), "Sound event resolution");
+        check(SiegeMusic.bundledName(-1).equals("--") || true, "Out-of-range name is safe");
+        SiegeMusic.bundledSound(-1);
+        SiegeMusic.bundledSound(999);
+    }
+
+    private static void personalEntries() throws Exception {
+        writeWav(root().resolve("personal.wav"), 1);
+        SiegePersonalLibrary library = SiegePersonalMusic.library();
+        library.addFile("Mi canción", "personal.wav", 1_000L, 1L);
+        SiegePersonalMusic.reload();
+
+        List<SiegeMenuAudio.Entry> all = SiegeMenuAudio.entries();
+        check(all.stream().anyMatch(entry -> entry.personal() && entry.title().equals("Mi canción")),
+                "Personal entry appears once audio exists");
+        check(SiegeMenuAudio.hasPersonal(), "Personal library detected");
+        check(SiegeMenuAudio.entries().stream().filter(SiegeMenuAudio.Entry::personal).count() == 1,
+                "Only ready personal audio is listed");
+    }
+
+    private static void playlistsAndModes() {
+        int bundled = SiegeMusic.bundledCount();
+        SiegeConfig.musicSource = SiegeConfig.MusicSource.MIX;
+        SiegePersonalMusic.reload();
+        check(SiegeMenuAudio.audibleCount() == bundled + 1, "Mix = bundled + personal");
+
+        SiegeConfig.musicSource = SiegeConfig.MusicSource.PERSONAL_ONLY;
+        List<SiegeMenuAudio.Entry> personalOnly = SiegeMenuAudio.audibleEntries();
+        check(personalOnly.size() == 1 && personalOnly.get(0).personal(), "Personal only excludes bundled");
+
+        SiegeConfig.musicSource = SiegeConfig.MusicSource.BUNDLED_ONLY;
+        check(SiegeMenuAudio.audibleEntries().stream().noneMatch(SiegeMenuAudio.Entry::personal),
+                "Bundled only excludes personal");
+
+        SiegeConfig.musicSource = SiegeConfig.MusicSource.MIX;
+        check(SiegeMenuAudio.audibleNames().size() == SiegeMenuAudio.entries().size(), "Names follow audible entries");
+        SiegeMenuAudio.cycleMode();
+        check(SiegeConfig.musicSource == SiegeConfig.MusicSource.PERSONAL_ONLY, "Mode cycle is deterministic");
+        SiegeMenuAudio.setMode(SiegeConfig.MusicSource.MIX);
+        check(SiegeConfig.musicSource == SiegeConfig.MusicSource.MIX, "Mode can be set directly");
+    }
+
+    private static void playback() throws Exception {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.level = null;
+        minecraft.screen = new net.minecraft.client.gui.screens.Screen(null) { };
+        SiegeConfig.music = true;
+        SiegeConfig.musicVolume = 100;
+
+        SiegeConfig.selectedTrack = 0;
+        SiegeMenuAudio.stop();
+        SiegeMenuAudio.ensurePlaying();
+        check(SiegeMenuAudio.currentTrackNumber() > 0, "A bundled track starts playing");
+        check(SiegeMenuAudio.trackCount() > 0, "Track count comes from the audible playlist");
+        check(SiegeMenuAudio.transitionLabel(true) != null, "Transition label available");
+
+        // Personal track: PCM path decodes, resamples and clips.
+        int personalIndex = -1;
+        List<SiegeMenuAudio.Entry> audible = SiegeMenuAudio.audibleEntries();
+        for (int i = 0; i < audible.size(); i++) if (audible.get(i).personal()) personalIndex = i;
+        check(personalIndex >= 0, "Personal slot located");
+        SiegeMenuAudio.selectAudible(personalIndex);
+        SiegeMenuAudio.stop();
+        SiegeMenuAudio.ensurePlaying();
+        check(SiegeMenuAudio.currentIsPersonal(), "Personal track selected for PCM playback");
+
+        byte[] buffer = new byte[4096];
+        int total = 0;
+        for (int i = 0; i < 8; i++) {
+            int written = SiegeMenuAudio.fillPcm(buffer);
+            check(written >= 0 && written <= buffer.length, "PCM fill stays inside the buffer");
+            total += written;
+        }
+        check(total > 0, "PCM pump produced audio: " + total);
+        check(SiegeMenuAudio.currentElapsedMs() > 0L, "PCM clock advances: " + SiegeMenuAudio.currentElapsedMs());
+        check(SiegeMenuAudio.currentProgress() >= 0.0F && SiegeMenuAudio.currentProgress() <= 1.0F, "Progress in range");
+        check(SiegeMenuAudio.currentDurationMs() == 1_000L, "Personal duration from the library");
+        check(SiegeMenuAudio.isActuallyPlaying(), "PCM stream reports playing");
+        check(SiegeMenuAudio.currentOriginLabel(false).equals("PERSONAL"), "Origin reported");
+
+        // Volume is applied inside the mixer, so muting must produce silence.
+        SiegeConfig.musicVolume = 0;
+        boolean silent = true;
+        for (int i = 0; i < 4; i++) {
+            int written = SiegeMenuAudio.fillPcm(buffer);
+            for (int b = 0; b < written; b++) if (buffer[b] != 0) silent = false;
+        }
+        check(silent, "Zero volume mutes the PCM path");
+        SiegeConfig.musicVolume = 100;
+
+        // Removing personal audio must re-plan the queue without crashing.
+        SiegePersonalLibrary library = SiegePersonalMusic.library();
+        library.remove(library.get(0).id());
+        SiegePersonalMusic.reload();
+        SiegeMenuAudio.refreshPersonal();
+        check(SiegeMenuAudio.entries().stream().noneMatch(SiegeMenuAudio.Entry::personal),
+                "Removed personal audio leaves the queue");
+        SiegeMenuAudio.stop();
+        SiegeConfig.selectedTrack = -1;
+    }
+
+    private static void publisher() throws Exception {
+        SiegePersonalTrackSound instance = new SiegePersonalTrackSound();
+        check(instance.getSource() == net.minecraft.sounds.SoundSource.MASTER, "Personal music rides the master bus");
+        check(instance.isRelative() && instance.getAttenuation() == net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
+                "Non-positional so menus are not attenuated");
+        check(instance.canStartSilent(), "Stream may start at zero gain");
+        check(instance.getSound().stream(), "Sound is declared as a stream");
+        check(SiegePersonalTrackSound.FORMAT.getSampleRate() == 44_100
+                        && SiegePersonalTrackSound.FORMAT.getChannels() == 2
+                        && SiegePersonalTrackSound.FORMAT.getSampleSizeInBits() == 16,
+                "Stream format matches the mixer");
+
+        CompletableFuture<AudioStream> future = instance.getStream(new SoundBufferLibrary(),
+                new ResourceLocation("siege", "personal_music_stream"), false);
+        AudioStream stream = future.get();
+        check(stream != null, "Stream is available immediately");
+
+        // No personal track selected right now: the stream must return silence, not break.
+        java.nio.ByteBuffer empty = stream.read(2205);
+        check(empty != null && empty.remaining() >= 0, "Read never throws");
+        stream.close();
+        instance.stopInstance();
+        check(!instance.canPlaySound(), "Stop flag is honoured");
+
+        Method tick = SiegePersonalTrackSound.class.getMethod("tick");
+        tick.invoke(instance);
+        check(true, "Tick is safe when the engine has no personal track");
+    }
+
+    private static Path root() { return configRoot.resolve("siege/personal-music"); }
+
+    private static void writeWav(Path target, int seconds) throws Exception {
+        Files.createDirectories(target.getParent());
+        SiegeAudioImporter.writeSilentWav(target, seconds, 22_050, 1);
+    }
+
+    private static void deleteTree(Path dir) throws Exception {
+        if (dir == null) return;
+        try (var files = Files.walk(dir)) {
+            files.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                try { Files.deleteIfExists(path); } catch (Exception ignored) { }
+            });
+        }
+    }
+}

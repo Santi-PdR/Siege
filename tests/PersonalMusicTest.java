@@ -1,0 +1,199 @@
+import uy.santipdr.siege.client.SiegeAudioImporter;
+import uy.santipdr.siege.client.SiegeConfig;
+import uy.santipdr.siege.client.SiegeMusicLink;
+import uy.santipdr.siege.client.SiegePersonalLibrary;
+import uy.santipdr.siege.client.SiegePersonalTrack;
+import uy.santipdr.siege.client.SiegePcmMixer;
+import uy.santipdr.siege.client.SiegeWavDecoder;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+/**
+ * SIEGE 5.63 contract for player music: link validation, persistence,
+ * healing of missing files, mode filtering and the import commands.
+ *
+ * Minecraft-free by design so CI can run it with plain javac/java.
+ */
+public final class PersonalMusicTest {
+    private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
+
+    public static void main(String[] args) throws Exception {
+        links();
+        libraryRoundTrip();
+        healingAndOrphans();
+        modes();
+        importers();
+        wavAndMixer();
+        System.out.println("SIEGE 5.63 personal music: links, library, healing, modes, importers and PCM passed");
+    }
+
+    private static void links() {
+        check(SiegeMusicLink.kind("https://www.youtube.com/watch?v=abc123") == SiegeMusicLink.Kind.YOUTUBE, "youtube host");
+        check(SiegeMusicLink.kind("https://youtu.be/abc123") == SiegeMusicLink.Kind.YOUTUBE, "short youtube host");
+        check(SiegeMusicLink.kind("https://music.youtube.com/watch?v=abc") == SiegeMusicLink.Kind.YOUTUBE_MUSIC, "yt music host");
+        check(SiegeMusicLink.kind("https://soundcloud.com/artist/track") == SiegeMusicLink.Kind.SOUNDCLOUD, "soundcloud host");
+        check(SiegeMusicLink.kind("https://example.com/song") == SiegeMusicLink.Kind.OTHER, "foreign host");
+        check(SiegeMusicLink.kind("file:///etc/passwd") == SiegeMusicLink.Kind.NONE, "file scheme rejected");
+        check(SiegeMusicLink.kind("javascript:alert(1)") == SiegeMusicLink.Kind.NONE, "script scheme rejected");
+        check(SiegeMusicLink.kind("not a link") == SiegeMusicLink.Kind.NONE, "plain text rejected");
+        check(SiegeMusicLink.kind("https://youtube.com/watch?v=a\n--exec") == SiegeMusicLink.Kind.NONE, "control characters rejected");
+        check(SiegeMusicLink.supported("https://youtu.be/x"), "youtube supported");
+        check(!SiegeMusicLink.supported("https://example.com/x"), "foreign host unsupported");
+        check(SiegeMusicLink.linkId("https://www.youtube.com/watch?v=abc&t=10")
+                .equals(SiegeMusicLink.linkId("http://m.youtube.com/watch?v=abc")), "link identity ignores host/scheme");
+
+        SiegePersonalLibrary library = new SiegePersonalLibrary();
+        check(library.addLink("Track", "https://youtu.be/abc", 1L), "first add");
+        check(!library.addLink("Track again", "https://www.youtube.com/watch?v=abc&t=5", 2L), "duplicate link rejected");
+        check(library.size() == 1, "duplicate did not grow the library");
+        check(!library.addLink("Bad", "https://example.com/x", 3L), "unsupported host rejected");
+        check(library.get(0).state(Path.of("/nonexistent")) == SiegePersonalTrack.State.PENDING,
+                "link without audio is pending, never ready");
+    }
+
+    private static void libraryRoundTrip() throws Exception {
+        Path root = Files.createTempDirectory("siege-personal-");
+        SiegePersonalLibrary library = new SiegePersonalLibrary();
+        library.addLink("Song | with pipe", "https://soundcloud.com/a/b?si=tracking", 10L);
+        library.addFile("Local file", "local_track.wav", 65_000L, 11L);
+        String encoded = library.encode();
+        check(encoded.startsWith(SiegePersonalLibrary.HEADER), "header written");
+        check(encoded.contains("siege-personal-music/1"), "header prefix");
+
+        SiegePersonalLibrary decoded = new SiegePersonalLibrary();
+        decoded.decode(encoded);
+        check(decoded.size() == 2, "round trip keeps both entries");
+        check(decoded.get(0).title().equals("Song | with pipe"), "pipes survive the round trip");
+        check(decoded.get(0).link().equals("https://soundcloud.com/a/b?si=tracking"), "link survives encoding");
+        check(decoded.get(1).durationMs() == 65_000L, "duration survives");
+        check(decoded.encode().equals(encoded), "encoding is stable");
+
+        SiegePersonalLibrary corrupt = new SiegePersonalLibrary();
+        corrupt.decode("siege-personal-music/1\nbroken|line\nalso|bad|values|x|y|z\ngood|aHR0cHM6Ly95b3V0dS5iZS9hYmM||||1\n");
+        check(corrupt.size() <= 1, "malformed lines dropped without throwing");
+
+        SiegePersonalLibrary empty = new SiegePersonalLibrary();
+        empty.decode("");
+        check(empty.size() == 0, "empty content tolerated");
+        check(new SiegePersonalLibrary().encode().contains(SiegePersonalLibrary.HEADER), "empty library still writes header");
+        deleteTree(root);
+    }
+
+    private static void healingAndOrphans() throws Exception {
+        Path root = Files.createTempDirectory("siege-heal-");
+        Files.write(root.resolve("Existing.ogg"), new byte[]{1});
+        Files.write(root.resolve("second.wav"), new byte[]{1});
+        Files.write(root.resolve("ready.wav"), new byte[]{1});
+        Files.write(root.resolve("notes.txt"), new byte[]{1});
+
+        SiegePersonalLibrary library = new SiegePersonalLibrary();
+        library.addFile("Existing", "existing.ogg", 10_000L, 1L);
+        check(library.get(0).state(root) == SiegePersonalTrack.State.NEEDS_CONVERSION,
+                "ogg on disk is honest about needing a conversion");
+        check(library.ready(root).isEmpty(), "an ogg never enters the playable queue");
+        library.addFile("Ready", "ready.wav", 10_000L, 2L);
+        check(library.get(1).state(root) == SiegePersonalTrack.State.READY, "wav audio is ready");
+        check(library.ready(root).size() == 1, "only decodable audio is playable");
+
+        SiegePersonalLibrary missing = new SiegePersonalLibrary();
+        missing.addFile("Gone", "deleted.wav", 10_000L, 1L);
+        check(missing.get(0).state(root) == SiegePersonalTrack.State.MISSING_FILE, "missing file detected");
+        check(missing.heal(root), "heal reports a change");
+        check(missing.get(0).state(root) == SiegePersonalTrack.State.PENDING, "healed entry keeps title");
+        check(!missing.heal(root), "heal is idempotent");
+
+        SiegePersonalLibrary orphans = new SiegePersonalLibrary();
+        check(orphans.adoptOrphans(root, 5L) == 2, "only ogg/wav are adopted");
+        check(orphans.size() == 2, "orphans added");
+        check(orphans.adoptOrphans(root, 6L) == 0, "orphan adoption is idempotent");
+
+        SiegePersonalLibrary escape = new SiegePersonalLibrary();
+        escape.addFile("Escape", "../../secret.wav", 1L, 1L);
+        check(escape.get(0).resolve(root) == null, "path traversal rejected");
+        deleteTree(root);
+    }
+
+    private static void modes() {
+        check(SiegeConfig.musicSource == SiegeConfig.MusicSource.MIX, "default mode is mix");
+        check(SiegeConfig.MusicSource.MIX.next() == SiegeConfig.MusicSource.PERSONAL_ONLY, "mode cycle 1");
+        check(SiegeConfig.MusicSource.PERSONAL_ONLY.next() == SiegeConfig.MusicSource.BUNDLED_ONLY, "mode cycle 2");
+        check(SiegeConfig.MusicSource.BUNDLED_ONLY.next() == SiegeConfig.MusicSource.MIX, "mode cycle 3");
+        // Mode filtering is asserted structurally: the engine must contain all three branches.
+        String source = read("src/main/java/uy/santipdr/siege/client/SiegeMenuAudio.java");
+        check(source.contains("SiegeConfig.MusicSource.PERSONAL_ONLY && !entry.personal()"), "personal-only filter");
+        check(source.contains("SiegeConfig.MusicSource.BUNDLED_ONLY && entry.personal()"), "bundled-only filter");
+        check(source.contains("public static synchronized List<Entry> audibleEntries()"), "audible entries API");
+        check(source.contains("synchronized (PCM_LOCK)"), "PCM sector guarded between threads");
+    }
+
+    private static void importers() {
+        List<String> command = SiegeAudioImporter.linkCommand(Path.of("/tmp/out"), "https://youtu.be/abc");
+        check(command.get(0).equals("yt-dlp"), "import uses yt-dlp");
+        check(command.contains("--extract-audio") && command.contains("wav"), "import extracts wav");
+        check(command.contains("--no-playlist"), "playlist expansion disabled");
+        check(command.get(command.size() - 1).equals("https://youtu.be/abc"), "link is the last argument");
+        check(command.contains("ffmpeg:-ac 2 -ar 44100"), "output format pinned");
+
+        List<String> convert = SiegeAudioImporter.fileCommand(Path.of("/tmp/in.ogg"), Path.of("/tmp/out.wav"));
+        check(convert.get(0).equals("ffmpeg"), "conversion uses ffmpeg");
+        check(convert.contains("pcm_s16le"), "conversion targets PCM16");
+
+        check(SiegeAudioImporter.safeFileBase("Tale of a Cruel World!", "x").equals("tale-of-a-cruel-world"),
+                "file base is filesystem safe");
+        check(SiegeAudioImporter.safeFileBase(null, "abc").equals("personal-abc"), "fallback base");
+        check(SiegeAudioImporter.safeFileBase("日本語", "id7").equals("personal-id7"), "non latin titles fall back");
+
+        SiegeAudioImporter.Job invalid = SiegeAudioImporter.importLink(
+                Path.of("/tmp"), "https://example.com/x", "x", null);
+        check(invalid.state() == SiegeAudioImporter.State.FAILED, "unsupported link fails fast");
+        check(!invalid.running(), "failed job is not running");
+    }
+
+    private static void wavAndMixer() throws Exception {
+        Path dir = Files.createTempDirectory("siege-wav-");
+        Path wav = dir.resolve("tone.wav");
+        SiegeAudioImporter.writeSilentWav(wav, 2, 44_100, 2);
+        SiegeWavDecoder.Info info = SiegeWavDecoder.probe(wav);
+        check(info.valid() && info.playable(), "generated wav is playable");
+        check(info.channels() == 2 && info.sampleRate() == 44_100, "wav format read");
+        check(Math.abs(info.durationMs() - 2_000L) <= 5L, "wav duration read: " + info.durationMs());
+        check(SiegeAudioImporter.readWavDurationMs(wav) == info.durationMs(), "duration helpers agree");
+        check(!SiegeWavDecoder.probe(dir.resolve("missing.wav")).valid(), "missing wav rejected");
+
+        Path notWav = dir.resolve("fake.wav");
+        Files.writeString(notWav, "this is not audio at all, not even close");
+        check(!SiegeWavDecoder.probe(notWav).playable(), "fake wav rejected");
+
+        float[] half = SiegePcmMixer.toFloat(new byte[]{0, 0, (byte) 0xFF, 0x7F}, 16);
+        check(half.length == 2 && Math.abs(half[1] - 0.99997F) < 0.001F, "16-bit conversion");
+
+        float[] ramped = SiegePcmMixer.resample(new float[]{0F, 0F, 1F, 1F, 0F, 0F}, 2, 22_050, 44_100);
+        check(ramped.length == 10, "resampler doubles frames: " + ramped.length);
+        check(SiegePcmMixer.resample(half, 2, 44_100, 44_100) == half, "no-op resample returns input");
+
+        byte[] pcm = SiegePcmMixer.toPcm16(new float[]{2.0F, -2.0F, 0.0F, 0.5F});
+        check(pcm.length == 8, "pcm16 size");
+        check((short) ((pcm[0] & 0xFF) | (pcm[1] << 8)) == 32767, "clipping clamps high");
+        check((short) ((pcm[2] & 0xFF) | (pcm[3] << 8)) == -32767, "clipping clamps low");
+
+        float[] mix = new float[4];
+        SiegePcmMixer.mixInto(mix, 0, new float[]{0.5F, 0.5F}, 0.5F);
+        check(Math.abs(mix[0] - 0.25F) < 0.0001F, "mixInto applies gain");
+        check(SiegePcmMixer.peak(new float[]{0.2F, -0.9F}) == 0.9F, "peak meter");
+        deleteTree(dir);
+    }
+
+    private static String read(String path) {
+        try { return Files.readString(Path.of(path)); } catch (Exception error) { throw new AssertionError(error); }
+    }
+
+    private static void deleteTree(Path dir) throws Exception {
+        try (var files = Files.walk(dir)) {
+            files.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                try { Files.deleteIfExists(path); } catch (Exception ignored) { }
+            });
+        }
+    }
+}
