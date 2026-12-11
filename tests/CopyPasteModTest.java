@@ -9,6 +9,8 @@ import uy.santipdr.siege.client.SiegeCopyPaste;
 import uy.santipdr.siege.client.SiegeCopyPasteKeys;
 import uy.santipdr.siege.client.SiegeCopyPasteLibrary;
 import uy.santipdr.siege.client.SiegeCopyPasteTrigger;
+import uy.santipdr.siege.client.SiegeKeyCapture;
+import uy.santipdr.siege.client.SiegeCopyPasteHotkeys;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -39,6 +41,8 @@ public final class CopyPasteModTest {
             sending();
             keysAndControls();
             keyEdges();
+            captureRegistry();
+            openerIsDecoupled();
             System.out.println("SIEGE 5.64 CopyPasteMod: ranuras, teclas, import de CopyL, "
                     + "persistencia, envio y registro en Controles pasaron");
         } finally {
@@ -202,7 +206,8 @@ public final class CopyPasteModTest {
                   "keyCodes": [344, 345]
                 }
                 """, StandardCharsets.UTF_8);
-        Files.writeString(config.resolve("copyl.json"), "{\"openKey\": 346}", StandardCharsets.UTF_8);
+        // 298 = F9: distinto de AltGr para probar que la apertura se importa de verdad.
+        Files.writeString(config.resolve("copyl.json"), "{\"openKey\": 298}", StandardCharsets.UTF_8);
 
         SiegeCopyPaste.reload();
         SiegeCopyPasteLibrary imported = SiegeCopyPaste.library();
@@ -210,8 +215,8 @@ public final class CopyPasteModTest {
         check(imported.name(0).equals("Entrada"), "nombre importado de CopyL");
         check(imported.message(1).equals("/spawn"), "comando importado de CopyL");
         check(imported.key(0) == GLFW.GLFW_KEY_LEFT_SHIFT, "tecla importada de CopyL");
-        check(imported.openKey() == GLFW.GLFW_KEY_RIGHT_ALT,
-                "una ranura usaba AltGr: se descarta antes que robar la apertura");
+        check(imported.openKey() == GLFW.GLFW_KEY_F9,
+                "la tecla de apertura se importa de copyl.json");
         check(SiegeCopyPaste.importedFrom().equals("copyl-messages.json"), "se recuerda de donde vino");
         check(Files.isRegularFile(SiegeCopyPaste.file()), "la copia propia se escribe sola");
         check(Files.isRegularFile(config.resolve("copyl-messages.json")), "el archivo de CopyL no se toca");
@@ -298,6 +303,48 @@ public final class CopyPasteModTest {
 
         trigger.reset();
         check(!trigger.isDown(0), "reset deja todo suelto");
+    }
+
+    /** La ficha se registra para quedarse con la proxima tecla, y la suelta. */
+    private static void captureRegistry() {
+        SiegeKeyCapture.resetForTests();
+        check(!SiegeKeyCapture.isCapturing(), "sin captura al arrancar");
+        check(!SiegeKeyCapture.dispatch(GLFW.GLFW_KEY_A, 0), "sin nadie escuchando la tecla pasa de largo");
+
+        final int[] received = {-1};
+        SiegeKeyCapture.Listener listener = (code, modifiers) -> {
+            received[0] = code;
+            return true;
+        };
+        SiegeKeyCapture.begin(listener);
+        check(SiegeKeyCapture.isCapturing(), "hay captura activa");
+        check(SiegeKeyCapture.dispatch(GLFW.GLFW_KEY_F7, 0), "la tecla se consume");
+        check(received[0] == GLFW.GLFW_KEY_F7, "la pantalla recibe la tecla");
+
+        SiegeKeyCapture.end(listener);
+        check(!SiegeKeyCapture.isCapturing(), "la captura se libera");
+        check(!SiegeKeyCapture.dispatch(GLFW.GLFW_KEY_F7, 0), "despues de soltar no se consume");
+
+        // Un listener que no consume deja la tecla libre.
+        SiegeKeyCapture.Listener passThrough = (code, modifiers) -> false;
+        SiegeKeyCapture.begin(passThrough);
+        check(!SiegeKeyCapture.dispatch(GLFW.GLFW_KEY_B, 0), "un listener que no consume no bloquea");
+        SiegeKeyCapture.resetForTests();
+    }
+
+    /** El lector de teclas no conoce las pantallas: se abre por registro. */
+    private static void openerIsDecoupled() {
+        final String[] opened = {null};
+        SiegeCopyPasteHotkeys.setOpener(parent -> opened[0] = "ficha");
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.screen = null;
+        SiegeCopyPasteHotkeys.open(minecraft);
+        check("ficha".equals(opened[0]), "el atajo abre la ficha por el registro");
+
+        SiegeCopyPasteHotkeys.setOpener(null);
+        opened[0] = null;
+        SiegeCopyPasteHotkeys.open(minecraft);
+        check(opened[0] == null, "sin registro no se abre nada ni se rompe");
     }
 
     private static void keysAndControls() {

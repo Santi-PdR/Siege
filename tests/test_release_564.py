@@ -38,7 +38,7 @@ assert "public static final int SLOT_COUNT = 20;" in LIBRARY
 assert "public static final int UNBOUND = -1;" in LIBRARY
 assert "public static final int MOUSE_BASE = 1000;" in LIBRARY
 assert "public static final int MAX_MESSAGE = 256;" in LIBRARY
-assert "public static final int DEFAULT_OPEN_KEY = 345;" in LIBRARY, "AltGr de fabrica"
+assert "public static final int DEFAULT_OPEN_KEY = 346;" in LIBRARY, "AltGr (Alt derecho) de fabrica"
 assert "public int setKey(int slot, int binding)" in LIBRARY, "una tecla por ranura"
 assert "public boolean setOpenKey(int binding)" in LIBRARY
 assert "public boolean normalize()" in LIBRARY, "las invariantes se recuperan al cargar"
@@ -75,9 +75,20 @@ assert "KeyConflictContext.UNIVERSAL" in KEYS, "funciona en menu y en partida"
 assert "public static int openKeyBinding()" in KEYS
 assert "public static void applyOpenKey(int binding)" in KEYS
 assert "SiegeCopyPasteKeys.register(event)" in HOTKEYS
+# El lector de teclas no conoce pantallas: se abre por registro.
+assert "public interface ScreenOpener" in HOTKEYS
+assert "SiegeCopyPasteScreen" not in HOTKEYS, "hotkeys must stay screen-free"
+assert "SiegeSettingsScreen" not in HOTKEYS
+assert "SiegeKeyCapture.dispatch(event.getKeyCode(), event.getModifiers())" in HOTKEYS
+WIRING = read("src/main/java/uy/santipdr/siege/client/SiegeClientWiring.java")
+MOD = read("src/main/java/uy/santipdr/siege/SiegeMod.java")
+assert "SiegeCopyPasteHotkeys.setOpener(SiegeCopyPasteScreen.OPENER)" in WIRING
+assert "SiegeClientWiring.install();" in MOD
 
 # la ficha y su integracion al menu
 assert "public final class SiegeCopyPasteScreen extends Screen" in SCREEN
+assert "SiegeKeyCapture.Listener captureListener = this::captureKey" in SCREEN
+assert "SiegeKeyCapture.begin(captureListener)" in SCREEN
 assert "boolean captureKey(int keyCode, int modifiers)" in SCREEN
 assert "GLFW.GLFW_KEY_DELETE" in SCREEN and "GLFW.GLFW_KEY_ESCAPE" in SCREEN
 assert "bindMouse(slot, button)" in SCREEN

@@ -49,8 +49,11 @@ public final class SiegeCopyPasteLibrary {
     private static final int MOUSE_FIRST = 0;
     private static final int MOUSE_LAST = 7;
 
-    /** Teclas que abren la ficha de fabrica: AltGr a la derecha, como en CopyL. */
-    public static final int DEFAULT_OPEN_KEY = 345;
+    /**
+     * Tecla que abre la ficha de fabrica: AltGr = Alt derecho (GLFW 346), como en
+     * CopyL. 345 es Control derecho en GLFW y abriria la ficha con Ctrl.
+     */
+    public static final int DEFAULT_OPEN_KEY = 346;
 
     private static final String SEPARATOR = "|";
 
@@ -446,8 +449,8 @@ public final class SiegeCopyPasteLibrary {
             case 342 -> "ALT";
             case 343 -> "SUPER";
             case 344 -> "SHIFT DER";
-            case 345 -> "ALT GR";
-            case 346 -> "ALT DER";
+            case 345 -> "CTRL DER";
+            case 346 -> "ALT GR";
             case 347 -> "SUPER DER";
             case 348 -> "MENÚ";
             default -> null;

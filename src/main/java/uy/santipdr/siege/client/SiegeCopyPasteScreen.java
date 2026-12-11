@@ -54,6 +54,14 @@ public final class SiegeCopyPasteScreen extends Screen {
     private int[] keyBindings;
     private int footerY;
 
+    /** Quien abre la ficha: el atajo pasa por aca sin conocer la clase. */
+    public static final SiegeCopyPasteHotkeys.ScreenOpener OPENER = parent -> {
+        net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+        if (minecraft != null) minecraft.setScreen(new SiegeCopyPasteScreen(parent));
+    };
+
+    private final SiegeKeyCapture.Listener captureListener = this::captureKey;
+
     public SiegeCopyPasteScreen(Screen parent) {
         super(Component.literal("SIEGE // COPYPASTEMOD"));
         this.parent = parent;
@@ -164,6 +172,7 @@ public final class SiegeCopyPasteScreen extends Screen {
     /** Clic en el boton ABRIR: la proxima tecla se vuelve la tecla de apertura. */
     private void captureOpenKey() {
         awaitingSlot = -2;
+        SiegeKeyCapture.begin(captureListener);
         setStatus(label("Apretá la tecla que abre la ficha · Esc cancela",
                 "Press the key that opens the sheet · Esc cancels"));
         SiegeUiSounds.selection();
@@ -176,7 +185,7 @@ public final class SiegeCopyPasteScreen extends Screen {
     boolean captureKey(int keyCode, int modifiers) {
         if (awaitingSlot == SiegeCopyPasteLibrary.UNBOUND) return false;
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            awaitingSlot = SiegeCopyPasteLibrary.UNBOUND;
+            stopCapture();
             setStatus("");
             return true;
         }
@@ -187,13 +196,13 @@ public final class SiegeCopyPasteScreen extends Screen {
         }
         if (awaitingSlot == -2) {
             if (deleting) {
-                awaitingSlot = SiegeCopyPasteLibrary.UNBOUND;
+                stopCapture();
                 return true;
             }
             SiegeCopyPaste.library().setOpenKey(keyCode);
             SiegeCopyPasteKeys.applyOpenKey(keyCode);
             SiegeCopyPaste.save();
-            awaitingSlot = SiegeCopyPasteLibrary.UNBOUND;
+            stopCapture();
             setStatus(label("Tecla de apertura guardada", "Open key saved"));
             SiegeUiSounds.confirm();
             rebuildWidgets();
@@ -202,7 +211,7 @@ public final class SiegeCopyPasteScreen extends Screen {
         int previousOwner = SiegeCopyPaste.library().setKey(awaitingSlot, deleting
                 ? SiegeCopyPasteLibrary.UNBOUND : keyCode);
         SiegeCopyPaste.save();
-        awaitingSlot = SiegeCopyPasteLibrary.UNBOUND;
+        stopCapture();
         setStatus(deleting
                 ? label("Tecla borrada", "Key cleared")
                 : previousOwner != SiegeCopyPasteLibrary.UNBOUND
@@ -210,6 +219,11 @@ public final class SiegeCopyPasteScreen extends Screen {
                         : label("Tecla guardada", "Key saved"));
         SiegeUiSounds.confirm();
         return true;
+    }
+
+    private void stopCapture() {
+        awaitingSlot = SiegeCopyPasteLibrary.UNBOUND;
+        SiegeKeyCapture.end(captureListener);
     }
 
     private void bindMouse(int slot, int button) {
@@ -342,6 +356,7 @@ public final class SiegeCopyPasteScreen extends Screen {
                 SiegeUiSounds.back();
             } else if (button == 0) {
                 awaitingSlot = slot;
+                SiegeKeyCapture.begin(captureListener);
                 setStatus(label("Escuchando…", "Listening…"));
                 SiegeUiSounds.selection();
             } else {
@@ -385,12 +400,14 @@ public final class SiegeCopyPasteScreen extends Screen {
 
     @Override
     public void removed() {
+        SiegeKeyCapture.end(captureListener);
         saveIfNeeded(true);
         super.removed();
     }
 
     @Override
     public void onClose() {
+        SiegeKeyCapture.end(captureListener);
         saveIfNeeded(true);
         SiegeUiSounds.back();
         if (minecraft != null) minecraft.setScreen(parent);

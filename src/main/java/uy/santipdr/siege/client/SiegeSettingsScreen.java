@@ -622,6 +622,7 @@ public final class SiegeSettingsScreen extends Screen {
         if (!awaitingOpenKey) return false;
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
             awaitingOpenKey = false;
+            SiegeKeyCapture.end(captureListener);
             return true;
         }
         if (SiegeCopyPasteLibrary.isModifierKey(keyCode)) return true;
@@ -629,18 +630,22 @@ public final class SiegeSettingsScreen extends Screen {
         SiegeCopyPasteKeys.applyOpenKey(keyCode);
         SiegeCopyPaste.save();
         awaitingOpenKey = false;
+        SiegeKeyCapture.end(captureListener);
         SiegeUiSounds.confirm();
         rebuildWidgets();
         return true;
     }
 
+    private final SiegeKeyCapture.Listener captureListener = this::captureOpenKey;
+
     private void captureCopyPasteOpenKey(SiegeButton button) {
         awaitingOpenKey = true;
+        SiegeKeyCapture.begin(captureListener);
         button.setMessage(Component.literal(label("APRETÁ LA TECLA…", "PRESS THE KEY…")));
     }
 
     @Override
-    public void removed() { SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); super.removed(); }
+    public void removed() { SiegeKeyCapture.end(captureListener); SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); super.removed(); }
     @Override
     public void onClose() { SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }

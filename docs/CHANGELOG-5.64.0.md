@@ -95,7 +95,20 @@ valor**, en Controles y en el modelo, así nunca quedan desincronizados.
 - Traducciones: `key.siege.copypaste.open`, `key.categories.siege` y las cadenas
   de la sección existen en los **14** archivos de idioma.
 
-## 7. Notas
+## 7. Correcciones detectadas al preparar el CI
+
+- **AltGr es 346, no 345.** 345 es *Control derecho* en GLFW: la ficha se habría
+  abierto con Ctrl derecho. Se corrigió el código por defecto y la etiqueta.
+- **El lector de teclas ya no conoce pantallas.** Se separó en
+  `SiegeKeyCapture` (quién escucha la próxima tecla) y un `ScreenOpener`
+  registrado desde `SiegeClientWiring`. Así el modelo, el lector y la lógica se
+  compilan y prueban **sin arrastrar medio cliente**, y el CI puede ejecutar
+  `CopyPasteModTest` de verdad.
+- El paso de CI se separó en dos conjuntos honestos: **núcleo** (sin pantallas)
+  y **navegación** (modelo, geometría y botón). Las pantallas las compila el
+  build real de Forge, donde existen todas las clases de Minecraft.
+
+## 8. Notas
 
 - Es una actualización de cliente; no cambia mundo ni protocolo.
 - El envío usa el chat normal, así que las reglas del servidor (longitud, spam,

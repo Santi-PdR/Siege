@@ -8,6 +8,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import uy.santipdr.siege.client.SiegeConfig;
+import uy.santipdr.siege.client.SiegeClientWiring;
 
 @Mod(SiegeMod.MOD_ID)
 public final class SiegeMod {
@@ -35,6 +36,9 @@ public final class SiegeMod {
     public SiegeMod() {
         SOUNDS.register(FMLJavaModLoadingContext.get().getModEventBus());
         SiegeConfig.load();
+        // CopyPasteMod: el atajo abre la ficha sin que el lector de teclas tenga
+        // que conocer las pantallas. El cableado vive del lado del cliente.
+        SiegeClientWiring.install();
     }
 
     private static RegistryObject<SoundEvent> sound(String id) {

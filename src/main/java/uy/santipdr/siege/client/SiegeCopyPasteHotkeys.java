@@ -2,9 +2,7 @@ package uy.santipdr.siege.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
@@ -77,10 +75,28 @@ public final class SiegeCopyPasteHotkeys {
         return screen == null || screen instanceof net.minecraft.client.gui.screens.TitleScreen;
     }
 
+    /**
+     * Quien abre la ficha se registra aca. Asi este archivo no necesita conocer
+     * la pantalla y se puede compilar y probar solo con el teclado.
+     */
+    public interface ScreenOpener {
+        void open(Screen parent);
+    }
+
+    private static ScreenOpener opener;
+
+    public static synchronized void setOpener(ScreenOpener screenOpener) {
+        opener = screenOpener;
+    }
+
     public static void open(Minecraft minecraft) {
-        if (minecraft == null) return;
+        ScreenOpener current;
+        synchronized (SiegeCopyPasteHotkeys.class) {
+            current = opener;
+        }
+        if (minecraft == null || current == null) return;
         SiegeUiSounds.confirm();
-        minecraft.setScreen(new SiegeCopyPasteScreen(minecraft.screen));
+        current.open(minecraft.screen);
     }
 
     private static void pollSlots(Minecraft minecraft) {
@@ -131,14 +147,7 @@ public final class SiegeCopyPasteHotkeys {
      */
     @SubscribeEvent
     public static void onKeyPressed(ScreenEvent.KeyPressed.Pre event) {
-        Screen screen = event.getScreen();
-        if (screen instanceof SiegeCopyPasteScreen ficha) {
-            if (ficha.captureKey(event.getKeyCode(), event.getModifiers())) event.setCanceled(true);
-            return;
-        }
-        if (screen instanceof SiegeSettingsScreen ajustes) {
-            if (ajustes.captureOpenKey(event.getKeyCode(), event.getModifiers())) event.setCanceled(true);
-        }
+        if (SiegeKeyCapture.dispatch(event.getKeyCode(), event.getModifiers())) event.setCanceled(true);
     }
 
     static void reset() {
@@ -152,8 +161,4 @@ public final class SiegeCopyPasteHotkeys {
         reset();
     }
 
-    /** El chat abierto es texto: la tecla de una ranura no debe enviar nada. */
-    public static boolean typing(Screen screen) {
-        return screen instanceof ChatScreen || screen instanceof InventoryScreen;
-    }
 }

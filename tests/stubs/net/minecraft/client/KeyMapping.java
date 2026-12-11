@@ -43,5 +43,6 @@ public class KeyMapping implements Comparable<KeyMapping> {
     public boolean same(KeyMapping other) { return other != null && other.key.equals(key); }
     public Component getTranslatedKeyMessage() { return key.getDisplayName(); }
     public boolean isUnbound() { return key.getValue() == -1; }
+    public void setKeyConflictContext(net.minecraftforge.client.settings.KeyConflictContext context) { }
     @Override public int compareTo(KeyMapping other) { return name.compareTo(other.name); }
 }
