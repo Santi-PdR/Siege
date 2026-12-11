@@ -121,8 +121,10 @@ public final class PersonalMusicTest {
         check(withFile.get(0).hasLink(), "el enlace sobrevive a la curacion");
 
         SiegePersonalLibrary orphans = new SiegePersonalLibrary();
-        check(orphans.adoptOrphans(root, 5L) == 2, "only ogg/wav are adopted");
-        check(orphans.size() == 2, "orphans added");
+        // En la carpeta hay Existing.ogg, second.wav, ready.wav y notes.txt:
+        // se adoptan los tres de audio y el .txt se ignora.
+        check(orphans.adoptOrphans(root, 5L) == 3, "only ogg/wav are adopted");
+        check(orphans.size() == 3, "orphans added");
         check(orphans.adoptOrphans(root, 6L) == 0, "orphan adoption is idempotent");
 
         SiegePersonalLibrary escape = new SiegePersonalLibrary();
