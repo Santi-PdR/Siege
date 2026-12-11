@@ -2,9 +2,26 @@
 
 Cliente Forge **1.20.1** para Eternal Craft: SIEGE. Reemplaza y amplía la experiencia de menús de Minecraft con una interfaz táctica propia, Intel, multimedia, fondos operacionales, navegación del servidor y herramientas de diagnóstico.
 
+## SIEGE 5.64 — CopyPasteMod
+
+La versión actual en desarrollo es **5.64.0**. Suma **CopyPasteMod**: guardás textos y los atás a cualquier tecla; al apretarla, el mensaje sale al chat.
+
+### CopyPasteMod (portado de CopyL)
+
+- **Veinte ranuras**: nombre corto, mensaje de una línea y tecla. Un mensaje que empieza con `/` sale como comando.
+- **Cualquier tecla vale**: letras, números, teclado numérico, flechas, F1–F12 y los **botones laterales del ratón**.
+- La ficha se abre con **AltGr** y también se puede reasignar en **Opciones → Controles → SIEGE** (o desde Ajustes), siempre con el mismo valor en los dos lados.
+- Reglas heredadas del original: la tecla de apertura queda reservada, una tecla pertenece a una sola ranura y una tecla sostenida envía una sola vez.
+- Vive en `config/siege-copypaste.txt`. Si tenías **CopyL**, sus mensajes se importan una sola vez y sus archivos **nunca** se modifican.
+- Se abre desde la portada (**ATAJOS**) y desde **Ajustes → ATAJOS**.
+
+### Navegación (5.63)
+
+- La portada usa **seis filas uniformes** (5.64 sumó ATAJOS) y sigue entrando en ventanas de 240 px.
+
 ## SIEGE 5.63 — Orden de interfaces + música personal
 
-La versión actual en desarrollo es **5.63.0**. Esta revisión ordena el acceso a las pantallas y suma música propia por enlace.
+Revisión anterior: ordenó el acceso a las pantallas y sumó música propia por enlace.
 
 ### Navegación uniforme
 
@@ -137,6 +154,7 @@ Un PR no se considera listo sólo porque el código compile: también deben pasa
 
 ## Documentación actual
 
+- [Cambios de SIEGE 5.64](docs/CHANGELOG-5.64.0.md)
 - [Cambios de SIEGE 5.63](docs/CHANGELOG-5.63.0.md)
 - [Cambios de SIEGE 5.62](docs/CHANGELOG-5.62.0.md)
 - [Cambios de SIEGE 5.61](docs/CHANGELOG-5.61.0.md)
