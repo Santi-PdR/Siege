@@ -43,6 +43,10 @@ public final class PersonalMusicTest {
         check(!SiegeMusicLink.supported("https://example.com/x"), "foreign host unsupported");
         check(SiegeMusicLink.linkId("https://www.youtube.com/watch?v=abc&t=10")
                 .equals(SiegeMusicLink.linkId("http://m.youtube.com/watch?v=abc")), "link identity ignores host/scheme");
+        check(!SiegeMusicLink.linkId("https://youtu.be/abc123").equals(SiegeMusicLink.linkId("https://youtu.be/xyz789")),
+                "dos videos distintos no comparten identidad");
+        check(SiegeMusicLink.linkId("https://youtu.be/abc123")
+                .equals(SiegeMusicLink.linkId("https://www.youtube.com/watch?v=abc123")), "youtu.be y watch?v= coinciden");
 
         SiegePersonalLibrary library = new SiegePersonalLibrary();
         check(library.addLink("Track", "https://youtu.be/abc", 1L), "first add");

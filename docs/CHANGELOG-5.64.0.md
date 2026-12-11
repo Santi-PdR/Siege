@@ -104,6 +104,10 @@ valor**, en Controles y en el modelo, así nunca quedan desincronizados.
   registrado desde `SiegeClientWiring`. Así el modelo, el lector y la lógica se
   compilan y prueban **sin arrastrar medio cliente**, y el CI puede ejecutar
   `CopyPasteModTest` de verdad.
+- **Dos temas distintos de YouTube eran el mismo tema.** El identificador de un
+  enlace descartaba toda la consulta, y en YouTube el video vive en `v=`: el
+  segundo link se rechazaba como duplicado. Ahora la identidad conserva el
+  identificador del tema y sigue ignorando `list`, `t`, `si` y demás adornos.
 - El paso de CI se separó en dos conjuntos honestos: **núcleo** (sin pantallas)
   y **navegación** (modelo, geometría y botón). Las pantallas las compila el
   build real de Forge, donde existen todas las clases de Minecraft.

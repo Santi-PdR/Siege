@@ -82,6 +82,11 @@ public final class SiegeMusicLink {
     /**
      * Deterministic, filesystem-safe identity for a link. Two pasted variants of
      * the same track (with tracking parameters, mobile host, etc.) share an id.
+     *
+     * Ojo: no alcanza con tirar la query. En YouTube el tema vive justamente en
+     * {@code v=}, asi que dos videos distintos quedaban con el mismo id y el
+     * segundo se rechazaba como duplicado. Se conserva el identificador real del
+     * tema y se descarta todo lo decorativo (listas, tiempos, utm, etc.).
      */
     public static String linkId(String raw) {
         String value = normalize(raw);
@@ -89,11 +94,44 @@ public final class SiegeMusicLink {
         String key = value;
         int cut = key.indexOf('#');
         if (cut >= 0) key = key.substring(0, cut);
-        cut = key.indexOf('?');
-        if (cut >= 0) key = key.substring(0, cut);
+        String track = trackKey(key);
         key = key.toLowerCase(Locale.ROOT).replace("https://", "").replace("http://", "");
         key = key.replace("www.", "").replace("m.", "");
+        cut = key.indexOf('?');
+        if (cut >= 0) key = key.substring(0, cut);
+        key = key + "|" + track;
         return Integer.toHexString(key.hashCode());
+    }
+
+    /** El identificador del tema, si el enlace lo trae; vacio si no aplica. */
+    private static String trackKey(String link) {
+        try {
+            URI uri = new URI(link);
+            String query = uri.getQuery();
+            Kind kind = kind(link);
+            if (kind == Kind.YOUTUBE || kind == Kind.YOUTUBE_MUSIC) {
+                String id = queryParameter(query, "v");
+                if (!id.isEmpty()) return id.toLowerCase(Locale.ROOT);
+                String path = uri.getPath() == null ? "" : uri.getPath();
+                // youtu.be/<id> — el identificador es el primer segmento del camino.
+                String trimmed = path.startsWith("/") ? path.substring(1) : path;
+                int slash = trimmed.indexOf('/');
+                return (slash >= 0 ? trimmed.substring(0, slash) : trimmed).toLowerCase(Locale.ROOT);
+            }
+        } catch (Exception ignored) {
+            return "";
+        }
+        return "";
+    }
+
+    private static String queryParameter(String query, String name) {
+        if (query == null || query.isEmpty()) return "";
+        for (String pair : query.split("&")) {
+            int eq = pair.indexOf('=');
+            String key = eq >= 0 ? pair.substring(0, eq) : pair;
+            if (key.equalsIgnoreCase(name)) return eq >= 0 ? pair.substring(eq + 1) : "";
+        }
+        return "";
     }
 
     private static String host(URI uri) {
