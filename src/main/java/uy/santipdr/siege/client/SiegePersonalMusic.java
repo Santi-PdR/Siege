@@ -43,7 +43,7 @@ public final class SiegePersonalMusic {
         LIBRARY.decode(content);
         Path root = SiegePersonalPaths.musicDir();
         try { Files.createDirectories(root); } catch (Exception ignored) { }
-        if (LIBRARY.adoptOrphans(root, System.currentTimeMillis())) persist();
+        if (LIBRARY.adoptOrphans(root, System.currentTimeMillis()) > 0) persist();
         else if (LIBRARY.heal(root)) persist();
     }
 
