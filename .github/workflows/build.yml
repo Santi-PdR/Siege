@@ -137,25 +137,16 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java \
             src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java"
 
+          # Cada conjunto se compila y corre por separado: si algo falla, la
+          # anotación del check dice cuál y con qué error.
           mkdir -p build/audio-check
-          javac -Xlint:-options -d build/audio-check $stub_sources $core_sources \
-            tests/PersonalMusicTest.java
-          java -cp build/audio-check PersonalMusicTest
-
+          scripts/ci-run-report.sh audio "javac -Xlint:-options -d build/audio-check $stub_sources $core_sources tests/PersonalMusicTest.java && java -cp build/audio-check PersonalMusicTest"
           mkdir -p build/engine-check
-          javac -Xlint:-options -d build/engine-check $stub_sources $core_sources \
-            tests/MenuAudioEngineTest.java
-          java -cp build/engine-check MenuAudioEngineTest
-
+          scripts/ci-run-report.sh engine "javac -Xlint:-options -d build/engine-check $stub_sources $core_sources tests/MenuAudioEngineTest.java && java -cp build/engine-check MenuAudioEngineTest"
           mkdir -p build/copypaste-check
-          javac -Xlint:-options -d build/copypaste-check $stub_sources $core_sources \
-            tests/CopyPasteModTest.java
-          java -cp build/copypaste-check CopyPasteModTest
-
+          scripts/ci-run-report.sh copypaste "javac -Xlint:-options -d build/copypaste-check $stub_sources $core_sources tests/CopyPasteModTest.java && java -cp build/copypaste-check CopyPasteModTest"
           mkdir -p build/navigation-tests
-          javac -Xlint:-options -d build/navigation-tests $stub_sources $navigation_sources \
-            tests/NavigationIdentityTest.java
-          java -cp build/navigation-tests NavigationIdentityTest
+          scripts/ci-run-report.sh navigation "javac -Xlint:-options -d build/navigation-tests $stub_sources $navigation_sources tests/NavigationIdentityTest.java && java -cp build/navigation-tests NavigationIdentityTest"
 
       - name: Verify menu theme scope and drawing bounds
         run: |
