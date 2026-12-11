@@ -331,7 +331,11 @@ jobs:
           java -cp build/gui-resource-tests GuiResourceRegressionTest
 
       - name: Compile and verify
-        run: gradle --no-daemon reportBuildTools clean build
+        shell: bash
+        run: |
+          # Igual que los chequeos previos: si gradle falla, su salida se publica
+          # como anotaciones, que sí se pueden leer aunque el log no baje.
+          scripts/ci-run-report.sh gradle gradle --no-daemon reportBuildTools clean build
 
       - uses: actions/upload-artifact@v7
         with:
