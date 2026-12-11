@@ -20,13 +20,26 @@ public final class PersonalMusicTest {
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
 
     public static void main(String[] args) throws Exception {
+        // SiegeConfig resuelve su carpeta al cargar la clase: sin esto se cae en
+        // la primera lectura de la configuracion.
+        Path sandbox = Files.createTempDirectory("siege-config-");
+        System.setProperty("siege.test.config", sandbox.toString());
+        try {
+            run();
+        } finally {
+            System.setProperty("siege.test.config", "");
+            deleteTree(sandbox);
+        }
+        System.out.println("SIEGE 5.63 personal music: links, library, healing, modes, importers and PCM passed");
+    }
+
+    private static void run() throws Exception {
         links();
         libraryRoundTrip();
         healingAndOrphans();
         modes();
         importers();
         wavAndMixer();
-        System.out.println("SIEGE 5.63 personal music: links, library, healing, modes, importers and PCM passed");
     }
 
     private static void links() {
@@ -187,8 +200,13 @@ public final class PersonalMusicTest {
         float[] half = SiegePcmMixer.toFloat(new byte[]{0, 0, (byte) 0xFF, 0x7F}, 16);
         check(half.length == 2 && Math.abs(half[1] - 0.99997F) < 0.001F, "16-bit conversion");
 
+        // 3 frames a 22,05 kHz al doble de frecuencia: 6 frames de salida (12
+        // muestras intercaladas), interpolando entre las originales y sin
+        // inventar nada fuera de rango.
         float[] ramped = SiegePcmMixer.resample(new float[]{0F, 0F, 1F, 1F, 0F, 0F}, 2, 22_050, 44_100);
-        check(ramped.length == 10, "resampler doubles frames: " + ramped.length);
+        check(ramped.length == 12, "resampler regenera las muestras faltantes: " + ramped.length);
+        check(ramped[0] == 0F && ramped[ramped.length - 1] == 0F, "las puntas se conservan");
+        for (float value : ramped) check(value >= 0F && value <= 1F, "la interpolacion no se sale del rango");
         check(SiegePcmMixer.resample(half, 2, 44_100, 44_100) == half, "no-op resample returns input");
 
         byte[] pcm = SiegePcmMixer.toPcm16(new float[]{2.0F, -2.0F, 0.0F, 0.5F});
