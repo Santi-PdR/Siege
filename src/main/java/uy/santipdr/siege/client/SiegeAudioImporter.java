@@ -355,7 +355,12 @@ public final class SiegeAudioImporter {
                 | ((bytes[offset + 3] & 0xFFL) << 24);
     }
 
-    static void writeSilentWav(Path target, int seconds, int rate, int channels) throws IOException {
+    /**
+     * Escribe un WAV mudo. Es público para que las pruebas puedan generar audio
+     * real sin depender de yt-dlp: mientras el importador no pueda mostrar su
+     * trabajo con un archivo conocido, no hay forma de saber si decodifica bien.
+     */
+    public static void writeSilentWav(Path target, int seconds, int rate, int channels) throws IOException {
         int frames = Math.max(1, seconds * rate);
         int dataSize = frames * channels * 2;
         try (OutputStream out = Files.newOutputStream(target)) {
