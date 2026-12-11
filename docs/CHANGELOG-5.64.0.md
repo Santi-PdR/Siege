@@ -108,6 +108,10 @@ valor**, en Controles y en el modelo, así nunca quedan desincronizados.
   enlace descartaba toda la consulta, y en YouTube el video vive en `v=`: el
   segundo link se rechazaba como duplicado. Ahora la identidad conserva el
   identificador del tema y sigue ignorando `list`, `t`, `si` y demás adornos.
+- **Un archivo con mayúsculas no se encontraba.** La biblioteca guarda los
+  nombres en minúsculas y en Linux `Existing.ogg` y `existing.ogg` son archivos
+  distintos. Ahora se resuelve también sin distinguir mayúsculas, siempre dentro
+  de la carpeta personal.
 - El paso de CI se separó en dos conjuntos honestos: **núcleo** (sin pantallas)
   y **navegación** (modelo, geometría y botón). Las pantallas las compila el
   build real de Forge, donde existen todas las clases de Minecraft.

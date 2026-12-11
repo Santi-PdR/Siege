@@ -93,7 +93,9 @@ public final class PersonalMusicTest {
         Files.write(root.resolve("notes.txt"), new byte[]{1});
 
         SiegePersonalLibrary library = new SiegePersonalLibrary();
-        library.addFile("Existing", "existing.ogg", 10_000L, 1L);
+        // El archivo se llama Existing.ogg en disco; la entrada guarda el nombre
+        // en minúsculas, como todo lo que viene del jugador.
+        library.addFile("Existing", "Existing.ogg", 10_000L, 1L);
         check(library.get(0).state(root) == SiegePersonalTrack.State.NEEDS_CONVERSION,
                 "ogg on disk is honest about needing a conversion");
         check(library.ready(root).isEmpty(), "an ogg never enters the playable queue");

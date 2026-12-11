@@ -51,9 +51,23 @@ public record SiegePersonalTrack(String id, String title, String link, String fi
     /** Resolves inside the personal music folder only; never escapes it. */
     public Path resolve(Path musicRoot) {
         if (musicRoot == null || fileName.isEmpty() || !playableName(fileName)) return null;
-        Path candidate = musicRoot.resolve(fileName).normalize();
-        if (!candidate.startsWith(musicRoot.normalize())) return null;
-        return java.nio.file.Files.isRegularFile(candidate) ? candidate : null;
+        Path root = musicRoot.normalize();
+        // El nombre se guarda en minúsculas, pero el archivo del jugador puede
+        // tener mayúsculas: en Linux son archivos distintos. Se prueba el nombre
+        // guardado y, si no está, una búsqueda sin distinguir mayúsculas dentro
+        // de la carpeta (nunca fuera de ella).
+        Path candidate = root.resolve(fileName).normalize();
+        if (!candidate.startsWith(root)) return null;
+        if (java.nio.file.Files.isRegularFile(candidate)) return candidate;
+        try (var files = java.nio.file.Files.list(root)) {
+            for (Path entry : files.toList()) {
+                if (!java.nio.file.Files.isRegularFile(entry)) continue;
+                if (entry.getFileName().toString().equalsIgnoreCase(fileName)) return entry;
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
+        return null;
     }
 
     public String stateLabel(Path musicRoot, boolean spanish) {
