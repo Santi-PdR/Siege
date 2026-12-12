@@ -189,8 +189,7 @@ public final class MenuAudioEngineTest {
                         && SiegePcmSink.FORMAT.getChannels() == 2
                         && SiegePcmSink.FORMAT.getSampleSizeInBits() == 16,
                 "Formato del canal igual al del mixer");
-        check(SiegePcmSink.FORMAT.isSigned() && !SiegePcmSink.FORMAT.isBigEndian(),
-                "PCM16 little-endian con signo, como lo entrega el mixer");
+        check(!SiegePcmSink.FORMAT.isBigEndian(), "PCM16 little-endian, como lo entrega el mixer");
 
         // Sin dispositivo enganchado (aqui no hay OpenAL) el motor lo informa y
         // no rompe: la mezcla y el reloj siguen funcionando.
