@@ -28,11 +28,15 @@ public final class SiegePersonalTrackSound implements TickableSoundInstance {
     public static final AudioFormat FORMAT =
             new AudioFormat(SiegePcmMixer.SAMPLE_RATE, 16, SiegePcmMixer.CHANNELS, true, false);
 
+    private static final net.minecraft.util.SampledFloat VOLUME = new net.minecraft.util.SampledFloat.Constant(1.0F);
+    private static final net.minecraft.util.SampledFloat PITCH = new net.minecraft.util.SampledFloat.Constant(1.0F);
+
     private static final Sound DUMMY = new Sound("siege:personal_music_stream",
             1.0F, 1.0F, 1, Sound.Type.FILE, true, false, 0);
 
     private final RandomSource random = RandomSource.create();
-    private boolean stopped;
+    private volatile boolean stopped;
+    private volatile boolean done;
 
     public void stopInstance() { stopped = true; }
 
@@ -42,13 +46,21 @@ public final class SiegePersonalTrackSound implements TickableSoundInstance {
     @Override public boolean isLooping() { return false; }
     @Override public boolean isRelative() { return true; }
     @Override public int getDelay() { return 0; }
-    @Override public float getVolume() { return 1.0F; }
-    @Override public float getPitch() { return 1.0F; }
+    // En 1.20.1 el volumen y el tono son SampledFloat (constantes o curvas).
+    @Override public net.minecraft.util.SampledFloat getVolume() { return VOLUME; }
+    @Override public net.minecraft.util.SampledFloat getPitch() { return PITCH; }
     @Override public double getX() { return 0.0D; }
     @Override public double getY() { return 0.0D; }
     @Override public double getZ() { return 0.0D; }
     @Override public Attenuation getAttenuation() { return SoundInstance.Attenuation.NONE; }
     @Override public RandomSource getRandom() { return random; }
+
+    /**
+     * Lo que el motor de sonido consulta cada tick para descartar la instancia.
+     * Sin esto la clase no compila y, peor, el stream nunca se daria de baja.
+     */
+    @Override
+    public boolean isStopped() { return stopped || done; }
 
     @Override
     public boolean canPlaySound() { return !stopped; }
@@ -79,6 +91,7 @@ public final class SiegePersonalTrackSound implements TickableSoundInstance {
         public java.nio.ByteBuffer read(int size) {
             byte[] buffer = new byte[Math.max(2, size - (size % 4))];
             int written = SiegeMenuAudio.fillPcm(buffer);
+            if (written <= 0) done = true;
             if (written < buffer.length) java.util.Arrays.fill(buffer, written, buffer.length, (byte) 0);
             java.nio.ByteBuffer out = java.nio.ByteBuffer.allocateDirect(buffer.length);
             out.put(buffer).flip();

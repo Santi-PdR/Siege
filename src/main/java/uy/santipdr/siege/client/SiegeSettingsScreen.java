@@ -638,10 +638,14 @@ public final class SiegeSettingsScreen extends Screen {
 
     private final SiegeKeyCapture.Listener captureListener = this::captureOpenKey;
 
-    private void captureCopyPasteOpenKey(SiegeButton button) {
+    private void captureCopyPasteOpenKey(AbstractWidget button) {
         awaitingOpenKey = true;
         SiegeKeyCapture.begin(captureListener);
-        button.setMessage(Component.literal(label("APRETÁ LA TECLA…", "PRESS THE KEY…")));
+        // El primer botón avisa en su propio texto; el segundo solo reusa el
+        // gesto y no debe quedar mudo.
+        if (button != null) {
+            button.setMessage(Component.literal(label("APRETÁ LA TECLA…", "PRESS THE KEY…")));
+        }
     }
 
     @Override

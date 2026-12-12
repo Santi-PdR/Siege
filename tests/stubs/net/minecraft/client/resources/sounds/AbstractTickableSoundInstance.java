@@ -9,8 +9,10 @@ public abstract class AbstractTickableSoundInstance implements TickableSoundInst
     protected SoundInstance.Attenuation attenuation = SoundInstance.Attenuation.NONE;
     protected boolean looping;
     protected int delay;
-    protected float pitch = 1.0F;
-    protected float volume = 1.0F;
+    protected net.minecraft.util.SampledFloat pitch =
+            new net.minecraft.util.SampledFloat.Constant(1.0F);
+    protected net.minecraft.util.SampledFloat volume =
+            new net.minecraft.util.SampledFloat.Constant(1.0F);
     protected double x, y, z;
     protected boolean relative;
     protected AbstractTickableSoundInstance(SoundEvent event, SoundSource source, RandomSource random) {
@@ -22,8 +24,9 @@ public abstract class AbstractTickableSoundInstance implements TickableSoundInst
     @Override public boolean isLooping() { return looping; }
     @Override public boolean isRelative() { return relative; }
     @Override public int getDelay() { return delay; }
-    @Override public float getVolume() { return volume; }
-    @Override public float getPitch() { return pitch; }
+    @Override public net.minecraft.util.SampledFloat getVolume() { return volume; }
+    @Override public net.minecraft.util.SampledFloat getPitch() { return pitch; }
+    @Override public boolean isStopped() { return false; }
     @Override public double getX() { return x; }
     @Override public double getY() { return y; }
     @Override public double getZ() { return z; }
