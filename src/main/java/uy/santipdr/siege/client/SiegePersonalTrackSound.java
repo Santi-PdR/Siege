@@ -83,7 +83,7 @@ public final class SiegePersonalTrackSound implements TickableSoundInstance {
     public void tick() { }
 
     /** Pull-model stream: the device asks, SIEGE fills. */
-    static final class PcmAudioStream implements AudioStream {
+    final class PcmAudioStream implements AudioStream {
         @Override
         public AudioFormat getFormat() { return FORMAT; }
 

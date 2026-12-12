@@ -23,8 +23,12 @@ public final class SimpleSoundInstance implements SoundInstance {
     @Override public boolean isLooping() { return false; }
     @Override public boolean isRelative() { return true; }
     @Override public int getDelay() { return 0; }
-    @Override public float getVolume() { return volume; }
-    @Override public float getPitch() { return pitch; }
+    @Override public net.minecraft.util.SampledFloat getVolume() {
+        return new net.minecraft.util.SampledFloat.Constant(volume);
+    }
+    @Override public net.minecraft.util.SampledFloat getPitch() {
+        return new net.minecraft.util.SampledFloat.Constant(pitch);
+    }
     @Override public double getX() { return 0; }
     @Override public double getY() { return 0; }
     @Override public double getZ() { return 0; }
