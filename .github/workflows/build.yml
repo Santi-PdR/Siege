@@ -160,7 +160,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: compile-check-logs
-          path: build/ci-*.log
+          path: ci-logs/ci-*.log
           if-no-files-found: ignore
           retention-days: 3
 

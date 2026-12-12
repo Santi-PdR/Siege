@@ -18,8 +18,11 @@ if [ "$#" -eq 0 ]; then
   exit 2
 fi
 
-mkdir -p build
-log="build/ci-${label}.log"
+# Fuera de build/: el paso real corre `gradle clean build`, y clean borra esa
+# carpeta. Si el log viviera ahi, el archivo quedaria desvinculado y vacio justo
+# cuando mas se lo necesita.
+mkdir -p ci-logs
+log="ci-logs/ci-${label}.log"
 
 if "$@" >"${log}" 2>&1; then
   echo "[${label}] ok"
