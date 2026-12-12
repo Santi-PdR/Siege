@@ -193,12 +193,27 @@ public final class MenuAudioEngineTest {
 
         // Sin dispositivo enganchado (aqui no hay OpenAL) el motor lo informa y
         // no rompe: la mezcla y el reloj siguen funcionando.
-        SiegeConfig.selectedTrack = -1;
+        // El tramo anterior quito el tema personal; se deja uno nuevo para que
+        // haya algo que mezclar.
+        SiegePersonalLibrary library = SiegePersonalMusic.library();
+        writeWav(root().resolve("sin-altavoz.wav"), 1);
+        check(library.addFile("Sin altavoz", "sin-altavoz.wav", 1_000L, 2L), "tema personal para el canal");
+        SiegePersonalMusic.onChange();
+        SiegeMenuAudio.refreshPersonal();
+
         SiegeConfig.music = true;
         SiegeConfig.musicVolume = 100;
         Minecraft.getInstance().level = null;
         Minecraft.getInstance().screen = new net.minecraft.client.gui.screens.Screen(null) { };
+        List<SiegeMenuAudio.Entry> audible = SiegeMenuAudio.audibleEntries();
+        int personal = -1;
+        for (int i = 0; i < audible.size(); i++) if (audible.get(i).personal()) personal = i;
+        check(personal >= 0, "tema personal audible");
+        SiegeMenuAudio.selectAudible(personal);
+        SiegeMenuAudio.stop();
         SiegeMenuAudio.ensurePlaying();
+        check(SiegeMenuAudio.currentIsPersonal(), "el motor eligio el tema personal");
+
         byte[] buffer = new byte[4096];
         int total = 0;
         for (int i = 0; i < 4; i++) total += SiegeMenuAudio.fillPcm(buffer);
