@@ -20,14 +20,12 @@ public final class SiegeTrackSound extends AbstractTickableSoundInstance {
         this.attenuation = SoundInstance.Attenuation.NONE;
         this.looping = false;
         this.delay = 0;
-        // En 1.20.1 el volumen y el tono son SampledFloat: se envuelve el valor.
-        this.pitch = new net.minecraft.util.SampledFloat.Constant(1.0F);
-        this.volume = new net.minecraft.util.SampledFloat.Constant(0.0F);
+        this.pitch = 1.0F;
+        this.volume = 0.0F;
     }
 
     public void setGain(float gain) {
-        float clamped = Float.isFinite(gain) ? Math.max(0.0F, Math.min(1.0F, gain)) : 0.0F;
-        this.volume = new net.minecraft.util.SampledFloat.Constant(clamped);
+        this.volume = Float.isFinite(gain) ? Math.max(0.0F, Math.min(1.0F, gain)) : 0.0F;
     }
 
     @Override

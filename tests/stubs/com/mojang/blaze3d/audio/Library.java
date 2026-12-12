@@ -1,8 +1,10 @@
 package com.mojang.blaze3d.audio;
-/** Audio device description shared by the client double. */
-public final class Library {
-    public static final int RATE = 44_100;
-    public static final int CHANNELS = 2;
-    public int sampleRate() { return RATE; }
-    public int channels() { return CHANNELS; }
+
+/** Doble de compilación del dispositivo OpenAL del juego. */
+public class Library {
+    public enum Pool { STATIC, STREAMING }
+
+    public Channel acquireChannel(Pool pool) { return null; }
+
+    public void releaseChannel(Channel channel) { }
 }

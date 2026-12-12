@@ -41,6 +41,7 @@ public final class SiegeMenuAudio {
     private static SiegeSoundTrackSource activeSource;
     private static SoundInstance activeInstance;
     private static SiegePcmStream personalStream;
+    private static boolean sinkActive;
     private static byte[] sectorBytes = new byte[0];
     private static int sectorOffset;
     private static long sectorFrame;
@@ -186,6 +187,7 @@ public final class SiegeMenuAudio {
         }
         ensurePlaying();
         if (activeSource == null) return;
+        if (sinkActive) SiegePcmSink.pump();
         long now = nowMs();
         boolean backend = backendPlaying();
         if (!clockAnchored && backend) {
@@ -338,7 +340,9 @@ public final class SiegeMenuAudio {
         if (!activeSource.pcmStreamable()) {
             return activeInstance != null && Minecraft.getInstance().getSoundManager().isActive(activeInstance);
         }
-        return !pcmEof || sectorOffset < sectorBytes.length;
+        boolean producing = !pcmEof || sectorOffset < sectorBytes.length;
+        if (!sinkActive) return producing;
+        return SiegePcmSink.playing() && producing;
     }
 
     public static boolean currentIsPersonal() { return activeSource != null && activeSource.pcmStreamable(); }
@@ -522,6 +526,16 @@ public final class SiegeMenuAudio {
             sectorBytes = new byte[0];
             sectorOffset = 0;
             openPersonalStream(0L);
+            // El PCM propio no puede viajar por un SoundInstance (el motor
+            // resuelve el stream por ruta de recurso), asi que se usa un canal
+            // OpenAL del propio juego. Si la libreria no esta enganchada (por
+            // ejemplo en las pruebas) se sigue bombeando PCM: la mezcla, los
+            // fundidos y el reloj son los mismos, solo falta el altavoz.
+            sinkActive = SiegePcmSink.start(new SiegePcmSink.AudioStreamSource() {
+                @Override public byte[] readSector(int size) {
+                    return nextSector(size);
+                }
+            });
             clockAnchored = true;
         } else {
             SoundManager manager = Minecraft.getInstance().getSoundManager();
@@ -536,6 +550,10 @@ public final class SiegeMenuAudio {
     }
 
     private static void hardStop() {
+        if (sinkActive) {
+            sinkActive = false;
+            SiegePcmSink.stop();
+        }
         if (activeInstance != null) {
             try { Minecraft.getInstance().getSoundManager().stop(activeInstance); } catch (RuntimeException ignored) { }
         }
@@ -613,6 +631,18 @@ public final class SiegeMenuAudio {
             pcmEof = true;
             if (fadeState != FadeState.OUT) beginFadeOut(1_500L, false);
         }
+    }
+
+    /**
+     * Sector para el canal OpenAL: mezcla el proximo tramo con el volumen y los
+     * fundidos ya aplicados. Devuelve {@code null} cuando la cancion termino.
+     */
+    static synchronized byte[] nextSector(int size) {
+        if (activeSource == null || !activeSource.pcmStreamable()) return null;
+        byte[] sector = new byte[Math.max(4, size - (size % 4))];
+        int written = fillPcm(sector);
+        if (written <= 0) return null;
+        return written == sector.length ? sector : java.util.Arrays.copyOf(sector, written);
     }
 
     /** Pulled by the audio device thread; must stay allocation-free and fast. */

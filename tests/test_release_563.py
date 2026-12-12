@@ -29,7 +29,7 @@ PERSONAL_MUSIC = read("src/main/java/uy/santipdr/siege/client/SiegePersonalMusic
 LIBRARY = read("src/main/java/uy/santipdr/siege/client/SiegePersonalLibrary.java")
 LINK = read("src/main/java/uy/santipdr/siege/client/SiegeMusicLink.java")
 IMPORTER = read("src/main/java/uy/santipdr/siege/client/SiegeAudioImporter.java")
-SOUND = read("src/main/java/uy/santipdr/siege/client/SiegePersonalTrackSound.java")
+SINK = read("src/main/java/uy/santipdr/siege/client/SiegePcmSink.java")
 MIXER = read("src/main/java/uy/santipdr/siege/client/SiegePcmMixer.java")
 BACKGROUNDS = read("src/main/java/uy/santipdr/siege/client/SiegeBackgrounds.java")
 BUILD_GRADLE = BUILD
@@ -110,12 +110,16 @@ assert "redirectErrorStream(true)" in IMPORTER
 assert "waitFor(IMPORT_TIMEOUT_SECONDS, TimeUnit.SECONDS)" in IMPORTER
 assert "static void writeSilentWav" in IMPORTER
 
-assert "class SiegePersonalTrackSound implements TickableSoundInstance" in SOUND
+# 5.64: el PCM propio va por un canal OpenAL del juego. En esta version el
+# motor de sonido resuelve el stream por ruta de recurso, asi que una instancia
+# propia habria quedado muda; el contrato es que exista un sink real.
+assert "public final class SiegePcmSink" in SINK
+assert "library.acquireChannel(Library.Pool.STREAMING)" in SINK
+assert "target.attachBufferStream(source)" in SINK
 assert "public static int fillPcm(byte[] out)" in ENGINE
 assert "synchronized (PCM_LOCK)" in ENGINE
-assert "public static final AudioFormat FORMAT" in SOUND
-assert "SoundSource.MASTER" in SOUND
-assert "public CompletableFuture<AudioStream> getStream(" in SOUND
+assert "public static final AudioFormat FORMAT" in SINK
+assert "AudioFormat(SiegePcmMixer.SAMPLE_RATE, 16, SiegePcmMixer.CHANNELS, true, false)" in SINK
 assert "public static final int SAMPLE_RATE = 44_100;" in MIXER
 assert "public static byte[] toPcm16(float[] input)" in MIXER
 assert "public static float[] resample(float[] input, int channels, int fromRate, int toRate)" in MIXER

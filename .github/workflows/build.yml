@@ -114,7 +114,7 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegeMenuAudio.java \
             src/main/java/uy/santipdr/siege/client/SiegeBundledTrackSource.java \
             src/main/java/uy/santipdr/siege/client/SiegePersonalTrackSource.java \
-            src/main/java/uy/santipdr/siege/client/SiegePersonalTrackSound.java \
+            src/main/java/uy/santipdr/siege/client/SiegePcmSink.java \
             src/main/java/uy/santipdr/siege/client/SiegeTrackSound.java \
             src/main/java/uy/santipdr/siege/client/SiegeMusic.java \
             src/main/java/uy/santipdr/siege/client/SiegeUiSounds.java \

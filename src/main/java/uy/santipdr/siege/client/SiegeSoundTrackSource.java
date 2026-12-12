@@ -17,6 +17,9 @@ public interface SiegeSoundTrackSource {
     /** Builds the instance handed to the sound engine. */
     SoundInstance createInstance(float gain);
 
+    /** True when SIEGE mixes this source itself instead of the game. */
+    default boolean personalMix() { return pcmStreamable(); }
+
     /** Streams at rate/channels known ahead of playback (personal WAV only). */
     default int sourceRate() { return 44_100; }
 

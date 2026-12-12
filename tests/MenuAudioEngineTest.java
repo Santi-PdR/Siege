@@ -11,7 +11,7 @@ import uy.santipdr.siege.client.SiegeMenuAudio;
 import uy.santipdr.siege.client.SiegeMusic;
 import uy.santipdr.siege.client.SiegePersonalLibrary;
 import uy.santipdr.siege.client.SiegePersonalMusic;
-import uy.santipdr.siege.client.SiegePersonalTrackSound;
+import uy.santipdr.siege.client.SiegePcmSink;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -182,32 +182,33 @@ public final class MenuAudioEngineTest {
     }
 
     private static void publisher() throws Exception {
-        SiegePersonalTrackSound instance = new SiegePersonalTrackSound();
-        check(instance.getSource() == net.minecraft.sounds.SoundSource.MASTER, "Personal music rides the master bus");
-        check(instance.isRelative() && instance.getAttenuation() == net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
-                "Non-positional so menus are not attenuated");
-        check(instance.canStartSilent(), "Stream may start at zero gain");
-        check(instance.getSound().stream(), "Sound is declared as a stream");
-        check(SiegePersonalTrackSound.FORMAT.getSampleRate() == 44_100
-                        && SiegePersonalTrackSound.FORMAT.getChannels() == 2
-                        && SiegePersonalTrackSound.FORMAT.getSampleSizeInBits() == 16,
-                "Stream format matches the mixer");
+        // El PCM propio va por un canal OpenAL del juego, no por un
+        // SoundInstance: en esta version el motor resuelve el stream por ruta
+        // de recurso y una instancia propia quedaria muda.
+        check(SiegePcmSink.FORMAT.getSampleRate() == 44_100
+                        && SiegePcmSink.FORMAT.getChannels() == 2
+                        && SiegePcmSink.FORMAT.getSampleSizeInBits() == 16,
+                "Formato del canal igual al del mixer");
+        check(SiegePcmSink.FORMAT.isSigned() && !SiegePcmSink.FORMAT.isBigEndian(),
+                "PCM16 little-endian con signo, como lo entrega el mixer");
 
-        CompletableFuture<AudioStream> future = instance.getStream(new SoundBufferLibrary(),
-                new ResourceLocation("siege", "personal_music_stream"), false);
-        AudioStream stream = future.get();
-        check(stream != null, "Stream is available immediately");
+        // Sin dispositivo enganchado (aqui no hay OpenAL) el motor lo informa y
+        // no rompe: la mezcla y el reloj siguen funcionando.
+        SiegeConfig.selectedTrack = -1;
+        SiegeConfig.music = true;
+        SiegeConfig.musicVolume = 100;
+        Minecraft.getInstance().level = null;
+        Minecraft.getInstance().screen = new net.minecraft.client.gui.screens.Screen(null) { };
+        SiegeMenuAudio.ensurePlaying();
+        byte[] buffer = new byte[4096];
+        int total = 0;
+        for (int i = 0; i < 4; i++) total += SiegeMenuAudio.fillPcm(buffer);
+        check(total > 0, "el mezclador sigue entregando PCM sin altavoz");
 
-        // No personal track selected right now: the stream must return silence, not break.
-        java.nio.ByteBuffer empty = stream.read(2205);
-        check(empty != null && empty.remaining() >= 0, "Read never throws");
-        stream.close();
-        instance.stopInstance();
-        check(!instance.canPlaySound(), "Stop flag is honoured");
-
-        Method tick = SiegePersonalTrackSound.class.getMethod("tick");
-        tick.invoke(instance);
-        check(true, "Tick is safe when the engine has no personal track");
+        // La fuente de bytes que ve OpenAL devuelve null al terminar, que es la
+        // señal para que el motor pase al tema siguiente.
+        SiegeMenuAudio.stop();
+        check(SiegeMenuAudio.fillPcm(buffer) == 0, "detenido no entrega audio");
     }
 
     private static Path root() { return configRoot.resolve("siege/personal-music"); }

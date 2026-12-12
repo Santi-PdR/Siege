@@ -18,17 +18,13 @@ public final class SimpleSoundInstance implements SoundInstance {
         return forUI(event, pitch, 1.0F);
     }
     @Override public net.minecraft.resources.ResourceLocation getLocation() { return event.getLocation(); }
-    @Override public Sound getSound() { return new Sound(event.getLocation().toString(), 1.0F, 1.0F, 1, Sound.Type.FILE, false, false, 0); }
+    @Override public Sound getSound() { return new Sound(event.getLocation().toString(), new net.minecraft.util.SampledFloat.Constant(1.0F), new net.minecraft.util.SampledFloat.Constant(1.0F), 1, Sound.Type.FILE, false, false, 0); }
     @Override public SoundSource getSource() { return source; }
     @Override public boolean isLooping() { return false; }
     @Override public boolean isRelative() { return true; }
     @Override public int getDelay() { return 0; }
-    @Override public net.minecraft.util.SampledFloat getVolume() {
-        return new net.minecraft.util.SampledFloat.Constant(volume);
-    }
-    @Override public net.minecraft.util.SampledFloat getPitch() {
-        return new net.minecraft.util.SampledFloat.Constant(pitch);
-    }
+    @Override public float getVolume() { return volume; }
+    @Override public float getPitch() { return pitch; }
     @Override public double getX() { return 0; }
     @Override public double getY() { return 0; }
     @Override public double getZ() { return 0; }

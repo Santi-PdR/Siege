@@ -15,4 +15,5 @@ public class SoundManager {
     public int stopCount() { return stopped; }
     public void play(SoundEvent event, float volume) { }
     public void stop() { playing.clear(); }
+    public void tick(boolean paused) { }
 }

@@ -112,6 +112,16 @@ valor**, en Controles y en el modelo, así nunca quedan desincronizados.
   nombres en minúsculas y en Linux `Existing.ogg` y `existing.ogg` son archivos
   distintos. Ahora se resuelve también sin distinguir mayúsculas, siempre dentro
   de la carpeta personal.
+- **La música propia se habría escuchado en silencio.** El `SoundInstance` que
+  alimentaba PCM no sirve en 1.20.1: el motor de sonido resuelve el stream por
+  la **ruta del recurso** y nunca le pide bytes a la instancia. Se reemplazó por
+  un canal OpenAL del propio juego (`SiegePcmSink`): mismo dispositivo, mismas
+  librerías, y el mezclador de SIEGE llena los buffers. Si el canal no está
+  disponible, el motor lo dice en vez de fingir que suena.
+- `TickableSoundInstance.isStopped()` faltaba y `getVolume()`/`getPitch()` se
+  habían escrito como `SampledFloat`: en esta versión devuelven `float` (el
+  `SampledFloat` está en el constructor de `Sound`). El build real ya compila.
+- `FMLClientSetupEvent` vive en `fml.event.lifecycle`.
 - El paso de CI se separó en dos conjuntos honestos: **núcleo** (sin pantallas)
   y **navegación** (modelo, geometría y botón). Las pantallas las compila el
   build real de Forge, donde existen todas las clases de Minecraft.

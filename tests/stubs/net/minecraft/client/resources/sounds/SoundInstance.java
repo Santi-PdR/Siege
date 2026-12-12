@@ -13,8 +13,8 @@ public interface SoundInstance {
     boolean isLooping();
     boolean isRelative();
     int getDelay();
-    net.minecraft.util.SampledFloat getVolume();
-    net.minecraft.util.SampledFloat getPitch();
+    float getVolume();
+    float getPitch();
     double getX();
     double getY();
     double getZ();
