@@ -88,6 +88,81 @@ jobs:
           python3 tests/test_release_550.py
           python3 tests/test_release_560.py
           python3 tests/test_release_561.py
+          python3 tests/test_release_562.py
+          python3 tests/test_release_564.py
+
+      - name: Compile-check navigation, personal music and CopyPasteMod
+        shell: bash
+        run: |
+          # tests/stubs is a deterministic client double (no window, no GL, fixed
+          # audio device). Two separate bundles keep the compile set honest:
+          #   1. the engines and the CopyPasteMod core: no screens at all;
+          #   2. the navigation model plus its geometry and button.
+          # Screens are compiled by the real Forge build below, where every
+          # Minecraft class is available.
+          stub_sources="$(find tests/stubs -name '*.java' -print | sort | tr '\n' ' ')"
+          core_sources="src/main/java/uy/santipdr/siege/client/SiegeMusicLink.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalTrack.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalLibrary.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalPaths.java \
+            src/main/java/uy/santipdr/siege/client/SiegeAudioImporter.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalMusic.java \
+            src/main/java/uy/santipdr/siege/client/SiegeWavDecoder.java \
+            src/main/java/uy/santipdr/siege/client/SiegePcmMixer.java \
+            src/main/java/uy/santipdr/siege/client/SiegePcmStream.java \
+            src/main/java/uy/santipdr/siege/client/SiegeSoundTrackSource.java \
+            src/main/java/uy/santipdr/siege/client/SiegeMenuAudio.java \
+            src/main/java/uy/santipdr/siege/client/SiegeBundledTrackSource.java \
+            src/main/java/uy/santipdr/siege/client/SiegePersonalTrackSource.java \
+            src/main/java/uy/santipdr/siege/client/SiegePcmSink.java \
+            src/main/java/uy/santipdr/siege/client/SiegeTrackSound.java \
+            src/main/java/uy/santipdr/siege/client/SiegeMusic.java \
+            src/main/java/uy/santipdr/siege/client/SiegeUiSounds.java \
+            src/main/java/uy/santipdr/siege/client/SiegeAudioHealth.java \
+            src/main/java/uy/santipdr/siege/client/SiegeConfig.java \
+            src/main/java/uy/santipdr/siege/client/SiegeSceneCatalog.java \
+            src/main/java/uy/santipdr/siege/client/SiegeSceneSchedule.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPasteLibrary.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPasteTrigger.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPaste.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPasteKeys.java \
+            src/main/java/uy/santipdr/siege/client/SiegeCopyPasteHotkeys.java \
+            src/main/java/uy/santipdr/siege/client/SiegeKeyCapture.java \
+            src/main/java/uy/santipdr/siege/client/SiegeUiText.java \
+            src/main/java/uy/santipdr/siege/SiegeMod.java"
+          navigation_sources="src/main/java/uy/santipdr/siege/client/SiegeUiLayout.java \
+            src/main/java/uy/santipdr/siege/client/SiegeTheme.java \
+            src/main/java/uy/santipdr/siege/client/SiegeControlLayout.java \
+            src/main/java/uy/santipdr/siege/client/SiegeButton.java \
+            src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java \
+            src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java"
+
+          # Cada conjunto se compila y corre por separado: si algo falla, la
+          # anotación del check dice cuál y con qué error.
+          report=scripts/ci-run-report.sh
+          mkdir -p build/audio-check
+          $report audio javac -Xlint:-options -d build/audio-check $stub_sources $core_sources tests/PersonalMusicTest.java
+          $report audio-run java -cp build/audio-check PersonalMusicTest
+          mkdir -p build/engine-check
+          $report engine javac -Xlint:-options -d build/engine-check $stub_sources $core_sources tests/MenuAudioEngineTest.java
+          $report engine-run java -cp build/engine-check MenuAudioEngineTest
+          mkdir -p build/copypaste-check
+          $report copypaste javac -Xlint:-options -d build/copypaste-check $stub_sources $core_sources tests/CopyPasteModTest.java
+          $report copypaste-run java -cp build/copypaste-check CopyPasteModTest
+          mkdir -p build/navigation-tests
+          # La navegacion apoya en la configuracion (misma paquete, sin import),
+          # asi que se compila junto con el nucleo: sigue sin ninguna pantalla.
+          $report navigation javac -Xlint:-options -d build/navigation-tests $stub_sources $core_sources $navigation_sources tests/NavigationIdentityTest.java
+          $report navigation-run java -cp build/navigation-tests NavigationIdentityTest
+
+      - name: Upload compile-check logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: compile-check-logs
+          path: ci-logs/ci-*.log
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Verify menu theme scope and drawing bounds
         run: |
@@ -99,15 +174,20 @@ jobs:
           java -cp build/theme-tests ControlLayoutTest
           javac -d build/theme-tests src/main/java/uy/santipdr/siege/client/SiegeScreenRouter.java tests/ScreenRouterTest.java
           java -cp build/theme-tests ScreenRouterTest
-          javac -d build/navigation-tests src/main/java/uy/santipdr/siege/client/SiegeUiLayout.java src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java tests/NavigationIdentityTest.java
-          java -cp build/navigation-tests NavigationIdentityTest
           javac -d build/theme-drawing tests/theme-stubs/net/minecraft/client/gui/GuiGraphics.java src/main/java/uy/santipdr/siege/client/SiegeTheme.java tests/MenuThemeDrawingTest.java
           java -cp build/theme-drawing MenuThemeDrawingTest
 
       - name: Verify SIEGE 5.61 player-facing contracts
         shell: bash
         run: |
-          grep -q "version = '5.61.0'" build.gradle
+          # El marcador se verifica contra la version actual, no contra una
+          # version clavada: si no, el propio paso de release rompe el CI.
+          python3 - <<'PY_VERSION'
+          import re, pathlib
+          gradle = pathlib.Path("build.gradle").read_text()
+          version = re.search(r"^version = '([^']+)'", gradle, re.M).group(1)
+          assert version == "5.64.0", f"version inesperada: {version}"
+          PY_VERSION
           grep -q 'class SiegeKnowledgeExpansion50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java
           grep -q 'class SiegeKnowledgeCorpus50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java
           grep -q 'class SiegeKnowledgePlayer510' src/main/java/uy/santipdr/siege/client/SiegeKnowledgePlayer510.java
@@ -251,7 +331,11 @@ jobs:
           java -cp build/gui-resource-tests GuiResourceRegressionTest
 
       - name: Compile and verify
-        run: gradle --no-daemon reportBuildTools clean build
+        shell: bash
+        run: |
+          # Igual que los chequeos previos: si gradle falla, su salida se publica
+          # como anotaciones, que sí se pueden leer aunque el log no baje.
+          scripts/ci-run-report.sh gradle gradle --no-daemon reportBuildTools clean build
 
       - uses: actions/upload-artifact@v7
         with:

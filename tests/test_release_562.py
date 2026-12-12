@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """SIEGE 5.62 rotation-fairness, continuity and command-workspace contracts."""
 from pathlib import Path
+import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 read = lambda p: (ROOT / p).read_text(encoding="utf-8")
@@ -13,7 +15,11 @@ BACKGROUNDS = read("src/main/java/uy/santipdr/siege/client/SiegeBackgrounds.java
 OPERATIONS = read("src/main/java/uy/santipdr/siege/client/SiegeOperationsHubScreen.java")
 EASTER = read("src/main/java/uy/santipdr/siege/client/SiegeEasterEggVault.java")
 
-assert "version = '5.62.0'" in BUILD
+import re
+_version = re.search(r"version = '(\d+)\.(\d+)\.(\d+)'", BUILD)
+assert _version, "Missing semantic version in build.gradle"
+major, minor, patch = (int(x) for x in _version.groups())
+assert (major, minor, patch) >= (5, 62, 0), "Durable 5.62 contracts need SIEGE 5.62+"
 
 # Six featured slots stay deterministic, but they are inserts rather than replacements.
 assert "FEATURED_PHASES = {8, 26, 44, 62, 80, 98}" in SCHEDULE
@@ -44,3 +50,6 @@ assert '"tempest_jutcherson"' not in CATALOG
 assert "SiegeSceneCatalog.featuredIndex()" in SCHEDULE
 
 print("SIEGE 5.62 rotation fairness, Operations context persistence and 5.61 continuity passed")
+
+if (major, minor, patch) >= (5, 63, 0):
+    subprocess.run([sys.executable, str(ROOT / "tests/test_release_563.py")], check=True)

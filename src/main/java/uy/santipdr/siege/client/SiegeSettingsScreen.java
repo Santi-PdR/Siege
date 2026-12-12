@@ -148,6 +148,18 @@ public final class SiegeSettingsScreen extends Screen {
             case AUDIO -> {
                 add(toggle(label("MÚSICA", "MUSIC"), () -> SiegeConfig.music,
                         () -> SiegeConfig.music = !SiegeConfig.music, GOLD, h), y); y += h + gap;
+                // 5.63: which families of tracks may play, then the personal library.
+                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(sourceModeText()),
+                        b -> { SiegeMenuAudio.cycleMode(); b.setMessage(Component.literal(sourceModeText())); SiegeUiSounds.selection(); }, SiegeTheme.CYAN)
+                        .withIcon("music").withFaceLabel(sourceModeText()), y); y += h + gap;
+                SiegeButton personal = new SiegeButton(0, 0, contentWidth, h,
+                        Component.literal(label("MIS MÚSICAS · AGREGAR POR ENLACE", "MY MUSIC · ADD BY LINK")),
+                        b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegePersonalMusicScreen(SiegeSettingsScreen.this)); },
+                        SiegeTheme.GREEN).withIcon("music").withBadge(personalBadge()).setCompactCenter(true);
+                personal.setTooltip(Tooltip.create(Component.literal(label(
+                        "Pegá links de YouTube/SoundCloud o copiá archivos .ogg/.wav. Elegí si querés sólo SIEGE, sólo tus pistas o una mezcla.",
+                        "Paste YouTube/SoundCloud links or copy .ogg/.wav files. Choose SIEGE only, your tracks only, or a mix."))));
+                add(personal, y); y += h + gap;
                 add(new SiegeSlider(0, 0, 100, sliderH,
                         Component.literal(label("VOLUMEN DE MÚSICA", "MUSIC VOLUME")), SiegeConfig.musicVolume,
                         SiegeMusic::setVolumeLive).withAccent(GOLD), y); y += sliderH + gap;
@@ -166,12 +178,23 @@ public final class SiegeSettingsScreen extends Screen {
                 shuffleButton = new SiegeButton(0, 0, contentWidth, h, Component.literal(label("ORDEN ALEATORIO SIN REPETIR", "SHUFFLE WITHOUT REPEATS")),
                         b -> { SiegeMusic.selectTrack(-1); SiegeUiSounds.confirm(); refreshMusicStates(); }, GOLD).withIcon("music");
                 add(shuffleButton, y); y += h + gap;
+                // 5.63: only the packaged soundtrack is listed inline. Personal tracks
+                // are managed in "MIS MÚSICAS"; a player with 64 of them must not turn
+                // this tab into an endless scroll.
                 List<String> tracks = SiegeMusic.trackNames();
-                for (int i = 0; i < tracks.size(); i++) {
+                int inlineTracks = Math.min(tracks.size(), SiegeMusic.bundledCount());
+                for (int i = 0; i < inlineTracks; i++) {
                     int index = i;
                     SiegeButton track = new SiegeButton(0, 0, contentWidth, h, Component.literal((i + 1) + "  " + tracks.get(i)),
                             b -> { SiegeMusic.selectTrack(index); SiegeUiSounds.selection(); refreshMusicStates(); }, GOLD).withIcon("music");
                     musicTracks.add(track); add(track, y); y += h + gap;
+                }
+                if (tracks.size() > inlineTracks) {
+                    add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
+                            "TUS PISTAS: " + SiegePersonalMusic.readyCount() + " · ADMINISTRAR",
+                            "YOUR TRACKS: " + SiegePersonalMusic.readyCount() + " · MANAGE")),
+                            b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegePersonalMusicScreen(SiegeSettingsScreen.this)); },
+                            SiegeTheme.GREEN).withIcon("music"), y); y += h + gap;
                 }
                 add(toggle(label("SONIDOS DE INTERFAZ", "UI SOUNDS"), () -> SiegeConfig.uiSounds,
                         () -> SiegeConfig.uiSounds = !SiegeConfig.uiSounds, SiegeTheme.CYAN, h), y); y += h + gap;
@@ -251,15 +274,39 @@ public final class SiegeSettingsScreen extends Screen {
                         b -> { SiegeConfig.selectedScene = -1; SiegeConfig.animatedBackgrounds = true; SiegeConfig.save(); SiegeUiSounds.confirm(); }, SiegeTheme.BLUE)
                         .withIcon("play"), y); y += h + gap;
             }
+            case COPYPE -> {
+                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
+                        "COPYPASTEMOD · MIS TEXTOS", "COPYPASTEMOD · MY TEXT")),
+                        b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeCopyPasteScreen(this)); },
+                        SiegeTheme.CYAN).withIcon("intel")
+                        .withBadge(SiegeCopyPaste.library().countWithText() + "/" + SiegeCopyPasteLibrary.SLOT_COUNT), y);
+                y += h + gap;
+                add(toggle(label("ATAJOS EN PARTIDA", "HOTKEYS IN GAME"), () -> SiegeConfig.copyPasteEnabled,
+                        () -> { SiegeConfig.copyPasteEnabled = !SiegeConfig.copyPasteEnabled; SiegeConfig.save(); },
+                        SiegeTheme.CYAN, h), y); y += h + gap;
+                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
+                        "ABRIR: ", "OPEN: ") + SiegeCopyPasteLibrary.keyLabel(
+                        SiegeCopyPasteKeys.openKeyBinding(), spanish()) + label(" · CAMBIAR", " · CHANGE")),
+                        b -> captureCopyPasteOpenKey(b), SiegeTheme.GOLD).withIcon("settings"), y);
+                y += h + gap;
+                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
+                        "TECLA DE APERTURA EN CONTROLES", "OPEN KEY IN CONTROLS")),
+                        b -> { SiegeUiSounds.click(); captureCopyPasteOpenKey(b); }, SiegeTheme.GOLD)
+                        .withIcon("settings"), y);
+                y += h + gap;
+            }
             case SYSTEM -> {
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("CENTRO DE COMANDO", "COMMAND CENTER")),
-                        b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeSystemScreen(this)); }, SiegeTheme.CYAN).withIcon("shield"), y); y += h + gap;
+                // 5.63: the Command Center added a second door to profiles, diagnostics and
+                // native options. Its priority toggles now live here, so only diagnostics
+                // keeps a dedicated entry.
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("DIAGNÓSTICO Y RECUPERACIÓN", "DIAGNOSTICS & RECOVERY")),
                         b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeDiagnosticsScreen(this)); }, SiegeRuntimeStatus.healthAccent()).withIcon("overview"), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("AJUSTES NATIVOS DE MINECRAFT", "MINECRAFT OPTIONS")),
                         b -> { SiegeUiSounds.click(); minecraft.setScreen(new OptionsScreen(this, minecraft.options)); }, SiegeTheme.ORANGE).withIcon("settings"), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("GUÍA OPERATIVA", "OPERATIONAL GUIDE")),
                         b -> { SiegeUiSounds.click(); minecraft.setScreen(new SiegeGuideScreen(this)); }, GOLD).withIcon("intel"), y); y += h + gap;
+                // Auto contrast is an accessibility switch and lives in ACCESIBILIDAD only:
+                // two switches for one value in two tabs is exactly the confusion 5.63 removes.
                 add(toggle(label("CONFIRMAR AL SALIR", "CONFIRM BEFORE QUIT"), () -> SiegeConfig.confirmQuit,
                         () -> SiegeConfig.confirmQuit = !SiegeConfig.confirmQuit, SiegeTheme.RED, h), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("RESTABLECER CONFIGURACIÓN SIEGE", "RESET SIEGE SETTINGS")),
@@ -343,6 +390,17 @@ public final class SiegeSettingsScreen extends Screen {
             widget.visible = y >= controlStart && y + widget.getHeight() <= viewportBottom;
         }
         refreshMusicStates();
+    }
+
+    private String sourceModeText() {
+        return label("FUENTE DE MÚSICA: ", "MUSIC SOURCE: ") + SiegeMenuAudio.modeLabel(spanish());
+    }
+
+    private String personalBadge() {
+        int ready = SiegePersonalMusic.readyCount();
+        int total = SiegePersonalMusic.totalCount();
+        if (total == 0) return label("NINGUNA", "NONE");
+        return ready + "/" + total;
     }
 
     private void refreshMusicStates() {
@@ -486,6 +544,7 @@ public final class SiegeSettingsScreen extends Screen {
             case INTEL -> "INTEL";
             case ACCESSIBILITY -> label("ACCESIBILIDAD", "ACCESSIBILITY");
             case BACKGROUNDS -> label("FONDOS", "BACKGROUNDS");
+            case COPYPE -> label("ATAJOS", "HOTKEYS");
             case SYSTEM -> label("SISTEMA", "SYSTEM");
         };
     }
@@ -498,6 +557,7 @@ public final class SiegeSettingsScreen extends Screen {
             case INTEL -> label("EXPEDIENTES", "DOSSIERS");
             case ACCESSIBILITY -> label("LECTURA Y CONFORT", "READABILITY & COMFORT");
             case BACKGROUNDS -> label("ESCENAS DEL MENÚ", "MENU SCENES");
+            case COPYPE -> label("TEXTOS EN UNA TECLA", "TEXT ON ONE KEY");
             case SYSTEM -> label("CLIENTE Y RECUPERACIÓN", "CLIENT & RECOVERY");
         };
     }
@@ -513,6 +573,7 @@ public final class SiegeSettingsScreen extends Screen {
             case ACCESSIBILITY -> label("Contraste, destellos y perfiles de confort.", "Contrast, flashes and comfort profiles.");
             case BACKGROUNDS -> label("Escena, movimiento, tiempos, oscuridad, scanlines y galería.",
                     "Scene, motion, timing, darkness, scanlines and gallery.");
+            case COPYPE -> label("CopyPasteMod: mensajes guardados en una tecla.", "CopyPasteMod: saved messages on a key.");
             case SYSTEM -> label("Comando, diagnóstico, opciones nativas y recuperación.", "Command, diagnostics, native options and recovery.");
         };
     }
@@ -525,6 +586,7 @@ public final class SiegeSettingsScreen extends Screen {
             case INTEL -> SiegeTheme.GOLD;
             case ACCESSIBILITY -> SiegeTheme.CYAN;
             case BACKGROUNDS -> SiegeTheme.BLUE;
+            case COPYPE -> SiegeTheme.CYAN;
             case SYSTEM -> SiegeTheme.GREEN;
         };
     }
@@ -537,6 +599,7 @@ public final class SiegeSettingsScreen extends Screen {
             case INTEL -> "intel";
             case ACCESSIBILITY -> "eye";
             case BACKGROUNDS -> "world";
+            case COPYPE -> "intel";
             case SYSTEM -> "settings";
         };
     }
@@ -549,8 +612,44 @@ public final class SiegeSettingsScreen extends Screen {
     private boolean spanish() { return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_"); }
     private String label(String es, String en) { return spanish() ? es : en; }
 
+    // CopyPasteMod: desde Ajustes se puede reasignar la tecla de apertura sin
+    // pasar por el archivo ni reiniciar. La captura vive aqui y no en el widget
+    // para que tambien funcione cuando el foco esta en un campo de texto.
+    private boolean awaitingOpenKey;
+
+    /** Avisa si Ajustes esta esperando una tecla, para que el listener la entregue. */
+    public boolean captureOpenKey(int keyCode, int modifiers) {
+        if (!awaitingOpenKey) return false;
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            awaitingOpenKey = false;
+            SiegeKeyCapture.end(captureListener);
+            return true;
+        }
+        if (SiegeCopyPasteLibrary.isModifierKey(keyCode)) return true;
+        SiegeCopyPaste.library().setOpenKey(keyCode);
+        SiegeCopyPasteKeys.applyOpenKey(keyCode);
+        SiegeCopyPaste.save();
+        awaitingOpenKey = false;
+        SiegeKeyCapture.end(captureListener);
+        SiegeUiSounds.confirm();
+        rebuildWidgets();
+        return true;
+    }
+
+    private final SiegeKeyCapture.Listener captureListener = this::captureOpenKey;
+
+    private void captureCopyPasteOpenKey(AbstractWidget button) {
+        awaitingOpenKey = true;
+        SiegeKeyCapture.begin(captureListener);
+        // El primer botón avisa en su propio texto; el segundo solo reusa el
+        // gesto y no debe quedar mudo.
+        if (button != null) {
+            button.setMessage(Component.literal(label("APRETÁ LA TECLA…", "PRESS THE KEY…")));
+        }
+    }
+
     @Override
-    public void removed() { SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); super.removed(); }
+    public void removed() { SiegeKeyCapture.end(captureListener); SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); super.removed(); }
     @Override
     public void onClose() { SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
@@ -559,5 +658,5 @@ public final class SiegeSettingsScreen extends Screen {
     private record Slot(AbstractWidget widget, int baseY, int relativeX, int width) {
         Slot(AbstractWidget widget, int baseY) { this(widget, baseY, 0, -1); }
     }
-    private enum Section { APPEARANCE, MOTION, AUDIO, INTEL, ACCESSIBILITY, BACKGROUNDS, SYSTEM }
+    private enum Section { APPEARANCE, MOTION, AUDIO, INTEL, ACCESSIBILITY, BACKGROUNDS, COPYPE, SYSTEM }
 }

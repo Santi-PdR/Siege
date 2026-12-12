@@ -11,11 +11,14 @@ import net.minecraftforge.fml.common.Mod;
 import uy.santipdr.siege.SiegeMod;
 
 /**
- * Final navigation cleanup for 5.00.
+ * Final navigation cleanup.
  *
- * Archive and Armory belong to the main screen; Diagnostics is not a player-facing
- * destination. Running at LOWEST lets this clean legacy buttons added by older
- * screen hooks without rewriting the vanilla/native theming layer.
+ * Historically this listener deleted buttons that older hooks insisted on adding
+ * back (an Archive/Armory shortcut inside Intel that only relabelled itself, and a
+ * Diagnostics duplicate inside Settings). Since 5.63 the home menu, Settings and
+ * Intel all own their destinations, so nothing needs to be deleted. The class is
+ * kept as the single guarded chokepoint: if a retired shortcut ever returns, it is
+ * removed here, and the toolbar buttons that replaced it are never touched.
  */
 @Mod.EventBusSubscriber(modid = SiegeMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SiegeNavigationCleanupEvents {
@@ -24,10 +27,9 @@ public final class SiegeNavigationCleanupEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void initialized(ScreenEvent.Init.Post event) {
         if (event.getScreen() instanceof IntelScreenV3) {
-            removeByLabel(event, "GUÍA", "GUIDE", "ARCHIVO", "ARCHIVE", "ARSENAL", "ARMORY");
-        }
-        if (event.getScreen() instanceof SiegeSettingsScreen || event.getScreen() instanceof SiegeSystemScreen) {
-            removeContaining(event, "DIAGNÓSTICO", "DIAGNOSTIC", "RECUPERACIÓN", "RECOVERY");
+            // Intel keeps exactly one reference shortcut: the toolbar ARCHIVO button
+            // is replaced by the reader-mode and inspect controls, never by a clone.
+            removeByLabel(event, "GUÍA", "GUIDE");
         }
     }
 
@@ -37,19 +39,6 @@ public final class SiegeNavigationCleanupEvents {
             String text = normalize(widget.getMessage().getString());
             for (String label : labels) {
                 if (text.equals(normalize(label))) {
-                    event.removeListener(listener);
-                    break;
-                }
-            }
-        }
-    }
-
-    private static void removeContaining(ScreenEvent.Init.Post event, String... fragments) {
-        for (var listener : List.copyOf(event.getListenersList())) {
-            if (!(listener instanceof AbstractWidget widget)) continue;
-            String text = normalize(widget.getMessage().getString());
-            for (String fragment : fragments) {
-                if (text.contains(normalize(fragment))) {
                     event.removeListener(listener);
                     break;
                 }
