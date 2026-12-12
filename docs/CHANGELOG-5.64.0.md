@@ -133,3 +133,11 @@ valor**, en Controles y en el modelo, así nunca quedan desincronizados.
   comandos permitidos) se aplican igual que si lo escribieras a mano.
 - `config/siege-copypaste.txt` es el archivo a copiar si querés llevar tus
   mensajes a otra instalación.
+
+## 9. Estado de verificación
+
+`Build Forge mod` en GitHub Actions: **verde** (compilación de los motores sin
+pantallas, contratos 5.40–5.64, recursos de audio/GUI y `gradle build` real con
+Forge 1.20.1). Mientras se estabilizaba, el paso de compilación y el build real
+publican el error completo como anotación del check: los logs de los jobs no se
+pueden descargar, las anotaciones sí.
