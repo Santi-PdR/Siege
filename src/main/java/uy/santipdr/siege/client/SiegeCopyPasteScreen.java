@@ -473,8 +473,6 @@ public final class SiegeCopyPasteScreen extends Screen {
 
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
-    private boolean spanish() { return SiegeUiText.spanish(); }
-
     /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
     private boolean spanish() { return SiegeUiText.spanish(); }
     private String label(String es, String en) { return SiegeUiText.of(es, en); }

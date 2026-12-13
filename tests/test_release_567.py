@@ -98,3 +98,16 @@ assert "src/main/java/uy/santipdr/siege/client/SiegeTextFit.java" in WORKFLOW
 assert "python3 tests/test_release_567.py" in WORKFLOW
 
 print("SIEGE 5.67 idioma y recorte de texto unicos pasaron")
+
+# ---------------------------------------------------- sin metodos duplicados
+# Una clase con dos spanish() o dos fit() no compila; paso de verdad en esta
+# misma version al unificar los helpers. El gate lo detecta en un segundo.
+for path in sorted(CLIENT.glob("*.java")):
+    source = path.read_text(encoding="utf-8")
+    for name, pattern in (("spanish", r"private (?:static )?boolean spanish\(\)"),
+                          ("label", r"\bString label\(String es, String en\)"),
+                          ("fit", r"\bString fit\(")):
+        found = re.findall(pattern, source)
+        assert len(found) <= 1, f"{path.name}: {len(found)} definiciones de {name}()"
+
+print("SIEGE 5.67 sin helpers duplicados")

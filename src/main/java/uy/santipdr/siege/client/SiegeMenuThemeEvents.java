@@ -294,6 +294,5 @@ public final class SiegeMenuThemeEvents {
     }
 
     /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
-    private boolean spanish() { return SiegeUiText.spanish(); }
-    private String label(String es, String en) { return SiegeUiText.of(es, en); }
+    private static String label(String es, String en) { return SiegeUiText.of(es, en); }
 }
