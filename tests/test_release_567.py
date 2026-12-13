@@ -306,3 +306,11 @@ briefing = (CLIENT / "SiegeBriefingScreen.java").read_text(encoding="utf-8")
 assert "SiegeListKeys.action" in briefing, "el briefing no se recorre con el teclado"
 
 print("SIEGE 5.67 briefing con teclado")
+
+# ------------------------------------ el centro de comando se maneja con el teclado
+hub = (CLIENT / "SiegeOperationsHubScreen.java").read_text(encoding="utf-8")
+assert "SiegeListKeys.action" in hub, "el centro de comando no se recorre con el teclado"
+assert "openResult(selectedResult)" in hub, "Enter no abre el resultado elegido"
+assert "setFocused(null)" in hub, "Esc no suelta el buscador del centro de comando"
+
+print("SIEGE 5.67 centro de comando con teclado")

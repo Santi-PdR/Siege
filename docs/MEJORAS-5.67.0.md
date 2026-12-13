@@ -91,6 +91,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
 33. **El Briefing se recorre con el teclado**, con el mismo paso que usa su rueda
     (una columna en compacto, dos en el resto) para no perder tarjetas.
 
+34. **El Centro de Comando se maneja con el teclado**: flechas eligen el
+    resultado, Enter lo abre, AvPág/RePág saltan la ventana y Esc suelta el
+    buscador. La selección se recorta al cambiar la búsqueda en vez de perderse.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que
