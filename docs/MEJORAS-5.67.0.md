@@ -249,6 +249,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     lleva una marca (`T`, `TXT`, `T+T`) que distingue si el expediente aparece por
     su título o sólo por el cuerpo. Antes había que abrirlos a ciegas.
 
+64. **Sin resultados el artículo explica el estado**: si la búsqueda no encuentra
+    nada, el panel de lectura ya no queda en blanco: dice que no hay
+    coincidencias, repite la consulta y recuerda que × devuelve el índice entero.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con

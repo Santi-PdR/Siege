@@ -324,7 +324,25 @@ public final class SiegeGuideScreen extends Screen {
         // apagado en vez de mostrar un boton que no hace nada.
         pictures.visible = !manual && entry != null && !entry.images().isEmpty();
         reel.visible = isReelEntry() && layout.article().w() >= 170;
-        if (entry == null || locked()) { maxScroll = scroll = 0; return; }
+        if (entry == null) {
+            // Sin resultados el articulo no queda en blanco: dice que se busco y
+            // a donde volver. Antes solo se apagaba la lista y el resto parecia
+            // un fallo de dibujo.
+            maxScroll = scroll = 0;
+            String q = query.isBlank() ? "" : query.strip();
+            if (!q.isEmpty()) {
+                lines(label("Sin coincidencias en esta sección.", "No matches in this section."), SiegeTheme.MUTED);
+                contentHeight += 10;
+                lines(label("Consulta: " + q, "Query: " + q), SiegeTheme.INK);
+                contentHeight += 10;
+                lines(label("Borrar la búsqueda con × devuelve el índice completo.",
+                        "Clearing the search with × brings the full index back."), SiegeTheme.MUTED);
+            } else {
+                lines(label("Sección sin entradas.", "Section has no entries."), SiegeTheme.MUTED);
+            }
+            return;
+        }
+        if (locked()) { maxScroll = scroll = 0; return; }
         // Lo importante primero: el titulo y, cuando aporta algo nuevo, el
         // resumen como entradilla en tono bajo. Si el resumen ya abre el cuerpo
         // no se repite: es el mismo texto dos veces en la misma pantalla.

@@ -678,3 +678,10 @@ assert "matchBadge(" in guide and "withBadge(query.isBlank()" in guide, \
 assert 'label("T+T", "T+T")' in guide and 'label("TXT", "TXT")' in guide, \
     "la marca no distingue titulo de texto"
 print("SIEGE 5.67 el indice marca donde coincide la busqueda")
+
+# ---------------- sin resultados el articulo explica el estado
+assert "Sin coincidencias en esta sección." in guide and "No matches in this section." in guide, \
+    "el articulo se queda en blanco cuando la busqueda no encuentra nada"
+assert "Consulta: " in guide and "devuelve el índice completo" in guide, \
+    "el estado vacio no dice que consulta fallo ni como volver"
+print("SIEGE 5.67 sin resultados el articulo explica el estado")
