@@ -366,3 +366,13 @@ assert "copyButtonWidth()" in cps and cps.count("copyButtonWidth()") >= 3, \
     "el ancho reservado del encabezado no coincide con el boton"
 
 print("SIEGE 5.67 copia legible de la libreta")
+
+# ---------------------- las rutas de raza caben en el panel y se recorren con teclado
+rv = (CLIENT / "SiegeRaceVariantsScreen.java").read_text(encoding="utf-8")
+assert "public boolean keyPressed(" in rv, "las rutas de raza no se recorren con teclado"
+assert "maxOffset()" in rv and "refreshRows()" in rv, "las rutas no se paginan"
+assert "rowsVisible" in rv, "no se calcula cuantas rutas caben"
+assert "Sin rutas conocidas para esta raza." in rv, "no se avisa cuando no hay rutas"
+assert "mouseScrolled" in rv, "la rueda no funciona en las rutas"
+
+print("SIEGE 5.67 rutas de raza con teclado y ventana")

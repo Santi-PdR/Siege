@@ -117,6 +117,12 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     (número, tecla, nombre y mensaje). El archivo interno sigue siendo compacto,
     pero ahora hay algo que se puede leer, revisar y mover a mano.
 
+40. **Las rutas de raza se recorren con teclado y ya no se salen del panel**:
+    antes cada variante era un botón apilado hacia abajo, sin ventana ni rueda,
+    así que con una ventana baja el último quedaba fuera. Ahora se calcula cuántas
+    caben, la rueda y AvPág/RePág mueven la lista, Inicio/Fin van a los extremos y
+    Enter abre la ficha; sin rutas conocidas se dice en vez de dejar el hueco.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que
