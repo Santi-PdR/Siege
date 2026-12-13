@@ -117,10 +117,61 @@ public final class SiegeSystemScreen extends Screen {
         }
     }
 
+    /**
+     * Teclado para el centro de comando.
+     *
+     * Habia diez botones (cinco perfiles y cinco acciones) y ninguno respondia a
+     * las flechas: sin mouse no se podia elegir perfil ni abrir diagnostico. Se
+     * recorren los perfiles con ←/→ y se aplican o abren con Enter.
+     */
+    private int profileCursor = -1;
+
+    private List<SiegeClientProfile.Profile> profileOrder() {
+        return List.of(SiegeProfileSpec.presets());
+    }
+
+    private void moveProfileCursor(int delta) {
+        List<SiegeClientProfile.Profile> order = profileOrder();
+        if (order.isEmpty()) return;
+        if (profileCursor < 0) profileCursor = Math.max(0, order.indexOf(SiegeClientProfile.detect()));
+        profileCursor = Math.floorMod(profileCursor + delta, order.size());
+        SiegeUiSounds.selection();
+        highlightCursor();
+    }
+
+    /** Perfil marcado por el teclado, si lo hay. */
+    private SiegeClientProfile.Profile cursorProfile() {
+        List<SiegeClientProfile.Profile> order = profileOrder();
+        return profileCursor >= 0 && profileCursor < order.size() ? order.get(profileCursor) : null;
+    }
+
+    private void highlightCursor() {
+        refreshButtons();
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        int left = org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT;
+        int right = org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT;
+        int up = org.lwjgl.glfw.GLFW.GLFW_KEY_UP;
+        int down = org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN;
+        if (keyCode == left || keyCode == up) { moveProfileCursor(-1); return true; }
+        if (keyCode == right || keyCode == down) { moveProfileCursor(1); return true; }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            List<SiegeClientProfile.Profile> order = profileOrder();
+            if (profileCursor >= 0 && profileCursor < order.size()) applyProfile(order.get(profileCursor));
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
     private void applyProfile(SiegeClientProfile.Profile profile) {
         SiegeClientProfile.apply(profile);
+        profileCursor = Math.max(0, profileOrder().indexOf(profile));
         SiegeUiSounds.confirm();
         refreshButtons();
+        highlightCursor();
     }
 
     private void refreshButtons() {
@@ -130,9 +181,13 @@ public final class SiegeSystemScreen extends Screen {
                 .withBadge(label(SiegeConfig.reduceFlashes ? "SÍ" : "NO", SiegeConfig.reduceFlashes ? "ON" : "OFF"));
         if (diagnosticsButton != null) diagnosticsButton.withBadge(SiegeDiagnosticReport.readiness() + "%");
         SiegeClientProfile.Profile active = SiegeClientProfile.detect();
+        SiegeClientProfile.Profile cursor = cursorProfile();
         for (var entry : profileButtons.entrySet()) {
-            boolean selected = entry.getKey() == active;
-            entry.getValue().setSelected(selected).withBadge(selected ? label("ACTIVO", "ACTIVE") : "");
+            boolean isActive = entry.getKey() == active;
+            // El marco tambien sigue al teclado: sin esto, moverse con las
+            // flechas no se veia en ningun lado.
+            entry.getValue().setSelected(isActive || entry.getKey() == cursor)
+                    .withBadge(isActive ? label("ACTIVO", "ACTIVE") : "");
         }
     }
 
@@ -154,6 +209,10 @@ public final class SiegeSystemScreen extends Screen {
     private void renderHeader(GuiGraphics g) {
         SiegeClientProfile.Profile profile = SiegeClientProfile.detect();
         String detail = SiegeRuntimeStatus.healthLabel(spanish()) + " · " + SiegeDiagnosticReport.readiness() + "%";
+        // La tecla de los perfiles se dice en el encabezado: era la unica forma de
+        // enterarse de que las flechas y Enter tambien funcionan aca.
+        detail = SiegeTextFit.cutPlain(detail, Math.max(40, contentW / 2 - 8)) + "  ·  "
+                + label("←→ PERFIL · ENTER APLICA", "←→ PROFILE · ENTER APPLIES");
         SiegeScreenChrome.renderHeader(g, this, contentX, panelY + 7, contentW, detail);
         String profileLine = profile == SiegeClientProfile.Profile.CUSTOM
                 ? label("PERSONALIZADO · MÁS CERCANO: ", "CUSTOM · NEAREST: ")

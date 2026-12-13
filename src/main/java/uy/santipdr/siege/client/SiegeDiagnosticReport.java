@@ -40,7 +40,45 @@ public final class SiegeDiagnosticReport {
 
     private SiegeDiagnosticReport() { }
 
+    /**
+     * Ultimo informe armado y la clave con la que se armo.
+     *
+     * El centro de comando y el diagnostico piden el informe muchas veces por
+     * cuadro (recuentos, tarjetas, resumen, lista). Armarlo recorre veinte
+     * comprobaciones y algunas tocan disco, asi que se guarda mientras la
+     * version y el idioma no cambien.
+     */
+    private static volatile String cacheKey;
+    private static volatile List<Entry> cache = List.of();
+
     public static List<Entry> entries(boolean spanish) {
+        String key = spanish + "/" + REVISION.get() + "/" + configFingerprint();
+        List<Entry> cached = cache;
+        if (key.equals(cacheKey) && cached != null) return cached;
+        List<Entry> built = build(spanish);
+        cache = built;
+        cacheKey = key;
+        return built;
+    }
+
+    /**
+     * Huella barata de lo que el informe mira en la configuracion.
+     *
+     * Si el jugador cambia contraste, musica o volumen, el informe tiene que
+     * reflejarlo en el mismo cuadro; guardar la version sola no alcanzaria
+     * porque esas rutas no pasan por aqui.
+     */
+    private static String configFingerprint() {
+        return (SiegeConfig.lastSaveSucceeded ? '1' : '0')
+                + (SiegeConfig.highContrast ? '1' : '0')
+                + (SiegeConfig.autoContrast ? '1' : '0')
+                + (SiegeConfig.reduceFlashes ? '1' : '0')
+                + (SiegeConfig.music ? '1' : '0')
+                + (SiegeConfig.uiSounds ? '1' : '0')
+                + SiegeConfig.musicVolume + "," + SiegeConfig.uiVolume;
+    }
+
+    private static List<Entry> build(boolean spanish) {
         List<Entry> out = new ArrayList<>();
 
         if (!SiegeConfig.lastSaveSucceeded) out.add(e("CFG", spanish,

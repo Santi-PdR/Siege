@@ -123,6 +123,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     caben, la rueda y AvPág/RePág mueven la lista, Inicio/Fin van a los extremos y
     Enter abre la ficha; sin rutas conocidas se dice en vez de dejar el hueco.
 
+41. **El centro de comando se maneja sin mouse**: ←/→ (o ↑/↓) recorren los
+    perfiles completos, el marco sigue al teclado y Enter aplica el elegido. Antes
+    los diez botones (cinco perfiles y cinco acciones) no respondían a nada que no
+    fuera el mouse, y el encabezado ahora lo dice.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

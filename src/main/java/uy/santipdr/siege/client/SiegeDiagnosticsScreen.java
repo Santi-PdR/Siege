@@ -102,21 +102,10 @@ public final class SiegeDiagnosticsScreen extends Screen {
      * teclado y clic), asi que el trabajo se repetia sin cambiar nada. Se
      * invalida solo cuando la pantalla se reconstruye o se repara algo.
      */
-    private List<SiegeDiagnosticReport.Entry> entries;
-    private long entriesRevision = Long.MIN_VALUE;
-
     private List<SiegeDiagnosticReport.Entry> report() {
-        long revision = SiegeDiagnosticReport.revision();
-        if (entries == null || entriesRevision != revision) {
-            entriesRevision = revision;
-            entries = SiegeDiagnosticReport.entries(spanish());
-        }
-        return entries;
-    }
-
-    private void invalidateReport() {
-        entries = null;
-        entriesRevision = Long.MIN_VALUE;
+        // El informe ya se guarda por version dentro de SiegeDiagnosticReport:
+        // aca basta con pedirlo.
+        return SiegeDiagnosticReport.entries(spanish());
     }
 
     private SiegeDiagnosticReport.Entry selectedEntry() {

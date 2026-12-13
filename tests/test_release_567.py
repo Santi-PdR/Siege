@@ -376,3 +376,13 @@ assert "Sin rutas conocidas para esta raza." in rv, "no se avisa cuando no hay r
 assert "mouseScrolled" in rv, "la rueda no funciona en las rutas"
 
 print("SIEGE 5.67 rutas de raza con teclado y ventana")
+
+# --------------------------- el centro de comando se maneja sin mouse
+sys_src = (CLIENT / "SiegeSystemScreen.java").read_text(encoding="utf-8")
+assert "public boolean keyPressed(" in sys_src, "el centro de comando no responde al teclado"
+assert "moveProfileCursor(" in sys_src and "applyProfile(order.get(profileCursor))" in sys_src
+assert "cursorProfile()" in sys_src, "el teclado no marca el perfil que se va a aplicar"
+assert 'label("←→ PERFIL · ENTER APLICA", "←→ PROFILE · ENTER APPLIES")' in sys_src, \
+    "no se dice que las flechas cambian de perfil"
+
+print("SIEGE 5.67 centro de comando con teclado para perfiles")
