@@ -671,3 +671,10 @@ assert "overArticle()" in guide, "las teclas no distinguen indice de articulo"
 assert "void mouseMoved(double x, double y)" in guide, \
     "sin seguimiento del raton no se sabe donde mira el jugador"
 print("SIEGE 5.67 la biblioteca se lee con el teclado")
+
+# ---------------- el indice dice donde coincide la busqueda
+assert "matchBadge(" in guide and "withBadge(query.isBlank()" in guide, \
+    "las filas no marcan donde coincide la busqueda"
+assert 'label("T+T", "T+T")' in guide and 'label("TXT", "TXT")' in guide, \
+    "la marca no distingue titulo de texto"
+print("SIEGE 5.67 el indice marca donde coincide la busqueda")

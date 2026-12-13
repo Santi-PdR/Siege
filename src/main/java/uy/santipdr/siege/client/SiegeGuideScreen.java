@@ -260,6 +260,22 @@ public final class SiegeGuideScreen extends Screen {
         buildList(); buildArticle();
     }
 
+    /**
+     * Donde coincide el texto buscado dentro de una entrada.
+     *
+     * Se informa el campo, no la posicion: lo que el jugador necesita saber es
+     * si el expediente habla del tema desde el titulo o solo de pasada.
+     */
+    private String matchBadge(SiegeGuideData.Entry item) {
+        String q = SiegeOperationsIndex.normalize(query);
+        if (q.isBlank()) return "";
+        boolean inTitle = SiegeOperationsIndex.normalize(item.title(spanish())).contains(q);
+        boolean inBody = SiegeOperationsIndex.normalize(item.body(spanish())).contains(q);
+        if (inTitle && inBody) return label("T+T", "T+T");
+        if (inTitle) return label("T", "T");
+        return label("TXT", "TXT");
+    }
+
     private void turnPage(int step) {
         int next = Math.max(0, Math.min(Math.max(0, (entries.size() - 1) / layout.capacity()), page + step));
         if (next == page) return;
@@ -274,12 +290,20 @@ public final class SiegeGuideScreen extends Screen {
         entryButtons.clear();
         for (int i = page * layout.capacity(); i < Math.min(entries.size(), (page + 1) * layout.capacity()); i++) {
             var item = entries.get(i);
+            // Con una busqueda activa, cada fila dice donde coincide: un
+            // expediente puede aparecer por su titulo o solo por su texto, y sin
+            // la marca el jugador abre fichas a ciegas.
+            String rowLabel = item.title(spanish());
             SiegeButton button = new SiegeButton(layout.list().x(), layout.list().y() + (i % layout.capacity()) * 24,
-                    layout.list().w(), 20, Component.literal(item.title(spanish())), b -> {
+                    layout.list().w(), 20, Component.literal(rowLabel), b -> {
                 remember(); entry = item; scroll = positions.getOrDefault(item.id(), 0); buildArticle();
                 for (SiegeButton row : entryButtons) row.setSelected(row.getMessage().getString().equals(item.title(spanish())));
                 SiegeUiSounds.selection();
-            }, category == SiegeGuideData.Category.ITEMS ? SiegeTheme.GOLD : SiegeTheme.RED).setSelected(item == entry);
+            }, category == SiegeGuideData.Category.ITEMS ? SiegeTheme.GOLD : SiegeTheme.RED)
+                    .setSelected(item == entry)
+                    // La marca de coincidencia comparte la fila: se aparta a la
+                    // derecha para que el titulo no se corte a mitad de palabra.
+                    .withBadge(query.isBlank() ? "" : matchBadge(item));
             button.setTooltip(Tooltip.create(Component.literal(item.title(spanish()))));
             entryButtons.add(addRenderableWidget(button));
         }

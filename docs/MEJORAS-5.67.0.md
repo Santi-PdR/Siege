@@ -245,6 +245,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     regla que el resto de las listas. Antes un texto largo obligaba a volver al
     ratón.
 
+63. **El índice dice dónde coincide la búsqueda**: con texto activo, cada fila
+    lleva una marca (`T`, `TXT`, `T+T`) que distingue si el expediente aparece por
+    su título o sólo por el cuerpo. Antes había que abrirlos a ciegas.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con
