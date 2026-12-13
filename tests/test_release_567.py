@@ -314,3 +314,13 @@ assert "openResult(selectedResult)" in hub, "Enter no abre el resultado elegido"
 assert "setFocused(null)" in hub, "Esc no suelta el buscador del centro de comando"
 
 print("SIEGE 5.67 centro de comando con teclado")
+
+# -------------------------------- restablecer deja copia fechada y lo dice en pantalla
+config = (CLIENT / "SiegeConfig.java").read_text(encoding="utf-8")
+assert "backupCurrent(" in config, "restablecer no guarda copia del archivo anterior"
+assert "siege-client-backup-" in config, "la copia no lleva prefijo reconocible"
+assert "lastBackupName" in config, "la copia no se puede mostrar al jugador"
+settings_source = (CLIENT / "SiegeSettingsScreen.java").read_text(encoding="utf-8")
+assert "lastBackupName()" in settings_source, "Ajustes no dice donde quedo la copia"
+
+print("SIEGE 5.67 restablecer deja copia fechada")

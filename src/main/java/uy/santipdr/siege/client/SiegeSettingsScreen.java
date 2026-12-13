@@ -29,6 +29,8 @@ public final class SiegeSettingsScreen extends Screen {
     private int scrollThumbTop, scrollThumbHeight;
     private boolean compact, draggingScrollbar;
     private SiegeButton shuffleButton;
+    /** Aviso corto en el pie, solo cuando hay algo que decir. */
+    private String notice = "";
 
     public SiegeSettingsScreen(Screen parent) { this(parent, Section.APPEARANCE); }
 
@@ -371,10 +373,18 @@ public final class SiegeSettingsScreen extends Screen {
     private void confirmReset() {
         minecraft.setScreen(new ConfirmScreen(confirmed -> {
             if (confirmed) {
-                SiegeConfig.resetDefaults(); SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeSettingsScreen(parent, Section.APPEARANCE));
+                // El texto de la confirmacion dice que las preferencias se
+                // restauran; ahora tambien dice donde quedo la copia, para que
+                // deshacer no dependa de acordarse de la carpeta.
+                SiegeConfig.resetDefaults();
+                SiegeUiSounds.confirm();
+                notice = label("Restablecido. Copia anterior: " + SiegeConfig.lastBackupName(),
+                        "Reset. Previous copy: " + SiegeConfig.lastBackupName());
+                minecraft.setScreen(new SiegeSettingsScreen(parent, Section.APPEARANCE));
             } else minecraft.setScreen(new SiegeSettingsScreen(parent, Section.SYSTEM));
         }, Component.literal(label("¿RESTABLECER SIEGE?", "RESET SIEGE?")),
-                Component.literal(label("Se restaurarán únicamente las preferencias del cliente SIEGE.", "Only SIEGE client preferences will be restored."))));
+                Component.literal(label("Se restaurarán únicamente las preferencias del cliente SIEGE. Antes se guarda una copia fechada en la carpeta config.",
+                        "Only SIEGE client preferences will be restored. A dated copy is saved in the config folder first."))));
     }
 
     private void layoutControls() {
@@ -428,6 +438,12 @@ public final class SiegeSettingsScreen extends Screen {
         }
         renderSectionIntro(g);
         renderScrollBar(g, mouseX, mouseY);
+        // El aviso del restablecimiento se muestra mientras siga siendo cierto:
+        // esta pantalla se acaba de abrir y ya no hay nada mas que avisar.
+        if (!notice.isEmpty()) {
+            g.drawString(font, fit(notice, contentWidth), contentX, viewportTop - 11, SiegeTheme.GREEN, false);
+            notice = "";
+        }
 
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());

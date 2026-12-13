@@ -95,6 +95,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     resultado, Enter lo abre, AvPág/RePág saltan la ventana y Esc suelta el
     buscador. La selección se recorta al cambiar la búsqueda en vez de perderse.
 
+35. **Restablecer Ajustes deja una copia fechada** del archivo anterior en la
+    carpeta `config`, y la pantalla dice su nombre: deshacer ya no depende de
+    haber respaldado antes a mano.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

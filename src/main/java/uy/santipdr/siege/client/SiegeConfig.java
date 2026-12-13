@@ -235,11 +235,37 @@ public final class SiegeConfig {
         if (!scanlines) scanlineIntensity = 0;
     }
 
-    public static void resetDefaults() {
-        if (!loadedSuccessfully && Files.exists(FILE)) {
-            try { Files.copy(FILE, FILE.resolveSibling("siege-client-corrupt-" + System.currentTimeMillis() + ".properties")); }
-            catch (IOException error) { lastSaveSucceeded = false; return; }
+    /** Nombre del respaldo mas reciente que dejo un restablecimiento. */
+    private static String lastBackup = "";
+
+    public static String lastBackupName() { return lastBackup; }
+
+    /**
+     * Copia fechada del archivo actual, antes de tocarlo.
+     *
+     * Restablecer borraba las preferencias sin vuelta atras, y solo se guardaba
+     * copia cuando el archivo estaba corrupto. Ahora siempre queda una copia con
+     * la fecha en el nombre, que es lo que se necesita para recuperar un ajuste
+     * borrado por error.
+     */
+    private static boolean backupCurrent(String prefix) {
+        if (!Files.isRegularFile(FILE)) return true;
+        Path backup = FILE.resolveSibling(prefix + System.currentTimeMillis() + ".properties");
+        try {
+            Files.copy(FILE, backup, StandardCopyOption.REPLACE_EXISTING);
+            lastBackup = backup.getFileName().toString();
+            return true;
+        } catch (IOException error) {
+            lastSaveSucceeded = false;
+            SiegeFaults.record("CFG", error);
+            return false;
         }
+    }
+
+    public static void resetDefaults() {
+        // Un archivo ilegible ya no es el unico caso que merece copia: cualquier
+        // restablecimiento deja el anterior a mano.
+        if (!backupCurrent("siege-client-backup-")) return;
         loadedSuccessfully = true;
         lastSaved = null;
         intelReadingMode = false;
