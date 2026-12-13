@@ -213,3 +213,18 @@ _music = [entry for entry in _entries if "MÚSICA PERSONAL" in _diagnostic]
 assert _music, "falta la entrada de musica personal"
 
 print("SIEGE 5.66 firma de las entradas de diagnostico verificada")
+
+# Todo switch sobre Recovery tiene que cubrir las constantes del enum: un caso
+# nuevo sin etiqueta rompe la compilacion entera del mod, no solo esa pantalla.
+_enum_block = _diagnostic[_diagnostic.index("public enum Recovery"):
+                         _diagnostic.index("}", _diagnostic.index("public enum Recovery"))]
+_recoveries = re.findall(r"^\s*([A-Z_]+),?$", _enum_block, re.M)
+assert _recoveries, "no se pudo leer el enum Recovery"
+for _file in ("SiegeDiagnosticReport.java", "SiegeDiagnosticsScreen.java"):
+    _source = read("src/main/java/uy/santipdr/siege/client/" + _file)
+    for _switch in re.finditer(r"switch \((?:entry\.)?recovery\(\)\) \{(.*?)\n        \}", _source, re.S):
+        _cases = set(re.findall(r"case ([A-Z_]+)", _switch.group(1)))
+        _missing = [name for name in _recoveries if name not in _cases]
+        assert not _missing, f"{_file}: switch de reparación sin cubrir {_missing}"
+
+print("SIEGE 5.66 switch de reparaciones completo")
