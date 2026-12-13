@@ -469,3 +469,17 @@ assert 'label("BLOQUE ", "BLOCK ")' in cps, "no hay separadores de bloque"
 assert 'rowsTop = panelY + (compact ? 50 : 56);' in cps, "la cabecera no tiene su espacio reservado"
 
 print("SIEGE 5.67 ficha de atajos con cabecera y bloques")
+
+# ---------------- capturas de Third Justice en color completo, no en 1/2 bits
+guide_dir = ROOT / "src/main/resources/assets/siege/textures/gui/guide"
+for still in ("third_justice_field.png", "third_justice_tooltip.png",
+              "third_justice_reel_01.png", "third_justice_reel_02.png",
+              "third_justice_reel_03.png"):
+    data = (guide_dir / still).read_bytes()
+    depth, color_type = data[24], data[25]
+    assert depth == 8, f"{still}: {depth} bits por canal"
+    assert color_type in (2, 6), f"{still}: PNG indexado (color type {color_type})"
+assert (guide_dir / "third_justice_field.png").stat().st_size > 100_000, \
+    "la captura del campo volvio a ser un fotograma posterizado"
+
+print("SIEGE 5.67 capturas de Third Justice en color completo")

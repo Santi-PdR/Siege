@@ -167,6 +167,13 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     como una lista de orden. Antes era una pila de ocho cajas idénticas donde nada
     decía a qué correspondía cada columna.
 
+50. **Las capturas de Third Justice vuelven a su color original**: de las cinco
+    imágenes, cuatro se habían degradado a PNG indexados de 1 o 2 bits (2 KB para
+    una captura de 1024×579), así que se veían posterizadas. Se reconstruyeron las
+    dos grandes desde su fuente de transporte en WebP y los tres fotogramas del
+    reel se pasaron a RGB de 8 bits. El gate ahora rechaza cualquier captura
+    indexada o de menos de 8 bits.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que
