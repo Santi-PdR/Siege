@@ -301,15 +301,22 @@ public final class PersonalMusicTest {
         int convertible = 0;
         for (int i = 0; i < library.size(); i++) {
             SiegePersonalTrack track = library.get(i);
-            boolean wav = track.fileName().endsWith(".wav");
-            check(!wav || SiegePersonalTrack.mixableName(track.fileName()), "wav siempre reproducible");
-            if (!wav) {
-                check(SiegePersonalTrack.playableName(track.fileName()), "formato aceptado");
-                check(!SiegePersonalTrack.mixableName(track.fileName()), "no se reproduce sin convertir");
-                convertible++;
+            // La libreta guarda lo que el jugador declaro, pero la carpeta solo
+            // reproduce ogg y wav: el resto ni entra a la cola.
+            if (!SiegePersonalTrack.playableName(track.fileName())) {
+                check(!SiegePersonalTrack.mixableName(track.fileName()), "extension rara no suena");
+                continue;
             }
+            if (SiegePersonalTrack.mixableName(track.fileName())) {
+                check(track.fileName().endsWith(".wav"), "solo el wav suena sin convertir");
+                continue;
+            }
+            // Un .ogg se queda en la carpeta y espera su conversion.
+            check(track.hasFile(), "el archivo queda en la libreta");
+            convertible++;
         }
-        check(convertible == 2, "dos archivos necesitan conversion: " + convertible);
+        check(convertible == 1, "solo el ogg necesita conversion: " + convertible);
+        check(library.size() == 3, "la libreta conserva las tres entradas");
         deleteTree(root);
     }
 
