@@ -403,7 +403,7 @@ public final class SiegeMediaRoomScreen extends Screen {
             case BUNDLED -> label("ACTUAL", "CURRENT");
             case MOODS -> label("AMBIENTES", "MOODS");
             case DVN_AUDIO -> label("MÚSICA / REF.", "MUSIC / REF.");
-            case VISUALS -> label("FONDOS", "VISUALS");
+            case VISUALS -> label("VISUALES", "VISUALS");
         };
     }
 

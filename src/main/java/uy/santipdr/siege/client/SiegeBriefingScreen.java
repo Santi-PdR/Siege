@@ -9,6 +9,9 @@ import net.minecraft.network.chat.Component;
 
 /** Current newcomer path: front context first, then the systems a player needs. */
 public final class SiegeBriefingScreen extends Screen {
+    /** El recorrido de entrada, expuesto para la biblioteca. */
+    public static List<String> steps() { return STEPS; }
+
     private static final List<String> STEPS = List.of(
             "server-overview",
             "el-nucleo",

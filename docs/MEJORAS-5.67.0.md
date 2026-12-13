@@ -151,6 +151,17 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     retícula documental de 640×360 en RGB y el texto lo escribe la pantalla en el
     idioma activo, con el código real de la unidad en vez de una frase genérica.
 
+47. **Archivo, Arsenal y Briefing son una sola Biblioteca**: tres puertas del
+    menú con tres navegaciones distintas para el mismo material pasan a una
+    pantalla con seis secciones (Entrada, Lore, Operaciones, Dificultad, Crónicas,
+    Inspiración) más Objetos, el antiguo arsenal. Entrada se arma con el recorrido
+    real de 14 pasos resuelto contra el conocimiento actual, así que no hay una
+    segunda copia del texto que pueda quedar desactualizada.
+48. **El menú principal queda en seis filas sin perder destinos**: Información y
+    Despliegue arriba, Biblioteca, Operaciones, Intel y Atajos en medio, Ajustes y
+    Salir al pie. Los expedientes de unidades siguen teniendo su propia puerta
+    porque son fichas por amenaza, no artículos de referencia.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

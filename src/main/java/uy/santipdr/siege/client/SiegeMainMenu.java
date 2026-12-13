@@ -12,12 +12,14 @@ import java.util.List;
  * table decides the rows, the widths come from one geometry helper, and the
  * title screen only paints what this class returns.
  *
- * Six rows, max two controls per row, one entry point per destination.
+ * Six rows, max two controls per row, one entry point per destination. Since
+ * 5.67 archive, armory and briefing collapse into a single library row, and the
+ * operations hub moves up next to the library it feeds.
  */
 public final class SiegeMainMenu {
     /** What a slot opens. Kept free of Minecraft types so it stays testable. */
     public enum Action {
-        BRIEFING, DEPLOYMENT, OPERATIONS, INTEL, ARCHIVE, ARMORY, COPYPE, SETTINGS, QUIT
+        BRIEFING, DEPLOYMENT, OPERATIONS, INTEL, LIBRARY, COPYPE, SETTINGS, QUIT
     }
 
     public record Item(Action action, String labelEs, String labelEn,
@@ -38,19 +40,20 @@ public final class SiegeMainMenu {
     public record Layout(List<Slot> slots, int x, int width, int top, int bottom, int rowHeight, int gap) { }
 
     private static final List<Row> ROWS = List.of(
-            // Deploy is a pair: the briefing is read once, the deployment is used often.
+            // Deploy is the main surface: the pair reads "where do I go" and "take me there".
             new Row(List.of(
-                    new Item(Action.BRIEFING, "BRIEFING", "BRIEFING", "BRF", "BRF", "shield", SiegeTheme.ORANGE),
+                    new Item(Action.BRIEFING, "INFORMACIÓN", "INTELLIGENCE", "INFO", "INTEL", "shield", SiegeTheme.ORANGE),
                     new Item(Action.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DEP", "DEP", "connect", SiegeTheme.RED))),
-            // Operations is the single hub for everything informational.
+            // The library holds entry, archive, operations, difficulty, chronicles,
+            // inspiration and items: the three former doors are one now.
+            new Row(List.of(
+                    new Item(Action.LIBRARY, "BIBLIOTECA", "LIBRARY", "BIBL.", "LIB.", "package", SiegeTheme.GOLD))),
+            // Operations is the hub for everything tactical: atlas, races, threats, media.
             new Row(List.of(
                     new Item(Action.OPERATIONS, "OPERACIONES", "OPERATIONS", "OPS", "OPS", "overview", SiegeTheme.CYAN))),
+            // Unit dossiers keep their own door: one card per threat, not an article.
             new Row(List.of(
                     new Item(Action.INTEL, "INTEL", "INTEL", "INTEL", "INTEL", "intel", SiegeTheme.GOLD))),
-            // Archive and Armory are two views of the same reference library.
-            new Row(List.of(
-                    new Item(Action.ARCHIVE, "ARCHIVO", "ARCHIVE", "ARCH.", "ARCH.", "overview", SiegeTheme.GOLD),
-                    new Item(Action.ARMORY, "ARSENAL", "ARMORY", "ARS.", "ARM.", "package", SiegeTheme.BLUE))),
             // CopyPasteMod keeps its own door: it is used in game, not in settings,
             // and hiding it there would make the feature undiscoverable.
             new Row(List.of(

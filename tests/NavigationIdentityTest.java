@@ -48,7 +48,7 @@ public final class NavigationIdentityTest {
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.SETTINGS), "Settings keeps its door");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.OPERATIONS), "Operations entry missing");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.INTEL), "Intel entry missing");
-        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.ARCHIVE), "Archive entry missing");
+        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.LIBRARY), "Library entry missing");
         for (int width : new int[]{320, 480, 640, 960, 1280, 1920}) {
             for (boolean compact : new boolean[]{true, false}) {
                 SiegeMainMenu.Layout layout = SiegeMainMenu.layout(width, 240, 9, compact);

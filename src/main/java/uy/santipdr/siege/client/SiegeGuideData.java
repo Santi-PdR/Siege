@@ -6,9 +6,10 @@ import java.util.List;
 public final class SiegeGuideData {
     private SiegeGuideData() { }
     public enum Category {
-        ITEMS("OBJETOS", "ITEMS"), LORE("LORE", "LORE"), OPERATIONS("OPERACIONES", "OPERATIONS"),
+        BRIEFING("ENTRADA", "ENTRY"),
+        LORE("LORE", "LORE"), OPERATIONS("OPERACIONES", "OPERATIONS"),
         DIFFICULTY("DIFICULTAD", "DIFFICULTY"), CHRONICLES("CRÓNICAS", "CHRONICLES"),
-        INSPIRATIONS("INSPIRACIÓN", "INSPIRATION");
+        INSPIRATIONS("INSPIRACIÓN", "INSPIRATION"), ITEMS("OBJETOS", "ITEMS");
         private final String es, en;
         Category(String es, String en) { this.es = es; this.en = en; }
         public String title(boolean spanish) { return spanish ? es : en; }

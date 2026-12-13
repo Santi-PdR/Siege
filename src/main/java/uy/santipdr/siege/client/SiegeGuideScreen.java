@@ -16,13 +16,21 @@ import net.minecraft.util.FormattedCharSequence;
 import uy.santipdr.siege.SiegeMod;
 
 /**
- * SIEGE 2.0 reference browser. Knowledge and equipment are deliberately split:
- * general world/reference material lives in ARCHIVE, while ITEMS are exposed only
- * through ARMORY. Unit dossiers remain owned by IntelScreenV3.
+ * Biblioteca de referencia: un solo lugar para todo lo que no es un expediente.
+ *
+ * Hasta 5.66 esto eran tres puertas del menu (ARCHIVO, ARSENAL y BRIEFING) con
+ * tres navegaciones distintas para el mismo tipo de material: texto del mundo,
+ * equipo y el recorrido de entrada. En 5.67 se juntan en una sola pantalla con
+ * seis secciones arriba: ENTRADA (el antiguo briefing, ahora resuelto contra el
+ * conocimiento actual), ARCHIVO, OPERACIONES, DIFICULTAD, CRÓNICAS e
+ * INSPIRACIÓN, más OBJETOS para el antiguo arsenal. Los expedientes de unidades
+ * siguen en IntelScreenV3: ahí el material es una ficha por amenaza y no un
+ * artículo de referencia.
  */
 public final class SiegeGuideScreen extends Screen {
-    public enum Mode { ARCHIVE, ARMORY }
+    public enum Mode { LIBRARY }
 
+    private static final String BRIEFING_PREFIX = "briefing:";
     private final Screen parent;
     private final Mode mode;
     private SiegeGuideData.Category category;
@@ -43,20 +51,46 @@ public final class SiegeGuideScreen extends Screen {
     private double wheelRemainder;
     private record Block(int y, int h, FormattedCharSequence line, int color, SiegeGuideData.Art art) { }
 
-    public SiegeGuideScreen(Screen parent) { this(parent, Mode.ARCHIVE); }
+    public SiegeGuideScreen(Screen parent) { this(parent, SiegeGuideData.Category.BRIEFING); }
 
-    public SiegeGuideScreen(Screen parent, Mode mode) {
+    /** Abre la biblioteca directamente en una seccion. */
+    public SiegeGuideScreen(Screen parent, SiegeGuideData.Category section) {
         super(Component.literal("SIEGE"));
         this.parent = parent;
-        this.mode = mode == null ? Mode.ARCHIVE : mode;
-        this.category = categories().get(0);
+        this.mode = Mode.LIBRARY;
+        this.category = section == null ? SiegeGuideData.Category.BRIEFING : section;
     }
 
+
+
+    /**
+     * Una sola lista de secciones para la biblioteca.
+     *
+     * ENTRADA no es una categoría de datos: se arma con el recorrido de
+     * SiegeBriefingScreen resuelto contra el conocimiento actual, así que lo que
+     * se lee aquí es siempre la misma fuente que usa el resto del cliente.
+     */
     private List<SiegeGuideData.Category> categories() {
-        if (mode == Mode.ARMORY) return List.of(SiegeGuideData.Category.ITEMS);
-        return List.of(SiegeGuideData.Category.LORE, SiegeGuideData.Category.OPERATIONS,
-                SiegeGuideData.Category.DIFFICULTY, SiegeGuideData.Category.CHRONICLES,
-                SiegeGuideData.Category.INSPIRATIONS);
+        return List.of(SiegeGuideData.Category.BRIEFING, SiegeGuideData.Category.LORE,
+                SiegeGuideData.Category.OPERATIONS, SiegeGuideData.Category.DIFFICULTY,
+                SiegeGuideData.Category.CHRONICLES, SiegeGuideData.Category.INSPIRATIONS,
+                SiegeGuideData.Category.ITEMS);
+    }
+
+    /** Entradas sintéticas del recorrido de entrada. */
+    private List<SiegeGuideData.Entry> briefingEntries() {
+        List<SiegeGuideData.Entry> out = new ArrayList<>();
+        List<String> steps = SiegeBriefingScreen.steps();
+        for (int i = 0; i < steps.size(); i++) {
+            SiegeKnowledgeData.Entry entry = SiegeKnowledgeRegistry.get(steps.get(i));
+            if (entry == null) continue;
+            String number = String.format("%02d", i + 1);
+            out.add(new SiegeGuideData.Entry(BRIEFING_PREFIX + steps.get(i), SiegeGuideData.Category.BRIEFING,
+                    number + " · " + entry.title(true), number + " · " + entry.title(false),
+                    entry.summary(true) + "\n\n" + entry.body(true),
+                    entry.summary(false) + "\n\n" + entry.body(false), List.of(), false));
+        }
+        return out;
     }
 
     private boolean spanish() { return SiegeUiText.spanish(); }
@@ -70,7 +104,7 @@ public final class SiegeGuideScreen extends Screen {
         layout = SiegeGuideLayout.of(width, height);
         addRenderableWidget(new SiegeButton(8, 7, 64, 19, text("VOLVER", "BACK"), b -> onClose(), SiegeTheme.RED).setCompactCenter(true));
 
-        if (mode == Mode.ARCHIVE && width >= 330) {
+        if (width >= 330) {
             SiegeButton manual = addRenderableWidget(new SiegeButton(width - 118, 7, 110, 19,
                     text("MANUAL DE CAMPO", "FIELD MANUAL"), b -> {
                 remember(); SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeArchiveScreen(this));
@@ -95,9 +129,8 @@ public final class SiegeGuideScreen extends Screen {
         }
 
         search = new EditBox(font, 8, layout.searchY(), width - 48, 18,
-                mode == Mode.ARMORY ? text("Buscar equipo", "Search equipment") : text("Buscar en el archivo", "Search archive"));
-        search.setHint(mode == Mode.ARMORY ? text("Buscar objeto o equipo…", "Search item or equipment…")
-                : text("Buscar en esta sección…", "Search this section…"));
+                text("Buscar en la biblioteca", "Search the library"));
+        search.setHint(text("Buscar en esta sección…", "Search this section…"));
         search.setMaxLength(80); search.setValue(query);
         search.setResponder(value -> { remember(); query = value; page = 0; refreshEntries(); });
         addRenderableWidget(search);
@@ -144,8 +177,18 @@ public final class SiegeGuideScreen extends Screen {
     private void remember() { if (entry != null) positions.put(entry.id(), scroll); }
 
     private void refreshEntries() {
-        List<SiegeGuideData.Entry> merged = new ArrayList<>(SiegeGuideSupplemental.entries(category, query, spanish()));
-        merged.addAll(SiegeGuideData.entries(category, query, spanish()));
+        List<SiegeGuideData.Entry> merged;
+        if (category == SiegeGuideData.Category.BRIEFING) {
+            merged = new ArrayList<>();
+            String q = SiegeOperationsIndex.normalize(query);
+            for (SiegeGuideData.Entry item : briefingEntries()) {
+                String haystack = SiegeOperationsIndex.normalize(item.title(spanish()) + " " + item.body(spanish()));
+                if (q.isBlank() || haystack.contains(q)) merged.add(item);
+            }
+        } else {
+            merged = new ArrayList<>(SiegeGuideSupplemental.entries(category, query, spanish()));
+            merged.addAll(SiegeGuideData.entries(category, query, spanish()));
+        }
         entries = List.copyOf(merged);
         if (entry == null || !entries.contains(entry)) entry = entries.isEmpty() ? null : entries.get(0);
         if (entry != null) page = entries.indexOf(entry) / layout.capacity();
@@ -175,7 +218,7 @@ public final class SiegeGuideScreen extends Screen {
                 remember(); entry = item; scroll = positions.getOrDefault(item.id(), 0); buildArticle();
                 for (SiegeButton row : entryButtons) row.setSelected(row.getMessage().getString().equals(item.title(spanish())));
                 SiegeUiSounds.selection();
-            }, mode == Mode.ARMORY ? SiegeTheme.GOLD : SiegeTheme.RED).setSelected(item == entry);
+            }, category == SiegeGuideData.Category.ITEMS ? SiegeTheme.GOLD : SiegeTheme.RED).setSelected(item == entry);
             button.setTooltip(Tooltip.create(Component.literal(item.title(spanish()))));
             entryButtons.add(addRenderableWidget(button));
         }
@@ -245,10 +288,11 @@ public final class SiegeGuideScreen extends Screen {
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying(); SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
         g.fill(0, 0, width, height, 0xD00D0C0E);
-        String title = mode == Mode.ARMORY ? label("ARSENAL SIEGE", "SIEGE ARMORY") : label("ARCHIVO SIEGE", "SIEGE ARCHIVE");
+        String title = label("BIBLIOTECA SIEGE", "SIEGE LIBRARY");
         g.drawCenteredString(font, title, (80 + width - 8) / 2, 12, SiegeTheme.INK);
         var a = layout.article();
-        SiegeTheme.panel(g, a.x(), a.y(), a.w(), a.h(), mode == Mode.ARMORY ? SiegeTheme.GOLD : SiegeTheme.RED);
+        SiegeTheme.panel(g, a.x(), a.y(), a.w(), a.h(),
+                category == SiegeGuideData.Category.ITEMS ? SiegeTheme.GOLD : SiegeTheme.RED);
         g.enableScissor(a.x() + 2, a.y() + 2, a.right() - 2, a.bottom() - 2);
         if (entry == null) {
             g.drawString(font, SiegeTextFit.cutPlain(label("SIN RESULTADOS", "NO RESULTS"), a.w() - 16), a.x() + 8, a.y() + 8, SiegeTheme.MUTED, false);

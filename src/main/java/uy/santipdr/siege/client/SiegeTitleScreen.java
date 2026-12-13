@@ -80,12 +80,11 @@ public final class SiegeTitleScreen extends Screen {
     /** The only place where a home action turns into a screen. */
     private void openMenuAction(SiegeMainMenu.Action action) {
         switch (action) {
-            case BRIEFING -> minecraft.setScreen(new SiegeBriefingScreen(this));
+            case BRIEFING -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideData.Category.BRIEFING));
             case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
             case OPERATIONS -> minecraft.setScreen(new SiegeOperationsHubScreen(this));
             case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
-            case ARCHIVE -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideScreen.Mode.ARCHIVE));
-            case ARMORY -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideScreen.Mode.ARMORY));
+            case LIBRARY -> minecraft.setScreen(new SiegeGuideScreen(this));
             case COPYPE -> minecraft.setScreen(new SiegeCopyPasteScreen(this));
             case SETTINGS -> minecraft.setScreen(new SiegeSettingsScreen(this));
             case QUIT -> requestQuit();
@@ -94,17 +93,15 @@ public final class SiegeTitleScreen extends Screen {
 
     private String menuHint(SiegeMainMenu.Action action, boolean compact) {
         return switch (action) {
-            case BRIEFING -> label("Lo esencial del servidor antes de entrar a sistemas peligrosos.",
-                    "Server essentials before entering dangerous systems.");
+            case BRIEFING -> label("Entrada al frente: lo esencial antes de sistemas peligrosos.",
+                    "Front entry: the essentials before dangerous systems.");
             case DEPLOYMENT -> label("Servidor oficial, estado y conexión.", "Official server, status and connection.");
             case OPERATIONS -> label("Atlas, razas, progresión, amenazas, multimedia y búsqueda.",
                     "Atlas, races, progression, threats, media and search.");
             case INTEL -> label("Dossiers de unidades, avanzados, tanques, jefes, élites y super-unidades.",
                     "Dossiers for units, advanced, tanks, bosses, elites and super-units.");
-            case ARCHIVE -> label("Qué es SIEGE, contexto, operaciones, dificultad y crónicas.",
-                    "What SIEGE is, context, operations, difficulty and chronicles.");
-            case ARMORY -> label("Equipo, objetos y registros multimedia de armamento.",
-                    "Equipment, items and armament multimedia records.");
+            case LIBRARY -> label("Entrada, archivo, operaciones, dificultad, crónicas, inspiración y objetos.",
+                    "Entry, archive, operations, difficulty, chronicles, inspiration and items.");
             case COPYPE -> label("CopyPasteMod: guardá textos y atalos a cualquier tecla.",
                     "CopyPasteMod: save text and bind it to any key.");
             case SETTINGS -> compact

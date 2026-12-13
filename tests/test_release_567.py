@@ -442,3 +442,21 @@ portraits = (CLIENT / "SiegePortraits.java").read_text(encoding="utf-8")
 assert "isPlaceholder(" in portraits, "no se distingue la placa vacia de una imagen real"
 
 print("SIEGE 5.67 placa de registro visual NOP en 640x360 y en dos idiomas")
+
+# ---------------- una sola biblioteca en vez de Archivo + Arsenal + Briefing
+guide = (CLIENT / "SiegeGuideScreen.java").read_text(encoding="utf-8")
+assert "public enum Mode { LIBRARY }" in guide, "la biblioteca sigue partida por modo"
+assert "SiegeBriefingScreen.steps()" in guide, "ENTRADA no usa el recorrido real"
+assert "BRIEFING_PREFIX" in guide, "ENTRADA no arma entradas propias"
+assert guide.count("Mode.ARMORY") == 0 and guide.count("Mode.ARCHIVE") == 0
+menu = (CLIENT / "SiegeMainMenu.java").read_text(encoding="utf-8")
+assert "LIBRARY" in menu and "Action.ARCHIVE" not in menu and "Action.ARMORY" not in menu, \
+    "el menu sigue teniendo tres puertas al mismo material"
+assert menu.count("new Row(") == 6, "el menu cambio de estructura"
+title = (CLIENT / "SiegeTitleScreen.java").read_text(encoding="utf-8")
+assert "case LIBRARY -> minecraft.setScreen(new SiegeGuideScreen(this));" in title
+assert "SiegeGuideData.Category.BRIEFING" in title, "la entrada de menu no abre ENTRADA"
+for category in ("BRIEFING", "LORE", "OPERATIONS", "DIFFICULTY", "CHRONICLES", "INSPIRATIONS", "ITEMS"):
+    assert category in (CLIENT / "SiegeGuideData.java").read_text(encoding="utf-8"), category
+
+print("SIEGE 5.67 una sola biblioteca de referencia")

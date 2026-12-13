@@ -226,7 +226,7 @@ public final class SiegeOperationsHubScreen extends Screen {
         SiegeRouteHistory.record(route);
         SiegeUiSounds.confirm();
         switch (route) {
-            case BRIEFING -> minecraft.setScreen(new SiegeBriefingScreen(this));
+            case BRIEFING -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideData.Category.BRIEFING));
             case ATLAS -> minecraft.setScreen(new SiegeAtlasScreen(this));
             case RACES -> minecraft.setScreen(new SiegeRaceAtlasScreen(this));
             case PROGRESSION -> minecraft.setScreen(new SiegeProgressionMapScreen(this));

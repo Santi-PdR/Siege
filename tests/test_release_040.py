@@ -44,7 +44,7 @@ for cls in ("SiegeAtlasScreen", "SiegeBriefingScreen", "SiegeThreatBoardScreen",
 assert "SiegeKnowledgeExpansion40.entries" in REG
 assert "SiegeKnowledgeExpansion50.entries" in REG
 assert "SiegeKnowledgeRegistry.entries" in OPS
-for constructor in ("new SiegeBriefingScreen(this)", "new SiegeAtlasScreen(this)", "new SiegeRaceAtlasScreen(this)",
+for constructor in ("new SiegeAtlasScreen(this)", "new SiegeRaceAtlasScreen(this)",
                     "new SiegeProgressionMapScreen(this)", "new SiegeThreatBoardScreen(this)", "new SiegeMediaRoomScreen(this)"):
     assert constructor in HUB, f"Missing Operations route: {constructor}"
 assert "new SiegeKnowledgeFileScreen" in HUB
@@ -86,7 +86,10 @@ for profile in ("CINEMATIC", "TACTICAL", "PERFORMANCE", "CALM", "READING", "CLAS
 # Main-menu and server contracts remain intact. 5.63 moved the destination table
 # out of the listener and into SiegeMainMenu; the routes themselves must not vanish.
 assert "BRIEFING" in MENU and "DEPLOYMENT" in MENU and "OPERATIONS" in MENU
-assert "new SiegeBriefingScreen(this)" in TITLE
+# 5.67 unifica Briefing, Archive y Armory en la biblioteca; el recorrido de
+# entrada se sigue leyendo y la entrada de menu no desaparece.
+assert "new SiegeGuideScreen(this)" in TITLE
+assert "SiegeBriefingScreen.steps()" in read("src/main/java/uy/santipdr/siege/client/SiegeGuideScreen.java")
 assert "new SiegeOperationsHubScreen(this)" in TITLE
 assert "SiegeTercero.exaroton.me:18736" in MULTI
 assert "GLFW.GLFW_KEY_S && Screen.hasControlDown()" in TITLE
