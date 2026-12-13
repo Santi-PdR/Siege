@@ -221,7 +221,7 @@ public final class SiegeAudioToolchain {
         STATUS.perMille = 1000;
         STATUS.message = "";
         STATUS.state = State.READY;
-        // CopiPasteMod no depende de esto: solo la musica personal por link.
+        // CopyPasteMod no depende de esto: solo la musica personal por link.
         SiegePersonalMusic.refreshToolsQuietly();
     }
 
@@ -229,7 +229,9 @@ public final class SiegeAudioToolchain {
                                  Consumer<String> log) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(download.url()))
                 .timeout(TIMEOUT)
-                .header("User-Agent", "SIEGE/" + SiegeRuntimeStatus.version())
+                // Sin version en el agente: esta clase se prueba aislada, sin
+                // el registro de mods cargado.
+                .header("User-Agent", "SIEGE-client")
                 .GET().build();
         Path temp = toolsDir().resolve(download.fileName() + ".part");
         Files.deleteIfExists(temp);
