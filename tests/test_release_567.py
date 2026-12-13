@@ -110,4 +110,17 @@ for path in sorted(CLIENT.glob("*.java")):
         found = re.findall(pattern, source)
         assert len(found) <= 1, f"{path.name}: {len(found)} definiciones de {name}()"
 
+
+# ---------------------------------------- llamadas que apuntan a un helper que ya no existe
+# Al unificar los helpers quedo alguna pantalla llamando a es() cuando la clase
+# ya solo define spanish(): error de compilacion en el CI siguiente.
+for path in sorted(CLIENT.glob("*.java")):
+    source = path.read_text(encoding="utf-8")
+    calls = len(re.findall(r"(?<![\w.])es\(\)", source))
+    if calls:
+        assert re.search(r"boolean es\(\)", source), f"{path.name}: llama es() sin definirlo"
+    calls = len(re.findall(r"(?<![\w.])spanish\(\)", source))
+    if calls:
+        assert re.search(r"boolean spanish\(\)", source), f"{path.name}: llama spanish() sin definirlo"
+
 print("SIEGE 5.67 sin helpers duplicados")

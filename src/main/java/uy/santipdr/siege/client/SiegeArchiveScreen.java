@@ -38,7 +38,7 @@ public final class SiegeArchiveScreen extends Screen {
 
     private boolean spanish() { return SiegeUiText.spanish(); }
 
-    private String label(String spanish, String english) { return es() ? spanish : english; }
+    private String label(String spanish, String english) { return spanish() ? spanish : english; }
     private Component text(String spanish, String english) { return Component.literal(label(spanish, english)); }
 
     @Override
@@ -64,7 +64,7 @@ public final class SiegeArchiveScreen extends Screen {
                     8 + slot % layout.columns() * (layout.tabWidth() + 4),
                     34 + slot / layout.columns() * 22,
                     layout.tabWidth(), 18,
-                    Component.literal(value.title(es())), b -> {
+                    Component.literal(value.title(spanish())), b -> {
                         if (value == category) return;
                         remember();
                         category = value;
@@ -75,7 +75,7 @@ public final class SiegeArchiveScreen extends Screen {
                         refresh();
                         SiegeUiSounds.click();
                     }, color).setSelected(value == category);
-            tab.setTooltip(Tooltip.create(Component.literal(value.title(es()))));
+            tab.setTooltip(Tooltip.create(Component.literal(value.title(spanish()))));
             tabs.add(addRenderableWidget(tab));
         }
 
@@ -118,7 +118,7 @@ public final class SiegeArchiveScreen extends Screen {
     }
 
     private void refresh() {
-        entries = SiegeArchiveData.entries(category, query, es());
+        entries = SiegeArchiveData.entries(category, query, spanish());
         if (entry == null || !entries.contains(entry)) entry = entries.isEmpty() ? null : entries.get(0);
         if (entry != null) page = Math.max(0, entries.indexOf(entry)) / layout.capacity();
         scroll = entry == null ? 0 : positions.getOrDefault(entry.id(), 0);
@@ -139,16 +139,16 @@ public final class SiegeArchiveScreen extends Screen {
         for (int i = start; i < end; i++) {
             var item = entries.get(i);
             SiegeButton row = new SiegeButton(layout.list().x(), layout.list().y() + (i - start) * 24,
-                    layout.list().w(), 20, Component.literal(item.title(es())), b -> {
+                    layout.list().w(), 20, Component.literal(item.title(spanish())), b -> {
                 remember();
                 entry = item;
                 scroll = positions.getOrDefault(item.id(), 0);
                 buildArticle();
                 for (SiegeButton candidate : rows)
-                    candidate.setSelected(candidate.getMessage().getString().equals(item.title(es())));
+                    candidate.setSelected(candidate.getMessage().getString().equals(item.title(spanish())));
                 SiegeUiSounds.click();
             }, sourceColor(item.source())).setSelected(item == entry);
-            row.setTooltip(Tooltip.create(Component.literal(item.source().label(es()) + " · " + item.title(es()))));
+            row.setTooltip(Tooltip.create(Component.literal(item.source().label(spanish()) + " · " + item.title(spanish()))));
             rows.add(addRenderableWidget(row));
         }
         prevPage.active = page > 0;
@@ -173,10 +173,10 @@ public final class SiegeArchiveScreen extends Screen {
             return;
         }
 
-        addLine(entry.title(es()), SiegeTheme.GOLD, 14);
-        addLine(entry.source().label(es()), sourceColor(entry.source()), 18);
+        addLine(entry.title(spanish()), SiegeTheme.GOLD, 14);
+        addLine(entry.source().label(spanish()), sourceColor(entry.source()), 18);
 
-        for (String paragraph : entry.body(es()).split("\n\n")) {
+        for (String paragraph : entry.body(spanish()).split("\n\n")) {
             int split = paragraph.indexOf('\n');
             if (split >= 0) {
                 addLine(paragraph.substring(0, split), sourceColor(entry.source()), 12);

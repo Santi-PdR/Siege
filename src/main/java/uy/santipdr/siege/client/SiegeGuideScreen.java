@@ -61,7 +61,7 @@ public final class SiegeGuideScreen extends Screen {
 
     private boolean spanish() { return SiegeUiText.spanish(); }
 
-    private String label(String spanish, String english) { return es() ? spanish : english; }
+    private String label(String spanish, String english) { return spanish() ? spanish : english; }
     private Component text(String spanish, String english) { return Component.literal(label(spanish, english)); }
 
     @Override protected void init() {
@@ -85,12 +85,12 @@ public final class SiegeGuideScreen extends Screen {
         for (var value : available) {
             int slot = i++;
             SiegeButton tab = new SiegeButton(8 + slot % layout.columns() * (layout.tabWidth() + 4),
-                    34 + slot / layout.columns() * 22, layout.tabWidth(), 18, Component.literal(value.title(es())), b -> {
+                    34 + slot / layout.columns() * 22, layout.tabWidth(), 18, Component.literal(value.title(spanish())), b -> {
                 if (value == category) return;
                 remember(); category = value; entry = null; page = scroll = 0; query = "";
                 search.setValue(""); refreshEntries(); SiegeUiSounds.category();
             }, value == SiegeGuideData.Category.CHRONICLES ? SiegeTheme.GOLD : SiegeTheme.RED).setSelected(value == category);
-            tab.setTooltip(Tooltip.create(Component.literal(value.title(es()))));
+            tab.setTooltip(Tooltip.create(Component.literal(value.title(spanish()))));
             tabButtons.add(addRenderableWidget(tab));
         }
 
@@ -144,8 +144,8 @@ public final class SiegeGuideScreen extends Screen {
     private void remember() { if (entry != null) positions.put(entry.id(), scroll); }
 
     private void refreshEntries() {
-        List<SiegeGuideData.Entry> merged = new ArrayList<>(SiegeGuideSupplemental.entries(category, query, es()));
-        merged.addAll(SiegeGuideData.entries(category, query, es()));
+        List<SiegeGuideData.Entry> merged = new ArrayList<>(SiegeGuideSupplemental.entries(category, query, spanish()));
+        merged.addAll(SiegeGuideData.entries(category, query, spanish()));
         entries = List.copyOf(merged);
         if (entry == null || !entries.contains(entry)) entry = entries.isEmpty() ? null : entries.get(0);
         if (entry != null) page = entries.indexOf(entry) / layout.capacity();
@@ -171,12 +171,12 @@ public final class SiegeGuideScreen extends Screen {
         for (int i = page * layout.capacity(); i < Math.min(entries.size(), (page + 1) * layout.capacity()); i++) {
             var item = entries.get(i);
             SiegeButton button = new SiegeButton(layout.list().x(), layout.list().y() + (i % layout.capacity()) * 24,
-                    layout.list().w(), 20, Component.literal(item.title(es())), b -> {
+                    layout.list().w(), 20, Component.literal(item.title(spanish())), b -> {
                 remember(); entry = item; scroll = positions.getOrDefault(item.id(), 0); buildArticle();
-                for (SiegeButton row : entryButtons) row.setSelected(row.getMessage().getString().equals(item.title(es())));
+                for (SiegeButton row : entryButtons) row.setSelected(row.getMessage().getString().equals(item.title(spanish())));
                 SiegeUiSounds.selection();
             }, mode == Mode.ARMORY ? SiegeTheme.GOLD : SiegeTheme.RED).setSelected(item == entry);
-            button.setTooltip(Tooltip.create(Component.literal(item.title(es()))));
+            button.setTooltip(Tooltip.create(Component.literal(item.title(spanish()))));
             entryButtons.add(addRenderableWidget(button));
         }
         prevPage.active = page > 0;
@@ -195,9 +195,9 @@ public final class SiegeGuideScreen extends Screen {
         pictures.visible = entry != null && !entry.images().isEmpty();
         reel.visible = isReelEntry() && layout.article().w() >= 170;
         if (entry == null || locked()) { maxScroll = scroll = 0; return; }
-        lines(entry.title(es()), SiegeTheme.GOLD); contentHeight += 10;
+        lines(entry.title(spanish()), SiegeTheme.GOLD); contentHeight += 10;
         if (entry.category() == SiegeGuideData.Category.INSPIRATIONS) addImages();
-        for (String paragraph : entry.body(es()).split("\n\n")) {
+        for (String paragraph : entry.body(spanish()).split("\n\n")) {
             int split = paragraph.indexOf('\n');
             if (split >= 0) { lines(paragraph.substring(0, split), SiegeTheme.GOLD); lines(paragraph.substring(split + 1), SiegeTheme.INK); }
             else lines(paragraph, SiegeTheme.INK);
@@ -216,7 +216,7 @@ public final class SiegeGuideScreen extends Screen {
         for (var art : entry.images()) {
             int imageH = Math.max(38, Math.min(220, layout.article().h() * 2 / 3));
             blocks.add(new Block(contentHeight, imageH, null, 0, art)); contentHeight += imageH + 5;
-            lines(art.caption(es()), SiegeTheme.MUTED); contentHeight += 12;
+            lines(art.caption(spanish()), SiegeTheme.MUTED); contentHeight += 12;
         }
     }
 

@@ -25,20 +25,20 @@ public final class SiegeGuideImageScreen extends Screen {
     @Override protected void init() {
         SiegeUiSounds.resetHover();
         int buttonW = Math.min(100, (width - 32) / 3);
-        addRenderableWidget(new SiegeButton(8, height - 27, buttonW, 19, Component.literal(es() ? "VOLVER" : "BACK"), b -> onClose(), SiegeTheme.RED).setCompactCenter(true));
+        addRenderableWidget(new SiegeButton(8, height - 27, buttonW, 19, Component.literal(spanish() ? "VOLVER" : "BACK"), b -> onClose(), SiegeTheme.RED).setCompactCenter(true));
         for (int direction : new int[] {-1, 1}) {
             SiegeButton button = addRenderableWidget(new SiegeButton(width - 8 - (direction < 0 ? buttonW * 2 + 4 : buttonW), height - 27, buttonW, 19,
                     Component.literal(direction < 0 ? "←" : "→"), b -> {
                 index = Math.floorMod(index + direction, images.size()); updateTexture(); SiegeUiSounds.click();
             }, SiegeTheme.GOLD).setCompactCenter(true));
             button.active = images.size() > 1;
-            button.setTooltip(Tooltip.create(Component.literal(es() ? "Cambiar imagen del artículo" : "Change article image")));
+            button.setTooltip(Tooltip.create(Component.literal(spanish() ? "Cambiar imagen del artículo" : "Change article image")));
         }
     }
     @Override public void render(GuiGraphics g, int mx, int my, float partialTick) {
         SiegeMusic.ensurePlaying(); g.fill(0, 0, width, height, 0xFF111012);
         var art = images.get(index);
-        String title = (index + 1) + "/" + images.size() + " · " + art.caption(es());
+        String title = (index + 1) + "/" + images.size() + " · " + art.caption(spanish());
         g.drawCenteredString(font, SiegeTextFit.cutPlain(title, width - 16), width / 2, 8, SiegeTheme.INK);
         var box = SiegeGuideLayout.fit(new SiegeGuideLayout.Rect(8, 26, Math.max(1, width - 16), Math.max(1, height - 62)), art.width(), art.height());
         g.blit(texture, box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
