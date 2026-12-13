@@ -178,3 +178,11 @@ assert "SiegeListKeys.action" in settings, "Ajustes no se recorre con el teclado
 assert "SECTION_SCROLL.put(section, scrollOffset)" in settings, "el desplazamiento de Ajustes no se recuerda"
 
 print("SIEGE 5.67 Ajustes se recorre con el teclado")
+
+# -------------------------------- el atlas de razas tambien se recorre con el teclado
+races = (CLIENT / "SiegeRaceAtlasScreen.java").read_text(encoding="utf-8")
+assert "boolean keyPressed(" in races and "SiegeListKeys.action" in races, \
+    "el atlas de razas no se recorre con el teclado"
+assert "openSelectedKnowledge" in races, "Enter no abre la ficha de la raza"
+
+print("SIEGE 5.67 atlas de razas con teclado")
