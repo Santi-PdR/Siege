@@ -15,7 +15,7 @@ public final class SiegeSystemScreen extends Screen {
     private int panelX, panelY, panelW, panelBottom, contentX, contentW;
     private int profileTop, profileBottom, statusTop;
     private boolean compact;
-    private SiegeButton diagnosticsButton, contrastButton, flashesButton;
+    private SiegeButton diagnosticsButton, visualLink;
 
     /** Bloque del centro de comando que se muestra al abrir. */
     public enum Area { PROFILES, ACTIONS }
@@ -105,21 +105,21 @@ public final class SiegeSystemScreen extends Screen {
     private void initActions(int top, int h) {
         int gap = 5;
         int half = (contentW - gap) / 2;
-        contrastButton = addRenderableWidget(new SiegeButton(contentX, top, half, h,
-                Component.literal(label("CONTRASTE AUTOMÁTICO", "AUTO CONTRAST")), b -> {
-                    SiegeConfig.autoContrast = !SiegeConfig.autoContrast; SiegeConfig.save(); SiegeUiSounds.click(); refreshButtons();
+        // Contraste y destellos viven en Ajustes > Visuales. Aqui solo quedan
+        // como enlace: dos interruptores para el mismo valor se desincronizan
+        // en cuanto una de las dos pantallas se queda atras.
+        visualLink = addRenderableWidget(new SiegeButton(contentX, top, contentW, h,
+                Component.literal(label("CONTRASTE Y DESTELLOS", "CONTRAST AND FLASHES")), b -> {
+                    SiegeUiSounds.click(); minecraft.setScreen(SiegeSettingsScreen.at(this, SiegeSettingsScreen.Section.VISUALS));
                 }, SiegeTheme.CYAN).withIcon("eye"));
-        contrastButton.setTooltip(Tooltip.create(Component.literal(label(
-                "Impone mínimos de oscuridad detrás del texto sin reemplazar el fondo seleccionado.",
-                "Enforces minimum darkness behind text without replacing the selected background."))));
-
-        flashesButton = addRenderableWidget(new SiegeButton(contentX + half + gap, top, contentW - half - gap, h,
-                Component.literal(label("REDUCIR DESTELLOS", "REDUCE FLASHES")), b -> {
-                    SiegeConfig.reduceFlashes = !SiegeConfig.reduceFlashes; SiegeConfig.save(); SiegeUiSounds.click(); refreshButtons();
-                }, SiegeTheme.GREEN).withIcon("eye"));
-        flashesButton.setTooltip(Tooltip.create(Component.literal(label(
-                "Tiene prioridad sobre interferencias y cambios rápidos de luminancia.",
-                "Takes priority over interference and rapid luminance changes."))));
+        visualLink.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre Apariencia, que es donde se ajustan. Aquí sólo se resume su estado.",
+                "Opens Appearance, where they are adjusted. Here only their state is summarised."))));
+        visualLink.withBadge(label(
+                (SiegeConfig.autoContrast ? "CONTRASTE SÍ" : "CONTRASTE NO") + " · "
+                        + (SiegeConfig.reduceFlashes ? "DESTELLOS SÍ" : "DESTELLOS NO"),
+                (SiegeConfig.autoContrast ? "CONTRAST ON" : "CONTRAST OFF") + " · "
+                        + (SiegeConfig.reduceFlashes ? "FLASHES ON" : "FLASHES OFF")));
 
         int row2 = top + h + gap;
         diagnosticsButton = addRenderableWidget(new SiegeButton(contentX, row2, half, h,
@@ -210,10 +210,6 @@ public final class SiegeSystemScreen extends Screen {
     }
 
     private void refreshButtons() {
-        if (contrastButton != null) contrastButton.setSelected(SiegeConfig.autoContrast)
-                .withBadge(label(SiegeConfig.autoContrast ? "SÍ" : "NO", SiegeConfig.autoContrast ? "ON" : "OFF"));
-        if (flashesButton != null) flashesButton.setSelected(SiegeConfig.reduceFlashes)
-                .withBadge(label(SiegeConfig.reduceFlashes ? "SÍ" : "NO", SiegeConfig.reduceFlashes ? "ON" : "OFF"));
         if (diagnosticsButton != null) diagnosticsButton.withBadge(SiegeDiagnosticReport.readiness() + "%");
         SiegeClientProfile.Profile active = SiegeClientProfile.detect();
         SiegeClientProfile.Profile cursor = cursorProfile();

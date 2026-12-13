@@ -409,7 +409,7 @@ print("SIEGE 5.67 crear mundo conserva sus pestanas")
 
 # ---------------- Ajustes: cinco secciones en vez de ocho, sin perder controles
 settings = (CLIENT / "SiegeSettingsScreen.java").read_text(encoding="utf-8")
-assert "private enum Section { VISUALS, AUDIO, READING, HOTKEYS, SYSTEM }" in settings, \
+assert "enum Section { VISUALS, AUDIO, READING, HOTKEYS, SYSTEM }" in settings, \
     "Ajustes no se redujo a cinco secciones"
 for moved in ("panelDarkness", "backgroundMotionIntensity", "backgroundSceneSeconds",
               "backgroundCrossfadeSeconds", "scanlineIntensity", "interferenceIntensity",
@@ -631,3 +631,11 @@ assert "SiegeDeploymentStatus.label(last, spanish())" in title_src
 assert "Sin destino registrado" in title_src and "No target recorded" in title_src
 # La tabla del menu sigue sin depender de Minecraft: el test la compila sola.
 assert "import net.minecraft" not in menu and "Minecraft.getInstance" not in menu
+
+# ---------------- un solo sitio por interruptor
+assert "SiegeConfig.autoContrast =" not in system_src and "SiegeConfig.reduceFlashes =" not in system_src, \
+    "el centro de comando sigue escribiendo los interruptores de Ajustes"
+assert "SiegeSettingsScreen.at(this, SiegeSettingsScreen.Section.VISUALS)" in system_src, \
+    "el resumen no lleva a Visuales"
+assert "SiegeConfig.autoContrast = !SiegeConfig.autoContrast" in settings
+print("SIEGE 5.67 contraste y destellos se ajustan en un solo sitio")

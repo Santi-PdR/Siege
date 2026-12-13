@@ -111,10 +111,20 @@ public final class SiegeCommandPalette {
                 c("music-toggle", Kind.TOGGLE, Group.SYSTEM, "Música: encender o apagar", "Music: on or off",
                         "Interruptor de música del cliente.", "Client music switch.",
                         "musica audio sonido music audio sound"),
+                // Los tres viven en Ajustes > Visuales; la paleta no guarda
+                // copias propias de su valor.
                 c("contrast-toggle", Kind.TOGGLE, Group.SYSTEM, "Alto contraste: encender o apagar",
                         "High contrast: on or off",
                         "Refuerza el contorno de paneles y texto.", "Strengthens panel and text outlines.",
-                        "contraste accesibilidad legibilidad contrast accessibility readability"));
+                        "contraste accesibilidad legibilidad contrast accessibility readability"),
+                c("auto-contrast-toggle", Kind.TOGGLE, Group.SYSTEM, "Contraste automático: encender o apagar",
+                        "Auto contrast: on or off",
+                        "Mínimos de oscuridad detrás del texto.", "Minimum darkness behind text.",
+                        "contraste automatico fondo legibilidad auto contrast"),
+                c("flashes-toggle", Kind.TOGGLE, Group.SYSTEM, "Reducir destellos: encender o apagar",
+                        "Reduce flashes: on or off",
+                        "Prioridad sobre interferencias y cambios de luminancia.", "Priority over interference and luminance changes.",
+                        "destellos flashes epilepsia fotosensibilidad luminancia"));
     }
 
     /**

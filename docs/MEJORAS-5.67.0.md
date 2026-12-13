@@ -226,6 +226,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     servidor y estado guardado). Sin destino registrado lo dice en lugar de
     inventar un servidor.
 
+59. **Un solo sitio por interruptor**: contraste y destellos se ajustan en
+    Ajustes > Visuales; el centro de comando sólo resume su estado y lleva allí,
+    y la paleta (Ctrl+K) los conmuta sin pasar por la pantalla. Antes había dos
+    interruptores para el mismo valor y podían desincronizarse.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con

@@ -134,6 +134,14 @@ public final class SiegeCommandPaletteScreen extends Screen {
                     SiegeConfig.highContrast = !SiegeConfig.highContrast;
                     SiegeConfig.save();
                 }
+                case "auto-contrast-toggle" -> {
+                    SiegeConfig.autoContrast = !SiegeConfig.autoContrast;
+                    SiegeConfig.save();
+                }
+                case "flashes-toggle" -> {
+                    SiegeConfig.reduceFlashes = !SiegeConfig.reduceFlashes;
+                    SiegeConfig.save();
+                }
                 default -> { }
             }
             // Un interruptor no cambia de pantalla: la paleta se queda abierta

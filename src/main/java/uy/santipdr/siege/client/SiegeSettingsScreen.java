@@ -34,6 +34,14 @@ public final class SiegeSettingsScreen extends Screen {
 
     public SiegeSettingsScreen(Screen parent) { this(parent, Section.VISUALS); }
 
+    /**
+     * Abre Ajustes directamente en una seccion. Lo usa el centro de comando
+     * para mandar a Visuales en vez de repetir los dos interruptores.
+     */
+    public static SiegeSettingsScreen at(Screen parent, Section section) {
+        return new SiegeSettingsScreen(parent, section);
+    }
+
     private SiegeSettingsScreen(Screen parent, Section section) {
         super(Component.literal("SIEGE // SETTINGS"));
         this.parent = parent;
@@ -734,7 +742,8 @@ public final class SiegeSettingsScreen extends Screen {
      * como cierre. Los controles siguen existiendo todos: se movieron, no se
      * borraron.
      */
-    private enum Section { VISUALS, AUDIO, READING, HOTKEYS, SYSTEM }
+    /** Publica para que otras pantallas puedan abrir Ajustes en una seccion. */
+    public enum Section { VISUALS, AUDIO, READING, HOTKEYS, SYSTEM }
 
     /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
     private boolean spanish() { return SiegeUiText.spanish(); }
