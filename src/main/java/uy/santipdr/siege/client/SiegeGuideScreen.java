@@ -469,9 +469,11 @@ public final class SiegeGuideScreen extends Screen {
 
     private boolean overArticle() { return layout.article().contains(lastMouseX, lastMouseY); }
 
-    @Override public boolean mouseMoved(double x, double y) {
+    // En 1.20.1 GuiEventListener.mouseMoved devuelve void: no es una accion que
+    // se consuma, solo informa la posicion.
+    @Override public void mouseMoved(double x, double y) {
         lastMouseX = (int)x; lastMouseY = (int)y;
-        return super.mouseMoved(x, y);
+        super.mouseMoved(x, y);
     }
 
     @Override public boolean mouseScrolled(double x, double y, double delta) {

@@ -668,5 +668,6 @@ print("SIEGE 5.67 toda la interfaz habla en registro documental")
 assert "SiegeListKeys.action(keyCode)" in guide, "la biblioteca no usa la regla unica de teclado"
 assert "applyLines(scroll, maxScroll" in guide, "el articulo no se desplaza con el teclado"
 assert "overArticle()" in guide, "las teclas no distinguen indice de articulo"
-assert "mouseMoved" in guide, "sin seguimiento del raton no se sabe donde mira el jugador"
+assert "void mouseMoved(double x, double y)" in guide, \
+    "sin seguimiento del raton no se sabe donde mira el jugador"
 print("SIEGE 5.67 la biblioteca se lee con el teclado")
