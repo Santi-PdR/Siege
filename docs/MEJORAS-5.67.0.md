@@ -162,10 +162,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     Salir al pie. Los expedientes de unidades siguen teniendo su propia puerta
     porque son fichas por amenaza, no artículos de referencia.
 
-49. **La ficha de Atajos tiene jerarquía**: cabecera N.º / MENSAJE / TECLA,
-    separadores cada cinco ranuras con su rango y una columna de teclas que se lee
-    como una lista de orden. Antes era una pila de ocho cajas idénticas donde nada
-    decía a qué correspondía cada columna.
+49. **La ficha de Atajos se lee como una orden de despacho**: cabecera N.º /
+    MENSAJE / TECLA con su contador `01 / 08`, separadores cada cinco ranuras con
+    el tramo (`TRAMO 06–08`) y un punto de estado por fila. Antes era una pila de
+    ocho cajas idénticas donde nada decía a qué correspondía cada columna.
 
 50. **Las capturas de Third Justice vuelven a su color original**: de las cinco
     imágenes, cuatro se habían degradado a PNG indexados de 1 o 2 bits (2 KB para

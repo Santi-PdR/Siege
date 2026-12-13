@@ -465,7 +465,7 @@ print("SIEGE 5.67 una sola biblioteca de referencia")
 cps = (CLIENT / "SiegeCopyPasteScreen.java").read_text(encoding="utf-8")
 assert "renderRowGuide(" in cps, "la ficha no tiene cabecera de columnas"
 assert 'label("N.º", "NO.")' in cps and 'label("MENSAJE", "MESSAGE")' in cps and 'label("TECLA", "KEY")' in cps
-assert 'label("BLOQUE ", "BLOCK ")' in cps, "no hay separadores de bloque"
+assert 'label("TRAMO ", "SERIES ")' in cps, "no hay separadores de tramo"
 assert 'rowsTop = panelY + (compact ? 50 : 56);' in cps, "la cabecera no tiene su espacio reservado"
 
 print("SIEGE 5.67 ficha de atajos con cabecera y bloques")

@@ -368,20 +368,33 @@ public final class SiegeCopyPasteScreen extends Screen {
      */
     private void renderRowGuide(GuiGraphics g) {
         if (rowSlots.isEmpty()) return;
+        // Cabecera de orden: la ranura se numera como tramo de una lista de
+        // despacho (01 / 08), no como una caja suelta.
         String columnA = label("N.º", "NO.");
         String columnB = label("MENSAJE", "MESSAGE");
         String columnC = label("TECLA", "KEY");
+        String counter = String.format(java.util.Locale.ROOT, "%02d / %02d", rowSlots.size(),
+                SiegeCopyPasteLibrary.SLOT_COUNT);
         int headerY = rowsTop - 12;
-        g.drawString(font, columnA, panelX + 15, headerY, SiegeTheme.MUTED, false);
-        g.drawString(font, columnB, fieldX, headerY, SiegeTheme.MUTED, false);
+        g.fill(panelX + 8, headerY - 3, panelX + panelW - 8, headerY + font.lineHeight + 1, 0x3312161A);
+        g.fill(panelX + 8, headerY - 3, panelX + 10, headerY + font.lineHeight + 1, SiegeTheme.CYAN);
+        g.drawString(font, columnA, panelX + 15, headerY, SiegeTheme.INK, false);
+        g.drawString(font, columnB, fieldX, headerY, SiegeTheme.INK, false);
         int keyHeaderX = keyX + (keyW - font.width(columnC)) / 2;
-        g.drawString(font, columnC, keyHeaderX, headerY, SiegeTheme.MUTED, false);
+        g.drawString(font, columnC, keyHeaderX, headerY, SiegeTheme.INK, false);
+        int counterX = panelX + panelW - 12 - font.width(counter);
+        if (counterX > keyHeaderX + font.width(columnC) + 8) {
+            g.drawString(font, counter, counterX, headerY, SiegeTheme.MUTED, false);
+        }
         for (int i = 0; i < rowSlots.size(); i++) {
             int slot = rowSlots.get(i);
             if (slot == 0 || slot % 5 != 0) continue;
             int y = rowsTop + i * ROW_STEP - 4;
-            g.fill(panelX + 8, y, panelX + panelW - 8, y + 1, 0xFF2A3035);
-            String range = label("BLOQUE ", "BLOCK ") + (slot + 1) + "–" + (slot + 5);
+            // El separador ocupa todo el ancho del campo de mensaje: marca el
+            // tramo sin cortar la columna de teclas, que sigue alineada.
+            g.fill(panelX + 8, y, fieldX + fieldW, y + 1, 0xFF2A3035);
+            String range = label("TRAMO ", "SERIES ") + String.format(java.util.Locale.ROOT, "%02d–%02d",
+                    slot + 1, Math.min(SiegeCopyPasteLibrary.SLOT_COUNT, slot + 5));
             g.drawString(font, range, panelX + 15, y - 9, 0xFF5C656C, false);
         }
     }
@@ -405,9 +418,14 @@ public final class SiegeCopyPasteScreen extends Screen {
             g.fill(panelX + 8, y - 1, panelX + panelW - 8, y + ROW_H + 1,
                     hot ? 0x40171C20 : 0x2612161A);
             g.fill(panelX + 8, y - 1, panelX + 11, y + ROW_H + 1, accent);
+            // Marca de orden: un punto por ranura con texto, para leer el avance
+            // de la lista sin contar filas.
             String number = String.format(java.util.Locale.ROOT, "%02d", slot + 1);
             g.drawString(font, number, panelX + 15, y + (ROW_H - font.lineHeight) / 2 + 1,
                     hot ? SiegeTheme.INK : SiegeTheme.MUTED, false);
+            int pipX = panelX + 15 + font.width(number) + 5;
+            g.fill(pipX, y + ROW_H / 2 - 1, pipX + 3, y + ROW_H / 2 + 1,
+                    written ? accent : 0xFF2A3035);
         }
     }
 
