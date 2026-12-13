@@ -116,7 +116,7 @@ assert "Importado de" not in COPPY
 
 # --------------------------------------------------------------- contratos
 for required in ("importQueue()", "silencio: sostener no alterna", "el mismo link no se duplica",
-                 "tras el fallo definitivo avanza el siguiente"):
+                 "un fallado definitivo no se toma solo"):
     assert required in JAVA_TEST or required in COPPY_TEST, f"falta la prueba {required!r}"
 assert "SiegeImportQueue.Entry" in JAVA_TEST
 assert 'src/main/java/uy/santipdr/siege/client/SiegeImportQueue.java' in WORKFLOW
