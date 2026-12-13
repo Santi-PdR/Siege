@@ -264,8 +264,10 @@ public final class SiegeConfig {
 
     public static void resetDefaults() {
         // Un archivo ilegible ya no es el unico caso que merece copia: cualquier
-        // restablecimiento deja el anterior a mano.
-        if (!backupCurrent("siege-client-backup-")) return;
+        // restablecimiento deja el anterior a mano. El nombre conserva el prefijo
+        // historico 'corrupt-' cuando el motivo fue una lectura fallida, para que
+        // quien busque el respaldo de un archivo roto lo encuentre igual que antes.
+        if (!backupCurrent(loadedSuccessfully ? "siege-client-backup-" : "siege-client-corrupt-")) return;
         loadedSuccessfully = true;
         lastSaved = null;
         intelReadingMode = false;
