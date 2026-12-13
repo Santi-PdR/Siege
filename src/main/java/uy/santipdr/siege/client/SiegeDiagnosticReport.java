@@ -142,6 +142,8 @@ public final class SiegeDiagnosticReport {
                     SiegeAudioToolchain.describe(true), SiegeAudioToolchain.describe(false),
                     "La instalación corre en segundo plano; el menú sigue usable.",
                     "The installation runs in the background; the menu stays usable.",
+                    "Sin acción necesaria; esperá a que termine.",
+                    "No action required; wait for it to finish.",
                     Severity.OK, Recovery.NONE));
         } else if (install.state() == SiegeAudioToolchain.State.FAILED) {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
@@ -188,13 +190,17 @@ public final class SiegeDiagnosticReport {
                     "The queue fetches one link at a time; keep using the menu as usual.",
                     "Cerrar el juego interrumpe la descarga en curso.",
                     "Closing the game interrupts the current download.",
+                    "Sin acción necesaria; esperá a que termine la cola.",
+                    "No action required; wait for the queue to drain.",
                     Severity.OK, Recovery.NONE));
         } else {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
-                    SiegePersonalMusic.readyCount() + " " + (spanish ? "PISTAS LISTAS" : "READY TRACKS"),
-                    SiegePersonalMusic.readyCount() + " " + (spanish ? "PISTAS LISTAS" : "READY TRACKS"),
+                    SiegePersonalMusic.readyCount() + (spanish ? " PISTAS LISTAS" : " READY TRACKS"),
+                    SiegePersonalMusic.readyCount() + (spanish ? " PISTAS LISTAS" : " READY TRACKS"),
                     SiegePersonalMusic.tools().label(spanish),
                     SiegePersonalMusic.tools().label(spanish),
+                    "El audio local se reproduce aunque no haya herramientas de descarga.",
+                    "Local audio plays even without the download tools.",
                     "Sin acción necesaria.", "No action required.",
                     Severity.OK, Recovery.NONE));
         }
