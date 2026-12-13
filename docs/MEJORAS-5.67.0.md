@@ -258,6 +258,12 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     `Av Pág` y flechas). Una tecla que existe y no se anuncia es una tecla que no
     se usa.
 
+66. **El JAR de una tanda se descarga sin publicar**: `scripts/fetch-branch-jar.sh`
+    baja el artefacto de la última ejecución verde de una rama, comprueba que sea
+    el mod SIEGE, lee su versión de `mods.toml` y lo guarda como
+    `siege-menu-<versión>.jar` con su SHA-256. Se niega si la compilación no está
+    en verde. Así se entrega un binario verificable sin crear tag ni release.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con

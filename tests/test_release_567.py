@@ -690,3 +690,12 @@ print("SIEGE 5.67 sin resultados el articulo explica el estado")
 for hint in ("Inicio al principio", "Av Pág al final", "flechas o Re Pág", "flechas o Av Pág"):
     assert hint in guide, f"el pie no anuncia {hint}"
 print("SIEGE 5.67 el pie de la biblioteca anuncia sus teclas")
+
+# ---------------- el jar de una rama se descarga sin publicar
+fetch = (ROOT / "scripts" / "fetch-branch-jar.sh").read_text(encoding="utf-8")
+assert '"success"' in fetch, "el script no exige una compilacion verde"
+assert "gh run download" in fetch and "mods.toml" in fetch
+assert "siege-menu-$VERSION.jar" in fetch, "el jar no recupera su nombre canonico"
+assert "fetch-branch-jar.sh" in (ROOT / "README.md").read_text(encoding="utf-8"), \
+    "el README no documenta la descarga de una rama"
+print("SIEGE 5.67 el jar de una rama se descarga sin publicar")

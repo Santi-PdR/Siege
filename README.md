@@ -154,6 +154,16 @@ bash <(gh api repos/Santi-PdR/Siege/contents/scripts/install-latest.sh --jq .con
 
 El instalador usa el JAR validado y publicado desde `main`, verifica la descarga y reemplaza versiones anteriores dentro de la instancia configurada. El entorno de uso actual es Forge 1.20.1 / Java 17.
 
+### Build de una rama, sin publicar
+
+Mientras una versión está en curso no existe release: el único binario es el artefacto de la última ejecución verde. Este comando lo baja, comprueba que sea el mod SIEGE y lo guarda con su nombre canónico:
+
+```bash
+bash scripts/fetch-branch-jar.sh arena/20949bf6-siege ~/Descargas
+```
+
+Se niega a bajar nada si la última compilación de esa rama no terminó en verde, e informa versión, commit y SHA-256 del archivo resultante.
+
 ## Build y validación
 
 GitHub Actions es el entorno autoritativo de build. El workflow prepara los recursos, audita fondos, reconstruye medios derivados, valida audio Ogg Vorbis, ejecuta contratos de regresión y finalmente compila el mod Forge.
