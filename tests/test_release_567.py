@@ -143,3 +143,12 @@ for name in ("SiegeAtlasScreen.java", "SiegeKnowledgeScreen.java", "SiegeThreatB
         or "search" not in source, f"{name} no respeta el buscador al escribir"
 
 print("SIEGE 5.67 teclado de listas en todas las pantallas")
+
+# ------------------------------------------- CopyPasteMod: avisos de tecla y texto
+cp = (CLIENT / "SiegeCopyPasteLibrary.java").read_text(encoding="utf-8")
+assert "reservedWarning(" in cp, "CopyPasteMod no avisa cuando la tecla ya hace algo en el juego"
+assert "duplicateOf(" in cp, "CopyPasteMod no detecta el mismo mensaje en dos ranuras"
+assert (CLIENT / "SiegeCopyPasteScreen.java").read_text(encoding="utf-8").count("duplicateWarning") >= 2, \
+    "la ficha no retira el aviso de mensaje repetido al corregirlo"
+
+print("SIEGE 5.67 CopyPasteMod avisa teclas del juego y mensajes repetidos")

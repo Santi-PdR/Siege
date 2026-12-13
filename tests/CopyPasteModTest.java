@@ -158,6 +158,26 @@ public final class CopyPasteModTest {
         check(SiegeCopyPasteLibrary.keyLabel(GLFW.GLFW_KEY_RIGHT_ALT, true).equals("ALT GR"), "AltGr se llama ALT GR");
         check(SiegeCopyPasteLibrary.keyLabel(SiegeCopyPasteLibrary.encodeMouse(3), true).equals("Lateral 4"),
                 "boton lateral con nombre de mano");
+
+        // Teclas que el juego ya usa: se aceptan, pero se avisa para que nadie
+        // descubra tarde que su mensaje sale al abrir el inventario.
+        String tabWarning = SiegeCopyPasteLibrary.reservedWarning(GLFW.GLFW_KEY_TAB, true);
+        check(tabWarning != null && tabWarning.contains("TAB"), "Tab avisa que ya sirve para otra cosa");
+        check(SiegeCopyPasteLibrary.reservedWarning(GLFW.GLFW_KEY_F6, true) == null,
+                "una tecla sin uso no avisa nada");
+        check(SiegeCopyPasteLibrary.reservedWarning(side, true) == null,
+                "un boton del raton no avisa nada");
+        String englishWarning = SiegeCopyPasteLibrary.reservedWarning(GLFW.GLFW_KEY_E, false);
+        check(englishWarning != null && englishWarning.contains("inventory"), "el aviso respeta el idioma");
+
+        // Mismo texto en dos ranuras: se detecta y se informa la otra.
+        SiegeCopyPasteLibrary doubled = new SiegeCopyPasteLibrary();
+        doubled.setMessage(0, "Agrupando en el nucleo");
+        doubled.setMessage(1, "  Agrupando en el nucleo  ");
+        check(doubled.duplicateOf(1, "Agrupando en el nucleo") == 0, "detecta el mensaje repetido");
+        check(doubled.duplicateOf(0, "Agrupando en el nucleo") == 1, "y lo detecta desde el otro lado");
+        check(doubled.duplicateOf(2, "otra cosa") == SiegeCopyPasteLibrary.UNBOUND, "texto distinto no se marca");
+        check(doubled.duplicateOf(0, "   ") == SiegeCopyPasteLibrary.UNBOUND, "texto vacio no se marca");
     }
 
     private static void persistence(Path root) throws Exception {

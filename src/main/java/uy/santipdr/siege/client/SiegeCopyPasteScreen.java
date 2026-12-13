@@ -51,6 +51,7 @@ public final class SiegeCopyPasteScreen extends Screen {
     private long lastEditMs;
     private long nextSaveAttemptMs;
     private String status = "";
+    private boolean duplicateWarning;
     private long statusUntil;
     private String[] keyLabels;
     private int[] keyBindings;
@@ -172,6 +173,19 @@ public final class SiegeCopyPasteScreen extends Screen {
         if (!SiegeCopyPaste.library().setMessage(slot, text)) return;
         lastEditMs = System.currentTimeMillis();
         SiegeCopyPaste.markDirty();
+        // Mismo texto en dos teclas: casi siempre es un copiar y pegar que se
+        // olvido de cambiar. Se avisa sin bloquear, mientras se escribe.
+        int duplicate = SiegeCopyPaste.library().duplicateOf(slot, text);
+        if (duplicate != SiegeCopyPasteLibrary.UNBOUND) {
+            setStatus(label("Ese mismo mensaje ya está en la ranura " + (duplicate + 1),
+                    "That same message is already on slot " + (duplicate + 1)));
+            duplicateWarning = true;
+        } else if (duplicateWarning) {
+            // El aviso se retira solo cuando deja de ser cierto, para no quedar
+            // con un error viejo encima de un texto ya corregido.
+            duplicateWarning = false;
+            setStatus("");
+        }
     }
 
     private void saveIfNeeded(boolean force) {
@@ -252,11 +266,17 @@ public final class SiegeCopyPasteScreen extends Screen {
                 ? SiegeCopyPasteLibrary.UNBOUND : keyCode);
         SiegeCopyPaste.save();
         stopCapture();
-        // Solo se avisa de lo que el jugador no puede deducir mirando la fila.
-        setStatus(previousOwner != SiegeCopyPasteLibrary.UNBOUND
-                ? label("Esa tecla estaba en la ranura " + (previousOwner + 1), 
-                        "That key was on slot " + (previousOwner + 1))
-                : "");
+        // Solo se avisa de lo que el jugador no puede deducir mirando la fila:
+        // que la tecla se movio de ranura, o que el juego ya la usa para otra cosa.
+        if (previousOwner != SiegeCopyPasteLibrary.UNBOUND) {
+            setStatus(label("Esa tecla estaba en la ranura " + (previousOwner + 1),
+                    "That key was on slot " + (previousOwner + 1)));
+        } else if (!deleting) {
+            String reserved = SiegeCopyPasteLibrary.reservedWarning(keyCode, spanish());
+            setStatus(reserved == null ? "" : reserved);
+        } else {
+            setStatus("");
+        }
         SiegeUiSounds.confirm();
         return true;
     }
@@ -435,6 +455,30 @@ public final class SiegeCopyPasteScreen extends Screen {
         if ((keyCode == GLFW.GLFW_KEY_PAGE_UP || keyCode == GLFW.GLFW_KEY_PAGE_DOWN) && pageCount > 1) {
             turnPage(keyCode == GLFW.GLFW_KEY_PAGE_UP ? -1 : 1);
             return true;
+        }
+        boolean control = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
+        if (control && (keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_UP) && !fields.isEmpty()) {
+            // Ctrl+flechas salta de renglon sin soltar el teclado: Tab ya recorre,
+            // pero en una lista de veinte mensajes se agradece el salto directo.
+            int current = fields.indexOf(getFocused());
+            int step = keyCode == GLFW.GLFW_KEY_DOWN ? 1 : -1;
+            int next = current < 0 ? 0 : Math.floorMod(current + step, fields.size());
+            setFocused(fields.get(next));
+            return true;
+        }
+        if (control && keyCode == GLFW.GLFW_KEY_DELETE && !fields.isEmpty()) {
+            // Ctrl+Supr vacia la ranura completa, sin borrar letra por letra.
+            int current = fields.indexOf(getFocused());
+            if (current >= 0) {
+                int slot = rowSlots.get(current);
+                SiegeCopyPaste.library().clear(slot);
+                fields.get(current).setValue("");
+                SiegeCopyPaste.markDirty();
+                saveIfNeeded(true);
+                setStatus(label("Ranura " + (slot + 1) + " vaciada", "Slot " + (slot + 1) + " cleared"));
+                SiegeUiSounds.back();
+                return true;
+            }
         }
         if (keyCode == GLFW.GLFW_KEY_TAB && !fields.isEmpty()) {
             int current = fields.indexOf(getFocused());
