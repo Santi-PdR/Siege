@@ -201,6 +201,21 @@ for name in ("SiegeAtlasScreen.java", "SiegeKnowledgeScreen.java", "SiegeArchive
     assert "No hay información que coincida" not in source, f"{name}: volvio el texto vacio generico"
 
 print("SIEGE 5.67 estados vacios accionables")
+# ---------------------------------- ningun catch vacio: todo fallo deja rastro
+empty_catches = []
+for path in sorted((ROOT / "src/main/java").rglob("*.java")):
+    source = path.read_text(encoding="utf-8")
+    for match in re.finditer(r"catch \([^)]*\) \{\s*\}", source):
+        empty_catches.append(f"{path.name}:{source[:match.start()].count(chr(10)) + 1}")
+assert not empty_catches, "hay catch vacios sin registrar: " + ", ".join(empty_catches)
+
+faults = (CLIENT / "SiegeFaults.java").read_text(encoding="utf-8")
+assert "KEEP" in faults and "user.home" in faults, "SiegeFaults no acota ni limpia rutas"
+assert "SiegeFaults.recent()" in (CLIENT / "SiegeDiagnosticReport.java").read_text(encoding="utf-8"), \
+    "el diagnostico no muestra los fallos registrados"
+
+print("SIEGE 5.67 fallos tragados con rastro y en el diagnostico")
+
 
 # ---------------------------------------- la lista de mejoras existe y esta numerada
 improvements = (ROOT / "docs" / "MEJORAS-5.67.0.md").read_text(encoding="utf-8")

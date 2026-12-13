@@ -81,8 +81,7 @@ public final class SiegeCopyPaste {
                 List<Integer> keys = intArray(json, "keyCodes");
                 if (LIBRARY.importParallel(names, texts, keys)) imported = true;
                 importedFrom = "copyl-messages.json";
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { SiegeFaults.record("CPS", ignored); }
         }
         for (String legacy : new String[]{"copyl.json", "lclient.json"}) {
             Path file = config.resolve(legacy);
@@ -92,8 +91,7 @@ public final class SiegeCopyPaste {
                 Integer open = firstInt(json, "openKey", "wheelKey");
                 if (open != null && LIBRARY.setOpenKey(open)) imported = true;
                 break;
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { SiegeFaults.record("CPS", ignored); }
         }
         if (imported) save();
     }
@@ -205,8 +203,7 @@ public final class SiegeCopyPaste {
             if (temporary != null) {
                 try {
                     Files.deleteIfExists(temporary);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { SiegeFaults.record("CPS", ignored); }
             }
         }
     }
@@ -236,8 +233,7 @@ public final class SiegeCopyPaste {
         for (Runnable listener : List.copyOf(LISTENERS)) {
             try {
                 listener.run();
-            } catch (RuntimeException ignored) {
-            }
+            } catch (RuntimeException ignored) { SiegeFaults.record("CPS", ignored); }
         }
     }
 
@@ -306,8 +302,7 @@ public final class SiegeCopyPaste {
     public static synchronized void clearForTests(Path configDir) {
         try {
             Files.deleteIfExists(SiegeCopyPasteLibrary.fileFor(configDir));
-        } catch (java.io.IOException ignored) {
-        }
+        } catch (java.io.IOException ignored) { SiegeFaults.record("CPS", ignored); }
         reload();
     }
 }

@@ -139,8 +139,7 @@ public final class SiegeCopyPasteHotkeys {
         try {
             minecraft.player.displayClientMessage(
                     SiegeCopyPaste.sentLabel(slot, SiegeUiText.spanish()), true);
-        } catch (RuntimeException ignored) {
-        }
+        } catch (RuntimeException ignored) { SiegeFaults.record("CPS", ignored); }
         SiegeUiSounds.click();
     }
 

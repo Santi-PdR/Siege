@@ -61,6 +61,19 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
 23. **`ListKeysTest`** (17 chequeos) cubre la traducción de teclas, los topes y el
     acompañamiento de la selección, sin abrir Minecraft.
 
+## Diagnóstico y soporte
+
+24. **Ningún fallo interno se pierde en silencio.** Los 20 `catch` vacíos del
+    cliente ahora anotan su área (MUS, PCM, AUD, CPS, CFG) en un anillo acotado,
+    con el mensaje y el momento.
+25. **El diagnóstico muestra esos fallos** como entrada `LOG`: cuántos hubo, en
+    qué áreas y el último texto. Es la única pista cuando "no suena" y el resto
+    del informe dice que todo está bien.
+26. **Los mensajes del informe no llevan rutas del jugador**: la carpeta personal
+    se recorta a `~` y el texto se acota a 120 caracteres.
+27. **`FaultsTest`** (14 chequeos) cubre el anillo, el orden, los lugares y el
+    recorte de rutas.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

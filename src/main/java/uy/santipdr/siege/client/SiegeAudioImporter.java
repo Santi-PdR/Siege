@@ -307,7 +307,7 @@ public final class SiegeAudioImporter {
                 while ((line = lines.readLine()) != null) {
                     if (logger != null) logger.accept(line);
                 }
-            } catch (IOException ignored) { }
+            } catch (IOException ignored) { SiegeFaults.record("MUS", ignored); }
         }, "siege-import-log");
         reader.setDaemon(true);
         reader.start();
@@ -392,9 +392,9 @@ public final class SiegeAudioImporter {
         if (dir == null) return;
         try (var files = Files.walk(dir)) {
             files.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
-                try { Files.deleteIfExists(path); } catch (IOException ignored) { }
+                try { Files.deleteIfExists(path); } catch (IOException ignored) { SiegeFaults.record("MUS", ignored); }
             });
-        } catch (IOException ignored) { }
+        } catch (IOException ignored) { SiegeFaults.record("MUS", ignored); }
     }
 
     private static String safeMessage(String value) {

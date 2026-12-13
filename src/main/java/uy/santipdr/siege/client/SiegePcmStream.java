@@ -58,6 +58,6 @@ public final class SiegePcmStream implements Closeable {
 
     @Override
     public void close() {
-        try { file.close(); } catch (IOException ignored) { }
+        try { file.close(); } catch (IOException ignored) { SiegeFaults.record("PCM", ignored); }
     }
 }

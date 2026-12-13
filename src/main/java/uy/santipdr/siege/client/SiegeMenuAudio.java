@@ -646,7 +646,7 @@ public final class SiegeMenuAudio {
             SiegePcmSink.stop();
         }
         if (activeInstance != null) {
-            try { Minecraft.getInstance().getSoundManager().stop(activeInstance); } catch (RuntimeException ignored) { }
+            try { Minecraft.getInstance().getSoundManager().stop(activeInstance); } catch (RuntimeException ignored) { SiegeFaults.record("AUD", ignored); }
         }
         activeInstance = null;
         if (personalStream != null) {
@@ -823,7 +823,7 @@ public final class SiegeMenuAudio {
 
     private static void notifyListeners() {
         for (Runnable listener : List.copyOf(listeners)) {
-            try { listener.run(); } catch (RuntimeException ignored) { }
+            try { listener.run(); } catch (RuntimeException ignored) { SiegeFaults.record("AUD", ignored); }
         }
     }
 

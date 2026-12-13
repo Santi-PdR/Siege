@@ -92,9 +92,9 @@ public final class SiegeMusic {
                 try {
                     long parsed = Long.parseLong(raw.trim());
                     if (parsed > 1_000L && parsed <= 3_600_000L) values[i] = parsed;
-                } catch (NumberFormatException ignored) { }
+                } catch (NumberFormatException ignored) { SiegeFaults.record("MUS", ignored); }
             }
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) { SiegeFaults.record("MUS", ignored); }
         return values;
     }
 

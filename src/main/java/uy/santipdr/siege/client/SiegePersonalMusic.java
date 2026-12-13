@@ -41,11 +41,11 @@ public final class SiegePersonalMusic {
         Path file = SiegePersonalPaths.libraryFile();
         String content = "";
         if (Files.isRegularFile(file)) {
-            try { content = Files.readString(file); } catch (Exception ignored) { }
+            try { content = Files.readString(file); } catch (Exception ignored) { SiegeFaults.record("MUS", ignored); }
         }
         LIBRARY.decode(content);
         Path root = SiegePersonalPaths.musicDir();
-        try { Files.createDirectories(root); } catch (Exception ignored) { }
+        try { Files.createDirectories(root); } catch (Exception ignored) { SiegeFaults.record("MUS", ignored); }
         if (LIBRARY.adoptOrphans(root, System.currentTimeMillis()) > 0) persist();
         else if (LIBRARY.heal(root)) persist();
     }
@@ -96,7 +96,7 @@ public final class SiegePersonalMusic {
     public static void onChange() {
         refreshRuntime();
         for (Runnable listener : LISTENERS) {
-            try { listener.run(); } catch (RuntimeException ignored) { }
+            try { listener.run(); } catch (RuntimeException ignored) { SiegeFaults.record("MUS", ignored); }
         }
     }
 
@@ -376,6 +376,6 @@ public final class SiegePersonalMusic {
 
     /** One notification path: the audio engine adapts its queue to the new library. */
     private static void refreshRuntime() {
-        try { SiegeMenuAudio.refreshPersonal(); } catch (RuntimeException ignored) { }
+        try { SiegeMenuAudio.refreshPersonal(); } catch (RuntimeException ignored) { SiegeFaults.record("MUS", ignored); }
     }
 }

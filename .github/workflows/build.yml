@@ -113,6 +113,7 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegeImportQueue.java \
             src/main/java/uy/santipdr/siege/client/SiegeTextFit.java \
             src/main/java/uy/santipdr/siege/client/SiegeListKeys.java \
+            src/main/java/uy/santipdr/siege/client/SiegeFaults.java \
             src/main/java/uy/santipdr/siege/client/SiegePersonalMusic.java \
             src/main/java/uy/santipdr/siege/client/SiegeWavDecoder.java \
             src/main/java/uy/santipdr/siege/client/SiegePcmMixer.java \
@@ -167,6 +168,9 @@ jobs:
           mkdir -p build/list-tests
           $report listkeys javac -Xlint:-options -d build/list-tests $stub_sources $core_sources tests/ListKeysTest.java
           $report listkeys-run java -cp build/list-tests ListKeysTest
+          mkdir -p build/fault-tests
+          $report faults javac -Xlint:-options -d build/fault-tests $stub_sources $core_sources tests/FaultsTest.java
+          $report faults-run java -cp build/fault-tests FaultsTest
 
       - name: Upload compile-check logs on failure
         if: failure()

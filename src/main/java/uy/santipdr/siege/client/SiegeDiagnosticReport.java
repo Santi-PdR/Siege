@@ -2,9 +2,11 @@ package uy.santipdr.siege.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Live, side-effect-free diagnostic model. Repairs only run after explicit input. */
 public final class SiegeDiagnosticReport {
+    private static final Locale LANG = Locale.ROOT;
     public enum Severity { OK, NOTICE, WARNING, ERROR }
     public enum Recovery {
         NONE,
@@ -219,6 +221,31 @@ public final class SiegeDiagnosticReport {
         out.add(e("ACC", spanish, "ACCESIBILIDAD", "ACCESSIBILITY", SiegeRuntimeStatus.accessibilityLabel(true), SiegeRuntimeStatus.accessibilityLabel(false),
                 "Las garantías de destellos tienen prioridad sobre efectos decorativos.", "Flash safeguards take priority over decorative effects.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
+
+        // Fallos que el cliente se trago para no cortar el juego. No son un
+        // error fatal: son la unica pista cuando "no suena" o "no guardo" y el
+        // resto del informe dice que todo esta bien.
+        List<SiegeFaults.Fault> faults = SiegeFaults.recent();
+        if (faults.isEmpty()) {
+            out.add(e("LOG", spanish, "FALLOS INTERNOS", "INTERNAL FAULTS",
+                    "Ningún fallo interno registrado.", "No internal faults recorded.",
+                    "Los canales de audio, la configuración y la cola no dejaron errores.",
+                    "Audio channels, configuration and the queue left no errors.",
+                    "Sin acción necesaria.", "No action required.",
+                    Severity.OK, Recovery.NONE));
+        } else {
+            String places = String.join(", ", SiegeFaults.places());
+            String last = faults.get(0).toString();
+            out.add(e("LOG", spanish, "FALLOS INTERNOS", "INTERNAL FAULTS",
+                    LANG.format("%d fallo(s) en %s", SiegeFaults.total(), places),
+                    LANG.format("%d fault(s) in %s", SiegeFaults.total(), places),
+                    "El juego siguió andando; el fallo se descartó para no cortar nada.",
+                    "The game kept running; the fault was dropped so nothing breaks.",
+                    "El último: " + last, "The last one: " + last,
+                    "Si algo no funciona, reiniciá el juego y probá de nuevo; el fallo no se repite solo.",
+                    "If something does not work, restart the game and try again; the fault does not repeat on its own.",
+                    Severity.NOTICE, Recovery.NONE));
+        }
         return List.copyOf(out);
     }
 
