@@ -311,6 +311,14 @@ public final class CopyPasteModTest {
 
         trigger.reset();
         check(!trigger.isDown(0), "reset deja todo suelto");
+
+        // 5.65: la tecla de silencio de la musica usa el mismo pestillo, asi que
+        // mantenerla apretada no alterna entre silencio y sonido a 20 Hz.
+        SiegeCopyPasteTrigger silence = new SiegeCopyPasteTrigger();
+        check(!silence.risingOpen(GLFW.GLFW_KEY_F8, true), "silencio: siembra");
+        check(!silence.risingOpen(GLFW.GLFW_KEY_F8, true), "silencio: sostener no alterna");
+        check(!silence.risingOpen(GLFW.GLFW_KEY_F8, false), "silencio: soltar no hace nada");
+        check(silence.risingOpen(GLFW.GLFW_KEY_F8, true), "silencio: segunda pulsacion alterna");
     }
 
     /** La ficha se registra para quedarse con la proxima tecla, y la suelta. */

@@ -28,6 +28,7 @@
   "siege.common.back": "BACK",
   "key.categories.siege": "SIEGE",
   "key.siege.copypaste.open": "Open CopyPasteMod",
+  "key.siege.music.silence": "Mute menu music",
   "siege.copypaste.title": "CopyPasteMod",
   "siege.copypaste.section": "Hotkeys",
   "siege.copypaste.section.desc": "Saved messages on one key.",

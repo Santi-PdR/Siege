@@ -24,7 +24,10 @@ public final class SiegePersonalMusic {
         thread.setDaemon(true);
         return thread;
     });
+    private static final SiegeImportQueue QUEUE = new SiegeImportQueue();
     private static SiegeAudioImporter.Job activeJob;
+    /** Cuantos trabajos de la cola se completaron en esta sesion. */
+    private static int completedThisSession;
     private static SiegeAudioImporter.Tools tools;
     private static long toolsCheckedAt;
     private static Path resolvedRoot;
@@ -168,35 +171,85 @@ public final class SiegePersonalMusic {
     public static SiegeAudioImporter.Job importJob() { return activeJob; }
 
     /**
-     * Queues a link import on a daemon worker. The playlist is untouched until
-     * the audio really exists, so the menu never shows a silent entry.
+     * Encola un link para bajarlo. La lista no cambia hasta que el audio existe,
+     * asi que el menu nunca muestra una entrada muda.
+     *
+     * Ahora acepta varios links seguidos: el segundo ya no rebota con "hay una
+     * descarga en curso". La cola los baja de a uno y reintenta los que fallan.
      */
     public static boolean importLink(String title, String link) {
         ensureLoaded();
-        if (importRunning()) return false;
-        if (!tools().canImportLinks()) return false;
         if (!SiegeMusicLink.supported(link)) return false;
-        activeJob = new SiegeAudioImporter.Job();
-        activeJob.markRunning();
+        if (!tools().canImportLinks()) return false;
+        if (!QUEUE.enqueue(title, link, System.currentTimeMillis())) return false;
+        pumpQueue();
+        return true;
+    }
+
+    public static SiegeImportQueue queue() {
+        ensureLoaded();
+        return QUEUE;
+    }
+
+    /** Reencola lo que la libreta tiene como enlace sin audio (p. ej. tras cerrar). */
+    public static int resumeMissingLinks() {
+        ensureLoaded();
+        if (!tools().canImportLinks()) return 0;
+        List<String> links = new java.util.ArrayList<>();
+        List<String> titles = new java.util.ArrayList<>();
+        for (SiegePersonalTrack track : LIBRARY.tracks()) {
+            if (track.hasLink() && track.hasFile()) continue;
+            if (!track.hasLink()) continue;
+            links.add(track.link());
+            titles.add(track.title());
+        }
+        if (links.isEmpty()) return 0;
+        int added = QUEUE.enqueueMissing(links, titles, System.currentTimeMillis());
+        if (added > 0) pumpQueue();
+        return added;
+    }
+
+    public static int retryFailedImports() {
+        int retried = QUEUE.retryAll(System.currentTimeMillis());
+        if (retried > 0) pumpQueue();
+        return retried;
+    }
+
+    public static int completedImports() { return completedThisSession; }
+
+    /**
+     * Arranca el proximo trabajo de la cola si no hay uno corriendo.
+     *
+     * Corre en el hilo de trabajo: la descarga es lenta y bloquearia el cuadro.
+     * Al terminar vuelve a llamarse, asi la cola se vacia sola incluso cuando
+     * un link falla y queda esperando el reintento.
+     */
+    private static void pumpQueue() {
+        if (activeJob != null && activeJob.running()) return;
+        long now = System.currentTimeMillis();
+        if (!QUEUE.hasWork(now)) return;
+        SiegeImportQueue.Entry entry = QUEUE.takeNext(now);
+        if (entry == null) return;
+        SiegeAudioImporter.Job job = new SiegeAudioImporter.Job();
+        job.markRunning();
+        activeJob = job;
         WORKER.submit(() -> {
             SiegeAudioImporter.Job result = SiegeAudioImporter.importLink(
-                    SiegePersonalPaths.musicDir(), link, title, line -> { });
-            if (result.state() == SiegeAudioImporter.State.DONE) {
+                    SiegePersonalPaths.musicDir(), entry.link(), entry.title(), line -> { });
+            boolean ok = result.state() == SiegeAudioImporter.State.DONE;
+            if (ok) {
                 ensureLoaded();
-                // addLink is idempotent by link identity: an already listed link is
-                // kept untouched and only its audio is attached.
-                String id = SiegeMusicLink.linkId(link);
-                if (LIBRARY.indexOf(id) < 0) LIBRARY.addLink(title, link, System.currentTimeMillis());
+                String id = SiegeMusicLink.linkId(entry.link());
+                if (LIBRARY.indexOf(id) < 0) LIBRARY.addLink(entry.title(), entry.link(), System.currentTimeMillis());
                 if (LIBRARY.indexOf(id) >= 0) LIBRARY.attachFile(id, result.fileName(), result.durationMs());
                 persist();
-                activeJob = result;
-                onChange();
-            } else {
-                activeJob = result;
-                onChange();
+                completedThisSession++;
             }
+            QUEUE.complete(entry, ok, result.message(), System.currentTimeMillis());
+            activeJob = result;
+            onChange();
+            pumpQueue();
         });
-        return true;
     }
 
     /** Converts a file already sitting in the personal folder. */

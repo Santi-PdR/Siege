@@ -64,6 +64,11 @@ public final class SiegeMenuAudio {
     private static boolean clockAnchored;
     private static long lastPumpNanos;
     private static int maintenanceTicks;
+    /** Indice en audibleEntries() de la pista personal que el jugador esta escuchando aparte. */
+    private static int previewSlot = -1;
+    /** Silencio temporal: la musica deja de sonar sin apagar el interruptor de Ajustes. */
+    private static boolean silenced;
+    private static long silencedUntil;
     private static final SiegeAudioHealth health = new SiegeAudioHealth();
     private static String lastPersonalSignature = "";
     /** Guards the PCM sector between the client tick and the audio thread. */
@@ -234,6 +239,7 @@ public final class SiegeMenuAudio {
 
     public static void nextTrack() {
         sanitizeSelection();
+        previewSlot = -1;
         requestedNext = -1;
         List<Entry> audible = audibleEntries();
         int pinned = pinnedIndex(audible);
@@ -251,6 +257,7 @@ public final class SiegeMenuAudio {
 
     public static void previousTrack() {
         sanitizeSelection();
+        previewSlot = -1;
         List<Entry> audible = audibleEntries();
         if (audible.isEmpty()) return;
         int fallback = previous < 0 ? 0 : Math.floorMod(previous - 1, audible.size());
@@ -272,6 +279,7 @@ public final class SiegeMenuAudio {
 
     /** Selects a visible playlist slot (index into {@link #audibleEntries()}). */
     public static void selectAudible(int slot) {
+        previewSlot = -1;
         List<Entry> audible = audibleEntries();
         if (slot < -1 || slot >= audible.size()) return;
         requestedNext = -1;
@@ -334,6 +342,89 @@ public final class SiegeMenuAudio {
     }
 
     public static int pinnedTrackNumber() { return shuffleEnabled() ? 0 : SiegeConfig.selectedTrack + 1; }
+
+    /**
+     * Escucha una pista personal sin cambiar la seleccion guardada.
+     *
+     * En la pantalla de musica el jugador necesita oir lo que acaba de bajar o
+     * de convertir antes de dejarlo en la rotacion. Antes la unica forma de
+     * escucharlo era fijarlo como tema del menu y esperar el arranque; ahora se
+     * puede probar y volver, y la seleccion de siempre queda intacta.
+     *
+     * Solo pistas personales: el catalogo de SIEGE ya tiene su propio selector.
+     */
+    public static boolean previewPersonal(int slot) {
+        List<Entry> audible = audibleEntries();
+        if (slot < 0 || slot >= audible.size() || !audible.get(slot).personal()) return false;
+        if (!SiegeConfig.music) {
+            SiegeConfig.music = true;
+            SiegeConfig.save();
+        }
+        previewSlot = slot;
+        requestedNext = slot;
+        if (activeSource == null) {
+            if (!shouldPlay()) return false;
+            startNext(true);
+            return true;
+        }
+        beginFadeOut(MANUAL_FADE_OUT_MS, false);
+        return true;
+    }
+
+    /** Corta la escucha y vuelve al tema que estaba seleccionado. */
+    public static void stopPreview() {
+        if (previewSlot < 0) return;
+        previewSlot = -1;
+        // Volver a la seleccion guardada: si no hay ninguna, la rotacion decide.
+        requestedNext = SiegeConfig.selectedTrack >= 0 ? SiegeConfig.selectedTrack : -1;
+        if (activeSource == null) {
+            startNext(true);
+            return;
+        }
+        beginFadeOut(MANUAL_FADE_OUT_MS, false);
+    }
+
+    public static boolean previewing() { return previewSlot >= 0; }
+
+    /** Indice escuchado en preview, o -1. Sirve para marcar la fila en la lista. */
+    public static int previewSlot() { return previewSlot; }
+
+    /**
+     * Silencia la musica por un rato sin tocar la configuracion.
+     *
+     * Abrir el chat, el inventario o hablar por voz no deberia costar veinte
+     * clics en Ajustes. La tecla de silencio corta el audio ya, y al volver a
+     * apretarla (o al vencer el plazo) la musica retoma el tema que tenia.
+     */
+    public static void toggleSilence() {
+        if (silenced) {
+            unsilence();
+        } else {
+            silenced = true;
+            silencedUntil = nowMs() + SILENCE_WINDOW_MS;
+            hardStop();
+        }
+    }
+
+    public static void unsilence() {
+        if (!silenced) return;
+        silenced = false;
+        silencedUntil = 0L;
+        // Vuelve a entrar por el mismo camino que cualquier otro arranque.
+        requestedNext = previous >= 0 ? previous : (SiegeConfig.selectedTrack >= 0 ? SiegeConfig.selectedTrack : -1);
+        if (shouldPlay()) startNext(true);
+    }
+
+    public static boolean silenced() { return silenced; }
+
+    /** Segundos que quedan de silencio, o -1 si no hay silencio activo. */
+    public static long silenceRemainingSeconds() {
+        if (!silenced) return -1L;
+        long remaining = silencedUntil - nowMs();
+        return remaining <= 0L ? 0L : (remaining + 999L) / 1_000L;
+    }
+
+    private static final long SILENCE_WINDOW_MS = 90_000L;
 
     public static boolean isActuallyPlaying() {
         if (activeSource == null) return false;
@@ -712,6 +803,12 @@ public final class SiegeMenuAudio {
     }
 
     private static boolean shouldPlay() {
+        if (silenced) {
+            // Se apaga solo cuando vence el plazo, para que un olvido no deje el
+            // menu mudo para siempre.
+            if (nowMs() >= silencedUntil) unsilence();
+            else return false;
+        }
         Minecraft minecraft = Minecraft.getInstance();
         return SiegeConfig.music && minecraft.level == null && minecraft.screen != null
                 && !(minecraft.screen instanceof net.minecraft.client.gui.screens.ConnectScreen)

@@ -38,6 +38,16 @@ public final class SiegeCommandStrip {
         String intelText = "INTEL " + IntelCatalog.total();
         String audioText = !SiegeConfig.music ? "AUDIO OFF" : "AUDIO " + SiegeConfig.musicVolume + "%";
         String healthText = SiegeRuntimeStatus.healthLabel(spanish);
+        // El silencio temporal (F8) y la escucha de una pista son estados que se
+        // activan a proposito y se olvidan: la tira los muestra para que el
+        // jugador sepa por que no suena nada o que esta oyendo.
+        if (SiegeMenuAudio.silenced()) {
+            long left = SiegeMenuAudio.silenceRemainingSeconds();
+            audioText = left > 0L ? (spanish ? "SILENCIO " + left + "s" : "MUTED " + left + "s")
+                    : (spanish ? "SILENCIO" : "MUTED");
+        } else if (SiegeMenuAudio.previewing()) {
+            audioText = (spanish ? "ESCUCHA " : "PREVIEW ") + SiegeMenuAudio.currentTrackName();
+        }
 
         String detail;
         if (title) {

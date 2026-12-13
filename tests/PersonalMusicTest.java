@@ -1,6 +1,7 @@
 import uy.santipdr.siege.client.SiegeAudioImporter;
 import uy.santipdr.siege.client.SiegeAudioToolchain;
 import uy.santipdr.siege.client.SiegeConfig;
+import uy.santipdr.siege.client.SiegeImportQueue;
 import uy.santipdr.siege.client.SiegeMusicLink;
 import uy.santipdr.siege.client.SiegePersonalLibrary;
 import uy.santipdr.siege.client.SiegePersonalTrack;
@@ -40,6 +41,7 @@ public final class PersonalMusicTest {
         healingAndOrphans();
         modes();
         importers();
+        importQueue();
         toolchain();
         wavAndMixer();
     }
@@ -221,6 +223,51 @@ public final class PersonalMusicTest {
         check(java.nio.file.Files.exists(first) && java.nio.file.Files.exists(second),
                 "las reservas existen en disco");
         SiegeAudioToolchain.resetForTests();
+    }
+
+    /**
+     * La cola es lo que permite pegar varios links seguidos y no perder los que
+     * fallan. Se prueba sin red: solo el estado y la espera entre intentos.
+     */
+    private static void importQueue() {
+        SiegeImportQueue queue = new SiegeImportQueue();
+        long now = 1_000L;
+        check(queue.enqueue("A", "https://youtu.be/aaa", now), "primer link encolado");
+        check(queue.enqueue("B", "https://youtu.be/bbb", now), "segundo link encolado");
+        check(!queue.enqueue("A otra vez", "https://youtu.be/aaa", now), "el mismo link no se duplica");
+        check(queue.pending() == 2, "dos pendientes");
+
+        SiegeImportQueue.Entry first = queue.takeNext(now);
+        check(first != null && first.link().equals("https://youtu.be/aaa"), "sale el primero en orden");
+        check(queue.running() == 1, "uno corriendo");
+        check(queue.takeNext(now) == null, "no se solapan dos trabajos");
+
+        // Primer fallo: vuelve a la cola, pero no antes de la espera.
+        queue.complete(first, false, "HTTP 429", now);
+        check(queue.takeNext(now) == null, "un fallo no salta de inmediato");
+        check(queue.pending() == 2, "el fallido sigue pendiente");
+        check(queue.takeNext(now + 10_000L) != null, "el reintento llega a los 10 s");
+
+        // Segundo y tercer fallo: queda fallado y deja pasar al siguiente.
+        SiegeImportQueue.Entry retried = queue.takeNext(now + 10_001L);
+        queue.complete(retried, false, "HTTP 429", now + 10_001L);
+        SiegeImportQueue.Entry second = queue.takeNext(now + 70_000L);
+        check(second != null && second.link().equals("https://youtu.be/bbb"),
+                "tras el fallo definitivo avanza el siguiente: " + (second == null ? "null" : second.link()));
+        queue.complete(second, true, "", now + 70_000L);
+        check(queue.failed() >= 1, "hay un fallo registrado");
+        check(queue.retry("https://youtu.be/aaa", now + 80_000L), "un fallado se puede reintentar");
+        check(!queue.retry("https://youtu.be/bbb", now + 80_000L), "uno bueno no se reintenta");
+        check(queue.retryAll(now + 80_000L) == 0, "no queda nada roto");
+        check(queue.clearFinished() == 1, "el completado se limpia");
+        check(queue.size() >= 1, "los pendientes siguen en la cola");
+
+        SiegeImportQueue batch = new SiegeImportQueue();
+        int added = batch.enqueueMissing(
+                java.util.List.of("https://youtu.be/x1", "https://youtu.be/x2"),
+                java.util.List.of("X1", "X2"), now);
+        check(added == 2, "una libreta con dos links sin audio encola los dos");
+        check(batch.size() == 2 && batch.failed() == 0, "estado inicial sano");
     }
 
     private static void importers() {

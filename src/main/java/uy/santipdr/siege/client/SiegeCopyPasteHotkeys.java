@@ -57,9 +57,27 @@ public final class SiegeCopyPasteHotkeys {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.getWindow() == null) return;
         pollOpen(minecraft);
+        pollSilence(minecraft);
         // El interruptor de Ajustes manda: apagado no dispara ninguna ranura.
         if (SiegeConfig.copyPasteEnabled) pollSlots(minecraft);
     }
+
+    /**
+     * F8 (cambiable en Controles) silencia la musica del menu por un rato.
+     *
+     * Se sondea igual que las teclas de mensaje porque el jugador puede estar
+     * en el chat o en el inventario cuando quiere callar la musica, y ahi un
+     * KeyMapping normal no llega.
+     */
+    private static void pollSilence(Minecraft minecraft) {
+        int binding = SiegeCopyPasteKeys.silenceBinding();
+        if (binding == SiegeCopyPasteLibrary.UNBOUND) return;
+        if (SILENCE_TRIGGER.risingOpen(binding, isDown(minecraft, binding))) {
+            SiegeMenuAudio.toggleSilence();
+        }
+    }
+
+    private static final SiegeCopyPasteTrigger SILENCE_TRIGGER = new SiegeCopyPasteTrigger();
 
     private static void pollOpen(Minecraft minecraft) {
         int binding = SiegeCopyPasteKeys.openKeyBinding();
@@ -151,6 +169,7 @@ public final class SiegeCopyPasteHotkeys {
 
     static void reset() {
         TRIGGER.reset();
+        SILENCE_TRIGGER.reset();
         antiRepeatSlot = SiegeCopyPasteLibrary.UNBOUND;
     }
 

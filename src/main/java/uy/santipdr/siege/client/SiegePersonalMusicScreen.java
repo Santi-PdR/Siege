@@ -29,6 +29,7 @@ public final class SiegePersonalMusicScreen extends Screen {
     private int visibleRows;
     private int listOffset;
     private String lastRevision = "";
+    private SiegeButton toolsButton;
     /** Listado de la carpeta reciclado por cuadro: dibujar no debe ir al disco. */
     private java.util.List<java.nio.file.Path> folderSnapshot;
     private long folderSnapshotAt;
@@ -64,7 +65,7 @@ public final class SiegePersonalMusicScreen extends Screen {
                 "Mezcla: SIEGE + tus pistas · Solo personal · Solo SIEGE. Cambia al instante, sin reiniciar la música.",
                 "Mix: SIEGE + your tracks · Personal only · SIEGE only. Applies instantly without restarting music."))));
 
-        int fieldY = panelY + 46;
+        int fieldY = panelY + 34;
         int actionsW = compact ? 150 : 186;
         int fieldW = Math.max(80, panelW - 20 - actionsW - 6);
         linkField = addRenderBox(new EditBox(font, panelX + 10, fieldY, fieldW, 20,
@@ -84,16 +85,25 @@ public final class SiegePersonalMusicScreen extends Screen {
                     openFolder();
                 }, SiegeTheme.BLUE).withIcon("package").setCompactCenter(true));
 
+        // Los fallos de descarga se reintentan desde aca, sin volver a pegar el
+        // link. El boton solo aparece cuando hay algo que reintentar.
+        boolean hasFailures = SiegePersonalMusic.queue().failed() > 0;
+        SiegeButton retryButton = new SiegeButton(actionX, fieldY + 46, actionsW, 20,
+                Component.literal(label("REINTENTAR FALLIDOS", "RETRY FAILED")), b -> retryImports(),
+                SiegeTheme.ORANGE).withIcon("warning").setCompactCenter(true);
+        retryButton.visible = hasFailures;
+        addRenderableWidget(retryButton);
+
         listX = panelX + 10;
         listW = panelW - 20;
-        listY = fieldY + 50;
+        listY = fieldY + (hasFailures ? 74 : 50);
         listH = Math.max(40, panelY + panelH - listY - 34);
         visibleRows = Math.max(1, listH / ROW_HEIGHT);
         int footerButtonW = Math.min(150, listW / 2);
         SiegeButton toolsButton = new SiegeButton(listX + footerButtonW + 6, panelY + panelH - 26,
                 footerButtonW, 19, Component.literal(toolsButtonLabel()), b -> onToolsButton(), SiegeTheme.GREEN)
                 .withIcon("package").setCompactCenter(true);
-        addRenderableWidget(toolsButton);
+        this.toolsButton = addRenderableWidget(toolsButton);
         addRenderableWidget(new SiegeButton(listX, panelY + panelH - 26, footerButtonW, 19,
                 Component.literal(label("VACIAR LISTA", "CLEAR LIST")), b -> confirmClear(), SiegeTheme.RED)
                 .withIcon("warning").setCompactCenter(true));
@@ -122,24 +132,44 @@ public final class SiegePersonalMusicScreen extends Screen {
             notify(label("La lista llegó al máximo de 64 pistas.", "The list reached the 64-track limit."));
             return;
         }
-        // The link is always remembered, even when audio cannot be prepared yet.
-        SiegePersonalMusic.addLink("", link);
-        if (SiegePersonalMusic.importRunning()) {
-            notify(label("Ya hay una descarga en curso.", "A download is already running."));
-            return;
-        }
+        // El link se recuerda siempre, aunque todavia no se pueda bajar: asi el
+        // jugador ve que su pedido quedo anotado y puede completarlo despues.
+        boolean remembered = SiegePersonalMusic.addLink("", link);
         if (!SiegePersonalMusic.tools().canImportLinks()) {
             notify(label("Enlace guardado. Tocá INSTALAR para bajar lo necesario y descargarlo.",
                     "Link saved. Press INSTALL to fetch what is needed and download it."));
             return;
         }
-        if (SiegePersonalMusic.importLink("", link)) {
-            notify(label("Descargando… podés seguir usando el menú.",
-                    "Downloading… you can keep using the menu."));
+        // Varios links seguidos: la cola baja de a uno. Antes el segundo rebotaba
+        // con "ya hay una descarga en curso" y el jugador perdia el pedido.
+        if (SiegePersonalMusic.importLink("", link)
+                || SiegePersonalMusic.queue().retry(link, System.currentTimeMillis())) {
+            int pending = SiegePersonalMusic.queue().pending();
+            notify(pending > 1
+                    ? label("En cola: " + pending + " links. La lista se actualiza sola al terminar.",
+                            "Queued: " + pending + " links. The list updates itself when each one finishes.")
+                    : label("Descargando… podés seguir usando el menú.",
+                            "Downloading… you can keep using the menu."));
             if (linkField != null) linkField.setValue("");
+        } else if (remembered) {
+            notify(label("Ese link ya está en la lista o en la cola.",
+                    "That link is already in the list or the queue."));
         } else {
-            notify(label("No se pudo iniciar la descarga.", "The download could not start."));
+            notify(label("No se pudo encolar la descarga.", "The download could not be queued."));
         }
+    }
+
+    /** Reintenta los links que fallaron, sin tener que volver a pegarlos. */
+    private void retryImports() {
+        int retried = SiegePersonalMusic.retryFailedImports();
+        if (retried > 0) {
+            notify(label("Reintentando " + retried + " link(s) que habían fallado.",
+                    "Retrying " + retried + " link(s) that had failed."));
+        } else {
+            notify(label("No hay descargas falladas para reintentar.",
+                    "There are no failed downloads to retry."));
+        }
+        SiegeUiSounds.confirm();
     }
 
     /**
@@ -148,6 +178,18 @@ public final class SiegePersonalMusicScreen extends Screen {
      * el jugador sin yt-dlp/ffmpeg, que es el caso normal en una instalacion
      * nueva.
      */
+    @Override
+    public void tick() {
+        if (toolsButton != null) {
+            // El texto cambia con la instalacion y con la toolchain: se compara
+            // contra el mensaje actual para no reconstruir el widget por cuadro.
+            String text = toolsButtonLabel();
+            if (!text.equals(toolsButton.getMessage().getString())) {
+                toolsButton.setMessage(Component.literal(text));
+            }
+        }
+    }
+
     private String toolsButtonLabel() {
         SiegeAudioToolchain.Status status = SiegeAudioToolchain.status();
         if (status.busy()) return (status.perMille() / 10) + "%";
@@ -251,6 +293,38 @@ public final class SiegePersonalMusicScreen extends Screen {
         notify(label("Pista quitada de la lista.", "Track removed from the list."));
     }
 
+    /**
+     * Escucha la fila sin cambiarla de lugar en la rotacion.
+     *
+     * La lista muestra temas ya listos: oirlos antes de dejarlos en el menu era
+     * imposible sin fijarlos como tema fijo y esperar el arranque.
+     */
+    private void previewEntry(SiegePersonalTrack track) {
+        if (track == null) return;
+        int slot = slotOfReady(track);
+        if (slot < 0) {
+            notify(label("Esa pista todavía no tiene audio reproducible.",
+                    "That track has no playable audio yet."));
+            return;
+        }
+        if (SiegeMenuAudio.previewSlot() == slot) {
+            SiegeMenuAudio.stopPreview();
+            notify(label("Escucha detenida.", "Preview stopped."));
+        } else if (SiegeMenuAudio.previewPersonal(slot)) {
+            notify(label("Escuchando: " + fit(track.title(), 60), "Listening: " + fit(track.title(), 60)));
+        }
+        SiegeUiSounds.selection();
+    }
+
+    /** Indice de la pista entre las que realmente suenan. */
+    private int slotOfReady(SiegePersonalTrack track) {
+        List<SiegePersonalTrack> ready = SiegePersonalMusic.readyTracks();
+        for (int i = 0; i < ready.size(); i++) {
+            if (ready.get(i).id().equals(track.id())) return i;
+        }
+        return -1;
+    }
+
     private void convertEntry(SiegePersonalTrack track) {
         if (track == null || !track.hasFile()) return;
         if (!SiegePersonalMusic.tools().canConvertFiles()) {
@@ -260,6 +334,30 @@ public final class SiegePersonalMusicScreen extends Screen {
         if (SiegePersonalMusic.convertExisting(track.fileName())) {
             notify(label("Convirtiendo a WAV…", "Converting to WAV…"));
         }
+    }
+
+    /**
+     * Atajos de la ficha.
+     *
+     * Escuchar y reintentar son acciones de lista: el jugador ya tiene las dos
+     * manos en el teclado despues de pegar un link. Se usan letras que no
+     * escriben en el campo de enlace, y solo cuando el foco no esta en el.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        boolean typing = linkField != null && linkField.isFocused();
+        if (!typing && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_E) {
+            List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
+            if (!tracks.isEmpty()) {
+                previewEntry(tracks.get(Math.min(tracks.size() - 1, listOffset)));
+                return true;
+            }
+        }
+        if (!typing && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_R) {
+            retryImports();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     private void notify(String message) {
@@ -283,11 +381,9 @@ public final class SiegePersonalMusicScreen extends Screen {
                 + " " + label("EN LISTA", "LISTED");
         SiegeScreenChrome.renderHeader(g, this, panelX + 10, panelY + 7, panelW - 20, detail);
 
-        g.drawString(font, fit(label("TU MÚSICA · PERFIL PERSONAL", "YOUR MUSIC · PERSONAL PROFILE") + " // " + SiegeRuntimeStatus.version(),
-                        panelW - 24), panelX + 10, panelY + 29, GOLD, false);
-        String toolsLine = label("Herramientas: ", "Tools: ") + SiegePersonalMusic.tools().label(spanish());
-        g.drawString(font, fit(toolsLine, panelW - 24), panelX + 10, panelY + 39, SiegeTheme.MUTED, false);
-
+        // Ya no hay renglones de relleno entre el encabezado y el campo. El
+        // estado de las herramientas vive en su boton (INSTALAR / ACTUALIZAR) y
+        // el de la cola en el pie, que es donde el jugador lo busca.
         renderList(g, mouseX, mouseY);
         renderFooter(g);
         super.render(g, mouseX, mouseY, partialTick);
@@ -345,7 +441,10 @@ public final class SiegePersonalMusicScreen extends Screen {
             SiegePersonalTrack track = tracks.get(i);
             int rowY = listY + shown * ROW_HEIGHT;
             boolean hot = mouseX >= listX && mouseX <= listX + listW && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT - 2;
-            g.fill(listX, rowY, listX + listW, rowY + ROW_HEIGHT - 2, hot ? 0xFF171C20 : 0xFF12161A);
+            int readySlot = slotOfReady(track);
+            boolean listening = readySlot >= 0 && SiegeMenuAudio.previewSlot() == readySlot;
+            g.fill(listX, rowY, listX + listW, rowY + ROW_HEIGHT - 2,
+                    listening ? 0xFF1D2A22 : hot ? 0xFF171C20 : 0xFF12161A);
             int accent = switch (track.state(SiegePersonalPaths.musicDir(), folder)) {
                 case READY -> SiegeTheme.GREEN;
                 case NEEDS_CONVERSION -> SiegeTheme.CYAN;
@@ -360,8 +459,14 @@ public final class SiegePersonalMusicScreen extends Screen {
             String state = stateLabel(track.state(SiegePersonalPaths.musicDir(), folder), spanish());
             String timing = track.durationMs() > 0L ? " · " + formatTime(track.durationMs()) : "";
             g.drawString(font, state + timing, listX + listW - 214, rowY + 4, accent, false);
-            g.drawString(font, label("QUITAR", "REMOVE"), listX + listW - 74, rowY + 4,
-                    hot ? SiegeTheme.FOCUS : SiegeTheme.MUTED, false);
+            // Escuchar se ofrece solo cuando hay algo que suene; el resto de la
+            // fila sigue siendo la accion de convertir lo que falta.
+            boolean playable = readySlot >= 0;
+            String action = listening ? label("DETENER", "STOP")
+                    : playable ? label("ESCUCHAR", "LISTEN")
+                    : label("QUITAR", "REMOVE");
+            g.drawString(font, action, listX + listW - 74, rowY + 4,
+                    hot ? SiegeTheme.FOCUS : playable ? SiegeTheme.GREEN : SiegeTheme.MUTED, false);
         }
         renderScrollBar(g);
     }
@@ -391,11 +496,20 @@ public final class SiegePersonalMusicScreen extends Screen {
         SiegeAudioImporter.Job job = SiegePersonalMusic.importJob();
         String status;
         int color = SiegeTheme.MUTED;
+        int pending = SiegePersonalMusic.queue().pending();
+        int failed = SiegePersonalMusic.queue().failed();
         if (job != null && job.running()) {
             status = label("DESCARGANDO", "DOWNLOADING")
                     + (job.percent() >= 0 ? " " + job.percent() + "%" : "…")
+                    + (pending > 1 ? label(" · en cola: " + (pending - 1), " · queued: " + (pending - 1)) : "")
                     + " · " + label("no cierres el juego", "do not close the game");
             color = GOLD;
+        } else if (failed > 0) {
+            // Un fallo concreto no puede quedar escondido detras de un aviso
+            // generico: se dice cuantos son y donde reintentar.
+            status = label(failed + " descarga(s) fallaron · REINTENTAR FALLIDOS",
+                    failed + " download(s) failed · RETRY FAILED");
+            color = SiegeTheme.ORANGE;
         } else if (job != null && job.state() == SiegeAudioImporter.State.FAILED) {
             status = label("FALLÓ: ", "FAILED: ") + describeFailure(job.message());
             color = SiegeTheme.RED;
@@ -472,17 +586,50 @@ public final class SiegePersonalMusicScreen extends Screen {
             int row = (int) ((mouseY - listY) / ROW_HEIGHT);
             int index = listOffset + row;
             List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
-            if (index >= 0 && index < tracks.size() && mouseX > listX + listW - 90) {
-                removeEntry(tracks.get(index));
+            if (index < 0 || index >= tracks.size()) return super.mouseClicked(mouseX, mouseY, button);
+            SiegePersonalTrack track = tracks.get(index);
+            boolean ready = slotOfReady(track) >= 0;
+            // La zona de QUITAR queda a la derecha y solo existe cuando la fila
+            // no se puede escuchar; si hay audio, ahi dice ESCUCHAR / DETENER.
+            if (!ready && mouseX > listX + listW - 90) {
+                removeEntry(track);
                 return true;
             }
-            if (index >= 0 && index < tracks.size()) {
-                SiegePersonalTrack track = tracks.get(index);
-                if (track.hasFile() && !track.fileName().toLowerCase(java.util.Locale.ROOT).endsWith(".wav")
-                        && SiegePersonalMusic.tools().canConvertFiles()) {
-                    convertEntry(track);
+            if (ready) {
+                previewEntry(track);
+                return true;
+            }
+            if (track.hasFile()) {
+                if (!SiegePersonalMusic.tools().canConvertFiles()) {
+                    notify(label("Para convertir este archivo falta ffmpeg: tocá INSTALAR.",
+                            "Converting this file needs ffmpeg: press INSTALL."));
                     return true;
                 }
+                convertEntry(track);
+                return true;
+            }
+            // Un link guardado sin audio: se puede reintentar o instalar.
+            if (track.hasLink()) {
+                if (!SiegePersonalMusic.tools().canImportLinks()) {
+                    notify(label("Falta lo necesario para bajar este link: tocá INSTALAR.",
+                            "Fetching this link needs extra tools: press INSTALL."));
+                } else if (SiegePersonalMusic.queue().retry(track.link(), System.currentTimeMillis())) {
+                    notify(label("Reintentando la descarga.", "Retrying the download."));
+                } else {
+                    notify(label("Este link ya está en la cola.", "This link is already in the queue."));
+                }
+                return true;
+            }
+        }
+        // Clic derecho en la lista: saca la entrada sin tocar el archivo de audio.
+        if (button == 1 && mouseX >= listX && mouseX <= listX + listW
+                && mouseY >= listY && mouseY < listY + listH) {
+            int row = (int) ((mouseY - listY) / ROW_HEIGHT);
+            List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
+            int index = listOffset + row;
+            if (index >= 0 && index < tracks.size()) {
+                removeEntry(tracks.get(index));
+                return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);

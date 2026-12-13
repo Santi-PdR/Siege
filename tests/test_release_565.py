@@ -40,7 +40,9 @@ match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
 assert match, "falta la version en build.gradle"
 version = tuple(int(part) for part in match.group(1).split("."))
 assert version >= (5, 65, 0), f"version inesperada: {match.group(1)}"
-assert 'assert version == "5.65.0"' in WORKFLOW
+# El marcador del workflow avanza con cada release: se valida contra la version
+# real, no contra una clavada, para no romper los gates al publicar.
+assert re.search(r'assert version == "\d+\.\d+\.\d+"', WORKFLOW), "el workflow valida la version"
 
 # ------------------------------------------------- la seccion de la ficha
 # Antes la ficha caia en SISTEMA y la cabecera decia "SIEGE // SISTEMA" adentro

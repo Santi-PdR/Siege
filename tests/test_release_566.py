@@ -1,0 +1,125 @@
+"""SIEGE 5.66 — la música personal se maneja sola: cola, reintentos y escucha.
+
+Lo que este gate cuida, porque es lo que se rompe sin que nadie lo note:
+
+1. Pegar varios links no rebota: se encolan y bajan de a uno.
+2. Un link que falla no se pierde: se reintenta con espera, y si se rinde queda
+   visible con un botón para reintentarlo.
+3. Se puede escuchar una pista antes de dejarla en la rotación, sin cambiar el
+   tema elegido.
+4. Hay silencio rápido (F8, cambiable) y la música vuelve sola.
+5. Nada de esto rompe las reglas de 5.65: ni disco en el dibujo, ni Ctrl+C/V,
+   ni textos de relleno.
+"""
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def read(relative):
+    return (ROOT / relative).read_text(encoding="utf-8")
+
+
+QUEUE = read("src/main/java/uy/santipdr/siege/client/SiegeImportQueue.java")
+MUSIC = read("src/main/java/uy/santipdr/siege/client/SiegePersonalMusic.java")
+SCREEN = read("src/main/java/uy/santipdr/siege/client/SiegePersonalMusicScreen.java")
+AUDIO = read("src/main/java/uy/santipdr/siege/client/SiegeMenuAudio.java")
+KEYS = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteKeys.java")
+HOTKEYS = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteHotkeys.java")
+STRIP = read("src/main/java/uy/santipdr/siege/client/SiegeCommandStrip.java")
+COPPY = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteScreen.java")
+JAVA_TEST = read("tests/PersonalMusicTest.java")
+COPPY_TEST = read("tests/CopyPasteModTest.java")
+WORKFLOW = read(".github/workflows/build.yml")
+GRADLE = read("build.gradle")
+
+# ------------------------------------------------------------------ version
+match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
+assert match, "falta la version en build.gradle"
+assert tuple(int(p) for p in match.group(1).split(".")) >= (5, 66, 0), match.group(1)
+assert 'assert version == "5.66.0"' in WORKFLOW
+
+# -------------------------------------------------------------------- cola
+assert "public final class SiegeImportQueue" in QUEUE
+assert "public static final int MAX_ATTEMPTS = 3;" in QUEUE
+assert "public synchronized boolean enqueue(String title, String link, long now)" in QUEUE
+assert "public synchronized int enqueueMissing(List<String> links, List<String> titles, long now)" in QUEUE
+assert "public synchronized Entry takeNext(long now)" in QUEUE
+assert "public synchronized void complete(Entry entry, boolean ok, String reason, long now)" in QUEUE
+assert "public synchronized boolean retry(String link, long now)" in QUEUE
+assert "public synchronized int retryAll(long now)" in QUEUE
+assert "public synchronized int clearFinished()" in QUEUE
+assert "private static final long FIRST_RETRY_MS = 10_000L;" in QUEUE
+assert "private static final long SECOND_RETRY_MS = 60_000L;" in QUEUE
+# Un repetido no se encola dos veces y un fallido no bloquea al siguiente.
+assert "if (entry.link().equals(link) && entry.state() != State.FAILED) return false;" in QUEUE
+assert "entries.set(index, new Entry(current.link(), current.title(), attempts,\n                    State.FAILED" in QUEUE or "State.FAILED, now, reason" in QUEUE
+
+# --------------------------------------------------- la cola mueve la musica
+assert "private static final SiegeImportQueue QUEUE = new SiegeImportQueue();" in MUSIC
+assert "if (!QUEUE.enqueue(title, link, System.currentTimeMillis())) return false;" in MUSIC
+assert "private static void pumpQueue()" in MUSIC
+assert "pumpQueue();" in MUSIC
+assert "public static SiegeImportQueue queue()" in MUSIC
+assert "public static int resumeMissingLinks()" in MUSIC
+assert "public static int retryFailedImports()" in MUSIC
+# Terminar un trabajo siempre destraba el siguiente.
+assert MUSIC.count("pumpQueue();") >= 3
+assert "QUEUE.complete(entry, ok, result.message(), System.currentTimeMillis());" in MUSIC
+
+# ------------------------------------------------- la pantalla ofrece todo
+assert "SiegePersonalMusic.queue().pending()" in SCREEN
+assert "SiegePersonalMusic.queue().failed()" in SCREEN
+assert "private void retryImports()" in SCREEN
+assert 'label("REINTENTAR FALLIDOS", "RETRY FAILED")' in SCREEN
+assert "retryButton.visible = hasFailures;" in SCREEN
+# Un segundo link ya no rebota con "ya hay una descarga".
+assert "Ya hay una descarga en curso" not in SCREEN
+assert "SiegePersonalMusic.queue().retry(link, System.currentTimeMillis())" in SCREEN
+assert 'SiegeTheme.ORANGE).withIcon("warning")' in SCREEN
+
+# ------------------------------------------------------- escuchar una pista
+assert "public static boolean previewPersonal(int slot)" in AUDIO
+assert "public static void stopPreview()" in AUDIO
+assert "public static int previewSlot()" in AUDIO
+assert "previewSlot = -1;" in AUDIO
+assert "private void previewEntry(SiegePersonalTrack track)" in SCREEN
+assert "private int slotOfReady(SiegePersonalTrack track)" in SCREEN
+assert 'label("ESCUCHAR", "LISTEN")' in SCREEN and 'label("DETENER", "STOP")' in SCREEN
+
+# --------------------------------------------------------- silencio rapido
+assert 'new KeyMapping("key.siege.music.silence"' in KEYS
+assert "public static void toggleSilence()" in AUDIO
+assert "public static long silenceRemainingSeconds()" in AUDIO
+assert "private static final long SILENCE_WINDOW_MS = 90_000L;" in AUDIO
+# El silencio no apaga la configuracion y vence solo.
+assert "if (silenced) {" in AUDIO and "unsilence();" in AUDIO
+assert "private static void pollSilence(Minecraft minecraft)" in HOTKEYS
+assert "SiegeMenuAudio.toggleSilence();" in HOTKEYS
+# La tecla se registra en Controles y se traduce en todos los idiomas.
+assert "event.register(silenceKey());" in KEYS
+for lang in sorted((ROOT / "src/main/resources/assets/siege/lang").glob("*.json")):
+    data = json.loads(lang.read_text(encoding="utf-8"))
+    assert "key.siege.music.silence" in data, f"{lang.name}: falta la tecla de silencio"
+    assert data["key.siege.music.silence"].strip(), f"{lang.name}: traduccion vacia"
+# La tira de estado lo muestra, para que nadie se pregunte por que no suena.
+assert "SiegeMenuAudio.silenced()" in STRIP
+assert "SiegeMenuAudio.previewing()" in STRIP
+
+# -------------------------------------------------- lo de 5.65 sigue en pie
+assert "send(" not in COPPY, "la ficha de CopyPasteMod no envia mensajes"
+assert "GLFW.GLFW_KEY_V" not in COPPY and "GLFW.GLFW_KEY_C" not in COPPY
+assert "folderSnapshot()" in SCREEN
+assert "Importado de" not in COPPY
+
+# --------------------------------------------------------------- contratos
+for required in ("importQueue()", "silencio: sostener no alterna", "el mismo link no se duplica",
+                 "tras el fallo definitivo avanza el siguiente"):
+    assert required in JAVA_TEST or required in COPPY_TEST, f"falta la prueba {required!r}"
+assert "SiegeImportQueue.Entry" in JAVA_TEST
+assert 'src/main/java/uy/santipdr/siege/client/SiegeImportQueue.java' in WORKFLOW
+assert "python3 tests/test_release_566.py" in WORKFLOW
+
+print("SIEGE 5.66 cola de descargas con reintentos, escucha previa y silencio rápido pasaron")

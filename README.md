@@ -2,13 +2,17 @@
 
 Cliente Forge **1.20.1** para Eternal Craft: SIEGE. Reemplaza y amplía la experiencia de menús de Minecraft con una interfaz táctica propia, Intel, multimedia, fondos operacionales, navegación del servidor y herramientas de diagnóstico.
 
-## SIEGE 5.65 — CopyPasteMod legible, música sin preparar nada
+## SIEGE 5.66 — la música personal se maneja sola
 
-La versión actual en desarrollo es **5.65.0**. Ordena la ficha de **CopyPasteMod**
-(cabecera propia, filas con número y estado, una sola línea de ayuda, sin textos
-encimados) y hace que la **música personal** funcione en una instalación nueva:
-si faltan `yt-dlp` y `ffmpeg`, la pantalla los instala sola en
-`config/siege/tools`, con confirmación y progreso.
+La versión actual en desarrollo es **5.66.0**. La **música personal** gana lo que
+faltaba para usarla todos los días: los links se **encolan** (varios seguidos, sin
+rebotar), los que fallan se **reintentan** solos y quedan visibles con un botón
+para reintentarlos, cada pista se puede **escuchar antes** de dejarla en la
+rotación, y **F8** silencia el menú por 90 segundos sin perder la selección.
+
+Sigue vigente lo de 5.65: la ficha de **CopyPasteMod** con cabecera propia y sin
+textos encimados, y la instalación automática de `yt-dlp`/`ffmpeg` en
+`config/siege/tools` cuando el equipo no las tiene.
 
 ### CopyPasteMod (portado de CopyL)
 
@@ -158,6 +162,7 @@ Un PR no se considera listo sólo porque el código compile: también deben pasa
 
 ## Documentación actual
 
+- [Cambios de SIEGE 5.66](docs/CHANGELOG-5.66.0.md)
 - [Cambios de SIEGE 5.65](docs/CHANGELOG-5.65.0.md)
 - [Cambios de SIEGE 5.64](docs/CHANGELOG-5.64.0.md)
 - [Cambios de SIEGE 5.63](docs/CHANGELOG-5.63.0.md)

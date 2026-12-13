@@ -50,8 +50,11 @@ public final class SiegeAudioImporter {
         private volatile String message = "";
         private volatile String title = "";
         private volatile String fileName = "";
+        private volatile String link = "";
         private volatile long durationMs;
         private volatile int percent = -1;
+        private volatile long startedAt = System.currentTimeMillis();
+        private volatile long finishedAt;
 
         public void markRunning() {
             state = State.RUNNING;
@@ -61,6 +64,23 @@ public final class SiegeAudioImporter {
 
         public State state() { return state; }
         public String message() { return message; }
+        public String link() { return link; }
+        public long startedAt() { return startedAt; }
+        public long finishedAt() { return finishedAt; }
+
+        /**
+         * Marca el final una sola vez.
+         *
+         * La cola de import mira este dato para saber que el turno termino y
+         * pasar al siguiente; escribirlo desde un solo lugar evita dos
+         * terminaciones distintas del mismo trabajo.
+         */
+        public void markFinished(State next, String reason) {
+            if (finishedAt == 0L) finishedAt = System.currentTimeMillis();
+            message = reason == null ? "" : reason;
+            state = next;
+        }
+
         public String title() { return title; }
         public String fileName() { return fileName; }
         public long durationMs() { return durationMs; }
@@ -131,6 +151,7 @@ public final class SiegeAudioImporter {
     public static Job importLink(Path musicRoot, String link, String title, Consumer<String> logger) {
         Job job = new Job();
         job.title = title == null ? "" : title;
+        job.link = link == null ? "" : link;
         // Validate the link first: a bad link is the player's problem to fix,
         // whereas missing tools can be installed later.
         if (!SiegeMusicLink.supported(link)) {
