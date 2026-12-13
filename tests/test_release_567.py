@@ -460,3 +460,12 @@ for category in ("BRIEFING", "LORE", "OPERATIONS", "DIFFICULTY", "CHRONICLES", "
     assert category in (CLIENT / "SiegeGuideData.java").read_text(encoding="utf-8"), category
 
 print("SIEGE 5.67 una sola biblioteca de referencia")
+
+# ---------------- la ficha de atajos se lee como lista de orden, no como pila
+cps = (CLIENT / "SiegeCopyPasteScreen.java").read_text(encoding="utf-8")
+assert "renderRowGuide(" in cps, "la ficha no tiene cabecera de columnas"
+assert 'label("N.º", "NO.")' in cps and 'label("MENSAJE", "MESSAGE")' in cps and 'label("TECLA", "KEY")' in cps
+assert 'label("BLOQUE ", "BLOCK ")' in cps, "no hay separadores de bloque"
+assert 'rowsTop = panelY + (compact ? 50 : 56);' in cps, "la cabecera no tiene su espacio reservado"
+
+print("SIEGE 5.67 ficha de atajos con cabecera y bloques")

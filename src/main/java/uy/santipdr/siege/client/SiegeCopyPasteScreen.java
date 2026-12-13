@@ -84,7 +84,8 @@ public final class SiegeCopyPasteScreen extends Screen {
 
         // 4 px arriba del encabezado: ahi no hay texto y no se pisa el detalle.
         int openY = panelY + 2;
-        rowsTop = panelY + (compact ? 38 : 44);
+        // 12 px mas abajo que antes: ahi va la cabecera N.o / MENSAJE / TECLA.
+        rowsTop = panelY + (compact ? 50 : 56);
         footerY = panelY + panelH - (compact ? 46 : 48);
         int rowsBottom = footerY - 10;
         int fit = Math.max(1, (rowsBottom - rowsTop) / ROW_STEP);
@@ -348,12 +349,41 @@ public final class SiegeCopyPasteScreen extends Screen {
         SiegeScreenChrome.renderHeaderWithAction(g, this, panelX + 10, panelY + 7, panelW - 20, detail,
                 OPEN_BUTTON_W + copyButtonWidth() + 10);
 
+        renderRowGuide(g);
         renderRows(g, mouseX, mouseY);
         renderKeyColumn(g);
         renderFooter(g);
 
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
+    }
+
+    /**
+     * Cabecera de columnas y separadores de bloque.
+     *
+     * La ficha era una pila de ocho campos iguales: nada decia que cada fila es
+     * numero + texto + tecla, ni donde empieza un bloque de cinco. Con la cabecera
+     * y una linea cada cinco ranuras se lee como una lista de orden, no como una
+     * pared de cajas.
+     */
+    private void renderRowGuide(GuiGraphics g) {
+        if (rowSlots.isEmpty()) return;
+        String columnA = label("N.º", "NO.");
+        String columnB = label("MENSAJE", "MESSAGE");
+        String columnC = label("TECLA", "KEY");
+        int headerY = rowsTop - 12;
+        g.drawString(font, columnA, panelX + 15, headerY, SiegeTheme.MUTED, false);
+        g.drawString(font, columnB, fieldX, headerY, SiegeTheme.MUTED, false);
+        int keyHeaderX = keyX + (keyW - font.width(columnC)) / 2;
+        g.drawString(font, columnC, keyHeaderX, headerY, SiegeTheme.MUTED, false);
+        for (int i = 0; i < rowSlots.size(); i++) {
+            int slot = rowSlots.get(i);
+            if (slot == 0 || slot % 5 != 0) continue;
+            int y = rowsTop + i * ROW_STEP - 4;
+            g.fill(panelX + 8, y, panelX + panelW - 8, y + 1, 0xFF2A3035);
+            String range = label("BLOQUE ", "BLOCK ") + (slot + 1) + "–" + (slot + 5);
+            g.drawString(font, range, panelX + 15, y - 9, 0xFF5C656C, false);
+        }
     }
 
     private void renderRows(GuiGraphics g, int mouseX, int mouseY) {

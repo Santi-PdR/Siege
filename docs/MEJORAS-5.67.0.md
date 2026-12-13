@@ -162,6 +162,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     Salir al pie. Los expedientes de unidades siguen teniendo su propia puerta
     porque son fichas por amenaza, no artículos de referencia.
 
+49. **La ficha de Atajos tiene jerarquía**: cabecera N.º / MENSAJE / TECLA,
+    separadores cada cinco ranuras con su rango y una columna de teclas que se lee
+    como una lista de orden. Antes era una pila de ocho cajas idénticas donde nada
+    decía a qué correspondía cada columna.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

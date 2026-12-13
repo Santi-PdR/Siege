@@ -69,7 +69,8 @@ assert 'expect("uy.santipdr.siege.client.SiegeCopyPasteScreen", SiegeNavigationM
 assert "OPEN_BUTTON_W + copyButtonWidth() + 10);" in SCREEN or "OPEN_BUTTON_W + 4);" in SCREEN
 # El boton de apertura vive arriba del encabezado: no puede compartir su linea.
 assert "int openY = panelY + 2;" in SCREEN
-assert "rowsTop = panelY + (compact ? 38 : 44);" in SCREEN
+# 5.67 reserva 12 px arriba de los campos para la cabecera de columnas.
+assert "rowsTop = panelY + (compact ? 50 : 56);" in SCREEN
 
 # No se muestran detalles internos ni relleno.
 # Tampoco se muestra el nombre del archivo del que se importo la libreta.
