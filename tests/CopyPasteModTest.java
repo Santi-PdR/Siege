@@ -217,6 +217,20 @@ public final class CopyPasteModTest {
         SiegeCopyPaste.reload();
         check(SiegeCopyPaste.library().message(0).equals(library.message(0)), "el runtime lee su archivo");
         check(SiegeCopyPaste.library().key(7) == GLFW.GLFW_KEY_G, "el runtime conserva las teclas");
+
+        // Copia legible: misma informacion que el archivo interno, pero en texto
+        // plano con una linea por ranura vacia saltada.
+        Path backup = SiegeCopyPaste.exportBackup();
+        check(backup != null && Files.isRegularFile(backup), "la copia legible se escribe");
+        check(backup.getFileName().toString().startsWith("siege-copypaste-backup-")
+                && backup.getFileName().toString().endsWith(".txt"), "nombre fechado y .txt");
+        check(SiegeCopyPaste.lastBackup().equals(backup.getFileName().toString()),
+                "el runtime recuerda el nombre de la copia");
+        String plain = Files.readString(backup, StandardCharsets.UTF_8);
+        check(plain.contains("acción"), "los acentos quedan legibles en la copia");
+        check(plain.contains("Aviso | con tuberia"), "la tuberia no se escapa en la copia");
+        check(plain.contains("01  [") && plain.contains("gg"), "las ranuras con texto aparecen numeradas");
+        check(plain.lines().filter(line -> line.startsWith("08")).count() == 1, "una linea por ranura con texto");
     }
 
     private static void legacyImport(Path root) throws Exception {

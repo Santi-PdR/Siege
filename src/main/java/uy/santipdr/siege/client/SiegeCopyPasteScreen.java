@@ -135,6 +135,16 @@ public final class SiegeCopyPasteScreen extends Screen {
                     Component.literal("▶"), b -> turnPage(1), SiegeTheme.CYAN).setCompactCenter(true));
         }
 
+        // Copia legible al lado de la tecla de apertura: son las dos cosas que se
+        // tocan desde el encabezado y no cambian una ranura.
+        int copyW = copyButtonWidth();
+        addRenderableWidget(new SiegeButton(panelX + panelW - 12 - OPEN_BUTTON_W - 6 - copyW, openY, copyW, 18,
+                Component.literal(label("COPIA", "BACKUP")), b -> exportBackup(), SiegeTheme.BLUE)
+                .withIcon("package").setCompactCenter(true))
+                .setTooltip(Tooltip.create(Component.literal(label(
+                        "Guarda un .txt legible con tus mensajes y sus teclas, al lado del archivo de configuración.",
+                        "Saves a readable .txt with your messages and their keys, next to the config file."))));
+
         SiegeButton openKeyButton = new SiegeButton(panelX + panelW - 12 - OPEN_BUTTON_W, openY, OPEN_BUTTON_W, 18,
                 Component.literal("ALT GR"), b -> captureOpenKey(), SiegeTheme.GOLD)
                 .withIcon("settings").setCompactCenter(true);
@@ -200,8 +210,29 @@ public final class SiegeCopyPasteScreen extends Screen {
     }
 
     private void setStatus(String message) {
+        setStatus(message, STATUS_MS);
+    }
+
+    /** Aviso con su propio tiempo: una ruta necesita mas de dos segundos. */
+    private void setStatus(String message, long millis) {
         status = message == null ? "" : message;
-        statusUntil = System.currentTimeMillis() + STATUS_MS;
+        statusUntil = System.currentTimeMillis() + Math.max(400L, millis);
+    }
+
+    /** Mismo ancho que usa el boton de copia, para reservarlo en el encabezado. */
+    private int copyButtonWidth() {
+        return Math.min(96, Math.max(58, (panelW - OPEN_BUTTON_W - 40) / 3));
+    }
+
+    /** Copia legible de la libreta y aviso de donde quedo. */
+    private void exportBackup() {
+        saveIfNeeded(true);
+        java.nio.file.Path backup = SiegeCopyPaste.exportBackup();
+        setStatus(backup == null
+                ? label("No se pudo escribir la copia", "The backup could not be written")
+                : label("Copia guardada: " + backup.getFileName(), "Backup saved: " + backup.getFileName()),
+                backup == null ? STATUS_MS : 7_000L);
+        SiegeUiSounds.confirm();
     }
 
     private void turnPage(int delta) {
@@ -312,8 +343,10 @@ public final class SiegeCopyPasteScreen extends Screen {
         // donde estamos y el boton de apertura vive a la derecha.
         String detail = SiegeCopyPaste.library().countWithText() + "/" + SiegeCopyPasteLibrary.SLOT_COUNT
                 + " " + label("CON TEXTO", "WITH TEXT");
+        // El hueco de la derecha lo ocupan ahora la tecla de apertura y COPIA: el
+        // titulo se recorta antes de las dos para no quedar debajo.
         SiegeScreenChrome.renderHeaderWithAction(g, this, panelX + 10, panelY + 7, panelW - 20, detail,
-                OPEN_BUTTON_W + 4);
+                OPEN_BUTTON_W + copyButtonWidth() + 10);
 
         renderRows(g, mouseX, mouseY);
         renderKeyColumn(g);
@@ -407,11 +440,16 @@ public final class SiegeCopyPasteScreen extends Screen {
             hint = label("Clic en la tecla para cambiarla · clic derecho la borra",
                     "Click a key to change it · right-click clears it");
         }
-        g.drawString(font, fit(hint, panelW - 24), panelX + 12, footerY, color, false);
         if (pageCount > 1) {
             String pages = (page + 1) + "/" + pageCount;
             g.drawString(font, pages, panelX + panelW - 12 - font.width(pages), footerY, SiegeTheme.MUTED, false);
+            // El aviso se recorta antes del contador de paginas en vez de pasarle
+            // por encima cuando es largo (un nombre de copia, por ejemplo).
+            hint = fit(hint, panelW - 24 - font.width(pages) - 8);
+        } else {
+            hint = fit(hint, panelW - 24);
         }
+        g.drawString(font, hint, panelX + 12, footerY, color, false);
     }
 
     // ----------------------------------------------------------------- input

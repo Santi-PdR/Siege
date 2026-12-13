@@ -112,6 +112,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     o los efectos de SIEGE están apagados, la pantalla de música lo dice en vez
     de dejar creer que la pista está rota.
 
+39. **Copia legible de la libreta de CopyPasteMod**: un botón COPIA al lado de
+    ABRIR guarda `siege-copypaste-backup-<fecha>.txt` con una línea por ranura
+    (número, tecla, nombre y mensaje). El archivo interno sigue siendo compacto,
+    pero ahora hay algo que se puede leer, revisar y mover a mano.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

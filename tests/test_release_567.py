@@ -355,3 +355,14 @@ assert "class Options" in (ROOT / "tests/stubs/net/minecraft/client/Minecraft.ja
     "el doble del cliente no tiene volumen general"
 
 print("SIEGE 5.67 el silencio total se explica")
+
+# -------------------- la libreta de CopyPasteMod se puede leer fuera del juego
+cp = (CLIENT / "SiegeCopyPaste.java").read_text(encoding="utf-8")
+assert "exportBackup()" in cp and "describeBackup()" in cp, "no hay copia legible de la libreta"
+assert "siege-copypaste-backup-" in cp, "la copia no lleva fecha en el nombre"
+cps = (CLIENT / "SiegeCopyPasteScreen.java").read_text(encoding="utf-8")
+assert "exportBackup()" in cps, "la pantalla no ofrece la copia"
+assert "copyButtonWidth()" in cps and cps.count("copyButtonWidth()") >= 3, \
+    "el ancho reservado del encabezado no coincide con el boton"
+
+print("SIEGE 5.67 copia legible de la libreta")

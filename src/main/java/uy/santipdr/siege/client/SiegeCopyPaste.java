@@ -208,6 +208,54 @@ public final class SiegeCopyPaste {
         }
     }
 
+    /**
+     * Copia legible de la libreta, con la fecha en el nombre.
+     *
+     * El archivo propio es un formato con codificacion URL para no romperse con
+     * acentos ni tuberias; util para el programa, ilegible para quien quiere
+     * revisar o mover sus mensajes a mano. Esta copia es texto plano con una
+     * linea por ranura, y se escribe antes de cualquier cambio grande para que
+     * haya algo que recuperar.
+     */
+    public static synchronized Path exportBackup() {
+        ensureLoaded();
+        Path target = configDir().resolve("siege-copypaste-backup-" + System.currentTimeMillis() + ".txt");
+        try {
+            Files.createDirectories(target.getParent());
+            Files.writeString(target, describeBackup(), StandardCharsets.UTF_8);
+            lastBackup = target.getFileName().toString();
+            return target;
+        } catch (Exception failure) {
+            lastBackup = "";
+            SiegeFaults.record("CPS", failure);
+            return null;
+        }
+    }
+
+    private static String lastBackup = "";
+
+    /** Nombre de la ultima copia, o cadena vacia si nunca se hizo. */
+    public static synchronized String lastBackup() { return lastBackup; }
+
+    /** La libreta en texto plano: numero, tecla y mensaje por linea. */
+    public static synchronized String describeBackup() {
+        ensureLoaded();
+        StringBuilder out = new StringBuilder();
+        out.append("SIEGE CopyPasteMod — copia legible\n");
+        out.append("\n");
+        for (int slot = 0; slot < SiegeCopyPasteLibrary.SLOT_COUNT; slot++) {
+            String message = LIBRARY.message(slot);
+            if (message == null || message.isBlank()) continue;
+            out.append(String.format(java.util.Locale.ROOT, "%02d", slot + 1))
+                    .append("  [").append(SiegeCopyPasteLibrary.keyLabel(LIBRARY.key(slot), true)).append("]  ")
+                    .append(LIBRARY.name(slot)).append(": ")
+                    .append(SiegeCopyPasteLibrary.clean(message))
+                    .append('\n');
+        }
+        out.append("\n").append(LIBRARY.debugLine()).append('\n');
+        return out.toString();
+    }
+
     /** Marca cambios sin escribir: el cuadro agrupa las pulsaciones. */
     public static synchronized void markDirty() {
         dirty = true;
