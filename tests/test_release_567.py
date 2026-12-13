@@ -268,3 +268,11 @@ assert "SiegeTextFit" in improvements and "SiegeListKeys" in improvements, \
     "la lista de mejoras no menciona las piezas nuevas"
 
 print(f"SIEGE 5.67 {len(numbers)} mejoras documentadas y numeradas")
+
+# ------------------------------- la sala de medios se recorre y dice que se esta viendo
+media = (CLIENT / "SiegeMediaRoomScreen.java").read_text(encoding="utf-8")
+assert "SiegeListKeys.action" in media, "la sala de medios no se recorre con el teclado"
+assert "currentReferenceTitle" in media, "el pie no nombra la referencia que se esta viendo"
+assert "RUEDA: " not in media, "la sala de medios volvio a hablar solo de la rueda"
+
+print("SIEGE 5.67 sala de medios con teclado y referencia a la vista")

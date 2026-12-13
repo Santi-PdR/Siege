@@ -305,8 +305,69 @@ public final class SiegeMediaRoomScreen extends Screen {
         if (total <= visible) return;
         int max = Math.max(0, total - visible);
         int current = Math.min(listOffset, max);
-        String text = label("RUEDA: ", "WHEEL: ") + (current + 1) + "–" + Math.min(total, current + visible) + " / " + total;
+        String text = (current + 1) + "–" + Math.min(total, current + visible) + " / " + total
+                + " · " + label("flechas o rueda", "arrows or wheel");
+        String currentTitle = currentReferenceTitle();
+        int titleWidth = Math.max(0, contentW - 18 - font.width(text) - 8);
+        if (!currentTitle.isEmpty() && titleWidth > 24) {
+            text = SiegeTextFit.cutPlain(currentTitle, titleWidth) + "   " + text;
+        }
         g.drawString(font, text, contentX + 9, contentY + contentH - 11 - bottomInset, SiegeTheme.MUTED, false);
+    }
+
+    /**
+     * Teclado de la Sala de Medios: flechas para recorrer, AvPag/RePag para
+     * saltar, Inicio/Fin para los extremos.
+     *
+     * Con la rueda se podia bajar, pero la lista no decia donde estabas parado
+     * despues de moverte con el teclado. Ahora el pie tambien nombra la referencia
+     * elegida, que es lo que se mira al comparar musica con SIEGE.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        int total = referenceCount();
+        if (total <= 0) return true;
+        listOffset = SiegeListKeys.apply(listOffset, Math.max(0, total - 1), action,
+                Math.max(1, Math.min(total, visibleReferences())));
+        return true;
+    }
+
+    /** Cuantas referencias tiene la pestaña abierta. */
+    private int referenceCount() {
+        return switch (mode) {
+            case MOODS -> SiegeMediaReferenceData.moods().size();
+            case DVN_AUDIO -> SiegeMediaReferenceData.dvnTracks().size();
+            case VISUALS -> SiegeMediaReferenceData.visualReferences().size();
+            case BUNDLED -> 0;
+        };
+    }
+
+    /** Cuantas filas entran en la pestaña abierta, con el mismo calculo del dibujo. */
+    private int visibleReferences() {
+        return switch (mode) {
+            // Mismo paso y mismo margen que cada dibujo: fila de 39 en moods,
+            // 25 en la musica y 27 en las referencias visuales.
+            case MOODS -> Math.max(1, (contentH - 44 - 12) / 39);
+            case DVN_AUDIO -> Math.max(1, (contentH - 8 - 12) / 25);
+            case VISUALS -> Math.max(1, (contentH - 8 - 12) / 27);
+            case BUNDLED -> 1;
+        };
+    }
+
+    /** Titulo de la referencia que el jugador tiene bajo la ventana. */
+    private String currentReferenceTitle() {
+        if (listOffset < 0) return "";
+        return switch (mode) {
+            case MOODS -> listOffset < SiegeMediaReferenceData.moods().size()
+                    ? SiegeMediaReferenceData.moods().get(listOffset).title(spanish()) : "";
+            case DVN_AUDIO -> listOffset < SiegeMediaReferenceData.dvnTracks().size()
+                    ? SiegeMediaReferenceData.dvnTracks().get(listOffset).title(spanish()) : "";
+            case VISUALS -> listOffset < SiegeMediaReferenceData.visualReferences().size()
+                    ? SiegeMediaReferenceData.visualReferences().get(listOffset).title(spanish()) : "";
+            case BUNDLED -> "";
+        };
     }
 
     @Override
