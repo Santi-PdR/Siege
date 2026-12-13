@@ -76,6 +76,57 @@ public final class SiegeEvidenceReelScreen extends Screen {
         SiegeUiSounds.click();
     }
 
+    /**
+     * Teclado del reel: flechas para recorrer cuadro por cuadro, espacio para
+     * reproducir o pausar, Inicio para el primer cuadro y Fin para el último.
+     *
+     * Un video de evidencia se mira con el teclado: pausar en el instante exacto
+     * con el mouse obliga a apuntar a un boton cada vez.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        int count = frameCount();
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE) {
+            toggle();
+            return true;
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT) {
+            step(-1);
+            return true;
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT) {
+            step(1);
+            return true;
+        }
+        if (count > 1 && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP) {
+            // Diez cuadros de una vez: avanzar un minuto a cuadro por cuadro no
+            // es razonable.
+            index = Math.floorMod(index - 10, count);
+            changedAt = System.currentTimeMillis();
+            SiegeUiSounds.selection();
+            return true;
+        }
+        if (count > 1 && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN) {
+            index = Math.floorMod(index + 10, count);
+            changedAt = System.currentTimeMillis();
+            SiegeUiSounds.selection();
+            return true;
+        }
+        if (count > 0 && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_HOME) {
+            index = 0;
+            changedAt = System.currentTimeMillis();
+            SiegeUiSounds.selection();
+            return true;
+        }
+        if (count > 0 && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_END) {
+            index = count - 1;
+            changedAt = System.currentTimeMillis();
+            SiegeUiSounds.selection();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
     private void step(int direction) {
         int count = frameCount();
         if (count <= 0) return;
@@ -150,6 +201,14 @@ public final class SiegeEvidenceReelScreen extends Screen {
         g.drawCenteredString(font,
                 label("THIRD JUSTICE // VIDEO DE PRUEBA", "THIRD JUSTICE // TEST VIDEO"),
                 width / 2, 11, SiegeTheme.INK);
+        // Las teclas se dicen en el renglon libre entre el titulo y el cuadro:
+        // espacio pausa, flechas mueven, AvPag/RePag saltan, Inicio/Fin extremos.
+        if (count > 1) {
+            String keys = label("ESPACIO PAUSA · FLECHAS CUADRO · REPÁG/AVPÁG SALTA",
+                    "SPACE PAUSE · ARROWS STEP · PGUP/PGDN JUMP");
+            g.drawString(font, SiegeTextFit.cutPlain(keys, Math.max(20, panelW - 16)),
+                    panelX + 8, panelY - 10, SiegeTheme.MUTED, false);
+        }
 
         if (count <= 0) {
             g.drawCenteredString(font, label("SIN VIDEO DISPONIBLE", "NO VIDEO AVAILABLE"), width / 2,

@@ -84,6 +84,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
 31. **Un gate impide volver a ofrecer la rueda como único camino** en cualquier
     pantalla con desplazamiento.
 
+32. **El video de evidencia se maneja con el teclado**: espacio pausa, flechas
+    mueven cuadro a cuadro, AvPág/RePág saltan diez e Inicio/Fin van a los
+    extremos, con las teclas escritas en la propia pantalla.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

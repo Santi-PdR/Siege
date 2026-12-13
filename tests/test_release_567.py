@@ -292,3 +292,11 @@ file_screen = (CLIENT / "SiegeKnowledgeFileScreen.java").read_text(encoding="utf
 assert "SiegeListKeys.applyLines" in file_screen, "la ficha de lectura no se recorre con el teclado"
 
 print("SIEGE 5.67 ninguna pantalla pide la rueda como unico camino")
+
+# ------------------------------------- el video de evidencia se maneja con teclado
+reel = (CLIENT / "SiegeEvidenceReelScreen.java").read_text(encoding="utf-8")
+for key in ("GLFW_KEY_SPACE", "GLFW_KEY_LEFT", "GLFW_KEY_RIGHT", "GLFW_KEY_PAGE_UP",
+            "GLFW_KEY_PAGE_DOWN", "GLFW_KEY_HOME", "GLFW_KEY_END"):
+    assert key in reel, f"el video de evidencia no responde a {key}"
+
+print("SIEGE 5.67 video de evidencia con teclado")
