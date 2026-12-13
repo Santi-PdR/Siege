@@ -221,6 +221,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     puertas al mismo contenido. Todo lo que había sigue ahí: los seis perfiles,
     contraste, destellos, diagnóstico, ajustes nativos y preparación del cliente.
 
+58. **Despliegue se anuncia con su estado**: la fila del menú ya no describe la
+    pantalla, dice a dónde se va y cómo está ese destino ahora mismo (nombre del
+    servidor y estado guardado). Sin destino registrado lo dice en lugar de
+    inventar un servidor.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con

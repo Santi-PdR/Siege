@@ -91,11 +91,29 @@ public final class SiegeTitleScreen extends Screen {
         }
     }
 
+    /**
+     * Despliegue es la interfaz principal: el subtitulo dice el destino y su
+     * estado ahora mismo, no una descripcion generica. Sin destino guardado lo
+     * dice en vez de inventar un servidor.
+     */
+    private String deploymentHint() {
+        // El cliente expone el ultimo servidor elegido mientras no haya una
+        // conexion activa; es el destino probable del siguiente despliegue.
+        net.minecraft.client.multiplayer.ServerData last = minecraft == null ? null : minecraft.getCurrentServer();
+        if (last == null) {
+            return label("Sin destino registrado · abrir despliegue",
+                    "No target recorded · open deployment");
+        }
+        String destination = last.name == null || last.name.isBlank() ? last.ip : last.name;
+        if (destination == null || destination.isBlank()) destination = label("DESTINO", "TARGET");
+        return destination + "  ·  " + SiegeDeploymentStatus.label(last, spanish());
+    }
+
     private String menuHint(SiegeMainMenu.Action action, boolean compact) {
         return switch (action) {
             case BRIEFING -> label("Entrada al frente: lo esencial antes de sistemas peligrosos.",
                     "Front entry: the essentials before dangerous systems.");
-            case DEPLOYMENT -> label("Servidor oficial, estado y conexión.", "Official server, status and connection.");
+            case DEPLOYMENT -> deploymentHint();
             case OPERATIONS -> label("Atlas, razas, progresión, amenazas, multimedia y búsqueda.",
                     "Atlas, races, progression, threats, media and search.");
             case INTEL -> label("Dossiers de unidades, avanzados, tanques, jefes, élites y super-unidades.",

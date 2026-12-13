@@ -623,3 +623,11 @@ assert "areaLabel(" in system_src and "\"PERFILES\"" in system_src
 assert "AJUSTES // SISTEMA" in (CLIENT / "SiegeNavigationModel.java").read_text(encoding="utf-8")
 
 print("SIEGE 5.67 el centro de comando vive en Ajustes")
+
+# ---------------- Despliegue es la interfaz principal y se anuncia con su estado
+title_src = (CLIENT / "SiegeTitleScreen.java").read_text(encoding="utf-8")
+assert "deploymentHint()" in title_src, "la portada no informa el destino de Despliegue"
+assert "SiegeDeploymentStatus.label(last, spanish())" in title_src
+assert "Sin destino registrado" in title_src and "No target recorded" in title_src
+# La tabla del menu sigue sin depender de Minecraft: el test la compila sola.
+assert "import net.minecraft" not in menu and "Minecraft.getInstance" not in menu

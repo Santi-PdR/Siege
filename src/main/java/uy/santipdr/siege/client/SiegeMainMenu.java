@@ -43,6 +43,8 @@ public final class SiegeMainMenu {
             // Deploy is the main surface: the pair reads "where do I go" and "take me there".
             new Row(List.of(
                     new Item(Action.BRIEFING, "INFORMACIÓN", "INTELLIGENCE", "INFO", "INTEL", "shield", SiegeTheme.ORANGE),
+                    // 5.67: el subtitulo de esta fila lo escribe la portada con el
+                    // destino real; aqui queda solo el destino de la accion.
                     new Item(Action.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DEP", "DEP", "connect", SiegeTheme.RED))),
             // The library holds entry, archive, operations, difficulty, chronicles,
             // inspiration and items: the three former doors are one now.
