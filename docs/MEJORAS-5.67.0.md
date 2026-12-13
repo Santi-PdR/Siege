@@ -61,9 +61,6 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
 23. **`ListKeysTest`** (17 chequeos) cubre la traducción de teclas, los topes y el
     acompañamiento de la selección, sin abrir Minecraft.
 
-28. **La Sala de Medios se recorre con el teclado** y el pie nombra la referencia
-    que se está viendo, en lugar de repetir "RUEDA:" como única forma de moverse.
-
 ## Diagnóstico y soporte
 
 24. **Ningún fallo interno se pierde en silencio.** Los 20 `catch` vacíos del
@@ -76,6 +73,9 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     se recorta a `~` y el texto se acota a 120 caracteres.
 27. **`FaultsTest`** (14 chequeos) cubre el anillo, el orden, los lugares y el
     recorte de rutas.
+
+28. **La Sala de Medios se recorre con el teclado** y el pie nombra la referencia
+    que se está viendo, en lugar de repetir "RUEDA:" como única forma de moverse.
 
 ## Pendiente en esta tanda
 
