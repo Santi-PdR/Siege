@@ -396,3 +396,13 @@ assert 'label("   ·   ←→ ELEGIR · RE PÁG CAMBIA PÁGINA · F FIJA"' in sc
 assert "int first = next * layout.capacity();" in scene, "cambiar de pagina no lleva la seleccion"
 
 print("SIEGE 5.67 galeria de fondos con teclado")
+
+# ---------------- crear mundo conserva sus pestanas: SIEGE no tapa la banda superior
+policy = (CLIENT / "SiegeMenuPolicy.java").read_text(encoding="utf-8")
+assert "public static boolean topBandOccupied(" in policy, "no se detecta la banda superior ocupada"
+chrome = (CLIENT / "SiegeVanillaChrome.java").read_text(encoding="utf-8")
+assert "topBandBusy(" in chrome and "renderCornerTag(" in chrome, "la barra no se retira cuando hay pestanas"
+events = (CLIENT / "SiegeMenuThemeEvents.java").read_text(encoding="utf-8")
+assert "!SiegeVanillaChrome.topBandBusy(screen)" in events, "el borrado del titulo nativo no respeta las pestanas"
+
+print("SIEGE 5.67 crear mundo conserva sus pestanas")

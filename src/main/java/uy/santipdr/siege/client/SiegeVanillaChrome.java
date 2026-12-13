@@ -148,6 +148,16 @@ public final class SiegeVanillaChrome {
         g.pose().pushPose();
         g.pose().translate(0, 0, 430);
 
+        // Una pantalla con controles propios en la banda superior (las pestañas de
+        // crear mundo, por ejemplo) manda: no se borra nada arriba y la identidad
+        // de SIEGE va como etiqueta de esquina, fuera del camino.
+        if (topBandBusy(screen)) {
+            renderCornerTag(g, screen, family, accent);
+            renderContextStrip(screen, g, family, accent, firstWidgetY);
+            g.pose().popPose();
+            return;
+        }
+
         // Screen.render() has already drawn the vanilla title. Erase its entire
         // safe title band first, then paint exactly one SIEGE header over it.
         if (maskBottom > 20)
@@ -190,6 +200,42 @@ public final class SiegeVanillaChrome {
                 g.fill(sweepX, 18, sweepRight, 20, 0x90000000 | (accent & 0x00FFFFFF));
         }
         g.pose().popPose();
+    }
+
+    /** La banda superior ya tiene controles del juego: SIEGE no la pinta. */
+    public static boolean topBandBusy(Screen screen) {
+        java.util.List<Integer> xs = new java.util.ArrayList<>();
+        java.util.List<Integer> ys = new java.util.ArrayList<>();
+        for (var child : screen.children()) {
+            if (child instanceof AbstractWidget widget && widget.visible) {
+                xs.add(widget.getX());
+                ys.add(widget.getY());
+            }
+        }
+        int[] wx = new int[xs.size()];
+        int[] wy = new int[ys.size()];
+        for (int i = 0; i < wx.length; i++) { wx[i] = xs.get(i); wy[i] = ys.get(i); }
+        return SiegeMenuPolicy.topBandOccupied(screen.width, wx, wy);
+    }
+
+    /**
+     * Identidad de SIEGE sin barra: una etiqueta abajo a la izquierda.
+     *
+     * Se usa cuando la banda superior pertenece al juego. Antes la alternativa
+     * era tapar las pestañas; ahora la marca se mueve y la pantalla nativa queda
+     * entera.
+     */
+    public static void renderCornerTag(GuiGraphics g, Screen screen, SiegeMenuPolicy.NativeFamily family, int accent) {
+        var font = Minecraft.getInstance().font;
+        if (screen.width < 150 || screen.height < 60) return;
+        String tag = SiegeTextFit.cutPlain("SIEGE // " + familyLabel(family),
+                Math.max(40, screen.width / 3));
+        int w = font.width(tag) + 16;
+        int x = 5;
+        int y = screen.height - 16;
+        g.fill(x, y, x + w, y + 13, SiegeConfig.highContrast ? 0xF2090A0C : 0xE60B0D10);
+        g.fill(x, y, x + 2, y + 13, accent);
+        g.drawString(font, tag, x + 7, y + 3, SiegeConfig.highContrast ? 0xFFFFFFFF : 0xFFC3C9CD, false);
     }
 
     private static void renderContextStrip(Screen screen, GuiGraphics g, SiegeMenuPolicy.NativeFamily family,

@@ -159,7 +159,9 @@ public final class SiegeMenuThemeEvents {
             for (var child : screen.children()) if (child instanceof AbstractWidget widget && widget.visible)
                 firstWidgetY = Math.min(firstWidgetY, widget.getY());
             int maskBottom = SiegeMenuPolicy.vanillaTitleMaskBottom(firstWidgetY, screen.height);
-            if (maskBottom > 0) {
+            // Con controles propios en la banda superior (pestañas de crear mundo)
+            // no se borra nada: taparlas era lo que dejaba la pantalla sin opciones.
+            if (maskBottom > 0 && !SiegeVanillaChrome.topBandBusy(screen)) {
                 g.pose().pushPose();
                 g.pose().translate(0, 0, 425);
                 g.fill(0, 0, screen.width, maskBottom, SiegeConfig.highContrast ? 0xFF090A0C : 0xF20D0E10);
