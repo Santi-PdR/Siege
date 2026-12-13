@@ -119,6 +119,25 @@ for required in ("importQueue()", "silencio: sostener no alterna", "el mismo lin
                  "un fallado definitivo no se toma solo"):
     assert required in JAVA_TEST or required in COPPY_TEST, f"falta la prueba {required!r}"
 assert "SiegeImportQueue.Entry" in JAVA_TEST
+
+# ------------------------------------------- conversion en lote y diagnostico
+MUSIC_LIB = read("src/main/java/uy/santipdr/siege/client/SiegePersonalLibrary.java")
+DIAG = read("src/main/java/uy/santipdr/siege/client/SiegeDiagnosticReport.java")
+# La pantalla ofrece convertir de una vez todo lo que no sea WAV.
+assert "public static List<SiegePersonalTrack> pendingConversions()" in MUSIC
+assert "public static int convertAllPending()" in MUSIC
+assert "private static void pumpConversions()" in MUSIC
+assert "public static int conversionsPending()" in MUSIC
+assert "private static final java.util.Deque<String> PENDING_CONVERSIONS" in MUSIC
+assert "CONVERTIBLE_EXTENSIONS" in MUSIC
+assert "CONVERTIR TODO" in SCREEN and "CONVERT ALL" in SCREEN
+assert "private void convertAll()" in SCREEN
+assert "conversionsPending()" in SCREEN
+# El diagnostico explica por que la musica no baja y ofrece repararlo.
+assert "INSTALL_MUSIC_TOOLS" in DIAG and "RETRY_MUSIC_IMPORTS" in DIAG
+assert 'e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC"' in DIAG
+assert "case INSTALL_MUSIC_TOOLS ->" in DIAG
+assert "SiegeAudioToolchain.install(plan, line -> { })" in DIAG
 assert 'src/main/java/uy/santipdr/siege/client/SiegeImportQueue.java' in WORKFLOW
 assert "python3 tests/test_release_566.py" in WORKFLOW
 

@@ -46,7 +46,33 @@ fijarlos como tema del menú y esperar el arranque.
 - La tira de estado muestra `SILENCIO 45s` o `ESCUCHA <tema>`, así nadie se
   pregunta por qué no suena nada.
 
-## 4. Lo que también se limpió
+## 4. Convertir de una vez
+
+La lista sólo reproduce WAV, así que un `.ogg` aparece como CONVERTIR. Con una
+biblioteca real eso era una tarde de clics: uno por fila, esperando cada
+conversión.
+
+- Botón **CONVERTIR TODO** (sólo aparece si hay algo que convertir).
+- Los archivos se convierten **de a uno**, en orden alfabético, y el pie dice
+  cuántos faltan (`CONVIRTIENDO · quedan 7`).
+- Extensiones aceptadas: `ogg`, `mp3`, `m4a`, `flac`, `opus`, `aac` (y `wav`,
+  que nunca se reconvierte).
+
+## 5. El diagnóstico también sabe de música
+
+`Diagnóstico` era el lugar donde uno mira cuando algo no anda, pero la música
+personal no aparecía. Ahora hay una entrada `MÚSICA PERSONAL` con el estado real
+y una reparación concreta:
+
+| Estado | Qué dice | Reparación |
+|---|---|---|
+| Faltan `yt-dlp`/`ffmpeg` | no se pueden bajar links, el audio local sí suena | instala las herramientas |
+| Instalación falló | sin herramientas no hay descargas | reintenta la instalación |
+| Descargas fallidas | se intentaron tres veces | reencola esos links |
+| Descargas en cola | la cola trabaja de a un link | avisa que cerrar el juego la corta |
+| Todo bien | N pistas listas + estado de herramientas | ninguna |
+
+## 6. Lo que también se limpió
 
 - La pantalla de música perdió dos renglones fijos (el título de perfil y
   `Herramientas: …`): el estado de las herramientas vive en su botón
@@ -57,7 +83,7 @@ fijarlos como tema del menú y esperar el arranque.
 - Si falta ffmpeg para convertir un `.ogg`, la fila lo dice y manda a INSTALAR
   en vez de no hacer nada.
 
-## 5. Compatibilidad
+## 7. Compatibilidad
 
 - Versión anterior: **5.65.0**. No cambia el formato de la lista de música ni
   de `config/siege-copypaste.txt`.

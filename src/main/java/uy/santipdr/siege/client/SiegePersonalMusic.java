@@ -272,8 +272,78 @@ public final class SiegePersonalMusic {
                 activeJob = result;
                 onChange();
             }
+            // Si hay mas archivos esperando, arranca el siguiente.
+            pumpConversions();
         });
         return true;
+    }
+
+    /** Extensiones que el jugador puede poner en la carpeta para que se conviertan. */
+    private static final java.util.Set<String> CONVERTIBLE_EXTENSIONS =
+            java.util.Set.of("ogg", "mp3", "m4a", "flac", "opus", "aac", "wav");
+
+    /**
+     * Todo lo convertible que haya en la carpeta, en un solo pedido.
+     *
+     * La lista de musica solo reproduce WAV: un `.ogg` aparece como CONVERTIR y
+     * el jugador tenia que ir fila por fila. Con una biblioteca real (veinte
+     * temas) eso son veinte clics y veinte esperas. Esta funcion devuelve las
+     * filas que necesitan conversion, en orden alfabetico, para que la pantalla
+     * las encolue de una vez.
+     *
+     * No toca el disco mas de una vez por llamada y no convierte WAV.
+     */
+    public static List<SiegePersonalTrack> pendingConversions() {
+        ensureLoaded();
+        List<SiegePersonalTrack> out = new java.util.ArrayList<>();
+        for (SiegePersonalTrack track : LIBRARY.tracks()) {
+            if (!track.hasFile()) continue;
+            String name = track.fileName();
+            String extension = name.contains(".")
+                    ? name.substring(name.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT) : "";
+            if (!CONVERTIBLE_EXTENSIONS.contains(extension)) continue;
+            if (SiegePersonalTrack.mixableName(name)) continue;
+            out.add(track);
+        }
+        out.sort(java.util.Comparator.comparing(SiegePersonalTrack::title, String.CASE_INSENSITIVE_ORDER));
+        return List.copyOf(out);
+    }
+
+    /** Cola de archivos que esperan conversion, de a uno. */
+    private static final java.util.Deque<String> PENDING_CONVERSIONS = new java.util.ArrayDeque<>();
+
+    /**
+     * Encola la conversion de todos los archivos que no sean WAV.
+     *
+     * Se procesan de a uno: el hilo de trabajo es unico y ffmpeg sobre veinte
+     * archivos a la vez deja el menu sin CPU. Devuelve cuantos quedaron en cola.
+     */
+    public static int convertAllPending() {
+        if (!tools().canConvertFiles()) return 0;
+        PENDING_CONVERSIONS.clear();
+        for (SiegePersonalTrack track : pendingConversions()) PENDING_CONVERSIONS.add(track.fileName());
+        if (!importRunning()) pumpConversions();
+        return PENDING_CONVERSIONS.size();
+    }
+
+    /** Cuantos archivos siguen esperando su turno de conversion. */
+    public static int conversionsPending() {
+        return PENDING_CONVERSIONS.size();
+    }
+
+    /**
+     * Toma el siguiente archivo de la cola de conversion y lo lanza.
+     *
+     * Antes, convertir dependia de que el jugador hiciera clic en cada fila; con
+     * una biblioteca real eso son veinte esperas encadenadas. Al terminar una
+     * conversion se vuelve a llamar, asi la cola avanza sola.
+     */
+    private static void pumpConversions() {
+        if (importRunning()) return;
+        String next = PENDING_CONVERSIONS.peekFirst();
+        if (next == null) return;
+        PENDING_CONVERSIONS.pollFirst();
+        if (!convertExisting(next)) pumpConversions();
     }
 
     public static void clearFinishedJob() {

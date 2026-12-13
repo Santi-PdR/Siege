@@ -94,9 +94,19 @@ public final class SiegePersonalMusicScreen extends Screen {
         retryButton.visible = hasFailures;
         addRenderableWidget(retryButton);
 
+        // Un .ogg suelto en la carpeta se reproduce recien despues de convertirlo.
+        // Con veinte archivos, hacerlo fila por fila era una tarde de clics.
+        boolean hasConversions = !SiegePersonalMusic.pendingConversions().isEmpty();
+        SiegeButton convertButton = new SiegeButton(actionX, fieldY + 46, actionsW, 20,
+                Component.literal(label("CONVERTIR TODO", "CONVERT ALL")), b -> convertAll(),
+                SiegeTheme.CYAN).withIcon("overview").setCompactCenter(true);
+        convertButton.visible = hasConversions && !hasFailures;
+        addRenderableWidget(convertButton);
+
         listX = panelX + 10;
         listW = panelW - 20;
-        listY = fieldY + (hasFailures ? 74 : 50);
+        // Un solo renglon extra de botones, el que haga falta.
+        listY = fieldY + (hasFailures || hasConversions ? 74 : 50);
         listH = Math.max(40, panelY + panelH - listY - 34);
         visibleRows = Math.max(1, listH / ROW_HEIGHT);
         int footerButtonW = Math.min(150, listW / 2);
@@ -360,6 +370,35 @@ public final class SiegePersonalMusicScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /**
+     * Convierte todo lo que falte, de a un archivo.
+     *
+     * La pantalla no puede lanzar veinte ffmpeg a la vez: el motor de la cola
+     * trabaja de a uno. Se encola el primero y, cuando termina, el boton vuelve
+     * a estar disponible con el siguiente.
+     */
+    private void convertAll() {
+        java.util.List<SiegePersonalTrack> pending = SiegePersonalMusic.pendingConversions();
+        if (pending.isEmpty()) {
+            notify(label("No hay archivos para convertir: o son WAV o no están en la carpeta.",
+                    "Nothing to convert: files are either WAV already or not in the folder."));
+            return;
+        }
+        if (!SiegePersonalMusic.tools().canConvertFiles()) {
+            notify(label("Para convertir hace falta ffmpeg: tocá INSTALAR.",
+                    "Converting needs ffmpeg: press INSTALL."));
+            return;
+        }
+        if (SiegePersonalMusic.convertAllPending() > 0) {
+            notify(label("Convirtiendo " + fit(pending.get(0).title(), 40)
+                            + (pending.size() > 1 ? " · quedan " + (pending.size() - 1) : ""),
+                    "Converting " + fit(pending.get(0).title(), 40)
+                            + (pending.size() > 1 ? " · " + (pending.size() - 1) + " left" : "")));
+        } else {
+            notify(label("Ya hay una conversión en curso.", "A conversion is already running."));
+        }
+    }
+
     private void notify(String message) {
         notice = message;
         noticeUntil = System.currentTimeMillis() + 5_000L;
@@ -498,6 +537,7 @@ public final class SiegePersonalMusicScreen extends Screen {
         int color = SiegeTheme.MUTED;
         int pending = SiegePersonalMusic.queue().pending();
         int failed = SiegePersonalMusic.queue().failed();
+        int converting = SiegePersonalMusic.conversionsPending();
         if (job != null && job.running()) {
             status = label("DESCARGANDO", "DOWNLOADING")
                     + (job.percent() >= 0 ? " " + job.percent() + "%" : "…")
@@ -513,6 +553,9 @@ public final class SiegePersonalMusicScreen extends Screen {
         } else if (job != null && job.state() == SiegeAudioImporter.State.FAILED) {
             status = label("FALLÓ: ", "FAILED: ") + describeFailure(job.message());
             color = SiegeTheme.RED;
+        } else if (converting > 0) {
+            status = label("CONVIRTIENDO · quedan " + converting, "CONVERTING · " + converting + " left");
+            color = SiegeTheme.CYAN;
         } else if (System.currentTimeMillis() < noticeUntil) {
             status = notice;
             color = SiegeTheme.CYAN;

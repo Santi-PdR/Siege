@@ -13,7 +13,9 @@ public final class SiegeDiagnosticReport {
         DISABLE_INTERFERENCE,
         PERFORMANCE_SAFE,
         ALIGN_NEAREST_PROFILE,
-        ENABLE_AUTO_CONTRAST
+        ENABLE_AUTO_CONTRAST,
+        INSTALL_MUSIC_TOOLS,
+        RETRY_MUSIC_IMPORTS
     }
 
     public record Entry(String code, String title, String detail, String impact,
@@ -130,6 +132,73 @@ public final class SiegeDiagnosticReport {
                 "La capa de lectura mantiene mínimos de contraste.", "The reading layer maintains contrast minimums.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
 
+        // Musica personal: es la unica parte del cliente que depende de la red y
+        // de binarios externos, asi que es donde el jugador se queda trabado sin
+        // entender por que. Cada estado tiene una reparacion concreta.
+        SiegeAudioToolchain.Status install = SiegeAudioToolchain.status();
+        if (install.busy()) {
+            out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
+                    "INSTALANDO HERRAMIENTAS", "INSTALLING TOOLS",
+                    SiegeAudioToolchain.describe(true), SiegeAudioToolchain.describe(false),
+                    "La instalación corre en segundo plano; el menú sigue usable.",
+                    "The installation runs in the background; the menu stays usable.",
+                    Severity.OK, Recovery.NONE));
+        } else if (install.state() == SiegeAudioToolchain.State.FAILED) {
+            out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
+                    "LA INSTALACIÓN FALLÓ", "INSTALL FAILED",
+                    SiegeAudioToolchain.describe(true), SiegeAudioToolchain.describe(false),
+                    "Sin yt-dlp/ffmpeg no se pueden bajar links; los archivos locales sí se reproducen.",
+                    "Without yt-dlp/ffmpeg links cannot be fetched; local files still play.",
+                    "Revisá la conexión y volvé a intentar la instalación.",
+                    "Check the connection and try the installation again.",
+                    Severity.WARNING, Recovery.INSTALL_MUSIC_TOOLS));
+        } else if (!SiegePersonalMusic.tools().canImportLinks()) {
+            boolean anyLinks = false;
+            for (SiegePersonalTrack track : SiegePersonalMusic.library().tracks()) {
+                if (track.hasLink()) { anyLinks = true; break; }
+            }
+            out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
+                    anyLinks ? "LINKS SIN HERRAMIENTAS" : "FALTAN YT-DLP Y FFMPEG",
+                    anyLinks ? "LINKS WITHOUT TOOLS" : "YT-DLP AND FFMPEG MISSING",
+                    anyLinks ? "Hay pistas con enlace que no pueden descargarse todavía."
+                            : "No hay herramientas para bajar links de YouTube o SoundCloud.",
+                    anyLinks ? "Some tracks have a link that cannot be fetched yet."
+                            : "There are no tools to fetch YouTube or SoundCloud links.",
+                    "Los archivos que ya están en la carpeta se reproducen igual.",
+                    "Files already in the folder keep playing.",
+                    "Instalá las herramientas desde esta misma pantalla; ocupan ~110 MB en config/siege/tools.",
+                    "Install the tools from this screen; they take ~110 MB in config/siege/tools.",
+                    anyLinks ? Severity.WARNING : Severity.NOTICE, Recovery.INSTALL_MUSIC_TOOLS));
+        } else if (SiegePersonalMusic.queue().failed() > 0) {
+            int failed = SiegePersonalMusic.queue().failed();
+            out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
+                    "DESCARGAS FALLIDAS · " + failed, "FAILED DOWNLOADS · " + failed,
+                    "Hay links que se intentaron tres veces y no se pudieron bajar.",
+                    "Some links were tried three times and could not be fetched.",
+                    "La lista no muestra audio que no exista en disco, así que esas entradas quedan sin sonar.",
+                    "The list never shows audio that is not on disk, so those entries stay silent.",
+                    "Reintentá: la cola vuelve a encolarlos y avisa el resultado.",
+                    "Retry: the queue enqueues them again and reports the result.",
+                    Severity.WARNING, Recovery.RETRY_MUSIC_IMPORTS));
+        } else if (SiegePersonalMusic.queue().pending() > 0) {
+            out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
+                    "DESCARGAS EN COLA · " + SiegePersonalMusic.queue().pending(),
+                    "QUEUED DOWNLOADS · " + SiegePersonalMusic.queue().pending(),
+                    "La cola baja de a un link; podés seguir usando el menú.",
+                    "The queue fetches one link at a time; keep using the menu as usual.",
+                    "Cerrar el juego interrumpe la descarga en curso.",
+                    "Closing the game interrupts the current download.",
+                    Severity.OK, Recovery.NONE));
+        } else {
+            out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
+                    SiegePersonalMusic.readyCount() + " " + (spanish ? "PISTAS LISTAS" : "READY TRACKS"),
+                    SiegePersonalMusic.readyCount() + " " + (spanish ? "PISTAS LISTAS" : "READY TRACKS"),
+                    SiegePersonalMusic.tools().label(spanish),
+                    SiegePersonalMusic.tools().label(spanish),
+                    "Sin acción necesaria.", "No action required.",
+                    Severity.OK, Recovery.NONE));
+        }
+
         out.add(e("INT", spanish, "INTEL", "INTEL", SiegeRuntimeStatus.intelLabel(true), SiegeRuntimeStatus.intelLabel(false),
                 "El catálogo y sus categorías están disponibles para consulta.", "The catalog and its categories are available for review.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
@@ -177,6 +246,17 @@ public final class SiegeDiagnosticReport {
             }
             case ALIGN_NEAREST_PROFILE -> SiegeProfileSpec.apply(SiegeProfileMetrics.nearest());
             case ENABLE_AUTO_CONTRAST -> SiegeConfig.autoContrast = true;
+            case INSTALL_MUSIC_TOOLS -> {
+                // La instalacion pide confirmacion en la pantalla de musica; aca
+                // se lanza solo si ya se sabe que faltan y el jugador aprieto
+                // REPARAR a proposito.
+                java.util.List<SiegeAudioToolchain.Download> plan = SiegeAudioToolchain.plan();
+                if (plan.isEmpty()) return false;
+                return SiegeAudioToolchain.install(plan, line -> { });
+            }
+            case RETRY_MUSIC_IMPORTS -> {
+                if (SiegePersonalMusic.retryFailedImports() <= 0) return false;
+            }
             case NONE -> { return false; }
         }
         SiegeConfig.save();

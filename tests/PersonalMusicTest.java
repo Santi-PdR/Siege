@@ -4,6 +4,7 @@ import uy.santipdr.siege.client.SiegeConfig;
 import uy.santipdr.siege.client.SiegeImportQueue;
 import uy.santipdr.siege.client.SiegeMusicLink;
 import uy.santipdr.siege.client.SiegePersonalLibrary;
+import uy.santipdr.siege.client.SiegePersonalPaths;
 import uy.santipdr.siege.client.SiegePersonalTrack;
 import uy.santipdr.siege.client.SiegePcmMixer;
 import uy.santipdr.siege.client.SiegeWavDecoder;
@@ -42,6 +43,7 @@ public final class PersonalMusicTest {
         modes();
         importers();
         importQueue();
+        conversionBatch();
         toolchain();
         wavAndMixer();
     }
@@ -279,6 +281,24 @@ public final class PersonalMusicTest {
                 java.util.List.of("X1", "X2"), now);
         check(added == 2, "una libreta con dos links sin audio encola los dos");
         check(batch.size() == 2 && batch.failed() == 0, "estado inicial sano");
+    }
+
+    /** La conversion en lote: lo que la lista ofrece sin ir fila por fila. */
+    private static void conversionBatch() throws Exception {
+        Path root = SiegePersonalPaths.musicDir();
+        Files.createDirectories(root);
+        Files.write(root.resolve("a.ogg"), new byte[]{1});
+        Files.write(root.resolve("b.mp3"), new byte[]{1});
+        Files.write(root.resolve("c.wav"), new byte[]{1});
+        SiegePersonalMusic.reload();
+        java.util.List<SiegePersonalTrack> pending = SiegePersonalMusic.pendingConversions();
+        check(pending.size() == 2, "solo los no-WAV esperan conversion: " + pending.size());
+        for (SiegePersonalTrack track : pending) {
+            check(!track.fileName().endsWith(".wav"), "un wav nunca se convierte");
+        }
+        check(pending.get(0).fileName().equals("a.ogg"), "ordenados por titulo");
+        deleteTree(root);
+        SiegePersonalMusic.reload();
     }
 
     private static void importers() {
