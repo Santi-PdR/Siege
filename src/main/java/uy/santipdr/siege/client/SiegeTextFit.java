@@ -40,7 +40,10 @@ public final class SiegeTextFit {
 
     /** Recorta sin agregar puntos: para textos donde el corte ya se entiende. */
     public static String cutPlain(String value, int width) {
-        Font font = font();
+        return cutPlain(font(), value, width);
+    }
+
+    public static String cutPlain(Font font, String value, int width) {
         if (value == null || value.isEmpty() || width <= 0) return "";
         if (font == null) return value;
         return font.width(value) <= width ? value : font.plainSubstrByWidth(value, width);

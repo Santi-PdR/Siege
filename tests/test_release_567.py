@@ -62,6 +62,7 @@ for path in CLIENT.glob("*Screen*.java"):
 assert "public static String cut(String value, int width)" in FIT
 assert "public static String cut(Font font, String value, int width)" in FIT
 assert "public static String cutPlain(String value, int width)" in FIT
+assert "public static String cutPlain(Font font, String value, int width)" in FIT
 assert 'private static final String ELLIPSIS = "…";' in FIT
 # Las reglas de borde están escritas una sola vez.
 assert "if (value == null || value.isEmpty() || width <= 0) return \"\";" in FIT
