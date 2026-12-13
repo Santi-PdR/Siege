@@ -362,8 +362,9 @@ public final class SiegeMediaRoomScreen extends Screen {
         return switch (mode) {
             case MOODS -> listOffset < SiegeMediaReferenceData.moods().size()
                     ? SiegeMediaReferenceData.moods().get(listOffset).title(spanish()) : "";
+            // Track.title() no lleva idioma: el nombre de la obra es el mismo.
             case DVN_AUDIO -> listOffset < SiegeMediaReferenceData.dvnTracks().size()
-                    ? SiegeMediaReferenceData.dvnTracks().get(listOffset).title(spanish()) : "";
+                    ? SiegeMediaReferenceData.dvnTracks().get(listOffset).title() : "";
             case VISUALS -> listOffset < SiegeMediaReferenceData.visualReferences().size()
                     ? SiegeMediaReferenceData.visualReferences().get(listOffset).title(spanish()) : "";
             case BUNDLED -> "";
