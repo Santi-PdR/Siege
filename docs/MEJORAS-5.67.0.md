@@ -209,6 +209,12 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     escribe en la franja central que la placa deja libre, así que sigue legible a
     cualquier tamaño y en los dos idiomas.
 
+56. **Los expedientes largos abren con su índice**: 28 fichas tienen entre cinco
+    y siete bloques con encabezado propio y solo se veía el primero. Ahora la
+    ficha empieza con la lista de sus secciones y las teclas 1-9 saltan a
+    cualquiera. El índice usa los encabezados que ya estaban en el texto: no añade
+    contenido ni repite el resumen.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

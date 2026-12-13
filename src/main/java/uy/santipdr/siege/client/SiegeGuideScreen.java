@@ -45,6 +45,9 @@ public final class SiegeGuideScreen extends Screen {
     private final List<SiegeButton> tabButtons = new ArrayList<>();
     private final List<Block> blocks = new ArrayList<>();
     private final Map<String, Integer> positions = new HashMap<>();
+    /** Posiciones de los bloques del expediente, en orden de lectura. */
+    private final List<Integer> sectionAnchors = new ArrayList<>();
+    private final List<String> sectionNames = new ArrayList<>();
     private final Set<String> revealed = new HashSet<>();
     private final Map<String, ResourceLocation> textures = new HashMap<>();
     private EditBox search;
@@ -298,17 +301,90 @@ public final class SiegeGuideScreen extends Screen {
         pictures.visible = !manual && entry != null && !entry.images().isEmpty();
         reel.visible = isReelEntry() && layout.article().w() >= 170;
         if (entry == null || locked()) { maxScroll = scroll = 0; return; }
+        // Lo importante primero: el titulo y, cuando aporta algo nuevo, el
+        // resumen como entradilla en tono bajo. Si el resumen ya abre el cuerpo
+        // no se repite: es el mismo texto dos veces en la misma pantalla.
         lines(entry.title(spanish()), SiegeTheme.GOLD); contentHeight += 10;
+        addIndex(indexOfSections());
         if (entry.category() == SiegeGuideData.Category.INSPIRATIONS) addImages();
+        sectionAnchors.clear();
+        sectionNames.clear();
         for (String paragraph : entry.body(spanish()).split("\n\n")) {
             int split = paragraph.indexOf('\n');
-            if (split >= 0) { lines(paragraph.substring(0, split), SiegeTheme.GOLD); lines(paragraph.substring(split + 1), SiegeTheme.INK); }
-            else lines(paragraph, SiegeTheme.INK);
+            if (split >= 0) {
+                String head = paragraph.substring(0, split).strip();
+                if (isSectionHead(head)) {
+                    sectionAnchors.add(contentHeight);
+                    sectionNames.add(head);
+                }
+                lines(head, SiegeTheme.GOLD);
+                lines(paragraph.substring(split + 1), SiegeTheme.INK);
+            } else lines(paragraph, SiegeTheme.INK);
             contentHeight += 12;
         }
         if (entry.category() != SiegeGuideData.Category.INSPIRATIONS) addImages();
         maxScroll = Math.max(0, contentHeight - Math.max(1, layout.article().h() - 16));
         scroll = SiegeUiLayout.clampScroll(scroll, maxScroll);
+    }
+
+    /**
+     * Indice de secciones del expediente.
+     *
+     * Muchos cuerpos tienen cinco o seis bloques con su encabezado en mayusculas
+     * y el lector solo veia el primero. El indice no agrega texto: usa los
+     * encabezados que ya estan en el cuerpo y las teclas 1-9 saltan a uno.
+     */
+    private void addIndex(List<String> sections) {
+        if (sections.size() < 2) return;
+        // El indice se dibuja en dos renglones fijos con numeracion pegada al
+        // encabezado: en una sola linea, siete bloques no entran en la columna
+        // de lectura de una ventana chica.
+        StringBuilder line = new StringBuilder(label("SECCIONES", "SECTIONS"));
+        int drawn = 0;
+        for (int i = 0; i < sections.size() && i < 9; i++) {
+            String entryText = (drawn == 0 ? "   " : "  ·  ") + (i + 1) + " " + sections.get(i);
+            if (drawn > 0 && line.length() + entryText.length() > 62) {
+                lines(line.toString(), SiegeTheme.MUTED);
+                line = new StringBuilder(" ");
+                entryText = "  " + (i + 1) + " " + sections.get(i);
+            }
+            line.append(entryText);
+            drawn++;
+        }
+        if (drawn > 0) lines(line.toString(), SiegeTheme.MUTED);
+        contentHeight += 6;
+        blocks.add(new Block(contentHeight, 1, null, 0xFF2A3035, null));
+        contentHeight += 10;
+    }
+
+    /** Encabezado de bloque: linea corta, en mayusculas y sin punto final. */
+    private static boolean isSectionHead(String value) {
+        return value != null && !value.isBlank() && value.length() <= 28
+                && !value.endsWith(".")
+                && value.equals(value.toUpperCase(java.util.Locale.ROOT));
+    }
+
+    /** Encabezados del cuerpo, en orden, sin construir el texto. */
+    private List<String> indexOfSections() {
+        List<String> out = new ArrayList<>();
+        if (entry == null || locked()) return out;
+        for (String paragraph : entry.body(spanish()).split("\n\n")) {
+            int split = paragraph.indexOf('\n');
+            if (split <= 0) continue;
+            String head = paragraph.substring(0, split).strip();
+            if (isSectionHead(head)) out.add(head);
+        }
+        sectionNames.clear();
+        sectionNames.addAll(out);
+        return out;
+    }
+
+    /** Salta al bloque {@code index} del indice, que empieza en 1. */
+    private void jumpToSection(int index) {
+        if (index < 1 || index > sectionAnchors.size()) return;
+        scroll = SiegeUiLayout.clampScroll(sectionAnchors.get(index - 1) - 4, maxScroll);
+        remember();
+        SiegeUiSounds.selection();
     }
 
     private boolean isReelEntry() {
@@ -406,6 +482,12 @@ public final class SiegeGuideScreen extends Screen {
         if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
         if (manual && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_M) {
             cycleManual();
+            return true;
+        }
+        // Las teclas 1-9 saltan al bloque numerado del indice del expediente.
+        int digit = keyCode - org.lwjgl.glfw.GLFW.GLFW_KEY_1;
+        if (digit >= 0 && digit < 9) {
+            jumpToSection(digit + 1);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);

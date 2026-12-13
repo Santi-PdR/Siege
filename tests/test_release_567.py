@@ -597,3 +597,14 @@ with _Image.open(plate) as _plate:
 assert colors >= 8, f"la placa no tiene detalle suficiente ({colors} colores)"
 
 print("SIEGE 5.67 placa NOP con hoja de contacto")
+
+# ---------------- lo importante primero: indice de bloques en el expediente
+assert "addIndex(indexOfSections())" in guide, "el expediente no abre con su indice"
+assert "sectionAnchors" in guide and "jumpToSection(" in guide
+assert "GLFW_KEY_1" in guide, "las teclas 1-9 no saltan a un bloque"
+assert "isSectionHead(" in guide
+supplemental = (CLIENT / "SiegeGuideSupplemental.java").read_text(encoding="utf-8")
+assert '"LÍMITE DEL ARCHIVO\\n' in supplemental or "LÍMITE DEL ARCHIVO" in supplemental
+assert 'label("SECCIONES", "SECTIONS")' in guide
+
+print("SIEGE 5.67 el expediente abre con el indice de sus bloques")
