@@ -120,6 +120,31 @@ public final class SiegeBriefingScreen extends Screen {
         minecraft.setScreen(new SiegeKnowledgeFileScreen(this, entries.get(index)));
     }
 
+    /**
+     * Teclado del Briefing: flechas para recorrer los pasos, AvPg/RePg por
+     * pantalla, Inicio/Fin a los extremos.
+     *
+     * La rueda movia la lista pero no decia nada sobre cuantas tarjetas entran a
+     * la vez, asi que con el teclado el paso es el mismo que usa la rueda en esta
+     * pantalla (una columna compacta, dos en el resto).
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        List<SiegeKnowledgeData.Entry> entries = availableSteps();
+        if (entries.isEmpty()) return true;
+        int max = Math.max(0, entries.size() - cards.size());
+        int step = compact && panelW < 410 ? 1 : 2;
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            offset = Math.max(0, Math.min(max, offset + (action == SiegeListKeys.Action.NEXT ? step : -step)));
+        } else {
+            offset = SiegeListKeys.apply(offset, max, action, Math.max(1, cards.size() / step) * step);
+        }
+        refresh();
+        return true;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseY >= startY && mouseY <= panelY + panelH) {

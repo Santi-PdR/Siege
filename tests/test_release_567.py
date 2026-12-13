@@ -300,3 +300,9 @@ for key in ("GLFW_KEY_SPACE", "GLFW_KEY_LEFT", "GLFW_KEY_RIGHT", "GLFW_KEY_PAGE_
     assert key in reel, f"el video de evidencia no responde a {key}"
 
 print("SIEGE 5.67 video de evidencia con teclado")
+
+# -------------------------------------------- el briefing tambien se recorre sin rueda
+briefing = (CLIENT / "SiegeBriefingScreen.java").read_text(encoding="utf-8")
+assert "SiegeListKeys.action" in briefing, "el briefing no se recorre con el teclado"
+
+print("SIEGE 5.67 briefing con teclado")

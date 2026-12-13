@@ -88,6 +88,9 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     mueven cuadro a cuadro, AvPág/RePág saltan diez e Inicio/Fin van a los
     extremos, con las teclas escritas en la propia pantalla.
 
+33. **El Briefing se recorre con el teclado**, con el mismo paso que usa su rueda
+    (una columna en compacto, dos en el resto) para no perder tarjetas.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que
