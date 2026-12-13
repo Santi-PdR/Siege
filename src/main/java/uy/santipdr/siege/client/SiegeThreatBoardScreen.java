@@ -256,7 +256,7 @@ public final class SiegeThreatBoardScreen extends Screen {
     }
 
     private void renderDetail(GuiGraphics g) {
-        if (selected == null) { g.drawString(font, label("Seleccioná una amenaza.", "Select a threat."),
+        if (selected == null) { g.drawString(font, label("Seleccionar una amenaza.", "Select a threat."),
                 detailX + 8, detailY + 8, SiegeTheme.MUTED, false); return; }
         int x = detailX + 8, y = detailY + 7, textW = Math.max(40, detailW - 16);
         g.drawString(font, fit(selected.title(), textW), x, y, SiegeTheme.INK, false);

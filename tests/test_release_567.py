@@ -190,7 +190,7 @@ print("SIEGE 5.67 atlas de razas con teclado")
 # ------------------------------------------ estados vacios que dicen que hacer
 for name, phrase in (("SiegeAtlasScreen.java", "Sin coincidencias en este índice"),
                      ("SiegeKnowledgeScreen.java", "Nada con ese texto"),
-                     ("SiegeArchiveScreen.java", "PROBÁ OTRA PALABRA"),
+                     ("SiegeArchiveScreen.java", "OTRA PALABRA"),
                      ("SiegeThreatBoardScreen.java", "Sin coincidencias"),
                      ("SiegeRaceAtlasScreen.java", "Ninguna raza seleccionada")):
     source = (CLIENT / name).read_text(encoding="utf-8")
@@ -642,3 +642,24 @@ assert "SiegeSettingsScreen.at(this, SiegeSettingsScreen.Section.VISUALS)" in sy
     "el resumen no lleva a Visuales"
 assert "SiegeConfig.autoContrast = !SiegeConfig.autoContrast" in settings
 print("SIEGE 5.67 contraste y destellos se ajustan en un solo sitio")
+
+# ---------------- ningun texto de interfaz habla en segunda persona
+import re as _re
+_INFORMAL = _re.compile(
+    # Imperativos y pronombres de voseo/tuteo. Los imperativos llevan tilde
+    # final, asi que no chocan con el presente de tercera persona ("copia",
+    # "guarda", "usa") que si usa el registro documental.
+    r"\b(pod\u00e9s|ten\u00e9s|quer\u00e9s|sab\u00e9s|vos|tuyo|tuya|tus"
+    r"|eleg\u00ed|abr\u00ed|apret\u00e1|us\u00e1|revis\u00e1|prob\u00e1|guard\u00e1|copi\u00e1|peg\u00e1"
+    r"|borr\u00e1|seleccion\u00e1|entend\u00e9|pas\u00e1|segu\u00ed|volv\u00e9|toc\u00e1|mir\u00e1"
+    r"|agreg\u00e1|reinici\u00e1)\b", _re.IGNORECASE)
+_intrusos = []
+for _archivo in (CLIENT).glob("*.java"):
+    for _n, _linea in enumerate(_archivo.read_text(encoding="utf-8").split("\n"), 1):
+        _t = _linea.strip()
+        if _t.startswith(("//", "*", "/*")):
+            continue       # comentario de codigo, no texto de interfaz
+        if _INFORMAL.search(_linea):
+            _intrusos.append(f"{_archivo.name}:{_n} {_t[:90]}")
+assert not _intrusos, "voz de jugador en la interfaz:\n" + "\n".join(_intrusos)
+print("SIEGE 5.67 toda la interfaz habla en registro documental")

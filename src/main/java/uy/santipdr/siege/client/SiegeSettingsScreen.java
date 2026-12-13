@@ -196,7 +196,7 @@ public final class SiegeSettingsScreen extends Screen {
                         b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegePersonalMusicScreen(SiegeSettingsScreen.this)); },
                         SiegeTheme.GREEN).withIcon("music").withBadge(personalBadge()).setCompactCenter(true);
                 personal.setTooltip(Tooltip.create(Component.literal(label(
-                        "Pegá links de YouTube/SoundCloud o copiá archivos .ogg/.wav. Elegí si querés sólo SIEGE, sólo tus pistas o una mezcla.",
+                        "Admite enlaces de YouTube/SoundCloud o archivos .ogg/.wav. La selección decide entre sólo SIEGE, sólo pistas propias o una mezcla.",
                         "Paste YouTube/SoundCloud links or copy .ogg/.wav files. Choose SIEGE only, your tracks only, or a mix."))));
                 add(personal, y); y += h + gap;
                 add(new SiegeSlider(0, 0, 100, sliderH,
@@ -230,7 +230,7 @@ public final class SiegeSettingsScreen extends Screen {
                 }
                 if (tracks.size() > inlineTracks) {
                     add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
-                            "TUS PISTAS: " + SiegePersonalMusic.readyCount() + " · ADMINISTRAR",
+                            "PISTAS PROPIAS: " + SiegePersonalMusic.readyCount() + " · ADMINISTRAR",
                             "YOUR TRACKS: " + SiegePersonalMusic.readyCount() + " · MANAGE")),
                             b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegePersonalMusicScreen(SiegeSettingsScreen.this)); },
                             SiegeTheme.GREEN).withIcon("music"), y); y += h + gap;
@@ -719,7 +719,7 @@ public final class SiegeSettingsScreen extends Screen {
         // El primer botón avisa en su propio texto; el segundo solo reusa el
         // gesto y no debe quedar mudo.
         if (button != null) {
-            button.setMessage(Component.literal(label("APRETÁ LA TECLA…", "PRESS THE KEY…")));
+            button.setMessage(Component.literal(label("TECLA A ASIGNAR…", "KEY TO ASSIGN…")));
         }
     }
 

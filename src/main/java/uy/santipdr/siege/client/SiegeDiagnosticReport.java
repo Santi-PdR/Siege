@@ -85,7 +85,7 @@ public final class SiegeDiagnosticReport {
                 "CONFIGURACIÓN", "CONFIGURATION",
                 "El último guardado no pudo completarse.", "The latest save could not complete.",
                 "Los cambios de presentación pueden perderse al cerrar.", "Presentation changes may be lost on exit.",
-                "Revisá permisos y espacio disponible; no se sobrescribe un archivo corrupto automáticamente.",
+                "Requiere permisos y espacio disponible; un archivo corrupto no se sobrescribe automáticamente.",
                 "Check permissions and free space; a corrupt file is never overwritten automatically.",
                 Severity.ERROR, Recovery.NONE));
         else out.add(e("CFG", spanish, "CONFIGURACIÓN", "CONFIGURATION",
@@ -123,8 +123,8 @@ public final class SiegeDiagnosticReport {
                 "INTERFERENCIA SUPRIMIDA POR ACCESIBILIDAD", "INTERFERENCE SUPPRESSED BY ACCESSIBILITY",
                 "Reducir destellos tiene prioridad y evita que la interferencia del título se dibuje.",
                 "Reduce Flashes has priority and prevents title interference from being rendered.",
-                "Sin acción necesaria; desactivá Reducir destellos sólo si querés recuperar el efecto.",
-                "No action required; disable Reduce Flashes only if you want the effect back.",
+                "Sin acción necesaria; Reducir destellos se desactiva sólo para recuperar el efecto.",
+                "No action required; Reduce Flashes is disabled only to restore the effect.",
                 Severity.OK, Recovery.NONE));
         else if (SiegeConfig.titleInterference && SiegeConfig.interferenceIntensity == 0) out.add(e("VIS", spanish,
                 "EFECTOS VISUALES", "VISUAL EFFECTS",
@@ -167,7 +167,7 @@ public final class SiegeDiagnosticReport {
                     "CUSTOM · NEAREST: " + SiegeClientProfile.label(nearest, false) + " " + fit + "%",
                     "La mezcla manual difiere en " + distance + " de " + fields + " campos.",
                     "The manual mix differs in " + distance + " of " + fields + " fields.",
-                    "Podés conservarla o alinear explícitamente al perfil más cercano.",
+                    "Se puede conservar o alinear explícitamente al perfil más cercano.",
                     "Keep it or explicitly align to the nearest complete profile.",
                     Severity.NOTICE, Recovery.ALIGN_NEAREST_PROFILE));
         } else out.add(e("PRF", spanish, "PERFIL", "PROFILE",
@@ -206,7 +206,7 @@ public final class SiegeDiagnosticReport {
                     SiegeAudioToolchain.describe(true), SiegeAudioToolchain.describe(false),
                     "Sin yt-dlp/ffmpeg no se pueden bajar links; los archivos locales sí se reproducen.",
                     "Without yt-dlp/ffmpeg links cannot be fetched; local files still play.",
-                    "Revisá la conexión y volvé a intentar la instalación.",
+                    "La instalación se reintenta cuando la conexión se restablece.",
                     "Check the connection and try the installation again.",
                     Severity.WARNING, Recovery.INSTALL_MUSIC_TOOLS));
         } else if (!SiegePersonalMusic.tools().canImportLinks()) {
@@ -294,7 +294,7 @@ public final class SiegeDiagnosticReport {
                     String.format(LANG, "%d fault(s) in %s", SiegeFaults.total(), places),
                     "El último: " + last,
                     "The last one: " + last,
-                    "Si algo no funciona, reiniciá el juego y probá de nuevo; el fallo no se repite solo.",
+                    "Si algo falla, reiniciar el juego y reintentar; el fallo no se repite solo.",
                     "If something does not work, restart the game and try again; the fault does not repeat on its own.",
                     Severity.NOTICE, Recovery.NONE));
         }

@@ -62,7 +62,7 @@ public final class SiegePersonalMusicScreen extends Screen {
                     SiegeUiSounds.confirm();
                 }, SiegeTheme.CYAN).withIcon("music").setCompactCenter(true));
         modeButton.setTooltip(Tooltip.create(Component.literal(label(
-                "Mezcla: SIEGE + tus pistas · Solo personal · Solo SIEGE. Cambia al instante, sin reiniciar la música.",
+                "Mezcla: SIEGE + pistas propias · Sólo personal · Sólo SIEGE. Cambia al instante, sin reiniciar la música.",
                 "Mix: SIEGE + your tracks · Personal only · SIEGE only. Applies instantly without restarting music."))));
 
         int fieldY = panelY + 34;
@@ -72,7 +72,7 @@ public final class SiegePersonalMusicScreen extends Screen {
                 Component.literal(label("Enlace", "Link"))));
         linkField.setMaxLength(400);
         linkField.setHint(Component.literal(label(
-                "Pegá un link de YouTube o SoundCloud…", "Paste a YouTube or SoundCloud link…")));
+                "Enlace de YouTube o SoundCloud…", "YouTube or SoundCloud link…")));
         linkField.setResponder(value -> refreshStatus());
 
         int actionX = panelX + 10 + fieldW + 6;
@@ -130,7 +130,7 @@ public final class SiegePersonalMusicScreen extends Screen {
     private void submitLink() {
         String link = SiegeMusicLink.normalize(linkField == null ? "" : linkField.getValue());
         if (link.isEmpty()) {
-            notify(label("Pegá un enlace primero.", "Paste a link first."));
+            notify(label("Falta un enlace.", "A link is missing."));
             return;
         }
         if (!SiegeMusicLink.supported(link)) {
@@ -146,8 +146,8 @@ public final class SiegePersonalMusicScreen extends Screen {
         // jugador ve que su pedido quedo anotado y puede completarlo despues.
         boolean remembered = SiegePersonalMusic.addLink("", link);
         if (!SiegePersonalMusic.tools().canImportLinks()) {
-            notify(label("Enlace guardado. Tocá INSTALAR para bajar lo necesario y descargarlo.",
-                    "Link saved. Press INSTALL to fetch what is needed and download it."));
+            notify(label("Enlace guardado. INSTALAR descarga lo necesario y completa la pista.",
+                    "Link saved. INSTALL fetches what is needed and downloads it."));
             return;
         }
         // Varios links seguidos: la cola baja de a uno. Antes el segundo rebotaba
@@ -158,8 +158,8 @@ public final class SiegePersonalMusicScreen extends Screen {
             notify(pending > 1
                     ? label("En cola: " + pending + " links. La lista se actualiza sola al terminar.",
                             "Queued: " + pending + " links. The list updates itself when each one finishes.")
-                    : label("Descargando… podés seguir usando el menú.",
-                            "Downloading… you can keep using the menu."));
+                    : label("Descargando… el menú sigue disponible.",
+                            "Downloading… the menu stays available."));
             if (linkField != null) linkField.setValue("");
         } else if (remembered) {
             notify(label("Ese link ya está en la lista o en la cola.",
@@ -222,8 +222,8 @@ public final class SiegePersonalMusicScreen extends Screen {
         }
         java.util.List<SiegeAudioToolchain.Download> plan = SiegeAudioToolchain.plan();
         if (plan.isEmpty()) {
-            notify(label("No hay descarga para este sistema. Copiá archivos .wav a la carpeta.",
-                    "No download available for this system. Copy .wav files into the folder."));
+            notify(label("Sin descarga para este sistema. Los .wav se copian a la carpeta.",
+                    "No download for this system. .wav files go into the folder."));
             return;
         }
         confirmInstall(plan);
@@ -244,9 +244,9 @@ public final class SiegePersonalMusicScreen extends Screen {
             if (!confirmed) return;
             if (SiegeAudioToolchain.install(plan, line -> { })) {
                 notify(label("Instalando " + names + " (" + SiegeAudioToolchain.approximateSize()
-                                + "). Podés seguir usando el menú.",
+                                + "). El menú sigue disponible.",
                         "Installing " + names + " (" + SiegeAudioToolchain.approximateSize()
-                                + "). You can keep using the menu."));
+                                + "). The menu stays available."));
             } else {
                 notify(label("Ya hay una instalación en curso.", "An installation is already running."));
             }
@@ -254,10 +254,10 @@ public final class SiegePersonalMusicScreen extends Screen {
                 Component.literal(label(
                         "Se descargan " + names + " (" + SiegeAudioToolchain.approximateSize()
                                 + ") en config/siege/tools para poder bajar links de YouTube y SoundCloud. "
-                                + "No se toca nada del sistema y podés borrar esa carpeta cuando quieras.",
+                                + "Nada del sistema se modifica y esa carpeta puede borrarse en cualquier momento.",
                         "Downloads " + names + " (" + SiegeAudioToolchain.approximateSize()
                                 + ") into config/siege/tools so YouTube and SoundCloud links can be fetched. "
-                                + "Nothing outside that folder is touched and you can delete it any time."))));
+                                + "Nothing outside that folder is touched and the folder can be deleted at any time."))));
     }
 
     private void openFolder() {
@@ -274,8 +274,8 @@ public final class SiegePersonalMusicScreen extends Screen {
             builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
             builder.redirectError(ProcessBuilder.Redirect.DISCARD);
             builder.start();
-            notify(label("Carpeta abierta. Copiá tus .ogg o .wav ahí y usá ACTUALIZAR.",
-                    "Folder opened. Copy your .ogg or .wav files there and press REFRESH."));
+            notify(label("Carpeta abierta. Los .ogg o .wav se copian ahí y se usa ACTUALIZAR.",
+                    "Folder opened. .ogg or .wav files go there, then REFRESH."));
         } catch (Exception error) {
             notify(label("No se pudo abrir la carpeta: " + SiegePersonalPaths.musicDir().toAbsolutePath(),
                     "Could not open the folder: " + SiegePersonalPaths.musicDir().toAbsolutePath()));
@@ -425,7 +425,7 @@ public final class SiegePersonalMusicScreen extends Screen {
             return;
         }
         if (!SiegePersonalMusic.tools().canConvertFiles()) {
-            notify(label("Para convertir hace falta ffmpeg: tocá INSTALAR.",
+            notify(label("Para convertir hace falta ffmpeg: INSTALAR lo descarga.",
                     "Converting needs ffmpeg: press INSTALL."));
             return;
         }
@@ -509,8 +509,8 @@ public final class SiegePersonalMusicScreen extends Screen {
         g.drawString(font, label("LISTA PERSONAL", "PERSONAL LIST"), listX, listY - 11, SiegeTheme.INK, false);
         if (tracks.isEmpty()) {
             g.drawString(font, fit(label(
-                            "Todavía no agregaste música. Pegá un enlace de YouTube/SoundCloud arriba, o copiá archivos .ogg/.wav en la carpeta.",
-                            "No music yet. Paste a YouTube/SoundCloud link above, or copy .ogg/.wav files into the folder."),
+                            "Sin música agregada. Un enlace de YouTube/SoundCloud arriba, o archivos .ogg/.wav en la carpeta.",
+                            "No music yet. A YouTube/SoundCloud link above, or .ogg/.wav files in the folder."),
                     listW), listX, listY + 6, SiegeTheme.MUTED, false);
             return;
         }
@@ -628,11 +628,11 @@ public final class SiegePersonalMusicScreen extends Screen {
                         "Ready. Arrows select · Enter plays · R retries failed ones.");
             } else if (install.state() == SiegeAudioToolchain.State.FAILED) {
                 status = SiegeAudioToolchain.describe(spanish())
-                        + label(" · revisá tu conexión y probá de nuevo",
+                        + label(" · requiere conexión y reintento",
                         " · check your connection and try again");
                 color = SiegeTheme.RED;
             } else {
-                status = label("Falta lo necesario para bajar links: tocá INSTALAR.",
+                status = label("Falta lo necesario para bajar links: INSTALAR lo descarga.",
                         "Links need extra tools: press INSTALL.");
                 color = GOLD;
             }
@@ -672,7 +672,7 @@ public final class SiegePersonalMusicScreen extends Screen {
             if (!lastHintKind.isEmpty()) {
                 lastHintKind = "";
                 linkField.setHint(Component.literal(label(
-                        "Pegá un link de YouTube o SoundCloud…", "Paste a YouTube or SoundCloud link…")));
+                        "Enlace de YouTube o SoundCloud…", "YouTube or SoundCloud link…")));
             }
             return;
         }
@@ -706,7 +706,7 @@ public final class SiegePersonalMusicScreen extends Screen {
             }
             if (track.hasFile()) {
                 if (!SiegePersonalMusic.tools().canConvertFiles()) {
-                    notify(label("Para convertir este archivo falta ffmpeg: tocá INSTALAR.",
+                    notify(label("Para convertir este archivo falta ffmpeg: INSTALAR lo descarga.",
                             "Converting this file needs ffmpeg: press INSTALL."));
                     return true;
                 }
@@ -716,7 +716,7 @@ public final class SiegePersonalMusicScreen extends Screen {
             // Un link guardado sin audio: se puede reintentar o instalar.
             if (track.hasLink()) {
                 if (!SiegePersonalMusic.tools().canImportLinks()) {
-                    notify(label("Falta lo necesario para bajar este link: tocá INSTALAR.",
+                    notify(label("Falta lo necesario para bajar este link: INSTALAR lo descarga.",
                             "Fetching this link needs extra tools: press INSTALL."));
                 } else if (SiegePersonalMusic.queue().retry(track.link(), System.currentTimeMillis())) {
                     notify(label("Reintentando la descarga.", "Retrying the download."));

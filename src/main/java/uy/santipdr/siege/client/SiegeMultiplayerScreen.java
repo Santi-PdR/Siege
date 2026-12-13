@@ -358,7 +358,7 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         g.drawCenteredString(font, label("SIN DESTINOS GUARDADOS", "NO SAVED DESTINATIONS"),
                 center, start, 0xFFB8BBBE);
         int textWidth = Math.min(layout.listWidth() - 40, 220);
-        String help = label("Agregá un servidor para guardarlo o usá Conexión directa para desplegarte una sola vez.",
+        String help = label("Un servidor guardado queda en la lista; Conexión directa despliega una sola vez.",
                 "Add a server to save it or use Direct Connection for a one-time deployment.");
         int y = start + 18;
         for (var line : font.split(Component.literal(help), Math.max(1, textWidth))) {
@@ -400,7 +400,7 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         g.drawString(font, label("CONTROL DE DESPLIEGUE", "DEPLOYMENT CONTROL"), x + 10, y + 10, 0xFFAAAEB3, false);
         g.fill(x + 10, y + 24, x + w - 10, y + 25, 0xFF5C363B);
         if (server == null) {
-            g.drawString(font, fit(label("Seleccioná un destino para ver su estado operativo.",
+            g.drawString(font, fit(label("Seleccionar un destino muestra su estado operativo.",
                     "Select a destination to view its operational state."), w - 20),
                     x + 10, y + 36, 0xFFADB1B5, false);
             g.drawString(font, fit(label("La conexión, ping y lista siguen siendo gestionados por Minecraft.",

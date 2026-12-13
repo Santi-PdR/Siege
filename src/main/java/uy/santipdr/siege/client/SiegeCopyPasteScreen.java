@@ -143,7 +143,7 @@ public final class SiegeCopyPasteScreen extends Screen {
                 Component.literal(label("COPIA", "BACKUP")), b -> exportBackup(), SiegeTheme.BLUE)
                 .withIcon("package").setCompactCenter(true))
                 .setTooltip(Tooltip.create(Component.literal(label(
-                        "Guarda un .txt legible con tus mensajes y sus teclas, al lado del archivo de configuración.",
+                        "Guarda un .txt legible con los mensajes y sus teclas, junto al archivo de configuración.",
                         "Saves a readable .txt with your messages and their keys, next to the config file."))));
 
         SiegeButton openKeyButton = new SiegeButton(panelX + panelW - 12 - OPEN_BUTTON_W, openY, OPEN_BUTTON_W, 18,
@@ -289,7 +289,7 @@ public final class SiegeCopyPasteScreen extends Screen {
             // La tecla de apertura no puede atarse: abriria la ficha en vez de
             // mandar el texto. Se avisa y se sigue escuchando, para que el
             // jugador pueda corregir sin volver a hacer clic en la tecla.
-            setStatus(label("Esa tecla abre esta ficha · elegí otra",
+            setStatus(label("Esa tecla abre esta ficha · se elige otra",
                     "That key opens this sheet · pick another"));
             SiegeUiSounds.back();
             return true;

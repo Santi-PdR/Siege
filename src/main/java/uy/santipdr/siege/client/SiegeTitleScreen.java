@@ -120,7 +120,7 @@ public final class SiegeTitleScreen extends Screen {
                     "Dossiers for units, advanced, tanks, bosses, elites and super-units.");
             case LIBRARY -> label("Entrada, archivo, operaciones, dificultad, crónicas, inspiración y objetos.",
                     "Entry, archive, operations, difficulty, chronicles, inspiration and items.");
-            case COPYPE -> label("CopyPasteMod: guardá textos y atalos a cualquier tecla.",
+            case COPYPE -> label("CopyPasteMod: textos guardados y atados a cualquier tecla.",
                     "CopyPasteMod: save text and bind it to any key.");
             case SETTINGS -> compact
                     ? label("Apariencia, audio, Intel y accesibilidad.", "Appearance, audio, Intel and accessibility.")

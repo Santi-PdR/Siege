@@ -50,7 +50,7 @@ public final class SiegeKnowledgePlayer510 {
                     "Giros de raza", "Race spins",
                     "Los giros cambian la raza de forma aleatoria, pero no todas las razas dependen de giros comunes.",
                     "Spins change race randomly, but not every race depends on common spins.",
-                    "Un giro puede darte una raza nueva o repetir una que ya salió; no garantiza subir de rareza. Algunas razas se consiguen con pasos, Trials, transformaciones o giros especiales, por lo que gastar giros comunes no sirve para buscar cualquier raza del catálogo.\n\nAntes de gastar recursos, revisá la ficha de la raza que buscás. Si la forma de obtenerla no está clara, la guía lo marca en vez de inventar un método.",
+                    "Un giro puede darte una raza nueva o repetir una que ya salió; no garantiza subir de rareza. Algunas razas se consiguen con pasos, Trials, transformaciones o giros especiales, por lo que gastar giros comunes no sirve para buscar cualquier raza del catálogo.\n\nLa ficha de la raza buscada decide el gasto de recursos: si la forma de obtenerla no está clara, la guía lo marca en vez de inventar un método.",
                     "A spin can give a new race or repeat a previous result; it does not guarantee a rarity upgrade. Some races are obtained through steps, Trials, transformations or special spins, so common spins cannot be used to chase every race in the catalog.\n\nBefore spending resources, check the race entry you are targeting. If its acquisition route is unclear, the guide says so instead of inventing a method.",
                     true, List.of("race-catalog", "rarity-order")),
 
@@ -154,7 +154,7 @@ public final class SiegeKnowledgePlayer510 {
                     "Maze Executor", "Maze Executor",
                     "Variante diferenciada de Executor; no comparte automáticamente todas las reglas de otros tipos.",
                     "Distinct Executor variant; it does not automatically share every rule from other types.",
-                    "Maze Executor existe como un tipo propio dentro del grupo de Executores. Su presencia es suficiente para recordar que las variantes pueden cambiar persecución, resistencia, ataques y forma de enfrentarlas.\n\nCuando un Executor tenga dossier propio, usá ese dossier antes que una descripción general del grupo.",
+                    "Maze Executor existe como un tipo propio dentro del grupo de Executores. Su presencia es suficiente para recordar que las variantes pueden cambiar persecución, resistencia, ataques y forma de enfrentarlas.\n\nEl dossier propio de un Executor prevalece sobre la descripción general del grupo.",
                     "Maze Executor exists as its own type within the Executor group. Its existence is enough to show that variants can change pursuit, durability, attacks and how they should be handled.\n\nWhen an Executor has its own dossier, use that dossier before a general description of the group.",
                     false, List.of("executors-basics")),
 
@@ -178,7 +178,7 @@ public final class SiegeKnowledgePlayer510 {
                     "Room", "Room",
                     "Habilidad Hacker para controlar una zona y desarrollar ese control mediante meditación.",
                     "Hacker ability for controlling an area and developing that control through meditation.",
-                    "Room puede usarse para controlar accesos y defender una zona. Hacker puede entrenarla de forma enfocada mediante meditación, por lo que alcance, gasto y capacidad pueden mejorar con progresión.\n\nNo se fija un coste universal porque esos valores pueden depender del nivel y del entrenamiento. Si necesitás un número exacto, usá el que muestre la versión actual del sistema.",
+                    "Room puede usarse para controlar accesos y defender una zona. Hacker puede entrenarla de forma enfocada mediante meditación, por lo que alcance, gasto y capacidad pueden mejorar con progresión.\n\nNo se fija un coste universal porque esos valores pueden depender del nivel y del entrenamiento. El número exacto es el que muestra la versión actual del sistema.",
                     "Room can control access and defend an area. Hacker can train it specifically through meditation, so range, cost and capability can improve with progression.\n\nThe guide does not set one universal cost because those values can depend on level and training. If you need an exact number, use the value shown by the current system.",
                     false, List.of("race-hacker", "ability-gate", "meditation-levels")),
 
@@ -242,7 +242,7 @@ public final class SiegeKnowledgePlayer510 {
                     "Daemonium Kit", "Daemonium Kit",
                     "Herramienta para recuperar materiales al desarmar reliquias.",
                     "Tool for recovering materials while dismantling relics.",
-                    "El Daemonium Kit y la Geography Table hacen cosas distintas. Geography Table sirve para investigar propiedades o información oculta; Daemonium Kit se usa cuando querés extraer el material de una reliquia.\n\nPuede usarse con reliquias cuando el objetivo es recuperar sus componentes. Si no hay una receta o precio actual claro, la guía no inventa uno.",
+                    "El Daemonium Kit y la Geography Table hacen cosas distintas. Geography Table sirve para investigar propiedades o información oculta; Daemonium Kit se usa para extraer el material de una reliquia.\n\nPuede usarse con reliquias cuando el objetivo es recuperar sus componentes. Si no hay una receta o precio actual claro, la guía no inventa uno.",
                     "The Daemonium Kit and Geography Table do different jobs. Geography Table is used to investigate hidden properties or information; the Daemonium Kit is used when you want to extract a relic's material.\n\nIt can be used with relics when the goal is recovering their components. If there is no clear current recipe or price, the guide does not invent one.",
                     false, List.of("item-geography-table", "relic-basics")),
 

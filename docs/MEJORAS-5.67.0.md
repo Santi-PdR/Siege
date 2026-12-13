@@ -235,6 +235,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     de 16 habría dejado las dos últimas fuera del listado sin avisar. Ahora el
     tope es el tamaño del catálogo y la pantalla sigue recortando a sus filas.
 
+61. **Toda la interfaz habla en registro documental**: se revisaron las últimas
+    frases en segunda persona que quedaban fuera de las fichas (música personal,
+    diagnóstico, multijugador, CopyPasteMod, atajos, briefing y base de
+    conocimiento). Un gate recorre el código y falla si vuelve el voseo.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con

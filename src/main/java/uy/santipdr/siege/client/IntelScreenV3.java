@@ -511,7 +511,7 @@ public final class IntelScreenV3 extends Screen {
             if (height / 2 - 26 > contentTop) SiegeTheme.icon(g, centerX - 4, height / 2 - 26, "search", accent);
             g.drawCenteredString(font, SiegeTextFit.cutPlain(label("SIN RESULTADOS", "NO RESULTS"), wide ? width - sidebarWidth - 30 : width - 20),
                     centerX, height / 2 - 5, 0xFF8A9298);
-            String empty = !query.isBlank() ? label("Revisá los contadores de categorías o borrá la búsqueda con ×.", "Check category counts or clear the search with ×.")
+            String empty = !query.isBlank() ? label("Los contadores de categorías indican qué queda; la búsqueda se cancela con ×.", "Check category counts or clear the search with ×.")
                     : label("La base de datos todavía no contiene registros.", "The database does not contain records yet.");
             g.drawCenteredString(font, SiegeTextFit.cutPlain(empty, wide ? width - sidebarWidth - 30 : width - 20),
                     centerX, height / 2 + 10, 0xFF68727A);

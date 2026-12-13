@@ -76,12 +76,12 @@ public final class SiegeGuideData {
             + "\n\nNAVAL LIMITATION\nDespite access to the southern seas, they lack a significant navy: these waters stay frozen for most of the year and are available only in the warm summer months."),
         text("stronghold", Category.LORE, "Stronghold 5-5", "Stronghold 5-5",
             "TU EQUIPO\nStronghold 5-5 se encuentra varado entre islas, ciudades, salares y zonas metropolitanas. Debe defenderse de hordas con armamento moderno en un apocalipsis de guerra, bandos, raids y caos."
-            + "\n\nSUPERVIVENCIA\nAdaptá tus armas, perfeccioná tus tácticas y protegé a tus compañeros. El protocolo de Stronghold contempla suministros de supervivencia y recuperación de aliados abatidos. No esperes nada fácil.",
+            + "\n\nSUPERVIVENCIA\nLas armas se adaptan, las tácticas se perfeccionan y los compañeros se protegen. El protocolo de Stronghold contempla suministros de supervivencia y recuperación de aliados abatidos. No esperes nada fácil.",
             "YOUR TEAM\nStronghold 5-5 is stranded across islands, cities, salt flats and metropolitan areas. It must face hordes using modern weapons in an apocalypse of war, factions, raids and chaos."
             + "\n\nSURVIVAL\nAdapt your weapons, refine your tactics and protect your teammates. Stronghold protocol provides survival supplies and recovery of fallen allies. Do not expect an easy fight."),
         text("server-rules", Category.LORE, "Vidas y condiciones del servidor", "Lives and server conditions",
             "VIDAS\nContás con vidas: no las malgastes. La cantidad asignada depende del operativo."
-            + "\n\nCIVILIZACIONES\nPodés crear tu propio país y civilización. Dominia sigue siendo el país de origen descrito por la introducción."
+            + "\n\nCIVILIZACIONES\nEl jugador puede crear su propio país y civilización. Dominia sigue siendo el país de origen descrito por la introducción."
             + "\n\nPROTOCOLO DIMENSIONAL\nEl End y el Nether permanecen clausurados por orden operativa. Forge 1.20.1 es la plataforma confirmada para el despliegue.",
             "LIVES\nYou have limited lives: do not waste them. The assigned count depends on the operation."
             + "\n\nCIVILISATIONS\nYou can create your own country and civilisation. Dominia remains the origin country described in the introduction."

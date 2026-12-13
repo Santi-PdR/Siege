@@ -173,12 +173,12 @@ public final class SiegeBriefingScreen extends Screen {
         g.drawString(font, fit("BRIEFING // " + SiegeRuntimeStatus.version(), headerW),
                 x, panelY + 9, SiegeTheme.INK, false);
         g.drawString(font, fit(label(
-                "Primero entendé el frente, El Núcleo y Stronghold 5-5; después pasá a tu progresión.",
-                "Understand the front, the Nucleus and Stronghold 5-5 first; then move into your progression."), panelW - 24),
+                "Primero el frente, El Núcleo y Stronghold 5-5; la progresión viene después.",
+                "The front, the Nucleus and Stronghold 5-5 come first; progression follows."), panelW - 24),
                 x, panelY + 23, SiegeTheme.MUTED, false);
         g.drawString(font, fit(label(
-                "La Enciclopedia explica sistemas; Intel manda cuando necesitás identificar una amenaza concreta.",
-                "The Encyclopedia explains systems; Intel is the reference when you need to identify a specific threat."), panelW - 24),
+                "La Enciclopedia explica sistemas; Intel es la referencia para identificar una amenaza concreta.",
+                "The Encyclopedia explains systems; Intel is the reference for identifying a specific threat."), panelW - 24),
                 x, panelY + 35, SiegeTheme.CYAN, false);
         SiegeTheme.divider(g, panelX + 10, startY - 8, panelW - 20, SiegeTheme.ORANGE);
 
