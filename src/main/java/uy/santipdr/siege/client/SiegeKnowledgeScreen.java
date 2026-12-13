@@ -220,6 +220,39 @@ public final class SiegeKnowledgeScreen extends Screen {
         return Mode.SYSTEMS;
     }
 
+    /**
+     * Teclado: flechas para recorrer temas, AvPag/RePag para mover la lista,
+     * Enter para abrir el tema completo.
+     *
+     * Con el buscador escribiendo, las teclas siguen siendo del texto.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            if (selected != null) {
+                SiegeUiSounds.confirm();
+                minecraft.setScreen(new SiegeKnowledgeFileScreen(this, selected));
+            }
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            if (visibleEntries.isEmpty()) return true;
+            int current = Math.max(0, visibleEntries.indexOf(selected));
+            int next = Math.max(0, Math.min(visibleEntries.size() - 1, current + (action == SiegeListKeys.Action.NEXT ? 1 : -1)));
+            listOffset = SiegeListKeys.reveal(listOffset, next, entryButtons.size());
+            selectVisible(next - listOffset);
+            return true;
+        }
+        int max = Math.max(0, visibleEntries.size() - entryButtons.size());
+        listOffset = SiegeListKeys.apply(listOffset, max, action, entryButtons.size());
+        refreshButtons();
+        return true;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX >= listX && mouseX < listX + listW

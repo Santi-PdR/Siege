@@ -179,6 +179,41 @@ public final class SiegeThreatBoardScreen extends Screen {
         else if (selected.knowledge() != null) minecraft.setScreen(new SiegeKnowledgeFileScreen(this, selected.knowledge()));
     }
 
+    /**
+     * Teclado: flechas para elegir, AvPag/RePag para mover la lista, Enter para abrir.
+     *
+     * Las filas se pueden bajar con la rueda pero no se podian elegir sin el
+     * mouse; ahora el tablero se recorre entero desde el teclado.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            openSelected();
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            selectRelative(action == SiegeListKeys.Action.NEXT ? 1 : -1);
+            return true;
+        }
+        int max = Math.max(0, visible.size() - rows.size());
+        listOffset = SiegeListKeys.apply(listOffset, max, action, rows.size());
+        refreshRows();
+        return true;
+    }
+
+    /** Mueve la seleccion una fila y la mantiene a la vista. */
+    private void selectRelative(int delta) {
+        if (visible.isEmpty()) return;
+        int current = Math.max(0, visible.indexOf(selected));
+        int next = Math.max(0, Math.min(visible.size() - 1, current + delta));
+        listOffset = SiegeListKeys.reveal(listOffset, next, rows.size());
+        select(next - listOffset);
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX >= listX && mouseX < listX + listW && mouseY >= listY && mouseY < listY + rows.size() * 22) {

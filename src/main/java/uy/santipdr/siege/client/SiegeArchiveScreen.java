@@ -203,8 +203,13 @@ public final class SiegeArchiveScreen extends Screen {
         if (entry != null) positions.put(entry.id(), scroll);
     }
 
+    /** Ultima pagina de la lista, con la capacidad real de la grilla. */
+    private int lastPage() {
+        return Math.max(0, (entries.size() - 1) / Math.max(1, layout.capacity()));
+    }
+
     private void turnPage(int step) {
-        int maxPage = Math.max(0, (entries.size() - 1) / Math.max(1, layout.capacity()));
+        int maxPage = lastPage();
         int next = Math.max(0, Math.min(maxPage, page + step));
         if (next == page) return;
         page = next;
@@ -264,6 +269,33 @@ public final class SiegeArchiveScreen extends Screen {
 
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
+    }
+
+    /**
+     * Teclado: flechas para leer el articulo, AvPag/RePag para avanzar de pagina,
+     * Inicio/Fin para los extremos.
+     *
+     * El manual ya tenia botones para todo esto; el teclado faltaba y es lo
+     * primero que prueba cualquiera que lee un texto largo.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.PAGE_UP || action == SiegeListKeys.Action.FIRST) {
+            if (page > 0) turnPage(-1);
+            else scroll = 0;
+            return true;
+        }
+        if (action == SiegeListKeys.Action.PAGE_DOWN || action == SiegeListKeys.Action.LAST) {
+            if (page < lastPage()) turnPage(1);
+            else scroll = maxScroll;
+            return true;
+        }
+        int step = Math.max(12, font.lineHeight + 2);
+        move(action == SiegeListKeys.Action.NEXT ? step : -step);
+        return true;
     }
 
     @Override

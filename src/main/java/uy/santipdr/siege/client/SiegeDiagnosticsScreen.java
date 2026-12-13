@@ -68,7 +68,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
 
         List<SiegeDiagnosticReport.Entry> entries = SiegeDiagnosticReport.entries(spanish());
         selectedIndex = Math.max(0, Math.min(selectedIndex, Math.max(0, entries.size() - 1)));
-        int rowH = compact ? 34 : 39;
+        int rowH = rowHeight();
         scrollMax = Math.max(0, entries.size() * rowH - Math.max(1, viewportBottom - viewportTop));
         scrollOffset = SiegeUiLayout.clampScroll(scrollOffset, scrollMax);
         refreshButtons();
@@ -174,7 +174,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
 
     private void renderEntries(GuiGraphics g, int mouseX, int mouseY) {
         List<SiegeDiagnosticReport.Entry> entries = SiegeDiagnosticReport.entries(spanish());
-        int rowH = compact ? 34 : 39;
+        int rowH = rowHeight();
         g.enableScissor(listX, viewportTop, listX + listW, viewportBottom);
         for (int i = 0; i < entries.size(); i++) {
             SiegeDiagnosticReport.Entry entry = entries.get(i);
@@ -244,7 +244,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
     @Override
     public boolean mouseClicked(double x, double y, int button) {
         if (button == 0 && x >= listX && x < listX + listW && y >= viewportTop && y < viewportBottom) {
-            int rowH = compact ? 34 : 39;
+            int rowH = rowHeight();
             int index = ((int)y - viewportTop + scrollOffset) / rowH;
             if (index >= 0 && index < SiegeDiagnosticReport.entries(spanish()).size()) {
                 if (selectedIndex != index) SiegeUiSounds.selection();
@@ -254,6 +254,56 @@ public final class SiegeDiagnosticsScreen extends Screen {
             }
         }
         return super.mouseClicked(x, y, button);
+    }
+
+    /**
+     * Teclado: flechas para recorrer el informe, AvPag/RePag para mover la lista
+     * y Enter para ejecutar la reparacion del hallazgo elegido.
+     *
+     * El informe se recorre con el mouse pero no habia forma de reparar sin
+     * apuntar al boton; ahora el hallazgo elegido se atiende desde el teclado.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            repairSelected();
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        int total = SiegeDiagnosticReport.entries(spanish()).size();
+        if (total == 0) return true;
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            int next = Math.max(0, Math.min(total - 1, selectedIndex + (action == SiegeListKeys.Action.NEXT ? 1 : -1)));
+            if (next != selectedIndex) {
+                selectedIndex = next;
+                SiegeUiSounds.selection();
+                revealSelected();
+                refreshButtons();
+            }
+            return true;
+        }
+        if (action == SiegeListKeys.Action.FIRST || action == SiegeListKeys.Action.LAST) {
+            selectedIndex = action == SiegeListKeys.Action.FIRST ? 0 : total - 1;
+            revealSelected();
+            refreshButtons();
+            return true;
+        }
+        int visibleRows = Math.max(1, visibleRowCount());
+        scrollOffset = SiegeListKeys.apply(scrollOffset, scrollMax, action, visibleRows) * rowHeight();
+        scrollOffset = SiegeUiLayout.clampScroll(scrollOffset, scrollMax);
+        return true;
+    }
+
+    private int rowHeight() { return compact ? 34 : 39; }
+
+    private int visibleRowCount() { return Math.max(1, (viewportBottom - viewportTop) / rowHeight()); }
+
+    /** Deja el hallazgo elegido dentro de la ventana visible. */
+    private void revealSelected() {
+        int row = SiegeListKeys.reveal(scrollOffset / Math.max(1, rowHeight()), selectedIndex, visibleRowCount());
+        scrollOffset = SiegeUiLayout.clampScroll(row * rowHeight(), scrollMax);
     }
 
     @Override

@@ -166,6 +166,60 @@ public final class SiegeAtlasScreen extends Screen {
         minecraft.setScreen(new SiegeKnowledgeFileScreen(this, selected));
     }
 
+    /**
+     * Teclado: flechas para elegir tema, AvPág/RePág para leer, Enter para abrir.
+     *
+     * La rueda ya movia lista y detalle, pero con el teclado no pasaba nada. Las
+     * flechas cambian de tema (es lo que el jugador espera al ver la lista a la
+     * izquierda) y el desplazamiento del texto largo queda en las teclas de
+     * pagina. Con el buscador enfocado las teclas siguen siendo del texto.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            openSelected();
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            stepSelection(action == SiegeListKeys.Action.NEXT ? 1 : -1);
+            return true;
+        }
+        if (action == SiegeListKeys.Action.FIRST || action == SiegeListKeys.Action.LAST) {
+            stepSelection(action == SiegeListKeys.Action.FIRST ? -visible.size() : visible.size());
+            return true;
+        }
+        int maxY = detailY + detailH - (openButton != null && openButton.visible ? 28 : 8);
+        int visibleLines = Math.max(1, (maxY - (detailY + 38)) / (font.lineHeight + 2));
+        detailOffset = SiegeListKeys.applyLines(detailOffset, detailLines() - visibleLines, action, visibleLines);
+        return true;
+    }
+
+    /** Cuantas lineas ocupa el detalle elegido, con el mismo corte que el dibujo. */
+    private int detailLines() {
+        if (selected == null) return 0;
+        int textW = Math.max(40, detailW - 16);
+        String text = selected.summary(spanish()) + "\n\n" + selected.body(spanish());
+        int total = 0;
+        for (String paragraph : text.split("\\n", -1)) {
+            total += paragraph.isEmpty() ? 1 : Math.max(1, font.split(Component.literal(paragraph), textW).size());
+        }
+        return total;
+    }
+
+    /** Mueve la seleccion y mantiene la fila elegida a la vista. */
+    private void stepSelection(int delta) {
+        if (visible.isEmpty()) return;
+        int current = Math.max(0, visible.indexOf(selected));
+        int next = Math.max(0, Math.min(visible.size() - 1, current + delta));
+        if (next == current && selected != null) return;
+        listOffset = SiegeListKeys.reveal(listOffset, next, rows.size());
+        select(next - listOffset);
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX >= listX && mouseX < listX + listW && mouseY >= listY && mouseY < listY + rows.size() * 22) {

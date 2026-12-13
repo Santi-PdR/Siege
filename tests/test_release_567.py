@@ -124,3 +124,22 @@ for path in sorted(CLIENT.glob("*.java")):
         assert re.search(r"boolean spanish\(\)", source), f"{path.name}: llama spanish() sin definirlo"
 
 print("SIEGE 5.67 sin helpers duplicados")
+
+# ------------------------------------------------ teclado en las pantallas de lista
+# La rueda movia las listas, pero el teclado no hacia nada. El helper nuevo
+# tiene que estar detras de cada pantalla que muestra una lista o un articulo.
+keys_file = CLIENT / "SiegeListKeys.java"
+assert keys_file.exists(), "falta SiegeListKeys"
+keys_source = keys_file.read_text(encoding="utf-8")
+for entry in ("PREVIOUS", "NEXT", "PAGE_UP", "PAGE_DOWN", "FIRST", "LAST"):
+    assert entry in keys_source, f"SiegeListKeys no traduce {entry}"
+
+for name in ("SiegeAtlasScreen.java", "SiegeKnowledgeScreen.java", "SiegeThreatBoardScreen.java",
+             "SiegeArchiveScreen.java", "SiegeDiagnosticsScreen.java"):
+    source = (CLIENT / name).read_text(encoding="utf-8")
+    assert "boolean keyPressed(" in source, f"{name} no escucha el teclado"
+    assert "SiegeListKeys." in source, f"{name} no usa la regla unica de teclado"
+    assert "isFocused()" in source or name in ("SiegeArchiveScreen.java", "SiegeDiagnosticsScreen.java") \
+        or "search" not in source, f"{name} no respeta el buscador al escribir"
+
+print("SIEGE 5.67 teclado de listas en todas las pantallas")

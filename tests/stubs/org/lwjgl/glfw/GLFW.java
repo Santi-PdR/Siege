@@ -37,6 +37,7 @@ public final class GLFW {
     public static final int GLFW_KEY_GRAVE_ACCENT = 96;
     public static final int GLFW_KEY_ESCAPE = 256;
     public static final int GLFW_KEY_ENTER = 257;
+    public static final int GLFW_KEY_KP_ENTER = 335;
     public static final int GLFW_KEY_TAB = 258;
     public static final int GLFW_KEY_BACKSPACE = 259;
     public static final int GLFW_KEY_DELETE = 261;
