@@ -45,9 +45,18 @@ public final class GuideRegressionTest {
         var ids = new HashSet<String>();
         var files = new HashSet<String>();
         check(SiegeGuideData.ENTRIES.size() == 30, "30 reference entries");
-        int[] expected = {1,4,3,2,13,7};
+        // ENTRADA no vive en SiegeGuideData: se arma con el recorrido de briefing.
+        var expected = java.util.Map.of(
+                SiegeGuideData.Category.BRIEFING, 0,
+                SiegeGuideData.Category.LORE, 4,
+                SiegeGuideData.Category.OPERATIONS, 3,
+                SiegeGuideData.Category.DIFFICULTY, 2,
+                SiegeGuideData.Category.CHRONICLES, 13,
+                SiegeGuideData.Category.INSPIRATIONS, 7,
+                SiegeGuideData.Category.ITEMS, 1);
         for (var category : SiegeGuideData.Category.values())
-            check(SiegeGuideData.entries(category, "", true).size() == expected[category.ordinal()], "category count " + category);
+            check(SiegeGuideData.entries(category, "", true).size() == expected.get(category),
+                    "category count " + category + " = " + SiegeGuideData.entries(category, "", true).size());
         for (var e : SiegeGuideData.ENTRIES) {
             check(ids.add(e.id()), "unique ID " + e.id());
             check(!e.title(true).isBlank() && !e.title(false).isBlank() && !e.body(true).isBlank() && !e.body(false).isBlank(), "bilingual " + e.id());
