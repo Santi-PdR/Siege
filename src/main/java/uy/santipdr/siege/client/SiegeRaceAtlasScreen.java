@@ -224,7 +224,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
 
     private void renderDetail(GuiGraphics g, int mouseX, int mouseY) {
         if (selected == null) {
-            g.drawString(font, label("No hay razas para mostrar.", "No races to show."), detailX + 8, detailY + 8,
+            g.drawString(font, label("Elegí una raza de la lista.", "Pick a race from the list."), detailX + 8, detailY + 8,
                     SiegeTheme.MUTED, false);
             return;
         }

@@ -245,7 +245,7 @@ public final class SiegeArchiveScreen extends Screen {
         SiegeTheme.panel(g, article.x(), article.y(), article.w(), article.h(), accent);
         g.enableScissor(article.x() + 2, article.y() + 2, article.right() - 2, article.bottom() - 2);
         if (entry == null) {
-            String empty = label("SIN RESULTADOS", "NO RESULTS");
+            String empty = label("SIN RESULTADOS · PROBÁ OTRA PALABRA", "NO RESULTS · TRY ANOTHER WORD");
             g.drawString(font, SiegeTextFit.cutPlain(empty, article.w() - 16),
                     article.x() + 8, article.y() + 8, SiegeTheme.MUTED, false);
         } else {

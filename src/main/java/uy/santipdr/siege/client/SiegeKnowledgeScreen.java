@@ -293,7 +293,8 @@ public final class SiegeKnowledgeScreen extends Screen {
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, entryButtons.size() * 22 + 6, SiegeTheme.GOLD);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, modeAccent(mode));
         if (visibleEntries.isEmpty()) {
-            g.drawString(font, label("No hay información que coincida.", "No matching information."),
+            g.drawString(font, fit(label("Nada con ese texto en esta sección.",
+                            "Nothing with that text in this section."), Math.max(20, listW - 14)),
                     listX + 7, listY + 7, SiegeTheme.MUTED, false);
         }
 

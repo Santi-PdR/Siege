@@ -186,3 +186,18 @@ assert "boolean keyPressed(" in races and "SiegeListKeys.action" in races, \
 assert "openSelectedKnowledge" in races, "Enter no abre la ficha de la raza"
 
 print("SIEGE 5.67 atlas de razas con teclado")
+
+# ------------------------------------------ estados vacios que dicen que hacer
+for name, phrase in (("SiegeAtlasScreen.java", "Probá con otra palabra"),
+                     ("SiegeKnowledgeScreen.java", "Nada con ese texto"),
+                     ("SiegeArchiveScreen.java", "PROBÁ OTRA PALABRA"),
+                     ("SiegeThreatBoardScreen.java", "Sin coincidencias"),
+                     ("SiegeRaceAtlasScreen.java", "Elegí una raza")):
+    source = (CLIENT / name).read_text(encoding="utf-8")
+    assert phrase in source, f"{name}: el estado vacio no dice que hacer"
+for name in ("SiegeAtlasScreen.java", "SiegeKnowledgeScreen.java", "SiegeArchiveScreen.java",
+             "SiegeThreatBoardScreen.java", "SiegeRaceAtlasScreen.java"):
+    source = (CLIENT / name).read_text(encoding="utf-8")
+    assert "No hay información que coincida" not in source, f"{name}: volvio el texto vacio generico"
+
+print("SIEGE 5.67 estados vacios accionables")

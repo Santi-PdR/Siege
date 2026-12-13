@@ -246,7 +246,7 @@ public final class SiegeThreatBoardScreen extends Screen {
         g.drawString(font, fit(modeDescription(mode) + " · " + visible.size(), panelW - 24), x, panelY + 32, modeAccent(mode), false);
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, rows.size() * 22 + 6, SiegeTheme.RED);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, modeAccent(mode));
-        if (visible.isEmpty()) g.drawString(font, label("No hay registros que coincidan.", "No matching records."),
+        if (visible.isEmpty()) g.drawString(font, label("Sin coincidencias en este tablero.", "No matches on this board."),
                 listX + 7, listY + 7, SiegeTheme.MUTED, false);
         renderDetail(g);
         if (search != null) SiegeTheme.frame(g, search.getX() - 1, search.getY() - 1,
