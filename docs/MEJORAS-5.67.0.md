@@ -215,6 +215,12 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     cualquiera. El índice usa los encabezados que ya estaban en el texto: no añade
     contenido ni repite el resumen.
 
+57. **El Centro de Comando deja de ser una ventana**: sus dos bloques (perfiles y
+    estado/acciones) se abren desde Ajustes > Sistema y Tab pasa de uno a otro.
+    La cabecera de Ajustes ya no ofrece un botón aparte, así que no hay dos
+    puertas al mismo contenido. Todo lo que había sigue ahí: los seis perfiles,
+    contraste, destellos, diagnóstico, ajustes nativos y preparación del cliente.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con

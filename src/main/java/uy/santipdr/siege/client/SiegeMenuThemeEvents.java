@@ -87,24 +87,6 @@ public final class SiegeMenuThemeEvents {
             field.setTextColorUneditable(SiegeConfig.highContrast ? 0xFFD5D7D8 : SiegeTheme.MUTED);
         }
 
-        if (screen instanceof SiegeSettingsScreen) {
-            int buttonWidth = screen.width < 360 ? 54 : Math.min(132, Math.max(96, screen.width / 6));
-            String currentVersion = version();
-            String shortVersion = compactVersion(currentVersion);
-            String text = screen.width < 360 ? shortVersion : label("COMANDO " + shortVersion, "COMMAND " + shortVersion);
-            SiegeClientProfile.Profile profile = SiegeRuntimeStatus.profile();
-            SiegeButton system = new SiegeButton(Math.max(8, screen.width - buttonWidth - 8), 7, buttonWidth, 19,
-                    Component.literal(text), b -> {
-                        SiegeUiSounds.click();
-                        Minecraft.getInstance().setScreen(new SiegeSystemScreen(screen));
-                    }, SiegeClientProfile.accent(profile)).withIcon("shield").setCompactCenter(true);
-            if (screen.width >= 430) system.withBadge(SiegeClientProfile.shortLabel(profile, spanish()));
-            system.setTooltip(Tooltip.create(Component.literal(label(
-                    "Centro de comando: perfiles, prioridades, diagnóstico y salud del cliente.",
-                    "Command center: profiles, priorities, diagnostics and client health."))));
-            event.addListener(system);
-        }
-
         if (!nativeDialog(screen)) return;
         boundScreen = screen;
         buttons.clear();

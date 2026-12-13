@@ -295,6 +295,19 @@ public final class SiegeSettingsScreen extends Screen {
                 // 5.63: the Command Center added a second door to profiles, diagnostics and
                 // native options. Its priority toggles now live here, so only diagnostics
                 // keeps a dedicated entry.
+                // El centro de comando deja de ser una ventana: sus dos bloques se
+                // abren desde aqui y Tab pasa de uno a otro.
+                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
+                        "PERFILES DEL CLIENTE  ·  " + SiegeClientProfile.label(SiegeClientProfile.detect(), spanish()),
+                        "CLIENT PROFILES  ·  " + SiegeClientProfile.label(SiegeClientProfile.detect(), false))),
+                        b -> { SiegeUiSounds.confirm(); minecraft.setScreen(
+                                new SiegeSystemScreen(this, SiegeSystemScreen.Area.PROFILES)); },
+                        SiegeClientProfile.accent(SiegeClientProfile.detect())).withIcon("shield"), y); y += h + gap;
+                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
+                        "ESTADO Y ACCIONES DEL CLIENTE", "CLIENT STATUS AND ACTIONS")),
+                        b -> { SiegeUiSounds.confirm(); minecraft.setScreen(
+                                new SiegeSystemScreen(this, SiegeSystemScreen.Area.ACTIONS)); },
+                        SiegeRuntimeStatus.healthAccent()).withIcon("overview"), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("DIAGNÓSTICO Y RECUPERACIÓN", "DIAGNOSTICS & RECOVERY")),
                         b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeDiagnosticsScreen(this)); }, SiegeRuntimeStatus.healthAccent()).withIcon("overview"), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("AJUSTES NATIVOS DE MINECRAFT", "MINECRAFT OPTIONS")),

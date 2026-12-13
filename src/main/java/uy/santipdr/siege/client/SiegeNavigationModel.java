@@ -36,7 +36,8 @@ public final class SiegeNavigationModel {
             // cabecera decia "SIEGE // SISTEMA" adentro de un modulo de chat.
             case "SiegeCopyPasteScreen" -> d(Section.COPYPASTE, "MIS TEXTOS", "MY TEXTS", "CPM", 0xFF68C6D8);
             case "SiegeSettingsScreen" -> d(Section.SETTINGS, "CONFIGURACIÓN", "SETTINGS", "CFG", 0xFFE54852);
-            case "SiegeSystemScreen" -> d(Section.COMMAND, "CENTRO DE COMANDO", "COMMAND CENTER", "CMD", 0xFF68C6D8);
+            // 5.67: el centro de comando vive dentro de Ajustes > Sistema.
+            case "SiegeSystemScreen" -> d(Section.SETTINGS, "AJUSTES // SISTEMA", "SETTINGS // SYSTEM", "CFG", 0xFFE54852);
             case "SiegeDiagnosticsScreen" -> d(Section.DIAGNOSTICS, "DIAGNÓSTICO", "DIAGNOSTICS", "DIA", 0xFFE89B59);
             case "SiegeSceneScreen" -> d(Section.BACKGROUNDS, "FONDOS", "BACKGROUNDS", "BG", 0xFF789BFF);
             case "IntelPortraitScreen" -> d(Section.INSPECTOR, "INSPECTOR INTEL", "INTEL INSPECTOR", "VIEW", 0xFFD6AE65);

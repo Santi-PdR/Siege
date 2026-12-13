@@ -161,7 +161,7 @@ public final class SiegeCommandPaletteScreen extends Screen {
             case "copypaste" -> new SiegeCopyPasteScreen(parent);
             case "settings" -> new SiegeSettingsScreen(parent);
             case "diagnostics" -> new SiegeDiagnosticsScreen(parent);
-            case "command" -> new SiegeSystemScreen(parent);
+            case "command" -> new SiegeSystemScreen(parent, SiegeSystemScreen.Area.PROFILES);
             default -> null;
         };
         if (target != null) minecraft.setScreen(target);

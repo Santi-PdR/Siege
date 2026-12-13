@@ -608,3 +608,18 @@ assert '"LÍMITE DEL ARCHIVO\\n' in supplemental or "LÍMITE DEL ARCHIVO" in sup
 assert 'label("SECCIONES", "SECTIONS")' in guide
 
 print("SIEGE 5.67 el expediente abre con el indice de sus bloques")
+
+# ---------------- el centro de comando deja de ser una ventana
+system_src = (CLIENT / "SiegeSystemScreen.java").read_text(encoding="utf-8")
+settings_src = (CLIENT / "SiegeSettingsScreen.java").read_text(encoding="utf-8")
+theme_src = (CLIENT / "SiegeMenuThemeEvents.java").read_text(encoding="utf-8")
+assert "public enum Area { PROFILES, ACTIONS }" in system_src
+assert "new SiegeSystemScreen(screen)" not in theme_src, \
+    "la cabecera sigue abriendo el centro de comando como ventana propia"
+assert "SiegeSystemScreen.Area.PROFILES" in settings_src and "SiegeSystemScreen.Area.ACTIONS" in settings_src, \
+    "Ajustes no ofrece los dos bloques del centro de comando"
+assert "GLFW_KEY_TAB" in system_src, "no se puede pasar de un bloque al otro"
+assert "areaLabel(" in system_src and "\"PERFILES\"" in system_src
+assert "AJUSTES // SISTEMA" in (CLIENT / "SiegeNavigationModel.java").read_text(encoding="utf-8")
+
+print("SIEGE 5.67 el centro de comando vive en Ajustes")

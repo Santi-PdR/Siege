@@ -23,7 +23,8 @@ public final class NavigationIdentityTest {
         expect("uy.santipdr.siege.client.SiegeEvidenceReelScreen", SiegeNavigationModel.Section.MEDIA, "MED", "EVIDENCE");
         expect("uy.santipdr.siege.client.SiegeMediaRoomScreen", SiegeNavigationModel.Section.MEDIA, "MED", "MEDIA ROOM");
         expect("uy.santipdr.siege.client.SiegeSettingsScreen", SiegeNavigationModel.Section.SETTINGS, "CFG", "SETTINGS");
-        expect("uy.santipdr.siege.client.SiegeSystemScreen", SiegeNavigationModel.Section.COMMAND, "CMD", "COMMAND CENTER");
+        // 5.67: el centro de comando es un bloque de Ajustes, no una ventana aparte.
+        expect("uy.santipdr.siege.client.SiegeSystemScreen", SiegeNavigationModel.Section.SETTINGS, "CFG", "SETTINGS // SYSTEM");
         expect("uy.santipdr.siege.client.SiegeDiagnosticsScreen", SiegeNavigationModel.Section.DIAGNOSTICS, "DIA", "DIAGNOSTICS");
         // 5.65: CopyPasteMod dejo de caer en SISTEMA y tiene su propia cabecera.
         expect("uy.santipdr.siege.client.SiegeCopyPasteScreen", SiegeNavigationModel.Section.COPYPASTE, "CPM", "MY TEXTS");

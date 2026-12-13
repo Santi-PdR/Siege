@@ -17,9 +17,36 @@ public final class SiegeSystemScreen extends Screen {
     private boolean compact;
     private SiegeButton diagnosticsButton, contrastButton, flashesButton;
 
+    /** Bloque del centro de comando que se muestra al abrir. */
+    public enum Area { PROFILES, ACTIONS }
+
+    private final Area area;
+
     public SiegeSystemScreen(Screen parent) {
+        this(parent, Area.PROFILES);
+    }
+
+    /**
+     * Centro de comando embebido en Ajustes.
+     *
+     * Deja de ser una ventana propia: Ajustes > Sistema abre su bloque de
+     * perfiles o el de acciones, y el resto de la pantalla sigue siendo la de
+     * siempre. La clase se conserva porque Ajustes no puede dibujar tarjetas de
+     * diagnostico sin este codigo.
+     */
+    public SiegeSystemScreen(Screen parent, Area area) {
         super(Component.literal("SIEGE // COMMAND CENTER"));
         this.parent = parent;
+        this.area = area == null ? Area.PROFILES : area;
+    }
+
+    public Area area() { return area; }
+
+    /** Etiqueta corta del bloque, para el encabezado de Ajustes. */
+    public static String areaLabel(Area area, boolean spanish) {
+        return area == Area.PROFILES
+                ? (spanish ? "PERFILES" : "PROFILES")
+                : (spanish ? "ACCIONES Y DIAGNÓSTICO" : "ACTIONS AND DIAGNOSTICS");
     }
 
     @Override
@@ -48,8 +75,8 @@ public final class SiegeSystemScreen extends Screen {
         int bottomRows = compact ? 3 : 2;
         int controlsTop = panelBottom - bottomRows * controlH - (bottomRows - 1) * 5 - 9;
         profileBottom = controlsTop - 10;
-        initProfiles(controlH);
-        initActions(controlsTop, controlH);
+        if (area == Area.PROFILES) initProfiles(controlH);
+        else initActions(controlsTop, controlH);
         refreshButtons();
     }
 
@@ -151,6 +178,14 @@ public final class SiegeSystemScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // Tab alterna los dos bloques del centro de comando: antes habia que
+        // volver al menu y entrar por la otra puerta.
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
+            Area next = area == Area.PROFILES ? Area.ACTIONS : Area.PROFILES;
+            SiegeUiSounds.category();
+            minecraft.setScreen(new SiegeSystemScreen(parent, next));
+            return true;
+        }
         int left = org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT;
         int right = org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT;
         int up = org.lwjgl.glfw.GLFW.GLFW_KEY_UP;
@@ -199,7 +234,7 @@ public final class SiegeSystemScreen extends Screen {
         SiegeTheme.panel(g, panelX, panelY, panelW, Math.max(6, panelBottom - panelY), profileAccent);
         renderHeader(g);
         renderPriorityCards(g);
-        renderProfiles(g);
+        if (area == Area.PROFILES) renderProfiles(g);
         renderOperationalSummary(g);
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
@@ -212,7 +247,9 @@ public final class SiegeSystemScreen extends Screen {
         // La tecla de los perfiles se dice en el encabezado: era la unica forma de
         // enterarse de que las flechas y Enter tambien funcionan aca.
         detail = SiegeTextFit.cutPlain(detail, Math.max(40, contentW / 2 - 8)) + "  ·  "
-                + label("←→ PERFIL · ENTER APLICA", "←→ PROFILE · ENTER APPLIES");
+                + (area == Area.PROFILES
+                        ? label("←→ PERFIL · ENTER APLICA", "←→ PROFILE · ENTER APPLIES")
+                        : label("ENTER EJECUTA · TAB CAMBIA", "ENTER RUNS · TAB SWITCHES"));
         SiegeScreenChrome.renderHeader(g, this, contentX, panelY + 7, contentW, detail);
         String profileLine = profile == SiegeClientProfile.Profile.CUSTOM
                 ? label("PERSONALIZADO · MÁS CERCANO: ", "CUSTOM · NEAREST: ")
