@@ -231,6 +231,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     y la paleta (Ctrl+K) los conmuta sin pasar por la pantalla. Antes había dos
     interruptores para el mismo valor y podían desincronizarse.
 
+60. **El tope de la paleta acompaña al catálogo**: con 18 acciones, un tope fijo
+    de 16 habría dejado las dos últimas fuera del listado sin avisar. Ahora el
+    tope es el tamaño del catálogo y la pantalla sigue recortando a sus filas.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con
