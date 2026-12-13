@@ -97,7 +97,18 @@ public final class SiegeImportQueue {
         return running;
     }
 
+    /**
+     * El proximo trabajo vencido, si no hay uno corriendo.
+     *
+     * La cola no entrega un segundo trabajo mientras el primero esta en curso:
+     * la descarga comparte un solo hilo de trabajo y dos yt-dlp a la vez sobre
+     * la misma carpeta se pelean por los nombres. Es una regla de la cola, no
+     * de quien la usa.
+     */
     private Entry nextDue(long now) {
+        for (Entry entry : entries) {
+            if (entry.state() == State.RUNNING) return null;
+        }
         for (Entry entry : entries) {
             if (entry.state() == State.WAITING && entry.dueAt() <= now) return entry;
         }

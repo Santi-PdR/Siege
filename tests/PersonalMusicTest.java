@@ -242,25 +242,36 @@ public final class PersonalMusicTest {
         check(queue.running() == 1, "uno corriendo");
         check(queue.takeNext(now) == null, "no se solapan dos trabajos");
 
-        // Primer fallo: vuelve a la cola, pero no antes de la espera.
+        // Primer fallo: A vuelve a la cola con una espera por delante.
         queue.complete(first, false, "HTTP 429", now);
-        check(queue.takeNext(now) == null, "un fallo no salta de inmediato");
         check(queue.pending() == 2, "el fallido sigue pendiente");
-        check(queue.takeNext(now + 10_000L) != null, "el reintento llega a los 10 s");
 
-        // Segundo y tercer fallo: queda fallado y deja pasar al siguiente.
-        SiegeImportQueue.Entry retried = queue.takeNext(now + 10_001L);
-        queue.complete(retried, false, "HTTP 429", now + 10_001L);
-        SiegeImportQueue.Entry second = queue.takeNext(now + 70_000L);
+        // Mientras A espera su reintento, la cola no se queda quieta: avanza con
+        // B, que ya estaba listo. Un fallo no frena al siguiente.
+        SiegeImportQueue.Entry second = queue.takeNext(now);
         check(second != null && second.link().equals("https://youtu.be/bbb"),
-                "tras el fallo definitivo avanza el siguiente: " + (second == null ? "null" : second.link()));
-        queue.complete(second, true, "", now + 70_000L);
-        check(queue.failed() >= 1, "hay un fallo registrado");
+                "un fallo en espera no frena al siguiente");
+        queue.complete(second, true, "", now);
+        check(queue.failed() == 0, "B se bajo bien");
+
+        // A vuelve a intentarlo cuando vence su espera.
+        SiegeImportQueue.Entry retried = queue.takeNext(now + 10_000L);
+        check(retried != null && retried.link().equals("https://youtu.be/aaa"), "A se reintenta a los 10 s");
+        check(queue.takeNext(now + 10_000L) == null, "no se solapan dos trabajos");
+        queue.complete(retried, false, "HTTP 429", now + 10_000L);
+        check(queue.takeNext(now + 10_000L) == null, "segundo fallo tampoco salta de inmediato");
+        SiegeImportQueue.Entry last = queue.takeNext(now + 70_000L);
+        check(last != null && last.link().equals("https://youtu.be/aaa"), "tercer intento a los 60 s");
+        queue.complete(last, false, "HTTP 429", now + 70_000L);
+        check(queue.failed() == 1, "tras tres intentos queda fallado");
+        check(queue.takeNext(now + 70_000L) == null, "un fallado definitivo no se toma solo");
+
         check(queue.retry("https://youtu.be/aaa", now + 80_000L), "un fallado se puede reintentar");
         check(!queue.retry("https://youtu.be/bbb", now + 80_000L), "uno bueno no se reintenta");
         check(queue.retryAll(now + 80_000L) == 0, "no queda nada roto");
         check(queue.clearFinished() == 1, "el completado se limpia");
         check(queue.size() >= 1, "los pendientes siguen en la cola");
+        check(queue.takeNext(now + 80_000L) != null, "el reintentado vuelve a salir");
 
         SiegeImportQueue batch = new SiegeImportQueue();
         int added = batch.enqueueMissing(
