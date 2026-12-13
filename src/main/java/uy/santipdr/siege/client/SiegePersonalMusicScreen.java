@@ -637,8 +637,8 @@ public final class SiegePersonalMusicScreen extends Screen {
         // pistas suenan de verdad y cuantas esperan conversion.
         // Se cuelgan del listado que ya se refresca cada medio segundo: dibujar
         // no debe volver a recorrer la carpeta en cada cuadro.
-        int ready = tracks.isEmpty() ? 0 : readyCount;
-        int waiting = tracks.isEmpty() ? 0 : waitingCount;
+        int ready = readyCount;
+        int waiting = waitingCount;
         String summary = ready + label(ready == 1 ? " suena" : " suenan", ready == 1 ? " ready" : " ready")
                 + (waiting > 0 ? " · " + waiting + label(" para convertir", " to convert") : "");
         g.drawString(font, fit(summary, panelW - 24), panelX + 10, y + 11, SiegeTheme.MUTED, false);
