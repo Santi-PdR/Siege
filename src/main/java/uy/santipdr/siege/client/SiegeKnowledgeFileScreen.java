@@ -151,7 +151,7 @@ public final class SiegeKnowledgeFileScreen extends Screen {
 
     /** Nombre corto del parrafo: su primera frase, recortada para el indice. */
     private String paragraphTitle(String paragraph) {
-        String flat = paragraph.replace('\\n', ' ').strip();
+        String flat = paragraph.replace('\n', ' ').strip();
         int end = flat.length();
         for (int i = 0; i < flat.length(); i++) {
             char c = flat.charAt(i);
