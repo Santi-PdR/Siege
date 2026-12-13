@@ -182,6 +182,13 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     suficiente, se cierra con "No further records are currently available." en vez
     de dejar el texto como si faltara contenido por cargar.
 
+52. **Ctrl+K abre una paleta de acciones** en cualquier pantalla de SIEGE: se
+    escribe el destino y Enter lo abre; sin texto aparecen los catorce destinos en
+    orden de uso. Incluye los interruptores de música y alto contraste, que antes
+    obligaban a entrar a Ajustes. Las flechas mueven la selección, AvPág/RePág la
+    paginan, Esc cierra y un clic fuera también. Mientras CopyPasteMod espera una
+    tecla, Ctrl+K es una tecla candidata y no abre nada.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que
