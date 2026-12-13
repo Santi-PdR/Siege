@@ -125,6 +125,7 @@ MUSIC_LIB = read("src/main/java/uy/santipdr/siege/client/SiegePersonalLibrary.ja
 DIAG = read("src/main/java/uy/santipdr/siege/client/SiegeDiagnosticReport.java")
 # La pantalla ofrece convertir de una vez todo lo que no sea WAV.
 assert "public static List<SiegePersonalTrack> pendingConversions()" in MUSIC
+assert "conversionBatch()" in JAVA_TEST
 assert "public static int convertAllPending()" in MUSIC
 assert "private static void pumpConversions()" in MUSIC
 assert "public static int conversionsPending()" in MUSIC

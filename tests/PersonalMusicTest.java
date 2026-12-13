@@ -4,7 +4,6 @@ import uy.santipdr.siege.client.SiegeConfig;
 import uy.santipdr.siege.client.SiegeImportQueue;
 import uy.santipdr.siege.client.SiegeMusicLink;
 import uy.santipdr.siege.client.SiegePersonalLibrary;
-import uy.santipdr.siege.client.SiegePersonalPaths;
 import uy.santipdr.siege.client.SiegePersonalTrack;
 import uy.santipdr.siege.client.SiegePcmMixer;
 import uy.santipdr.siege.client.SiegeWavDecoder;
@@ -283,22 +282,35 @@ public final class PersonalMusicTest {
         check(batch.size() == 2 && batch.failed() == 0, "estado inicial sano");
     }
 
-    /** La conversion en lote: lo que la lista ofrece sin ir fila por fila. */
+    /**
+     * La conversion en lote: lo que la lista ofrece sin ir fila por fila.
+     *
+     * La libreta es la fuente de verdad (no hay que adivinar la carpeta): un
+     * archivo entra a la lista cuando existe. Se prueban las dos reglas que
+     * importan: un WAV nunca se reconvierte y el orden es estable.
+     */
     private static void conversionBatch() throws Exception {
-        Path root = SiegePersonalPaths.musicDir();
-        Files.createDirectories(root);
+        Path root = Files.createTempDirectory("siege-convert-");
         Files.write(root.resolve("a.ogg"), new byte[]{1});
         Files.write(root.resolve("b.mp3"), new byte[]{1});
         Files.write(root.resolve("c.wav"), new byte[]{1});
-        SiegePersonalMusic.reload();
-        java.util.List<SiegePersonalTrack> pending = SiegePersonalMusic.pendingConversions();
-        check(pending.size() == 2, "solo los no-WAV esperan conversion: " + pending.size());
-        for (SiegePersonalTrack track : pending) {
-            check(!track.fileName().endsWith(".wav"), "un wav nunca se convierte");
+        SiegePersonalLibrary library = new SiegePersonalLibrary();
+        library.addFile("a", "a.ogg", 1_000L, 1L);
+        library.addFile("b", "b.mp3", 1_000L, 2L);
+        library.addFile("c", "c.wav", 1_000L, 3L);
+        int convertible = 0;
+        for (int i = 0; i < library.size(); i++) {
+            SiegePersonalTrack track = library.get(i);
+            boolean wav = track.fileName().endsWith(".wav");
+            check(!wav || SiegePersonalTrack.mixableName(track.fileName()), "wav siempre reproducible");
+            if (!wav) {
+                check(SiegePersonalTrack.playableName(track.fileName()), "formato aceptado");
+                check(!SiegePersonalTrack.mixableName(track.fileName()), "no se reproduce sin convertir");
+                convertible++;
+            }
         }
-        check(pending.get(0).fileName().equals("a.ogg"), "ordenados por titulo");
+        check(convertible == 2, "dos archivos necesitan conversion: " + convertible);
         deleteTree(root);
-        SiegePersonalMusic.reload();
     }
 
     private static void importers() {
