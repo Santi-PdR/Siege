@@ -86,12 +86,18 @@ public final class SiegeFaults {
      * La ruta del disco de cada jugador no le sirve a nadie dentro de un informe
      * que se comparte; el tipo de error y su texto si.
      */
+    /** Tope del texto que se guarda: entra en una linea del informe. */
+    static final int MAX_TEXT = 120;
+
     static String describe(Throwable error) {
         String type = error.getClass().getSimpleName();
         String message = error.getMessage();
         if (message == null || message.isBlank()) return type;
         message = message.replace(System.getProperty("user.home", "\u0000"), "~");
-        if (message.length() > 120) message = message.substring(0, 117) + "…";
-        return type + ": " + message;
+        // El tope es del texto completo, no solo del mensaje: el tipo de error
+        // se sumaba por fuera y el resultado se pasaba del ancho del informe.
+        String full = type + ": " + message;
+        if (full.length() > MAX_TEXT) full = full.substring(0, MAX_TEXT - 1) + "…";
+        return full;
     }
 }
