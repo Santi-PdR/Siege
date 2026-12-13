@@ -22,8 +22,8 @@ public final class GuideRegressionTest {
             int tabCount = SiegeGuideData.Category.values().length;
             for (int i = 0; i < tabCount; i++) {
                 int x = 8 + i % l.columns() * (l.tabWidth() + 4);
-                int y = 34 + i / l.columns() * 22;
-                check(x + l.tabWidth() <= w - 8 && y + 18 < l.searchY(), "tab bounds");
+                int y = l.tabY(i);
+                check(x + l.tabWidth() <= w - 8 && y + l.tabHeight() < l.searchY(), "tab bounds");
             }
             // 5.67: siete secciones en una sola biblioteca. Solo el ancho minimo
             // reparte las pestanas en varias filas; nunca se apilan sin control.
