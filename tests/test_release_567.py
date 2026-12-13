@@ -699,3 +699,10 @@ assert "siege-menu-$VERSION.jar" in fetch, "el jar no recupera su nombre canonic
 assert "fetch-branch-jar.sh" in (ROOT / "README.md").read_text(encoding="utf-8"), \
     "el README no documenta la descarga de una rama"
 print("SIEGE 5.67 el jar de una rama se descarga sin publicar")
+
+# ---------------- el changelog de la version existe y el README lo enlaza
+changelog = (ROOT / "docs" / "CHANGELOG-5.67.0.md").read_text(encoding="utf-8")
+assert "SIEGE 5.67.0" in changelog and "scripts/fetch-branch-jar.sh" in changelog
+assert "CHANGELOG-5.67.0.md" in (ROOT / "README.md").read_text(encoding="utf-8")
+assert "Sin tag ni release" in changelog, "el changelog debe decir que no se publico"
+print("SIEGE 5.67 changelog de la version enlazado")

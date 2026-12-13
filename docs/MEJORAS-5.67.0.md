@@ -264,6 +264,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     `siege-menu-<versión>.jar` con su SHA-256. Se niega si la compilación no está
     en verde. Así se entrega un binario verificable sin crear tag ni release.
 
+67. **El changelog de 5.67 existe y está enlazado**: `docs/CHANGELOG-5.67.0.md`
+    cuenta la tanda por ejes (despliegue, biblioteca, centro de comando,
+    interruptores, lenguaje, entrega del JAR) y el README lo enlaza en el lugar
+    de la documentación actual.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con
