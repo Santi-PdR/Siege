@@ -106,8 +106,12 @@ assert "new SiegeArchiveScreen(this)" in GUIDE
 assert '"third-justice"' in GUIDE_SUPPLEMENTAL
 assert "SHELLSHOCK" in ARCHIVE_DATA and "MUTILATED" in ARCHIVE_DATA
 assert "new SiegeArchiveScreen(this)" not in SYSTEM
-for section in ("APPEARANCE", "MOTION", "AUDIO", "INTEL", "ACCESSIBILITY", "BACKGROUNDS", "SYSTEM"):
-    assert section in SETTINGS
+# 5.67 junta ocho secciones en cinco sin perder ningun control.
+for section in ("VISUALS", "AUDIO", "READING", "HOTKEYS", "SYSTEM"):
+    assert section in SETTINGS, section
+for moved in ("panelDarkness", "backgroundMotionIntensity", "scanlineIntensity",
+              "intelReadingMode", "highContrast", "reducedMotion"):
+    assert moved in SETTINGS, moved
 
 assert "SiegeRuntimeStatus.readiness()" not in SCREEN_CHROME
 assert "readiness() + \"%\"" not in SCREEN_CHROME

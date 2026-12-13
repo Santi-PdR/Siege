@@ -406,3 +406,21 @@ events = (CLIENT / "SiegeMenuThemeEvents.java").read_text(encoding="utf-8")
 assert "!SiegeVanillaChrome.topBandBusy(screen)" in events, "el borrado del titulo nativo no respeta las pestanas"
 
 print("SIEGE 5.67 crear mundo conserva sus pestanas")
+
+# ---------------- Ajustes: cinco secciones en vez de ocho, sin perder controles
+settings = (CLIENT / "SiegeSettingsScreen.java").read_text(encoding="utf-8")
+assert "private enum Section { VISUALS, AUDIO, READING, HOTKEYS, SYSTEM }" in settings, \
+    "Ajustes no se redujo a cinco secciones"
+for moved in ("panelDarkness", "backgroundMotionIntensity", "backgroundSceneSeconds",
+              "backgroundCrossfadeSeconds", "scanlineIntensity", "interferenceIntensity",
+              "intelReadingMode", "comfortableReading", "highContrast", "reducedMotion",
+              "autoContrast", "uiVolume", "hoverSounds", "musicVolume"):
+    assert moved in settings, f"Ajustes perdio {moved} al fusionar secciones"
+assert "profileRow(" in settings and "cycleProfile()" in settings, \
+    "los perfiles no caben en una fila"
+assert settings.count('label("APLICAR PERFIL ", "APPLY PROFILE ")') == 0, \
+    "los seis botones de perfil de ancho completo siguen ahi"
+assert "GROUP_H" in settings, "no hay separadores de bloque"
+assert "CONTROLES NATIVOS DE MINECRAFT" in settings, "los controles nativos no se alcanzan"
+
+print("SIEGE 5.67 ajustes en cinco secciones")

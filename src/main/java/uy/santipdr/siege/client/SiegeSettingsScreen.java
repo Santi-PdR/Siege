@@ -32,12 +32,12 @@ public final class SiegeSettingsScreen extends Screen {
     /** Aviso corto en el pie, solo cuando hay algo que decir. */
     private String notice = "";
 
-    public SiegeSettingsScreen(Screen parent) { this(parent, Section.APPEARANCE); }
+    public SiegeSettingsScreen(Screen parent) { this(parent, Section.VISUALS); }
 
     private SiegeSettingsScreen(Screen parent, Section section) {
         super(Component.literal("SIEGE // SETTINGS"));
         this.parent = parent;
-        this.section = section == null ? Section.APPEARANCE : section;
+        this.section = section == null ? Section.VISUALS : section;
     }
 
     @Override
@@ -120,8 +120,10 @@ public final class SiegeSettingsScreen extends Screen {
         int gap = compact ? 5 : 6;
         int y = 0;
         switch (section) {
-            case APPEARANCE -> {
+            case VISUALS -> {
+                add(profileRow(gap), y); y += h + gap;
                 add(graphicsButton(h), y); y += h + gap;
+                add(group(label("PANEL", "PANEL")), y); y += GROUP_H;
                 add(toggle(label("MOSTRAR BUILD", "SHOW BUILD LABEL"), () -> SiegeConfig.showBuildLabel,
                         () -> SiegeConfig.showBuildLabel = !SiegeConfig.showBuildLabel, SiegeTheme.RED, h), y); y += h + gap;
                 add(new SiegeSlider(0, 0, 100, sliderH,
@@ -129,23 +131,50 @@ public final class SiegeSettingsScreen extends Screen {
                         Math.round((SiegeConfig.panelDarkness - 20) * 100.0F / 70.0F),
                         p -> SiegeConfig.panelDarkness = 20 + Math.round(p * 70.0F / 100.0F))
                         .withValueText(p -> (20 + Math.round(p * 70.0F / 100.0F)) + "%"), y); y += sliderH + gap;
-                add(profileButton(SiegeClientProfile.Profile.CINEMATIC, h), y); y += h + gap;
-                add(profileButton(SiegeClientProfile.Profile.TACTICAL, h), y); y += h + gap;
-                add(profileButton(SiegeClientProfile.Profile.PERFORMANCE, h), y); y += h + gap;
-            }
-            case MOTION -> {
+                add(group(label("ESCENA Y FONDOS", "SCENE AND BACKGROUNDS")), y); y += GROUP_H;
+                add(toggle(label("FONDOS ANIMADOS", "ANIMATED BACKGROUNDS"), () -> SiegeConfig.animatedBackgrounds,
+                        () -> SiegeConfig.animatedBackgrounds = !SiegeConfig.animatedBackgrounds, SiegeTheme.BLUE, h), y); y += h + gap;
+                add(new SiegeSlider(0, 0, 100, sliderH,
+                        Component.literal(label("MOVIMIENTO DEL FONDO", "BACKGROUND MOTION")),
+                        SiegeConfig.backgroundMotionIntensity,
+                        p -> SiegeConfig.backgroundMotionIntensity = p)
+                        .withAccent(SiegeTheme.CYAN).withValueText(p -> p + "%"), y); y += sliderH + gap;
+                add(new SiegeSlider(0, 0, 100, sliderH,
+                        Component.literal(label("DURACIÓN DE ESCENA", "SCENE DURATION")),
+                        Math.round((SiegeConfig.backgroundSceneSeconds - 12) * 100.0F / 48.0F),
+                        p -> SiegeConfig.backgroundSceneSeconds = 12 + Math.round(p * 48.0F / 100.0F))
+                        .withAccent(SiegeTheme.BLUE).withValueText(p -> (12 + Math.round(p * 48.0F / 100.0F)) + "s"), y); y += sliderH + gap;
+                add(new SiegeSlider(0, 0, 100, sliderH,
+                        Component.literal(label("FUNDIDO ENTRE ESCENAS", "SCENE CROSSFADE")),
+                        SiegeConfig.backgroundCrossfadeSeconds * 10,
+                        p -> SiegeConfig.backgroundCrossfadeSeconds = Math.round(p * 10.0F / 100.0F))
+                        .withAccent(SiegeTheme.CYAN).withValueText(p -> Math.round(p * 10.0F / 100.0F) + "s"), y); y += sliderH + gap;
+                add(new SiegeSlider(0, 0, 100, sliderH,
+                        Component.literal(label("OSCURIDAD DEL FONDO", "BACKGROUND DARKNESS")),
+                        Math.round(SiegeConfig.backgroundDarkness * 100.0F / 70.0F),
+                        p -> SiegeConfig.backgroundDarkness = Math.round(p * 70.0F / 100.0F))
+                        .withAccent(SiegeTheme.BLUE).withValueText(p -> Math.round(p * 70.0F / 100.0F) + "%"), y); y += sliderH + gap;
+                add(toggle(label("LÍNEAS DE ESCANEO", "SCANLINES"), () -> SiegeConfig.scanlines,
+                        () -> { SiegeConfig.scanlines = !SiegeConfig.scanlines; if (SiegeConfig.scanlines && SiegeConfig.scanlineIntensity == 0) SiegeConfig.scanlineIntensity = 45; }, SiegeTheme.BLUE, h), y); y += h + gap;
+                add(new SiegeSlider(0, 0, 100, sliderH,
+                        Component.literal(label("INTENSIDAD DE SCANLINES", "SCANLINE INTENSITY")), SiegeConfig.scanlineIntensity,
+                        p -> { SiegeConfig.scanlineIntensity = p; SiegeConfig.scanlines = p > 0; })
+                        .withAccent(SiegeTheme.BLUE), y); y += sliderH + gap;
+                add(group(label("MOVIMIENTO", "MOTION")), y); y += GROUP_H;
                 add(toggle(label("EFECTOS TÁCTICOS", "TACTICAL EFFECTS"), () -> SiegeConfig.menuEffects,
                         () -> SiegeConfig.menuEffects = !SiegeConfig.menuEffects, SiegeTheme.RED, h), y); y += h + gap;
-                add(toggle(label("MOVIMIENTO REDUCIDO", "REDUCED MOTION"), () -> SiegeConfig.reducedMotion,
-                        () -> SiegeConfig.reducedMotion = !SiegeConfig.reducedMotion, SiegeTheme.CYAN, h), y); y += h + gap;
-                add(toggle(label("REDUCIR DESTELLOS", "REDUCE FLASHES"), () -> SiegeConfig.reduceFlashes,
-                        () -> SiegeConfig.reduceFlashes = !SiegeConfig.reduceFlashes, SiegeTheme.GREEN, h), y); y += h + gap;
                 add(toggle(label("INTERFERENCIA DEL TÍTULO", "TITLE INTERFERENCE"), () -> SiegeConfig.titleInterference,
                         () -> SiegeConfig.titleInterference = !SiegeConfig.titleInterference, SiegeTheme.RED, h), y); y += h + gap;
                 add(new SiegeSlider(0, 0, 100, sliderH,
                         Component.literal(label("INTENSIDAD DE INTERFERENCIA", "INTERFERENCE INTENSITY")),
                         SiegeConfig.interferenceIntensity, p -> SiegeConfig.interferenceIntensity = p)
                         .withValueText(p -> p + "%"), y); y += sliderH + gap;
+                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("GALERÍA DE FONDOS", "BACKGROUND GALLERY")),
+                        b -> { SECTION_SCROLL.put(section, scrollOffset); SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeSceneScreen(this)); }, SiegeTheme.BLUE)
+                        .withIcon("image"), y); y += h + gap;
+                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("REACTIVAR ROTACIÓN", "RESUME ROTATION")),
+                        b -> { SiegeConfig.selectedScene = -1; SiegeConfig.animatedBackgrounds = true; SiegeConfig.save(); SiegeUiSounds.confirm(); }, SiegeTheme.BLUE)
+                        .withIcon("play"), y); y += h + gap;
             }
             case AUDIO -> {
                 add(toggle(label("MÚSICA", "MUSIC"), () -> SiegeConfig.music,
@@ -198,6 +227,7 @@ public final class SiegeSettingsScreen extends Screen {
                             b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegePersonalMusicScreen(SiegeSettingsScreen.this)); },
                             SiegeTheme.GREEN).withIcon("music"), y); y += h + gap;
                 }
+                add(group(label("SONIDOS DE INTERFAZ", "INTERFACE SOUNDS")), y); y += GROUP_H;
                 add(toggle(label("SONIDOS DE INTERFAZ", "UI SOUNDS"), () -> SiegeConfig.uiSounds,
                         () -> SiegeConfig.uiSounds = !SiegeConfig.uiSounds, SiegeTheme.CYAN, h), y); y += h + gap;
                 add(new SiegeSlider(0, 0, 100, sliderH,
@@ -206,7 +236,8 @@ public final class SiegeSettingsScreen extends Screen {
                 add(toggle(label("SONIDO AL SEÑALAR", "HOVER SOUND"), () -> SiegeConfig.hoverSounds,
                         () -> SiegeConfig.hoverSounds = !SiegeConfig.hoverSounds, SiegeTheme.CYAN, h), y); y += h + gap;
             }
-            case INTEL -> {
+            case READING -> {
+                add(group(label("EXPEDIENTES", "DOSSIERS")), y); y += GROUP_H;
                 add(toggle(label("MODO LECTURA AL ABRIR", "OPEN IN READING MODE"), () -> SiegeConfig.intelReadingMode,
                         () -> SiegeConfig.intelReadingMode = !SiegeConfig.intelReadingMode, GOLD, h), y); y += h + gap;
                 add(toggle(label("LECTURA CÓMODA", "COMFORTABLE READING"), () -> SiegeConfig.comfortableReading,
@@ -227,8 +258,7 @@ public final class SiegeSettingsScreen extends Screen {
                         () -> SiegeConfig.showIntelState = !SiegeConfig.showIntelState, GOLD, h), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("ABRIR INTEL", "OPEN INTEL")),
                         b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new IntelScreenV3(this)); }, GOLD).withIcon("intel"), y); y += h + gap;
-            }
-            case ACCESSIBILITY -> {
+                add(group(label("ACCESIBILIDAD", "ACCESSIBILITY")), y); y += GROUP_H;
                 add(toggle(label("CONTRASTE AUTOMÁTICO", "AUTO CONTRAST"), () -> SiegeConfig.autoContrast,
                         () -> SiegeConfig.autoContrast = !SiegeConfig.autoContrast, SiegeTheme.CYAN, h), y); y += h + gap;
                 add(toggle(label("ALTO CONTRASTE", "HIGH CONTRAST"), () -> SiegeConfig.highContrast,
@@ -237,46 +267,8 @@ public final class SiegeSettingsScreen extends Screen {
                         () -> SiegeConfig.reduceFlashes = !SiegeConfig.reduceFlashes, SiegeTheme.GREEN, h), y); y += h + gap;
                 add(toggle(label("MOVIMIENTO REDUCIDO", "REDUCED MOTION"), () -> SiegeConfig.reducedMotion,
                         () -> SiegeConfig.reducedMotion = !SiegeConfig.reducedMotion, SiegeTheme.GREEN, h), y); y += h + gap;
-                add(profileButton(SiegeClientProfile.Profile.CALM, h), y); y += h + gap;
-                add(profileButton(SiegeClientProfile.Profile.READING, h), y); y += h + gap;
             }
-            case BACKGROUNDS -> {
-                add(toggle(label("FONDOS ANIMADOS", "ANIMATED BACKGROUNDS"), () -> SiegeConfig.animatedBackgrounds,
-                        () -> SiegeConfig.animatedBackgrounds = !SiegeConfig.animatedBackgrounds, SiegeTheme.BLUE, h), y); y += h + gap;
-                add(new SiegeSlider(0, 0, 100, sliderH,
-                        Component.literal(label("MOVIMIENTO DEL FONDO", "BACKGROUND MOTION")),
-                        SiegeConfig.backgroundMotionIntensity,
-                        p -> SiegeConfig.backgroundMotionIntensity = p)
-                        .withAccent(SiegeTheme.CYAN).withValueText(p -> p + "%"), y); y += sliderH + gap;
-                add(new SiegeSlider(0, 0, 100, sliderH,
-                        Component.literal(label("DURACIÓN DE ESCENA", "SCENE DURATION")),
-                        Math.round((SiegeConfig.backgroundSceneSeconds - 12) * 100.0F / 48.0F),
-                        p -> SiegeConfig.backgroundSceneSeconds = 12 + Math.round(p * 48.0F / 100.0F))
-                        .withAccent(SiegeTheme.BLUE).withValueText(p -> (12 + Math.round(p * 48.0F / 100.0F)) + "s"), y); y += sliderH + gap;
-                add(new SiegeSlider(0, 0, 100, sliderH,
-                        Component.literal(label("FUNDIDO ENTRE ESCENAS", "SCENE CROSSFADE")),
-                        SiegeConfig.backgroundCrossfadeSeconds * 10,
-                        p -> SiegeConfig.backgroundCrossfadeSeconds = Math.round(p * 10.0F / 100.0F))
-                        .withAccent(SiegeTheme.CYAN).withValueText(p -> Math.round(p * 10.0F / 100.0F) + "s"), y); y += sliderH + gap;
-                add(new SiegeSlider(0, 0, 100, sliderH,
-                        Component.literal(label("OSCURIDAD DEL FONDO", "BACKGROUND DARKNESS")),
-                        Math.round(SiegeConfig.backgroundDarkness * 100.0F / 70.0F),
-                        p -> SiegeConfig.backgroundDarkness = Math.round(p * 70.0F / 100.0F))
-                        .withAccent(SiegeTheme.BLUE).withValueText(p -> Math.round(p * 70.0F / 100.0F) + "%"), y); y += sliderH + gap;
-                add(toggle(label("LÍNEAS DE ESCANEO", "SCANLINES"), () -> SiegeConfig.scanlines,
-                        () -> { SiegeConfig.scanlines = !SiegeConfig.scanlines; if (SiegeConfig.scanlines && SiegeConfig.scanlineIntensity == 0) SiegeConfig.scanlineIntensity = 45; }, SiegeTheme.BLUE, h), y); y += h + gap;
-                add(new SiegeSlider(0, 0, 100, sliderH,
-                        Component.literal(label("INTENSIDAD DE SCANLINES", "SCANLINE INTENSITY")), SiegeConfig.scanlineIntensity,
-                        p -> { SiegeConfig.scanlineIntensity = p; SiegeConfig.scanlines = p > 0; })
-                        .withAccent(SiegeTheme.BLUE), y); y += sliderH + gap;
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("GALERÍA DE FONDOS", "BACKGROUND GALLERY")),
-                        b -> { SECTION_SCROLL.put(section, scrollOffset); SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeSceneScreen(this)); }, SiegeTheme.BLUE)
-                        .withIcon("image"), y); y += h + gap;
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("REACTIVAR ROTACIÓN", "RESUME ROTATION")),
-                        b -> { SiegeConfig.selectedScene = -1; SiegeConfig.animatedBackgrounds = true; SiegeConfig.save(); SiegeUiSounds.confirm(); }, SiegeTheme.BLUE)
-                        .withIcon("play"), y); y += h + gap;
-            }
-            case COPYPE -> {
+            case HOTKEYS -> {
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
                         "COPYPASTEMOD · MIS TEXTOS", "COPYPASTEMOD · MY TEXT")),
                         b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeCopyPasteScreen(this)); },
@@ -293,6 +285,11 @@ public final class SiegeSettingsScreen extends Screen {
                         SiegeCopyPasteKeys.openKeyBinding(), spanish()) + label(" · CAMBIAR", " · CHANGE")),
                         b -> captureCopyPasteOpenKey(b), SiegeTheme.GOLD).withIcon("settings"), y);
                 y += h + gap;
+                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
+                        "CONTROLES NATIVOS DE MINECRAFT", "MINECRAFT CONTROLS")),
+                        b -> { SiegeUiSounds.click(); minecraft.setScreen(new net.minecraft.client.gui.screens.controls.ControlsScreen(this, minecraft.options)); },
+                        SiegeTheme.ORANGE).withIcon("settings"), y);
+                y += h + gap;
             }
             case SYSTEM -> {
                 // 5.63: the Command Center added a second door to profiles, diagnostics and
@@ -304,7 +301,7 @@ public final class SiegeSettingsScreen extends Screen {
                         b -> { SiegeUiSounds.click(); minecraft.setScreen(new OptionsScreen(this, minecraft.options)); }, SiegeTheme.ORANGE).withIcon("settings"), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("GUÍA OPERATIVA", "OPERATIONAL GUIDE")),
                         b -> { SiegeUiSounds.click(); minecraft.setScreen(new SiegeGuideScreen(this)); }, GOLD).withIcon("intel"), y); y += h + gap;
-                // Auto contrast is an accessibility switch and lives in ACCESIBILIDAD only:
+                // Auto contrast is an accessibility switch and lives in READING only:
                 // two switches for one value in two tabs is exactly the confusion 5.63 removes.
                 add(toggle(label("CONFIRMAR AL SALIR", "CONFIRM BEFORE QUIT"), () -> SiegeConfig.confirmQuit,
                         () -> SiegeConfig.confirmQuit = !SiegeConfig.confirmQuit, SiegeTheme.RED, h), y); y += h + gap;
@@ -315,6 +312,55 @@ public final class SiegeSettingsScreen extends Screen {
         contentHeight = Math.max(0, y);
         int visible = Math.max(1, viewportBottom - controlStart);
         scrollMax = Math.max(0, contentHeight - visible);
+    }
+
+    /** Alto de una linea de grupo: separa bloques sin gastar una fila de control. */
+    private static final int GROUP_H = 15;
+
+    /** Marca de bloque dentro de una seccion; no es un control. */
+    private AbstractWidget group(String text) {
+        SiegeButton marker = new SiegeButton(0, 0, contentWidth, GROUP_H - 3,
+                Component.literal("— " + text), b -> { }, SiegeTheme.MUTED).setCompactCenter(true);
+        marker.active = false;
+        marker.setTooltip(Tooltip.create(Component.literal(label(
+                "Bloque de ajustes relacionados.", "Related settings block."))));
+        return marker;
+    }
+
+    /**
+     * Los seis perfiles en una sola fila.
+     *
+     * Antes cada perfil era un boton de ancho completo repartido en tres
+     * secciones (Apariencia y Accesibilidad): ocupaban seis filas para una sola
+     * decision. Ahora se eligen en una fila y se aplican ahi mismo.
+     */
+    private SiegeButton profileRow(int gap) {
+        SiegeButton row = new SiegeButton(0, 0, contentWidth, compact ? 20 : 22,
+                Component.literal(profileRowText()), b -> cycleProfile(), GOLD).withIcon("shield");
+        row.setTooltip(Tooltip.create(Component.literal(label(
+                "Perfil completo activo. Clic para pasar al siguiente; cada perfil fija contraste, movimiento, audio y lectura de una vez.",
+                "Active complete profile. Click to move to the next; each profile sets contrast, motion, audio and reading at once."))));
+        return row;
+    }
+
+    private String profileRowText() {
+        SiegeClientProfile.Profile active = SiegeClientProfile.detect();
+        String name = active == SiegeClientProfile.Profile.CUSTOM
+                ? label("PERSONALIZADO", "CUSTOM")
+                : SiegeClientProfile.label(active, spanish());
+        return label("PERFIL: ", "PROFILE: ") + name + label("  ·  CAMBIAR", "  ·  CHANGE");
+    }
+
+    private void cycleProfile() {
+        SiegeClientProfile.Profile[] all = SiegeProfileSpec.presets();
+        SiegeClientProfile.Profile active = SiegeClientProfile.detect();
+        int index = 0;
+        for (int i = 0; i < all.length; i++) if (all[i] == active) index = i;
+        SiegeClientProfile.Profile next = all[(index + 1) % all.length];
+        SiegeClientProfile.apply(next);
+        SiegeUiSounds.confirm();
+        SECTION_SCROLL.put(section, scrollOffset);
+        minecraft.setScreen(new SiegeSettingsScreen(parent, section));
     }
 
     private void add(AbstractWidget widget, int baseY) {
@@ -347,15 +393,6 @@ public final class SiegeSettingsScreen extends Screen {
         return button;
     }
 
-    private SiegeButton profileButton(SiegeClientProfile.Profile profile, int h) {
-        SiegeButton button = new SiegeButton(0, 0, contentWidth, h,
-                Component.literal(label("APLICAR PERFIL ", "APPLY PROFILE ") + SiegeClientProfile.label(profile, spanish())), b -> {
-            SiegeClientProfile.apply(profile); SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeSettingsScreen(parent, section));
-        }, SiegeClientProfile.accent(profile)).withIcon(SiegeClientProfile.icon(profile));
-        button.setTooltip(Tooltip.create(Component.literal(SiegeClientProfile.description(profile, spanish()))));
-        return button;
-    }
-
     private SiegeButton toggle(String text, Flag get, Runnable flip, int accent, int h) {
         SiegeButton button = new SiegeButton(0, 0, contentWidth, h, Component.literal(text), b -> {
             flip.run(); SiegeConfig.save(); SiegeUiSounds.click(); updateToggle((SiegeButton)b, text, get.get());
@@ -380,7 +417,7 @@ public final class SiegeSettingsScreen extends Screen {
                 SiegeUiSounds.confirm();
                 notice = label("Restablecido. Copia anterior: " + SiegeConfig.lastBackupName(),
                         "Reset. Previous copy: " + SiegeConfig.lastBackupName());
-                minecraft.setScreen(new SiegeSettingsScreen(parent, Section.APPEARANCE));
+                minecraft.setScreen(new SiegeSettingsScreen(parent, Section.VISUALS));
             } else minecraft.setScreen(new SiegeSettingsScreen(parent, Section.SYSTEM));
         }, Component.literal(label("¿RESTABLECER SIEGE?", "RESET SIEGE?")),
                 Component.literal(label("Se restaurarán únicamente las preferencias del cliente SIEGE. Antes se guarda una copia fechada en la carpeta config.",
@@ -575,27 +612,21 @@ public final class SiegeSettingsScreen extends Screen {
 
     private String sectionLabel(Section value) {
         return switch (value) {
-            case APPEARANCE -> label("APARIENCIA", "APPEARANCE");
-            case MOTION -> label("MOVIMIENTO", "MOTION");
+            case VISUALS -> label("APARIENCIA", "APPEARANCE");
             case AUDIO -> "AUDIO";
-            case INTEL -> "INTEL";
-            case ACCESSIBILITY -> label("ACCESIBILIDAD", "ACCESSIBILITY");
-            case BACKGROUNDS -> label("FONDOS", "BACKGROUNDS");
-            case COPYPE -> label("ATAJOS", "HOTKEYS");
+            case READING -> label("LECTURA", "READING");
+            case HOTKEYS -> label("ATAJOS", "HOTKEYS");
             case SYSTEM -> label("SISTEMA", "SYSTEM");
         };
     }
 
     private String sectionKicker(Section value) {
         return switch (value) {
-            case APPEARANCE -> label("PRESENTACIÓN", "PRESENTATION");
-            case MOTION -> label("RITMO VISUAL", "VISUAL MOTION");
+            case VISUALS -> label("PRESENTACIÓN Y ESCENAS", "PRESENTATION AND SCENES");
             case AUDIO -> label("CANAL DE AUDIO", "AUDIO CHANNEL");
-            case INTEL -> label("EXPEDIENTES", "DOSSIERS");
-            case ACCESSIBILITY -> label("LECTURA Y CONFORT", "READABILITY & COMFORT");
-            case BACKGROUNDS -> label("ESCENAS DEL MENÚ", "MENU SCENES");
-            case COPYPE -> label("TEXTOS EN UNA TECLA", "TEXT ON ONE KEY");
-            case SYSTEM -> label("CLIENTE Y RECUPERACIÓN", "CLIENT & RECOVERY");
+            case READING -> label("EXPEDIENTES Y CONFORT", "DOSSIERS AND COMFORT");
+            case HOTKEYS -> label("TEXTOS EN UNA TECLA", "TEXT ON ONE KEY");
+            case SYSTEM -> label("CLIENTE Y RECUPERACIÓN", "CLIENT AND RECOVERY");
         };
     }
 
@@ -603,40 +634,32 @@ public final class SiegeSettingsScreen extends Screen {
 
     private String sectionDescription(Section value) {
         return switch (value) {
-            case APPEARANCE -> label("Render, panel y perfiles visuales.", "Render, panel and visual profiles.");
-            case MOTION -> label("Transiciones, interferencia y reducción de movimiento.", "Transitions, interference and reduced motion.");
+            case VISUALS -> label("Perfiles, render, panel, escena, movimiento y galería.",
+                    "Profiles, render, panel, scene, motion and gallery.");
             case AUDIO -> label("Música, transiciones, avisos y sonidos UI.", "Music, transitions, notices and UI sounds.");
-            case INTEL -> label("Lectura, dossier y rotación de expedientes.", "Reading, dossier and file rotation.");
-            case ACCESSIBILITY -> label("Contraste, destellos y perfiles de confort.", "Contrast, flashes and comfort profiles.");
-            case BACKGROUNDS -> label("Escena, movimiento, tiempos, oscuridad, scanlines y galería.",
-                    "Scene, motion, timing, darkness, scanlines and gallery.");
-            case COPYPE -> label("CopyPasteMod: mensajes guardados en una tecla.", "CopyPasteMod: saved messages on a key.");
-            case SYSTEM -> label("Comando, diagnóstico, opciones nativas y recuperación.", "Command, diagnostics, native options and recovery.");
+            case READING -> label("Expedientes, contraste, destellos y confort de lectura.",
+                    "Dossiers, contrast, flashes and reading comfort.");
+            case HOTKEYS -> label("CopyPasteMod: mensajes guardados en una tecla.", "CopyPasteMod: saved messages on a key.");
+            case SYSTEM -> label("Diagnóstico, opciones nativas y recuperación.", "Diagnostics, native options and recovery.");
         };
     }
 
     private int sectionAccent(Section value) {
         return switch (value) {
-            case APPEARANCE -> SiegeTheme.RED;
-            case MOTION -> SiegeTheme.ORANGE;
+            case VISUALS -> SiegeTheme.RED;
             case AUDIO -> SiegeTheme.GOLD;
-            case INTEL -> SiegeTheme.GOLD;
-            case ACCESSIBILITY -> SiegeTheme.CYAN;
-            case BACKGROUNDS -> SiegeTheme.BLUE;
-            case COPYPE -> SiegeTheme.CYAN;
+            case READING -> SiegeTheme.CYAN;
+            case HOTKEYS -> SiegeTheme.CYAN;
             case SYSTEM -> SiegeTheme.GREEN;
         };
     }
 
     private String sectionIcon(Section value) {
         return switch (value) {
-            case APPEARANCE -> "image";
-            case MOTION -> "play";
+            case VISUALS -> "image";
             case AUDIO -> "music";
-            case INTEL -> "intel";
-            case ACCESSIBILITY -> "eye";
-            case BACKGROUNDS -> "world";
-            case COPYPE -> "intel";
+            case READING -> "intel";
+            case HOTKEYS -> "intel";
             case SYSTEM -> "settings";
         };
     }
@@ -689,7 +712,16 @@ public final class SiegeSettingsScreen extends Screen {
     private record Slot(AbstractWidget widget, int baseY, int relativeX, int width) {
         Slot(AbstractWidget widget, int baseY) { this(widget, baseY, 0, -1); }
     }
-    private enum Section { APPEARANCE, MOTION, AUDIO, INTEL, ACCESSIBILITY, BACKGROUNDS, COPYPE, SYSTEM }
+    /**
+     * Cinco secciones en vez de ocho.
+     *
+     * Apariencia + Fondos -> VISUALS (una escena se elige y se ajusta en el mismo
+     * lugar), Movimiento -> VISUALS, Intel + Accesibilidad -> READING (las dos
+     * tratan de como se lee), Atajos ya era una sola pantalla y Sistema queda
+     * como cierre. Los controles siguen existiendo todos: se movieron, no se
+     * borraron.
+     */
+    private enum Section { VISUALS, AUDIO, READING, HOTKEYS, SYSTEM }
 
     /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
     private boolean spanish() { return SiegeUiText.spanish(); }

@@ -133,6 +133,18 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     Además, cambiar de página ahora lleva la selección a esa página: antes se
     cambiaba la ventana y quedaba elegido un fondo que no se estaba viendo.
 
+43. **Ajustes pasa de ocho secciones a cinco**: Apariencia, Movimiento y Fondos
+    se juntan en APARIENCIA (una escena se elige y se ajusta en el mismo lugar);
+    Intel y Accesibilidad se juntan en LECTURA; Atajos y Sistema quedan como
+    cierre. Los catorce controles siguen ahí, ahora separados por bloques con su
+    propio encabezado.
+44. **Los seis perfiles caben en una fila**: antes eran seis botones de ancho
+    completo repartidos en dos secciones distintas para una sola decisión. Ahora
+    se muestra el activo y se cambia con un clic, sin perder ninguno de los seis.
+45. **Crear mundo recupera sus pestañas**: la barra de SIEGE borraba la banda
+    superior, donde Minecraft pone Mundo / Más / Reglas. Ahora detecta controles
+    propios ahí, no toca nada y deja su identidad como etiqueta de esquina.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que
