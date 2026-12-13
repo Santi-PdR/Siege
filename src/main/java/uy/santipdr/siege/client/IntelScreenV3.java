@@ -881,14 +881,16 @@ public final class IntelScreenV3 extends Screen {
         int codeX = x + w - pad - font.width(code);
         if (codeX > x + pad + font.width(header) + 6) g.drawString(font, code, codeX, top, muted, false);
 
-        int boxTop = y + h * 74 / 360;
-        int boxBottom = y + h * 268 / 360;
+        // La placa dibuja dos hojas de contacto arriba y abajo: el aviso va en la
+        // franja central, que queda libre a cualquier tamano.
+        int boxTop = y + h * 146 / 360;
+        int boxBottom = y + h * 206 / 360;
         String line1 = SiegeTextFit.cutPlain(spanish() ? "SIN REGISTRO VISUAL" : "NO VISUAL RECORD",
                 Math.max(20, w - pad * 2));
         String line2 = SiegeTextFit.cutPlain(spanish() ? "No se recuperó imagen de esta unidad."
                         : "No image was recovered for this unit.",
                 Math.max(20, w - pad * 2));
-        int baseY = boxTop + (boxBottom - boxTop) / 2 - 12;
+        int baseY = boxTop + (boxBottom - boxTop) / 2 - 10;
         g.drawString(font, line1, x + (w - font.width(line1)) / 2, baseY, ink, false);
         g.drawString(font, line2, x + (w - font.width(line2)) / 2, baseY + 12, muted, false);
     }

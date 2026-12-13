@@ -202,6 +202,13 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     cambiar de pantalla. La sala de operaciones y la paleta Ctrl+K abren la
     sección directamente, así que no se pierde ningún acceso.
 
+55. **La placa NOP deja de ser un rectángulo vacío**: ahora dibuja una hoja de
+    contacto de archivo (dos tiras de marcos con cruz de registro, la última
+    velada), reglas de medición en los bordes, marcas de esquina y un sello
+    circular, todo sin texto incrustado. El aviso de "sin registro visual" se
+    escribe en la franja central que la placa deja libre, así que sigue legible a
+    cualquier tamaño y en los dos idiomas.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

@@ -251,8 +251,8 @@ public final class SiegeOperationsHubScreen extends Screen {
         g.drawString(font, fit(label("OPERACIONES", "OPERATIONS") + " // " + SiegeRuntimeStatus.version(), panelW - 24),
                 tx, ty, SiegeTheme.INK, false);
         g.drawString(font, fit(label(
-                "Seleccione una operación. Archivo, Arsenal y Ajustes permanecen en el menú principal para no duplicar accesos.",
-                "Select an operation. Archive, Armory and Settings remain on the main menu to avoid duplicate shortcuts."),
+                "Seleccione una operación. La biblioteca, el arsenal y los ajustes permanecen en el menú principal para no duplicar accesos.",
+                "Select an operation. Library, armory and settings remain on the main menu to avoid duplicate shortcuts."),
                 panelW - 24), tx, ty + 13, SiegeTheme.MUTED, false);
         g.drawString(font, fit(laneDescription(lane), panelW - 24), tx, ty + 27, laneAccent(lane), false);
 

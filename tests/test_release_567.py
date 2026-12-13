@@ -574,3 +574,26 @@ for name in ("MISSIONS", "CONDITIONS", "PROTOCOLS"):
     assert name in archive
 
 print("SIEGE 5.67 el Manual de Campo vive dentro de la biblioteca")
+
+# ---------------- ningun texto sigue nombrando ventanas que ya no existen
+for name in ("SiegeOperationsHubScreen.java", "SiegeMediaReferenceData.java"):
+    source = (CLIENT / name).read_text(encoding="utf-8")
+    for stale in ("Archivo, Arsenal", "Archive, Armory", "Atlas, Arsenal", "Atlas, Armory"):
+        assert stale not in source, f"{name} sigue nombrando ventanas eliminadas: {stale}"
+
+print("SIEGE 5.67 ningun texto nombra ventanas eliminadas")
+
+# ---------------- la placa NOP es una hoja de contacto, no un rectangulo
+nop = (CLIENT / "IntelScreenV3.java").read_text(encoding="utf-8")
+assert "int boxTop = y + h * 146 / 360;" in nop, \
+    "el aviso no esta en la franja libre de la placa nueva"
+plate = ROOT / "src/main/resources/assets/siege/textures/gui/intel/placeholder/classified.png"
+data = plate.read_bytes()
+assert data[24] == 8 and data[25] == 2, "la placa NOP debe ser PNG RGB de 8 bits"
+assert len(data) > 2_000, "la placa volvio a ser un rectangulo vacio"
+from PIL import Image as _Image
+with _Image.open(plate) as _plate:
+    colors = len(set(_plate.convert("RGB").resize((160, 90)).getcolors(1 << 16) or []))
+assert colors >= 8, f"la placa no tiene detalle suficiente ({colors} colores)"
+
+print("SIEGE 5.67 placa NOP con hoja de contacto")
