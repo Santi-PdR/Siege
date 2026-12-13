@@ -176,7 +176,15 @@ public final class SiegeAtlasScreen extends Screen {
      */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (search != null && search.isFocused()) {
+            // Esc con el buscador en uso devuelve el teclado a la lista sin
+            // borrar lo escrito: el jugador sigue viendo lo que filtro.
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
                 || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
             openSelected();

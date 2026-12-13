@@ -162,3 +162,12 @@ assert "Carpeta: " not in music_screen, "el pie vuelve a mostrar la ruta complet
 assert "readyCount" in music_screen and "waitingCount" in music_screen, "el pie no resume que suena y que falta"
 
 print("SIEGE 5.67 musica personal con fila elegida y pie resumido")
+
+# ---------------------------------- Esc devuelve el foco del buscador a la lista
+for name in ("SiegeAtlasScreen.java", "SiegeKnowledgeScreen.java", "SiegeThreatBoardScreen.java",
+             "SiegeArchiveScreen.java", "IntelScreenV3.java"):
+    source = (CLIENT / name).read_text(encoding="utf-8")
+    assert "GLFW_KEY_ESCAPE" in source and "setFocused(null)" in source, \
+        f"{name}: Esc no devuelve el teclado a la lista"
+
+print("SIEGE 5.67 Esc suelta el buscador en todas las pantallas de lista")

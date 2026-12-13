@@ -470,7 +470,13 @@ public final class IntelScreenV3 extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (search != null && search.isFocused()) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
         if (keyCode == GLFW.GLFW_KEY_LEFT) {
             stepEntry(-1);
             return true;
