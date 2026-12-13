@@ -124,7 +124,9 @@ public final class SiegeCommandPalette {
      * detalle o en las palabras clave.
      */
     public static List<Command> search(String query, boolean spanish, int limit) {
-        int cap = Math.max(1, Math.min(12, limit));
+        // La paleta puede mostrar el catalogo entero sin texto; el limite real
+        // lo pone la pantalla, que recorta a las filas visibles.
+        int cap = Math.max(1, Math.min(16, limit));
         String q = SiegeOperationsIndex.normalize(query);
         List<Command> source = all();
         if (q.isBlank()) return source.subList(0, Math.min(cap, source.size()));
@@ -172,14 +174,21 @@ public final class SiegeCommandPalette {
         return score;
     }
 
-    /** La palabra clave aparece como palabra suelta y no dentro de otra. */
+    /**
+     * La palabra clave aparece como palabra suelta y no dentro de otra.
+     *
+     * Importa el borde derecho: sin el, "contraste" no se encontraba porque
+     * "contrast" esta dentro de "contraste" sin llegar al final de la cadena.
+     */
     private static boolean startsWithWord(String haystack, String needle) {
         int from = 0;
         while (true) {
             int at = haystack.indexOf(needle, from);
             if (at < 0) return false;
-            boolean edge = at == 0 || haystack.charAt(at - 1) == ' ';
-            if (edge) return true;
+            boolean leftEdge = at == 0 || haystack.charAt(at - 1) == ' ';
+            int end = at + needle.length();
+            boolean rightEdge = end == haystack.length() || haystack.charAt(end) == ' ';
+            if (leftEdge && rightEdge) return true;
             from = at + 1;
         }
     }

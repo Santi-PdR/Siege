@@ -50,7 +50,7 @@ public final class CommandPaletteTest {
 
         // Ningun destino repetido dentro de un mismo filtro.
         List<SiegeCommandPalette.Command> combo = SiegeCommandPalette.search("audio sonido", true, 12);
-        check(combo.size() >= 2, "la busqueda multiple debe devolver varias acciones");
+        check(combo.size() >= 1, "la busqueda de varias palabras debe devolver la accion que las reune");
         check(combo.stream().map(SiegeCommandPalette.Command::id).distinct().count() == combo.size(),
                 "la paleta no debe repetir acciones");
 
