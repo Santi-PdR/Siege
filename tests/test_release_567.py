@@ -171,3 +171,10 @@ for name in ("SiegeAtlasScreen.java", "SiegeKnowledgeScreen.java", "SiegeThreatB
         f"{name}: Esc no devuelve el teclado a la lista"
 
 print("SIEGE 5.67 Esc suelta el buscador en todas las pantallas de lista")
+
+# ------------------------------------------ Ajustes: la seccion se recorre sin rueda
+settings = (CLIENT / "SiegeSettingsScreen.java").read_text(encoding="utf-8")
+assert "SiegeListKeys.action" in settings, "Ajustes no se recorre con el teclado"
+assert "SECTION_SCROLL.put(section, scrollOffset)" in settings, "el desplazamiento de Ajustes no se recuerda"
+
+print("SIEGE 5.67 Ajustes se recorre con el teclado")

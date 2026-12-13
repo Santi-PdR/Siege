@@ -460,6 +460,30 @@ public final class SiegeSettingsScreen extends Screen {
         g.fill(x, top, x + 3, top + thumb, hot || draggingScrollbar ? SiegeTheme.FOCUS : sectionAccent(section));
     }
 
+    /**
+     * Teclado en Ajustes: AvPag/RePag e Inicio/Fin mueven la seccion.
+     *
+     * La seccion puede medir dos pantallas y la rueda era la unica forma de
+     * llegar al final; con el teclado se recorre igual que el resto de SIEGE.
+     * Las flechas quedan libres para los sliders y los campos que tengan foco.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action != SiegeListKeys.Action.PAGE_UP && action != SiegeListKeys.Action.PAGE_DOWN
+                && action != SiegeListKeys.Action.FIRST && action != SiegeListKeys.Action.LAST) {
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        int controlH = compact ? 20 : 22;
+        int visibleRows = Math.max(1, (viewportBottom - controlStart) / Math.max(1, controlH + 6));
+        scrollOffset = SiegeListKeys.apply(scrollOffset, scrollMax, action, visibleRows) * Math.max(1, controlH + 6);
+        scrollOffset = SiegeUiLayout.clampScroll(scrollOffset, scrollMax);
+        SECTION_SCROLL.put(section, scrollOffset);
+        layoutControls();
+        SiegeUiSounds.click();
+        return true;
+    }
+
     @Override
     public boolean mouseScrolled(double x, double y, double delta) {
         if (delta != 0.0D && x >= contentX && x <= contentX + contentWidth && y >= viewportTop && y < viewportBottom) {
