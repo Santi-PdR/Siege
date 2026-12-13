@@ -1,0 +1,48 @@
+"""SIEGE 5.68 — teclado completo y detalle legible.
+
+Lo que este gate cuida:
+
+1. Toda pantalla con lista o seleccion se maneja sin raton: flechas, paginas,
+   Inicio/Fin y Enter, con la misma regla (`SiegeListKeys`).
+2. Los visores de imagen cambian de captura con el teclado y lo anuncian.
+3. Nada de lo anterior rompe los contratos de 5.67.
+"""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CLIENT = ROOT / "src/main/java/uy/santipdr/siege/client"
+WORKFLOW = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
+GRADLE = (ROOT / "build.gradle").read_text(encoding="utf-8")
+
+
+def read(relative):
+    return (ROOT / relative).read_text(encoding="utf-8")
+
+
+def source(name):
+    return (CLIENT / name).read_text(encoding="utf-8")
+
+print("SIEGE 5.68 base de la tanda lista")
+
+# --------------------------------------------------- teclado en mapa y visor
+progression = source("SiegeProgressionMapScreen.java")
+assert "boolean keyPressed" in progression, "el mapa de progresion no escucha el teclado"
+assert "SiegeListKeys.action(keyCode)" in progression, "el mapa no usa la regla unica"
+assert "GLFW_KEY_ENTER" in progression, "Enter no abre la ficha del nodo"
+assert "private static int indexOf(List<SiegeProgressionData.Node>" in progression
+print("SIEGE 5.68 el mapa de progresion se recorre con el teclado")
+
+viewer = source("SiegeGuideImageScreen.java")
+assert "boolean keyPressed" in viewer and "private void step(int direction)" in viewer
+assert "GLFW_KEY_LEFT" in viewer and "GLFW_KEY_RIGHT" in viewer, "las flechas no cambian de captura"
+assert '"  ·  ←→"' in viewer, "el visor no anuncia las flechas"
+assert "b -> step(direction)" in viewer, "los botones y las teclas no comparten camino"
+print("SIEGE 5.68 el visor de imagenes cambia con las flechas")
+
+# ------------------------------------------------------------- version 5.68
+match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
+assert match and tuple(int(p) for p in match.group(1).split(".")) >= (5, 68, 0), match.group(1) if match else "sin version"
+assert 'assert version == "5.68.0"' in WORKFLOW
+assert "tests/test_release_568.py" in WORKFLOW, "el gate nuevo no corre en el CI"
+print("SIEGE 5.68 la tanda esta declarada en el workflow")

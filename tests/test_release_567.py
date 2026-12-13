@@ -34,7 +34,7 @@ JAVA_TEST = read("tests/TextFitTest.java")
 match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
 assert match, "falta la version"
 assert tuple(int(part) for part in match.group(1).split(".")) >= (5, 67, 0), match.group(1)
-assert 'assert version == "5.67.0"' in WORKFLOW
+assert 'assert version == "5.68.0"' in WORKFLOW
 
 # ----------------------------------------------------------- una sola idioma
 assert "public static boolean spanish()" in TEXT
