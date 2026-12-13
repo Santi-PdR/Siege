@@ -68,3 +68,13 @@ threats = source("SiegeThreatBoardScreen.java")
 assert "button.withBadge(matchBadge(ref))" in threats
 assert "boolean inTitle = SiegeOperationsIndex.normalize(ref.title()" in threats
 print("SIEGE 5.68 razas y amenazas marcan donde coincide la busqueda")
+
+
+# --------------------- la ficha de conocimiento abre con indice de parrafos
+file_screen = source("SiegeKnowledgeFileScreen.java")
+assert "private void indexParagraphs()" in file_screen, "la ficha no arma su indice"
+assert "jumpToSection" in file_screen and "GLFW_KEY_1" in file_screen, "1-9 no saltan"
+assert "private String indexLine()" in file_screen, "el indice no se dibuja"
+assert "private String paragraphTitle(String paragraph)" in file_screen
+assert "sectionNames.size() < 2" in file_screen, "una ficha de un parrafo no necesita indice"
+print("SIEGE 5.68 la ficha de conocimiento abre con su indice")

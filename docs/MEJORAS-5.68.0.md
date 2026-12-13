@@ -30,6 +30,12 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
 6. **El Tablero de Amenazas hace lo mismo** con `T`, `TXT` y `T+T`: la fila
    distingue la amenaza que se llama así de la que sólo la menciona.
 
+7. **La ficha de conocimiento abre con su índice de párrafos**: la cabecera
+   numera los párrafos por su primera frase (`1 Primera frase · 2 Segunda…`) y
+   las teclas `1`–`9` saltan al elegido. Las fichas no usan encabezados —son
+   párrafos corridos—, así que el índice numera párrafos en vez de inventar
+   títulos que el texto no tiene.
+
 ## Estado de la tanda
 
 La tanda recién abre. Los contratos de 5.67 siguen pasando sin cambios.

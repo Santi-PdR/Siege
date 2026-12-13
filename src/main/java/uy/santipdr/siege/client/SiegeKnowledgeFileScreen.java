@@ -15,6 +15,14 @@ public final class SiegeKnowledgeFileScreen extends Screen {
     private int contentX, contentY, contentW, contentH;
     private int offset;
     private boolean compact;
+    /**
+     * Parrafos del cuerpo y linea donde empiezan, para saltar con 1-9.
+     *
+     * Las fichas no usan encabezados: son parrafos corridos, asi que el indice
+     * numera los parrafos y los nombra por su primera frase.
+     */
+    private final List<String> sectionNames = new ArrayList<>();
+    private final List<Integer> sectionLines = new ArrayList<>();
 
     public SiegeKnowledgeFileScreen(Screen parent, SiegeKnowledgeData.Entry entry) {
         super(Component.literal("SIEGE // INFO"));
@@ -37,6 +45,7 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         int footer = hasNextStep() ? 27 : 0;
         contentH = Math.max(60, panelY + panelH - contentY - 10 - footer);
 
+        indexParagraphs();
         addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
                 .withIcon("back").setCompactCenter(true));
@@ -106,11 +115,58 @@ public final class SiegeKnowledgeFileScreen extends Screen {
      */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // 1-9 saltan al parrafo numerado: una ficha de diez pantallas no se
+        // recorre a flechazos cuando lo que se busca es el final del texto.
+        int digit = keyCode - org.lwjgl.glfw.GLFW.GLFW_KEY_1;
+        if (digit >= 0 && digit < 9 && digit < sectionLines.size()) {
+            offset = jumpToSection(digit);
+            return true;
+        }
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
         int visibleLines = Math.max(1, contentH / (font.lineHeight + 2));
         offset = SiegeListKeys.applyLines(offset, Math.max(0, lineCount() - visibleLines), action, visibleLines);
         return true;
+    }
+
+    /**
+     * Indice de parrafos: nombre corto y linea donde empieza cada uno.
+     *
+     * Se mide con el mismo ancho de corte que el dibujo para que el salto caiga
+     * exactamente donde el jugador ve el parrafo.
+     */
+    private void indexParagraphs() {
+        sectionNames.clear();
+        sectionLines.clear();
+        if (entry == null) return;
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        FormattedCharSequence blank = Component.empty().getVisualOrderText();
+        for (String paragraph : entry.body(spanish()).split("\\n\\n")) {
+            if (paragraph.isBlank()) { lines.add(blank); continue; }
+            sectionNames.add(paragraphTitle(paragraph));
+            sectionLines.add(lines.size() + 1);
+            addParagraph(lines, paragraph, contentW - 16, blank);
+        }
+    }
+
+    /** Nombre corto del parrafo: su primera frase, recortada para el indice. */
+    private String paragraphTitle(String paragraph) {
+        String flat = paragraph.replace('\\n', ' ').strip();
+        int end = flat.length();
+        for (int i = 0; i < flat.length(); i++) {
+            char c = flat.charAt(i);
+            if (c == '.' || c == ':' || c == '?' || c == '!') { end = i; break; }
+        }
+        String head = flat.substring(0, end).strip();
+        if (head.isEmpty()) head = flat;
+        return fit(head, Math.max(40, panelW / 3));
+    }
+
+    /** Linea a la que salta el parrafo {@code index}, dejando un renglon de contexto. */
+    private int jumpToSection(int index) {
+        int visible = Math.max(1, contentH / (font.lineHeight + 2));
+        int target = sectionLines.get(index) - 1;
+        return Math.max(0, Math.min(Math.max(0, lineCount() - visible), target));
     }
 
     /** Lineas del cuerpo con el mismo corte que el dibujo. */
@@ -144,8 +200,8 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         String meta = entry == null ? "--" : entry.domain().label(spanish());
         g.drawString(font, fit(meta, panelW - 24), panelX + 12, panelY + 22, accent, false);
         if (entry != null) {
-            g.drawString(font, fit(entry.summary(spanish()), panelW - 24),
-                    panelX + 12, panelY + 34, SiegeTheme.MUTED, false);
+            g.drawString(font, fit(indexLine(), panelW - 24),
+                    panelX + 12, panelY + 34, sectionNames.size() > 1 ? accent : SiegeTheme.MUTED, false);
         }
 
         SiegeTheme.panel(g, contentX - 3, contentY - 3, contentW + 6, contentH + 6, accent);
@@ -153,6 +209,17 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
+    }
+
+    /** Indice en una linea: `1 Primera frase · 2 Segunda frase · …`. */
+    private String indexLine() {
+        if (sectionNames.size() < 2) return entry.summary(spanish());
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < sectionNames.size(); i++) {
+            if (out.length() > 0) out.append(" · ");
+            out.append(i + 1).append(' ').append(sectionNames.get(i));
+        }
+        return fit(out.toString(), panelW - 24);
     }
 
     private int domainAccent(SiegeKnowledgeData.Domain domain) {
