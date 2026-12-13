@@ -263,8 +263,8 @@ public final class SiegeDiagnosticReport {
                 SiegeRuntimeStatus.backgroundLabel(true), SiegeRuntimeStatus.backgroundLabel(false),
                 "La anomalía está fijada manualmente; los modos de confort solo la excluyen de la rotación automática.",
                 "The anomaly is manually pinned; comfort modes only exclude it from automatic rotation.",
-                "Elegí otra escena o reanudá la rotación si querés que el perfil de confort la evite.",
-                "Choose another scene or resume rotation if you want the comfort profile to avoid it.",
+                "Seleccione otra escena o reanude la rotación para que el perfil de confort la excluya.",
+                "Select another scene or resume rotation so the comfort profile excludes it.",
                 Severity.NOTICE, Recovery.NONE));
         else out.add(e("BG", spanish, "FONDOS", "BACKGROUNDS", SiegeRuntimeStatus.backgroundLabel(true), SiegeRuntimeStatus.backgroundLabel(false),
                 "Oscuridad efectiva: " + SiegeBackgrounds.effectiveBackgroundDarkness(sceneIndex) + "% · panel " + SiegeBackgrounds.effectivePanelDarkness() + "%",

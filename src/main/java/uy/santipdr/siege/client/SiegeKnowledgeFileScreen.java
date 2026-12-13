@@ -189,6 +189,24 @@ public final class SiegeKnowledgeFileScreen extends Screen {
             g.drawString(font, scroll, contentX + contentW - font.width(scroll) - 7,
                     contentY + contentH - 11, accent, false);
         }
+        renderEndOfRecords(g);
+    }
+
+    /**
+     * Cierre de expediente. Cuando el registro no tiene confirmación suficiente,
+     * la ficha lo dice con la fórmula del archivo en vez de dejar el cuerpo cortado
+     * como si faltara texto por cargar.
+     */
+    private void renderEndOfRecords(GuiGraphics g) {
+        if (entry == null) return;
+        boolean open = entry.confidence() == SiegeKnowledgeData.Confidence.UNCONFIRMED
+                || entry.confidence() == SiegeKnowledgeData.Confidence.CONTRADICTION;
+        if (!open) return;
+        String line = label("No further records are currently available.",
+                "No further records are currently available.");
+        // Una linea por encima del aviso de desplazamiento, para no pisarlo.
+        g.drawString(font, fit(line, contentW - 16), contentX + 8,
+                contentY + contentH - font.lineHeight - 13, SiegeTheme.MUTED, false);
     }
 
     private void addParagraph(List<FormattedCharSequence> lines, String text, int width,

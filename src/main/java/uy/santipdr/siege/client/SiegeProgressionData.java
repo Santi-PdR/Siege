@@ -51,7 +51,7 @@ public final class SiegeProgressionData {
                                     "Antes de gastar objetos, revisá qué pide exactamente tu siguiente paso.",
                                     "Before spending items, check exactly what your next step requires.", Status.VARIABLE, "progression-v1-v4"),
                             n("trials", "Entrar a Trials", "Enter Trials",
-                                    "Cada Trial puede pedir cosas distintas; mirá su ficha antes de entrar.",
+                                    "Cada Trial puede pedir requisitos distintos; la ficha individual los detalla.",
                                     "Each Trial can require different things; check its entry before entering.", Status.VARIABLE, "trials-basics")
                     )),
             new Track("v1v4", "V1 → V4", "V1 → V4",

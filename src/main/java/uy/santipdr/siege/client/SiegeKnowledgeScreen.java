@@ -306,7 +306,7 @@ public final class SiegeKnowledgeScreen extends Screen {
 
     private void renderDetail(GuiGraphics g) {
         if (selected == null) {
-            g.drawString(font, label("Elegí un tema.", "Choose a topic."),
+            g.drawString(font, label("Ningún tema seleccionado.", "No topic selected."),
                     detailX + 8, detailY + 8, SiegeTheme.MUTED, false);
             return;
         }

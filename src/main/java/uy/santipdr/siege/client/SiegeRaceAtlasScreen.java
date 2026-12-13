@@ -175,7 +175,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
         g.drawString(font, fit(label("ATLAS DE RAZAS", "RACE ATLAS") + " // " + SiegeRuntimeStatus.version(), panelW - 24),
                 panelX + 12, panelY + 9, SiegeTheme.INK, false);
         g.drawString(font, fit(label(
-                "Elegí una raza para ver su rareza, progresión y lo importante para entenderla.",
+                "Seleccione una raza para consultar rareza, progresión y los datos esenciales de su ficha.",
                 "Choose a race to see its rarity, progression and the important things to know."), panelW - 24),
                 panelX + 12, panelY + 21, SiegeTheme.MUTED, false);
         renderRarityStrip(g);
@@ -224,7 +224,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
 
     private void renderDetail(GuiGraphics g, int mouseX, int mouseY) {
         if (selected == null) {
-            g.drawString(font, label("Elegí una raza de la lista.", "Pick a race from the list."), detailX + 8, detailY + 8,
+            g.drawString(font, label("Ninguna raza seleccionada en el índice.", "No race selected in the index."), detailX + 8, detailY + 8,
                     SiegeTheme.MUTED, false);
             return;
         }

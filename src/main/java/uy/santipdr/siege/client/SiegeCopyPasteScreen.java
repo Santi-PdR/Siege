@@ -248,7 +248,7 @@ public final class SiegeCopyPasteScreen extends Screen {
     private void captureOpenKey() {
         awaitingSlot = -2;
         SiegeKeyCapture.begin(captureListener);
-        setStatus(label("Apretá la tecla de apertura · Esc cancela", "Press the open key · Esc cancels"));
+        setStatus(label("Registro de tecla de apertura · Esc cancela", "Recording open key · Esc cancels"));
         SiegeUiSounds.selection();
     }
 
@@ -455,7 +455,7 @@ public final class SiegeCopyPasteScreen extends Screen {
         int color = SiegeTheme.MUTED;
         long now = System.currentTimeMillis();
         if (awaitingSlot == -2) {
-            hint = label("Apretá la tecla de apertura · Esc cancela", "Press the open key · Esc cancels");
+            hint = label("Registro de tecla de apertura · Esc cancela", "Recording open key · Esc cancels");
             color = SiegeTheme.FOCUS;
         } else if (now < statusUntil && !status.isEmpty()) {
             // Un aviso puntual manda sobre la ayuda: si el jugador acaba de
@@ -463,7 +463,7 @@ public final class SiegeCopyPasteScreen extends Screen {
             hint = status;
             color = awaitingSlot != SiegeCopyPasteLibrary.UNBOUND ? SiegeTheme.FOCUS : SiegeTheme.CYAN;
         } else if (awaitingSlot != SiegeCopyPasteLibrary.UNBOUND) {
-            hint = label("Apretá una tecla o clic 4/5 · Supr borra · Esc cancela",
+            hint = label("Pulse una tecla o clic 4/5 · Supr borra · Esc cancela",
                     "Press a key or click 4/5 · Del clears · Esc cancels");
             color = SiegeTheme.FOCUS;
         } else {

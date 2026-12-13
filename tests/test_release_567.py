@@ -188,11 +188,11 @@ assert "openSelectedKnowledge" in races, "Enter no abre la ficha de la raza"
 print("SIEGE 5.67 atlas de razas con teclado")
 
 # ------------------------------------------ estados vacios que dicen que hacer
-for name, phrase in (("SiegeAtlasScreen.java", "Probá con otra palabra"),
+for name, phrase in (("SiegeAtlasScreen.java", "Sin coincidencias en este índice"),
                      ("SiegeKnowledgeScreen.java", "Nada con ese texto"),
                      ("SiegeArchiveScreen.java", "PROBÁ OTRA PALABRA"),
                      ("SiegeThreatBoardScreen.java", "Sin coincidencias"),
-                     ("SiegeRaceAtlasScreen.java", "Elegí una raza")):
+                     ("SiegeRaceAtlasScreen.java", "Ninguna raza seleccionada")):
     source = (CLIENT / name).read_text(encoding="utf-8")
     assert phrase in source, f"{name}: el estado vacio no dice que hacer"
 for name in ("SiegeAtlasScreen.java", "SiegeKnowledgeScreen.java", "SiegeArchiveScreen.java",
@@ -483,3 +483,35 @@ assert (guide_dir / "third_justice_field.png").stat().st_size > 100_000, \
     "la captura del campo volvio a ser un fotograma posterizado"
 
 print("SIEGE 5.67 capturas de Third Justice en color completo")
+
+# ---------------- lenguaje documental en las fichas de entrada
+kn = "\n".join(
+    (CLIENT / name).read_text(encoding="utf-8")
+    for name in ("SiegeKnowledgeExpansion50.java", "SiegeKnowledgeCorpus50.java",
+                 "SiegeKnowledgeData.java", "SiegeKnowledgePlayer510.java",
+                 "SiegeKnowledgePlayer540.java", "SiegeKnowledgeExpansion40.java")
+)
+for forbidden in ('"Tu raza', '"tus capacidades', 'Podés empezar', 'Empezá por lo básico',
+                  'Llevá comida', 'Usá el Atlas', 'conviene asumir', 'conviene reconocer',
+                  'mob normal', 'Podés sostenerla', 'podés mantenerla'):
+    assert forbidden not in kn, f"voz de jugador en la base de conocimiento: {forbidden}"
+assert '"Primero sobreviví y armá una base' not in kn
+
+print("SIEGE 5.67 fichas en registro documental, sin voz de jugador")
+
+# ---------------- los estados vacios hablan como registro, no como jugador
+assert "Ningún tema del Atlas seleccionado." in (CLIENT / "SiegeAtlasScreen.java").read_text(encoding="utf-8")
+assert "Ninguna raza seleccionada" in (CLIENT / "SiegeRaceAtlasScreen.java").read_text(encoding="utf-8")
+guide_data = (CLIENT / "SiegeGuideData.java").read_text(encoding="utf-8")
+for forbidden in ("Recomendada para nuevos jugadores", "Recomendada para quienes prefieren",
+                  "eliminarte de un solo golpe"):
+    assert forbidden not in guide_data, f"voz de jugador en las dificultades: {forbidden}"
+
+print("SIEGE 5.67 estados vacios y dificultades en registro documental")
+
+# ---------------- el expediente sin confirmar cierra con la formula de archivo
+file_screen = (CLIENT / "SiegeKnowledgeFileScreen.java").read_text(encoding="utf-8")
+assert "renderEndOfRecords" in file_screen, "la ficha no cierra el expediente"
+assert "No further records are currently available." in file_screen
+
+print("SIEGE 5.67 el expediente abierto cierra con su formula")

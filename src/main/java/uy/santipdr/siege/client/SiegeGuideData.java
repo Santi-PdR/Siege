@@ -114,15 +114,15 @@ public final class SiegeGuideData {
             + "\n\nVISORS\nOne unverified testimony claims that foreign portals can temporarily lock Agreement's visors. Duration and exact conditions have not been demonstrated."
             + "\n\nOPERATIONAL DISTINCTION\nGate means a constructed teleporter; Rift means an interdimensional opening. Treating both terms as synonyms leads to incorrect tactical analysis."),
         text("difficulty-levels", Category.DIFFICULTY, "Dificultades del servidor", "Server difficulties",
-            "CASUAL · 50%\nRecomendada para nuevos jugadores."
-            + "\n\nCONSCRIPTO · 75%\nRecomendada para quienes prefieren lanzarse directamente a la acción."
-            + "\n\nDINÁMICO / DYNAMIC · 100%\nEl desafío de referencia. Algunos enemigos ya pueden eliminarte de un solo golpe."
+            "CASUAL · 50%\nNivel de entrada previsto para personal sin experiencia previa en el frente."
+            + "\n\nCONSCRIPTO · 75%\nNivel intermedio; no exige familiarización previa con el sistema."
+            + "\n\nDINÁMICO / DYNAMIC · 100%\nNivel de referencia. Algunas unidades constan con capacidad de eliminación en un solo impacto."
             + "\n\nMASOQUISTA / MASOCHIST · 200%\nReto superior a Dynamic, con cambios importantes en jefes y unidades."
             + "\n\nHELL · 300%\nDoctrina todavía en desarrollo."
             + "\n\nLECTURA DE PORCENTAJES\nEl porcentaje expresa la presión operativa general. La resistencia, el daño, el número y las tácticas del enemigo pueden no aumentar en proporciones idénticas.",
-            "CASUAL · 50%\nRecommended for new players."
-            + "\n\nCONSCRIPTO / CONSCRIPT · 75%\nRecommended for players who prefer to jump straight into the action."
-            + "\n\nDINÁMICO / DYNAMIC · 100%\nThe reference challenge. Some enemies can already eliminate you in one hit."
+            "CASUAL · 50%\nEntry level intended for personnel without previous front experience."
+            + "\n\nCONSCRIPTO / CONSCRIPT · 75%\nIntermediate level; requires no prior familiarity with the system."
+            + "\n\nDINÁMICO / DYNAMIC · 100%\nReference level. Some units are recorded with single-impact elimination capability."
             + "\n\nMASOQUISTA / MASOCHIST · 200%\nA challenge above Dynamic, with major changes to bosses and units."
             + "\n\nHELL · 300%\nDoctrine still under development."
             + "\n\nREADING THE PERCENTAGES\nThe percentage expresses overall operational pressure. Enemy resilience, damage, numbers and tactics may not increase in identical proportions."),

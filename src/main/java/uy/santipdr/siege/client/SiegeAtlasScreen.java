@@ -260,8 +260,8 @@ public final class SiegeAtlasScreen extends Screen {
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, rows.size() * 22 + 6, SiegeTheme.GOLD);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, tabAccent(view));
         if (visible.isEmpty()) {
-            g.drawString(font, fit(label("Nada con ese texto. Probá con otra palabra.",
-                            "Nothing with that text. Try another word."), Math.max(20, listW - 14)),
+            g.drawString(font, fit(label("Sin coincidencias en este índice. Ajuste el término de búsqueda.",
+                            "No matches in this index. Adjust the search term."), Math.max(20, listW - 14)),
                     listX + 7, listY + 7, SiegeTheme.MUTED, false);
         }
         renderDetail(g);
@@ -278,7 +278,7 @@ public final class SiegeAtlasScreen extends Screen {
 
     private void renderDetail(GuiGraphics g) {
         if (selected == null) {
-            g.drawString(font, label("Elegí un tema del Atlas.", "Choose an Atlas topic."),
+            g.drawString(font, label("Ningún tema del Atlas seleccionado.", "No Atlas topic selected."),
                     detailX + 8, detailY + 8, SiegeTheme.MUTED, false);
             return;
         }

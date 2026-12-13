@@ -174,6 +174,14 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     reel se pasaron a RGB de 8 bits. El gate ahora rechaza cualquier captura
     indexada o de menos de 8 bits.
 
+51. **El lenguaje de todo el archivo pasa a registro documental**: las fichas de
+    entrada, el Atlas, la Progresión y las dificultades hablaban en segunda
+    persona ("podés empezar", "elegí una raza", "mirá su ficha", "conviene
+    asumir"). Ahora describen el servidor como expediente, sin voz de jugador ni
+    términos de gameplay ("mob normal"). Cuando un registro no tiene respaldo
+    suficiente, se cierra con "No further records are currently available." en vez
+    de dejar el texto como si faltara contenido por cargar.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que
