@@ -276,3 +276,19 @@ assert "currentReferenceTitle" in media, "el pie no nombra la referencia que se 
 assert "RUEDA: " not in media, "la sala de medios volvio a hablar solo de la rueda"
 
 print("SIEGE 5.67 sala de medios con teclado y referencia a la vista")
+
+# ------------------------- ninguna pantalla pide la rueda como unico camino
+wheels = []
+for path in sorted(CLIENT.glob("*.java")):
+    source = path.read_text(encoding="utf-8")
+    if "mouseScrolled" in source and '"RUEDA' in source:
+        wheels.append(path.name)
+    # "RUEDA PARA LEER MÁS" sin flechas si seria un callejon de solo raton
+    if __import__("re").search(r'"(?<!FLECHAS O )RUEDA PARA LEER', source):
+        wheels.append(path.name + " (solo rueda)")
+assert not wheels, "pantallas que solo ofrecen la rueda: " + ", ".join(sorted(set(wheels)))
+
+file_screen = (CLIENT / "SiegeKnowledgeFileScreen.java").read_text(encoding="utf-8")
+assert "SiegeListKeys.applyLines" in file_screen, "la ficha de lectura no se recorre con el teclado"
+
+print("SIEGE 5.67 ninguna pantalla pide la rueda como unico camino")

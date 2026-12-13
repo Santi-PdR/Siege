@@ -97,6 +97,30 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         }
     }
 
+    /**
+     * Teclado de lectura: flechas para el texto, AvPg/RePg por pagina, Inicio y
+     * Fin para los extremos.
+     *
+     * Una ficha larga solo se leia con la rueda, y el aviso del pie hablaba
+     * unicamente de la rueda. Ahora el teclado hace lo mismo y el pie lo dice.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        int visibleLines = Math.max(1, contentH / (font.lineHeight + 2));
+        offset = SiegeListKeys.applyLines(offset, Math.max(0, lineCount() - visibleLines), action, visibleLines);
+        return true;
+    }
+
+    /** Lineas del cuerpo con el mismo corte que el dibujo. */
+    private int lineCount() {
+        if (entry == null) return 0;
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        addParagraph(lines, entry.body(spanish()), contentW - 16, Component.empty().getVisualOrderText());
+        return lines.size();
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX >= contentX && mouseX < contentX + contentW
@@ -161,7 +185,7 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         g.disableScissor();
 
         if (maxOffset > 0) {
-            String scroll = label("RUEDA PARA LEER MÁS", "SCROLL TO READ MORE");
+            String scroll = label("FLECHAS O RUEDA PARA LEER MÁS", "ARROWS OR WHEEL TO READ MORE");
             g.drawString(font, scroll, contentX + contentW - font.width(scroll) - 7,
                     contentY + contentH - 11, accent, false);
         }

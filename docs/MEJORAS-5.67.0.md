@@ -77,6 +77,13 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
 28. **La Sala de Medios se recorre con el teclado** y el pie nombra la referencia
     que se está viendo, en lugar de repetir "RUEDA:" como única forma de moverse.
 
+29. **Las fichas de lectura se recorren con el teclado** y el aviso del pie ya no
+    habla solo de la rueda: dice "flechas o rueda".
+30. **La lista de música muestra el rango visible siempre**, no solo cuando el
+    mouse está encima: quien navega con flechas también necesita saber dónde está.
+31. **Un gate impide volver a ofrecer la rueda como único camino** en cualquier
+    pantalla con desplazamiento.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

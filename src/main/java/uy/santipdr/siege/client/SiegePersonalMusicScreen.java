@@ -514,12 +514,13 @@ public final class SiegePersonalMusicScreen extends Screen {
                     listW), listX, listY + 6, SiegeTheme.MUTED, false);
             return;
         }
-        if (tracks.size() > visibleRows && mouseX >= listX && mouseX <= listX + listW
-                && mouseY >= listY && mouseY <= listY + listH) {
+        if (tracks.size() > visibleRows) {
             int max = tracks.size() - visibleRows;
-            g.drawString(font, label("RUEDA: ", "WHEEL: ") + (listOffset + 1) + "–"
-                            + Math.min(tracks.size(), listOffset + visibleRows) + " / " + tracks.size(),
-                    listX + listW - 96, listY - 11, SiegeTheme.MUTED, false);
+            // El rango se ve siempre, no solo con el mouse encima: el jugador
+            // que navega con las flechas tambien necesita saber donde esta.
+            String range = (listOffset + 1) + "–"
+                    + Math.min(tracks.size(), listOffset + visibleRows) + " / " + tracks.size();
+            g.drawString(font, range, listX + listW - font.width(range) - 2, listY - 11, SiegeTheme.MUTED, false);
             listOffset = Math.min(listOffset, max);
         }
         int shown = 0;
