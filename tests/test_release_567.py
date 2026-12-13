@@ -152,3 +152,13 @@ assert (CLIENT / "SiegeCopyPasteScreen.java").read_text(encoding="utf-8").count(
     "la ficha no retira el aviso de mensaje repetido al corregirlo"
 
 print("SIEGE 5.67 CopyPasteMod avisa teclas del juego y mensajes repetidos")
+
+# ------------------------------------ musica personal: fila elegida y pie util
+music_screen = (CLIENT / "SiegePersonalMusicScreen.java").read_text(encoding="utf-8")
+assert "selectedIndex" in music_screen, "la lista de musica no recuerda que fila esta elegida"
+assert "SiegeListKeys.reveal" in music_screen, "el teclado no mantiene la fila elegida a la vista"
+assert "SiegeListKeys.action" in music_screen, "la lista de musica no usa la regla unica de teclado"
+assert "Carpeta: " not in music_screen, "el pie vuelve a mostrar la ruta completa"
+assert "readyCount" in music_screen and "waitingCount" in music_screen, "el pie no resume que suena y que falta"
+
+print("SIEGE 5.67 musica personal con fila elegida y pie resumido")

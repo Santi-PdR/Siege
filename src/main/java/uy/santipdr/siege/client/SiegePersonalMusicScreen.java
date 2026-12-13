@@ -356,18 +356,58 @@ public final class SiegePersonalMusicScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         boolean typing = linkField != null && linkField.isFocused();
-        if (!typing && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_E) {
-            List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
-            if (!tracks.isEmpty()) {
-                previewEntry(tracks.get(Math.min(tracks.size() - 1, listOffset)));
+        List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
+        if (!typing) {
+            SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+            if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+                if (tracks.isEmpty()) return true;
+                // Flechas: eligen la pista y la mantienen a la vista. Antes E
+                // escuchaba siempre la primera fila de la pagina, no la elegida.
+                int base = selectedIndex < 0 ? listOffset : selectedIndex;
+                int next = Math.max(0, Math.min(tracks.size() - 1,
+                        base + (action == SiegeListKeys.Action.NEXT ? 1 : -1)));
+                selectRow(next);
+                return true;
+            }
+            if (action == SiegeListKeys.Action.PAGE_UP || action == SiegeListKeys.Action.PAGE_DOWN
+                    || action == SiegeListKeys.Action.FIRST || action == SiegeListKeys.Action.LAST) {
+                if (tracks.isEmpty()) return true;
+                int next = action == SiegeListKeys.Action.FIRST ? 0
+                        : action == SiegeListKeys.Action.LAST ? tracks.size() - 1
+                        : (action == SiegeListKeys.Action.PAGE_DOWN ? Math.min(tracks.size() - 1, listOffset + visibleRows)
+                        : Math.max(0, listOffset - visibleRows));
+                selectRow(next);
+                return true;
+            }
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                    || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+                if (selectedIndex >= 0 && selectedIndex < tracks.size()) {
+                    previewEntry(tracks.get(selectedIndex));
+                } else if (!tracks.isEmpty()) {
+                    previewEntry(tracks.get(Math.min(tracks.size() - 1, listOffset)));
+                }
+                return true;
+            }
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_E) {
+                if (!tracks.isEmpty()) previewEntry(tracks.get(Math.min(tracks.size() - 1, listOffset)));
+                return true;
+            }
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_R) {
+                retryImports();
                 return true;
             }
         }
-        if (!typing && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_R) {
-            retryImports();
-            return true;
-        }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /** Elige una fila, la deja a la vista y suena el aviso de seleccion. */
+    private void selectRow(int index) {
+        List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
+        if (tracks.isEmpty()) return;
+        selectedIndex = Math.max(0, Math.min(tracks.size() - 1, index));
+        listOffset = SiegeListKeys.reveal(listOffset, selectedIndex, visibleRows);
+        lastRevision = "";
+        SiegeUiSounds.selection();
     }
 
     /**
@@ -406,6 +446,8 @@ public final class SiegePersonalMusicScreen extends Screen {
 
     private String notice = "";
     private long noticeUntil;
+    /** Fila elegida con el teclado o el mouse: -1 cuando no hay ninguna. */
+    private int selectedIndex = -1;
 
     // -------------------------------------------------------------- render
 
@@ -456,8 +498,13 @@ public final class SiegePersonalMusicScreen extends Screen {
         }
     }
 
+    /** Cuantas pistas suenan y cuantas esperan conversion, recalculado con la lista. */
+    private int readyCount, waitingCount;
+
     private void renderList(GuiGraphics g, int mouseX, int mouseY) {
         List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
+        readyCount = SiegePersonalMusic.readyTracks().size();
+        waitingCount = SiegePersonalMusic.pendingConversions().size();
         List<java.nio.file.Path> folder = tracks.isEmpty() ? List.of() : folderSnapshot();
         g.drawString(font, label("LISTA PERSONAL", "PERSONAL LIST"), listX, listY - 11, SiegeTheme.INK, false);
         if (tracks.isEmpty()) {
@@ -480,10 +527,14 @@ public final class SiegePersonalMusicScreen extends Screen {
             SiegePersonalTrack track = tracks.get(i);
             int rowY = listY + shown * ROW_HEIGHT;
             boolean hot = mouseX >= listX && mouseX <= listX + listW && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT - 2;
+            boolean chosen = i == selectedIndex;
             int readySlot = slotOfReady(track);
             boolean listening = readySlot >= 0 && SiegeMenuAudio.previewSlot() == readySlot;
             g.fill(listX, rowY, listX + listW, rowY + ROW_HEIGHT - 2,
-                    listening ? 0xFF1D2A22 : hot ? 0xFF171C20 : 0xFF12161A);
+                    listening ? 0xFF1D2A22 : chosen ? 0xFF23282D : hot ? 0xFF171C20 : 0xFF12161A);
+            // La fila elegida se marca con un marco, no solo con un tono: en
+            // alto contraste un cambio de fondo casi no se distingue.
+            if (chosen) SiegeTheme.focusCorners(g, listX, rowY, listW, ROW_HEIGHT - 2, SiegeTheme.FOCUS);
             int accent = switch (track.state(SiegePersonalPaths.musicDir(), folder)) {
                 case READY -> SiegeTheme.GREEN;
                 case NEEDS_CONVERSION -> SiegeTheme.CYAN;
@@ -565,8 +616,10 @@ public final class SiegePersonalMusicScreen extends Screen {
                 status = SiegeAudioToolchain.describe(spanish());
                 color = GOLD;
             } else if (SiegePersonalMusic.tools().canImportLinks()) {
-                status = label("Listo: los enlaces se descargan a tu carpeta personal.",
-                        "Ready: links are downloaded into your personal folder.");
+                // Con las herramientas listas el pie no repite lo que ya se ve:
+                // dice las teclas que ahorran el mouse.
+                status = label("Listo. Flechas eligen · Enter escucha · R reintenta fallidas.",
+                        "Ready. Arrows select · Enter plays · R retries failed ones.");
             } else if (install.state() == SiegeAudioToolchain.State.FAILED) {
                 status = SiegeAudioToolchain.describe(spanish())
                         + label(" · revisá tu conexión y probá de nuevo",
@@ -579,13 +632,16 @@ public final class SiegePersonalMusicScreen extends Screen {
             }
         }
         g.drawString(font, fit(status, panelW - 24), panelX + 10, y, color, false);
-        String folder = label("Carpeta: ", "Folder: ") + SiegePersonalPaths.musicDir().toAbsolutePath();
-        g.drawString(font, fit(folder, panelW - 24), panelX + 10, y + 11, SiegeTheme.MUTED, false);
-        // La ruta completa ya se ve arriba; aca solo lo que el jugador hace.
-        g.drawString(font, fit(label(
-                        "Se reproduce sólo el audio que ya está en la carpeta.",
-                        "Only audio already in the folder is played."),
-                panelW - 24), panelX + 10, y + 22, SiegeTheme.MUTED, false);
+        // La ruta completa ocupaba un renglon fijo para algo que ABRIR CARPETA
+        // resuelve mejor. En su lugar, el dato que si cambia la decision: cuantas
+        // pistas suenan de verdad y cuantas esperan conversion.
+        // Se cuelgan del listado que ya se refresca cada medio segundo: dibujar
+        // no debe volver a recorrer la carpeta en cada cuadro.
+        int ready = tracks.isEmpty() ? 0 : readyCount;
+        int waiting = tracks.isEmpty() ? 0 : waitingCount;
+        String summary = ready + label(ready == 1 ? " suena" : " suenan", ready == 1 ? " ready" : " ready")
+                + (waiting > 0 ? " · " + waiting + label(" para convertir", " to convert") : "");
+        g.drawString(font, fit(summary, panelW - 24), panelX + 10, y + 11, SiegeTheme.MUTED, false);
     }
 
     private String describeFailure(String message) {
