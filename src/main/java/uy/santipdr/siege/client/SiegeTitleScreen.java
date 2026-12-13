@@ -80,32 +80,47 @@ public final class SiegeTitleScreen extends Screen {
     /** The only place where a home action turns into a screen. */
     private void openMenuAction(SiegeMainMenu.Action action) {
         switch (action) {
-            case BRIEFING -> minecraft.setScreen(new SiegeBriefingScreen(this));
+            case BRIEFING -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideData.Category.BRIEFING));
             case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
             case OPERATIONS -> minecraft.setScreen(new SiegeOperationsHubScreen(this));
             case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
-            case ARCHIVE -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideScreen.Mode.ARCHIVE));
-            case ARMORY -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideScreen.Mode.ARMORY));
+            case LIBRARY -> minecraft.setScreen(new SiegeGuideScreen(this));
             case COPYPE -> minecraft.setScreen(new SiegeCopyPasteScreen(this));
             case SETTINGS -> minecraft.setScreen(new SiegeSettingsScreen(this));
             case QUIT -> requestQuit();
         }
     }
 
+    /**
+     * Despliegue es la interfaz principal: el subtitulo dice el destino y su
+     * estado ahora mismo, no una descripcion generica. Sin destino guardado lo
+     * dice en vez de inventar un servidor.
+     */
+    private String deploymentHint() {
+        // El cliente expone el ultimo servidor elegido mientras no haya una
+        // conexion activa; es el destino probable del siguiente despliegue.
+        net.minecraft.client.multiplayer.ServerData last = minecraft == null ? null : minecraft.getCurrentServer();
+        if (last == null) {
+            return label("Sin destino registrado · abrir despliegue",
+                    "No target recorded · open deployment");
+        }
+        String destination = last.name == null || last.name.isBlank() ? last.ip : last.name;
+        if (destination == null || destination.isBlank()) destination = label("DESTINO", "TARGET");
+        return destination + "  ·  " + SiegeDeploymentStatus.label(last, spanish());
+    }
+
     private String menuHint(SiegeMainMenu.Action action, boolean compact) {
         return switch (action) {
-            case BRIEFING -> label("Lo esencial del servidor antes de entrar a sistemas peligrosos.",
-                    "Server essentials before entering dangerous systems.");
-            case DEPLOYMENT -> label("Servidor oficial, estado y conexión.", "Official server, status and connection.");
+            case BRIEFING -> label("Entrada al frente: lo esencial antes de sistemas peligrosos.",
+                    "Front entry: the essentials before dangerous systems.");
+            case DEPLOYMENT -> deploymentHint();
             case OPERATIONS -> label("Atlas, razas, progresión, amenazas, multimedia y búsqueda.",
                     "Atlas, races, progression, threats, media and search.");
             case INTEL -> label("Dossiers de unidades, avanzados, tanques, jefes, élites y super-unidades.",
                     "Dossiers for units, advanced, tanks, bosses, elites and super-units.");
-            case ARCHIVE -> label("Qué es SIEGE, contexto, operaciones, dificultad y crónicas.",
-                    "What SIEGE is, context, operations, difficulty and chronicles.");
-            case ARMORY -> label("Equipo, objetos y registros multimedia de armamento.",
-                    "Equipment, items and armament multimedia records.");
-            case COPYPE -> label("CopyPasteMod: guardá textos y atalos a cualquier tecla.",
+            case LIBRARY -> label("Entrada, archivo, operaciones, dificultad, crónicas, inspiración y objetos.",
+                    "Entry, archive, operations, difficulty, chronicles, inspiration and items.");
+            case COPYPE -> label("CopyPasteMod: textos guardados y atados a cualquier tecla.",
                     "CopyPasteMod: save text and bind it to any key.");
             case SETTINGS -> compact
                     ? label("Apariencia, audio, Intel y accesibilidad.", "Appearance, audio, Intel and accessibility.")
@@ -227,7 +242,7 @@ public final class SiegeTitleScreen extends Screen {
 
         String rec = "● REC";
         g.drawString(font, rec, x + 8, y + 6, (alpha << 24) | 0x00FF5555, false);
-        String track = font.plainSubstrByWidth(SiegeMusic.currentTrackName(), boxWidth - 16);
+        String track = SiegeTextFit.cutPlain(SiegeMusic.currentTrackName(), boxWidth - 16);
         g.drawString(font, track, x + 8, y + (compact ? 17 : 20), (alpha << 24) | 0x00F4D36A, false);
 
         int progress = Math.min(boxWidth - 4, Math.max(0,
@@ -312,23 +327,23 @@ public final class SiegeTitleScreen extends Screen {
         String rightLabel = showOpen ? label("ABRIR EXPEDIENTE ↗", "OPEN DOSSIER ↗") : SiegeConfig.showIntelState ? intelStateLabel() : "";
         int reserved = rightLabel.isEmpty() ? 0 : Math.min(font.width(rightLabel), showOpen ? w / 2 : w / 3) + 8;
         int headerWidth = Math.max(1, w - 18 - reserved);
-        g.drawString(font, font.plainSubstrByWidth(header, headerWidth), x + 9, y + 7, 0xFF9EA9B0, false);
+        g.drawString(font, SiegeTextFit.cutPlain(header, headerWidth), x + 9, y + 7, 0xFF9EA9B0, false);
         if (cardHot && mouseY < y + h - 18) {
             String open = label("ABRIR EXPEDIENTE ↗", "OPEN DOSSIER ↗");
-            open = font.plainSubstrByWidth(open, Math.max(40, w / 2));
+            open = SiegeTextFit.cutPlain(open, Math.max(40, w / 2));
             g.drawString(font, open, x + w - 9 - font.width(open), y + 7, 0xFF7FC7D9, false);
         } else if (SiegeConfig.showIntelState) {
             String state = intelStateLabel();
-            state = font.plainSubstrByWidth(state, Math.max(38, w / 3));
+            state = SiegeTextFit.cutPlain(state, Math.max(38, w / 3));
             g.drawString(font, state, x + w - 9 - font.width(state), y + 7,
                     previewReading ? 0xFFF4D36A : 0xFF71828C, false);
         }
-        g.drawString(font, font.plainSubstrByWidth(entry.name(), w - 18), x + 9, y + 29, 0xFFF1EEE8, false);
+        g.drawString(font, SiegeTextFit.cutPlain(entry.name(), w - 18), x + 9, y + 29, 0xFFF1EEE8, false);
 
         String threat = entry.threat() > 0 ? entry.threat() + "/5" : label("SIN DATOS", "NO DATA");
         String meta = label("AMENAZA ", "THREAT ") + threat + "  //  HP " + entry.hp();
         if (!"N/D".equals(entry.defense())) meta += "  DEF " + entry.defense();
-        g.drawString(font, font.plainSubstrByWidth(meta, w - 18), x + 9, y + 41, accent, false);
+        g.drawString(font, SiegeTextFit.cutPlain(meta, w - 18), x + 9, y + 41, accent, false);
 
         int textY = y + 54;
         int footerY = y + h - 12;
@@ -350,7 +365,7 @@ public final class SiegeTitleScreen extends Screen {
             int progressWidth = Math.round((w - 8) * intelCycleProgress());
             if (progressWidth > 0) g.fill(x + 4, y + h - 3, x + 4 + progressWidth, y + h - 2, 0xAA55BFD9);
         }
-        g.drawString(font, font.plainSubstrByWidth(footer, w - 18), x + 9, footerY, 0xFF7FC7D9, false);
+        g.drawString(font, SiegeTextFit.cutPlain(footer, w - 18), x + 9, footerY, 0xFF7FC7D9, false);
     }
 
     private String previewSummary(IntelEntry entry) {
@@ -568,14 +583,6 @@ public final class SiegeTitleScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-
-    private String label(String es, String en) {
-        return spanish() ? es : en;
-    }
-
     @Override
     public boolean isPauseScreen() {
         return false;
@@ -597,4 +604,8 @@ public final class SiegeTitleScreen extends Screen {
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

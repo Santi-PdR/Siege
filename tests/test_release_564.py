@@ -98,7 +98,9 @@ assert "SiegeTheme.panel(" in SCREEN and "SiegeScreenChrome.renderHeader" in SCR
 assert "Action.COPYPE" in MENU, "lanza desde el menu"
 assert "new SiegeCopyPasteScreen(this)" in TITLE
 assert "case COPYPE ->" in TITLE
-assert "COPYPE ->" in SETTINGS, "y desde Ajustes"
+# 5.67 fusiono ocho secciones en cinco: textos en una tecla vive en ATAJOS.
+assert "case HOTKEYS -> {" in SETTINGS, "y desde Ajustes"
+assert "COPYPASTEMOD · MIS TEXTOS" in SETTINGS
 assert "captureCopyPasteOpenKey" in SETTINGS
 assert "public boolean captureOpenKey(int keyCode, int modifiers)" in SETTINGS
 

@@ -45,8 +45,10 @@ assert "private static final List<Row> ROWS = List.of(" in MENU
 assert "Action.COPYPE" in MENU, "CopyPasteMod keeps its own door"
 assert "public static boolean hasNoDuplicateActions()" in MENU
 assert "public static Layout layout(int width, int height, int margin, boolean compact)" in MENU
-for action in ("BRIEFING", "DEPLOYMENT", "OPERATIONS", "INTEL", "ARCHIVE", "ARMORY", "SETTINGS", "QUIT"):
+# 5.67: ARCHIVE y ARMORY se fusionan en LIBRARY (una sola biblioteca).
+for action in ("BRIEFING", "DEPLOYMENT", "OPERATIONS", "INTEL", "LIBRARY", "SETTINGS", "QUIT"):
     assert f"Action.{action}" in MENU, action
+assert "Action.ARCHIVE" not in MENU and "Action.ARMORY" not in MENU, "las tres puertas viejas siguen"
 assert "SiegeMainMenu.layout(width, height, margin, compact)" in TITLE
 assert "openMenuAction(item.action())" in TITLE
 # The old listener surgery that re-cut rows after the fact must stay gone.

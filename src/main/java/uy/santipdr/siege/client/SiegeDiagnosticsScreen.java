@@ -66,9 +66,9 @@ public final class SiegeDiagnosticsScreen extends Screen {
             detailX = detailW = 0;
         }
 
-        List<SiegeDiagnosticReport.Entry> entries = SiegeDiagnosticReport.entries(spanish());
+        List<SiegeDiagnosticReport.Entry> entries = report();
         selectedIndex = Math.max(0, Math.min(selectedIndex, Math.max(0, entries.size() - 1)));
-        int rowH = compact ? 34 : 39;
+        int rowH = rowHeight();
         scrollMax = Math.max(0, entries.size() * rowH - Math.max(1, viewportBottom - viewportTop));
         scrollOffset = SiegeUiLayout.clampScroll(scrollOffset, scrollMax);
         refreshButtons();
@@ -94,9 +94,23 @@ public final class SiegeDiagnosticsScreen extends Screen {
         minecraft.setScreen(new SiegeDiagnosticsScreen(parent));
     }
 
+    /**
+     * Informe armado una vez por version y por idioma.
+     *
+     * Armar el informe recorre veinte comprobaciones y algunas tocan disco. Se
+     * llamaba hasta seis veces por cuadro (encabezado, lista, detalle, botones,
+     * teclado y clic), asi que el trabajo se repetia sin cambiar nada. Se
+     * invalida solo cuando la pantalla se reconstruye o se repara algo.
+     */
+    private List<SiegeDiagnosticReport.Entry> report() {
+        // El informe ya se guarda por version dentro de SiegeDiagnosticReport:
+        // aca basta con pedirlo.
+        return SiegeDiagnosticReport.entries(spanish());
+    }
+
     private SiegeDiagnosticReport.Entry selectedEntry() {
-        List<SiegeDiagnosticReport.Entry> entries = SiegeDiagnosticReport.entries(spanish());
-        return entries.isEmpty() ? null : entries.get(Math.max(0, Math.min(selectedIndex, entries.size() - 1)));
+        List<SiegeDiagnosticReport.Entry> report = report();
+        return report.isEmpty() ? null : report.get(Math.max(0, Math.min(selectedIndex, report.size() - 1)));
     }
 
     private void refreshButtons() {
@@ -139,7 +153,15 @@ public final class SiegeDiagnosticsScreen extends Screen {
         int w = panelW - 22;
         String detail = SiegeDiagnosticReport.priorityLabel(highestSeverity(), spanish()) + " · "
                 + SiegeDiagnosticReport.readiness() + "%";
-        SiegeScreenChrome.renderHeader(g, this, x, panelY + 7, w, detail);
+        // El encabezado dice que hace Enter con el hallazgo elegido: la tecla
+        // existe desde 5.67 y sin esta linea nadie se entera.
+        SiegeDiagnosticReport.Entry chosen = selectedEntry();
+        if (chosen != null && chosen.recovery() != SiegeDiagnosticReport.Recovery.NONE) {
+            detail += " · " + label("ENTER: ", "ENTER: ") + recoveryLabel(chosen.recovery());
+        }
+        // La linea puede crecer con la tecla de reparacion: se corta al ancho del
+        // encabezado en vez de desbordar sobre el boton de la derecha.
+        SiegeScreenChrome.renderHeader(g, this, x, panelY + 7, w, SiegeTextFit.cutPlain(detail, Math.max(40, w - 8)));
 
         int critical = SiegeDiagnosticReport.errors(spanish());
         int attention = SiegeDiagnosticReport.warnings(spanish()) + SiegeDiagnosticReport.notices(spanish());
@@ -163,7 +185,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
 
     private SiegeDiagnosticReport.Severity highestSeverity() {
         SiegeDiagnosticReport.Severity result = SiegeDiagnosticReport.Severity.OK;
-        for (SiegeDiagnosticReport.Entry entry : SiegeDiagnosticReport.entries(false)) {
+        for (SiegeDiagnosticReport.Entry entry : report()) {
             if (entry.severity() == SiegeDiagnosticReport.Severity.ERROR) return entry.severity();
             if (entry.severity() == SiegeDiagnosticReport.Severity.WARNING) result = entry.severity();
             else if (entry.severity() == SiegeDiagnosticReport.Severity.NOTICE && result == SiegeDiagnosticReport.Severity.OK)
@@ -173,8 +195,8 @@ public final class SiegeDiagnosticsScreen extends Screen {
     }
 
     private void renderEntries(GuiGraphics g, int mouseX, int mouseY) {
-        List<SiegeDiagnosticReport.Entry> entries = SiegeDiagnosticReport.entries(spanish());
-        int rowH = compact ? 34 : 39;
+        List<SiegeDiagnosticReport.Entry> entries = report();
+        int rowH = rowHeight();
         g.enableScissor(listX, viewportTop, listX + listW, viewportBottom);
         for (int i = 0; i < entries.size(); i++) {
             SiegeDiagnosticReport.Entry entry = entries.get(i);
@@ -244,9 +266,9 @@ public final class SiegeDiagnosticsScreen extends Screen {
     @Override
     public boolean mouseClicked(double x, double y, int button) {
         if (button == 0 && x >= listX && x < listX + listW && y >= viewportTop && y < viewportBottom) {
-            int rowH = compact ? 34 : 39;
+            int rowH = rowHeight();
             int index = ((int)y - viewportTop + scrollOffset) / rowH;
-            if (index >= 0 && index < SiegeDiagnosticReport.entries(spanish()).size()) {
+            if (index >= 0 && index < report().size()) {
                 if (selectedIndex != index) SiegeUiSounds.selection();
                 selectedIndex = index;
                 refreshButtons();
@@ -254,6 +276,56 @@ public final class SiegeDiagnosticsScreen extends Screen {
             }
         }
         return super.mouseClicked(x, y, button);
+    }
+
+    /**
+     * Teclado: flechas para recorrer el informe, AvPag/RePag para mover la lista
+     * y Enter para ejecutar la reparacion del hallazgo elegido.
+     *
+     * El informe se recorre con el mouse pero no habia forma de reparar sin
+     * apuntar al boton; ahora el hallazgo elegido se atiende desde el teclado.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            repairSelected();
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        int total = report().size();
+        if (total == 0) return true;
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            int next = Math.max(0, Math.min(total - 1, selectedIndex + (action == SiegeListKeys.Action.NEXT ? 1 : -1)));
+            if (next != selectedIndex) {
+                selectedIndex = next;
+                SiegeUiSounds.selection();
+                revealSelected();
+                refreshButtons();
+            }
+            return true;
+        }
+        if (action == SiegeListKeys.Action.FIRST || action == SiegeListKeys.Action.LAST) {
+            selectedIndex = action == SiegeListKeys.Action.FIRST ? 0 : total - 1;
+            revealSelected();
+            refreshButtons();
+            return true;
+        }
+        int visibleRows = Math.max(1, visibleRowCount());
+        scrollOffset = SiegeListKeys.apply(scrollOffset, scrollMax, action, visibleRows) * rowHeight();
+        scrollOffset = SiegeUiLayout.clampScroll(scrollOffset, scrollMax);
+        return true;
+    }
+
+    private int rowHeight() { return compact ? 34 : 39; }
+
+    private int visibleRowCount() { return Math.max(1, (viewportBottom - viewportTop) / rowHeight()); }
+
+    /** Deja el hallazgo elegido dentro de la ventana visible. */
+    private void revealSelected() {
+        int row = SiegeListKeys.reveal(scrollOffset / Math.max(1, rowHeight()), selectedIndex, visibleRowCount());
+        scrollOffset = SiegeUiLayout.clampScroll(row * rowHeight(), scrollMax);
     }
 
     @Override
@@ -273,20 +345,14 @@ public final class SiegeDiagnosticsScreen extends Screen {
             case PERFORMANCE_SAFE -> label("OPTIMIZAR RENDIMIENTO", "OPTIMIZE PERFORMANCE");
             case ALIGN_NEAREST_PROFILE -> label("ALINEAR PERFIL", "ALIGN PROFILE");
             case ENABLE_AUTO_CONTRAST -> label("ACTIVAR CONTRASTE AUTO", "ENABLE AUTO CONTRAST");
+            // Reparaciones de la música personal (5.66).
+            case INSTALL_MUSIC_TOOLS -> label("INSTALAR HERRAMIENTAS", "INSTALL TOOLS");
+            case RETRY_MUSIC_IMPORTS -> label("REINTENTAR DESCARGAS", "RETRY DOWNLOADS");
             case NONE -> label("SIN REPARACIÓN", "NO REPAIR");
         };
     }
 
-    private String fit(String text, int width) {
-        if (font.width(text) <= width) return text;
-        return font.plainSubstrByWidth(text, Math.max(1, width - font.width("…"))) + "…";
-    }
-
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-
-    private String label(String es, String en) { return spanish() ? es : en; }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
     @Override
     public void onClose() {
@@ -295,4 +361,8 @@ public final class SiegeDiagnosticsScreen extends Screen {
     }
 
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

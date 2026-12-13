@@ -54,11 +54,8 @@ public final class SiegeMenuThemeEvents {
     }
 
     private static boolean spanish() {
-        Minecraft minecraft = Minecraft.getInstance();
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
+        return SiegeUiText.spanish();
     }
-
-    private static String label(String es, String en) { return spanish() ? es : en; }
 
     private static String compactVersion(String full) {
         if (full == null || full.isBlank()) return "DEV";
@@ -88,24 +85,6 @@ public final class SiegeMenuThemeEvents {
         for (var listener : event.getListenersList()) if (listener instanceof EditBox field) {
             field.setTextColor(SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK);
             field.setTextColorUneditable(SiegeConfig.highContrast ? 0xFFD5D7D8 : SiegeTheme.MUTED);
-        }
-
-        if (screen instanceof SiegeSettingsScreen) {
-            int buttonWidth = screen.width < 360 ? 54 : Math.min(132, Math.max(96, screen.width / 6));
-            String currentVersion = version();
-            String shortVersion = compactVersion(currentVersion);
-            String text = screen.width < 360 ? shortVersion : label("COMANDO " + shortVersion, "COMMAND " + shortVersion);
-            SiegeClientProfile.Profile profile = SiegeRuntimeStatus.profile();
-            SiegeButton system = new SiegeButton(Math.max(8, screen.width - buttonWidth - 8), 7, buttonWidth, 19,
-                    Component.literal(text), b -> {
-                        SiegeUiSounds.click();
-                        Minecraft.getInstance().setScreen(new SiegeSystemScreen(screen));
-                    }, SiegeClientProfile.accent(profile)).withIcon("shield").setCompactCenter(true);
-            if (screen.width >= 430) system.withBadge(SiegeClientProfile.shortLabel(profile, spanish()));
-            system.setTooltip(Tooltip.create(Component.literal(label(
-                    "Centro de comando: perfiles, prioridades, diagnóstico y salud del cliente.",
-                    "Command center: profiles, priorities, diagnostics and client health."))));
-            event.addListener(system);
         }
 
         if (!nativeDialog(screen)) return;
@@ -162,7 +141,9 @@ public final class SiegeMenuThemeEvents {
             for (var child : screen.children()) if (child instanceof AbstractWidget widget && widget.visible)
                 firstWidgetY = Math.min(firstWidgetY, widget.getY());
             int maskBottom = SiegeMenuPolicy.vanillaTitleMaskBottom(firstWidgetY, screen.height);
-            if (maskBottom > 0) {
+            // Con controles propios en la banda superior (pestañas de crear mundo)
+            // no se borra nada: taparlas era lo que dejaba la pantalla sin opciones.
+            if (maskBottom > 0 && !SiegeVanillaChrome.topBandBusy(screen)) {
                 g.pose().pushPose();
                 g.pose().translate(0, 0, 425);
                 g.fill(0, 0, screen.width, maskBottom, SiegeConfig.highContrast ? 0xFF090A0C : 0xF20D0E10);
@@ -188,7 +169,9 @@ public final class SiegeMenuThemeEvents {
         }
 
         SiegeScreenChrome.renderOverlay(screen, g);
-        if (!(screen instanceof SiegeTitleScreen)) SiegeCommandStrip.render(screen, g);
+        // La tira de mando es de las pantallas de SIEGE. En un flujo nativo de
+        // Minecraft ensuciaba Crear mundo y ademas se montaba sobre sus botones.
+        if (owned(screen)) SiegeCommandStrip.render(screen, g);
 
         if (transitionScreen != screen) {
             transitionScreen = screen;
@@ -202,6 +185,25 @@ public final class SiegeMenuThemeEvents {
             g.fill(0, 0, screen.width, screen.height, alpha << 24);
             g.pose().popPose();
         }
+    }
+
+    /**
+     * Ctrl+K abre la paleta de acciones sobre la pantalla actual.
+     *
+     * Vive aqui y no en cada pantalla porque el acceso tiene que ser el mismo en
+     * todo el cliente. Se descarta mientras la ficha de CopyPasteMod esta
+     * esperando una tecla: ahi el Ctrl+K es una tecla candidata, no una orden.
+     */
+    @SubscribeEvent
+    public static void paletteShortcut(ScreenEvent.KeyPressed.Pre event) {
+        Screen screen = event.getScreen();
+        if (!themed(screen) || screen instanceof SiegeCommandPaletteScreen) return;
+        // Durante una captura de tecla el Ctrl+K es un candidato mas.
+        if (SiegeKeyCapture.isCapturing()) return;
+        if (!SiegeCommandPaletteScreen.opensPalette(event.getKeyCode(), event.getModifiers())) return;
+        event.setCanceled(true);
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft != null) minecraft.setScreen(new SiegeCommandPaletteScreen(screen));
     }
 
     private static String version() { return SiegeRuntimeStatus.version(); }
@@ -295,4 +297,7 @@ public final class SiegeMenuThemeEvents {
             return super.keyPressed(key, scan, modifiers);
         }
     }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private static String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

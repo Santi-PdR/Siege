@@ -12,10 +12,12 @@ public final class SiegeCommandStrip {
         boolean title = screen instanceof SiegeTitleScreen;
         boolean settings = screen instanceof SiegeSettingsScreen;
         if ((!title && !settings) || screen.width < (title ? 650 : 520) || screen.height < 260) return;
+        // En Crear mundo la banda pertenece al juego y el pie a sus botones.
+        if (SiegeVanillaChrome.topBandBusy(screen)) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null) return;
 
-        boolean spanish = minecraft.getLanguageManager().getSelected().startsWith("es_");
+        boolean spanish = SiegeUiText.spanish();
         SiegeClientProfile.Profile profile = SiegeRuntimeStatus.profile();
         int accent = SiegeClientProfile.accent(profile);
         int health = SiegeRuntimeStatus.healthAccent();
@@ -38,6 +40,16 @@ public final class SiegeCommandStrip {
         String intelText = "INTEL " + IntelCatalog.total();
         String audioText = !SiegeConfig.music ? "AUDIO OFF" : "AUDIO " + SiegeConfig.musicVolume + "%";
         String healthText = SiegeRuntimeStatus.healthLabel(spanish);
+        // El silencio temporal (F8) y la escucha de una pista son estados que se
+        // activan a proposito y se olvidan: la tira los muestra para que el
+        // jugador sepa por que no suena nada o que esta oyendo.
+        if (SiegeMenuAudio.silenced()) {
+            long left = SiegeMenuAudio.silenceRemainingSeconds();
+            audioText = left > 0L ? (spanish ? "SILENCIO " + left + "s" : "MUTED " + left + "s")
+                    : (spanish ? "SILENCIO" : "MUTED");
+        } else if (SiegeMenuAudio.previewing()) {
+            audioText = (spanish ? "ESCUCHA " : "PREVIEW ") + SiegeMenuAudio.currentTrackName();
+        }
 
         String detail;
         if (title) {
@@ -62,7 +74,7 @@ public final class SiegeCommandStrip {
         int rightWidth = font.width(healthText);
         int rightX = x + width - 6 - rightWidth;
         int centerSpace = Math.max(1, rightX - leftX - 10);
-        String left = font.plainSubstrByWidth(detail, centerSpace);
+        String left = SiegeTextFit.cutPlain(detail, centerSpace);
         g.drawString(font, left, leftX, y + 3, SiegeConfig.highContrast ? 0xFFFFFFFF : 0xFFC7CDD1, false);
         g.drawString(font, healthText, rightX, y + 3, health, false);
         g.pose().popPose();

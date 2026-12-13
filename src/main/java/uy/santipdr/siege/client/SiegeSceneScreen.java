@@ -142,6 +142,15 @@ public final class SiegeSceneScreen extends Screen {
         int next = Math.max(0, Math.min(lastPage, page + direction));
         if (next == page) return;
         page = next;
+        // Cambiar de pagina con el teclado movia la ventana pero dejaba la
+        // seleccion en otra hoja: F fijaba algo que no se estaba viendo. La
+        // seleccion viaja con la pagina.
+        int first = next * layout.capacity();
+        if (first != index && first < SiegeBackgrounds.count()) {
+            previousIndex = index;
+            index = first;
+            changedAt = System.currentTimeMillis();
+        }
         refresh();
         SiegeUiSounds.click();
     }
@@ -182,24 +191,42 @@ public final class SiegeSceneScreen extends Screen {
                 : SiegeConfig.selectedScene == index ? label("FIJADO", "PINNED")
                 : index == liveScene ? label("EN USO", "IN USE") : label("SIN APLICAR", "NOT APPLIED");
         String heading = String.format("%02d / %02d  ·  %s", index + 1, SiegeBackgrounds.count(), SiegeBackgrounds.name(index, spanish()));
-        g.drawString(font, font.plainSubstrByWidth(heading, width - 82), 8, 36, 0xFFF0EEE8, false);
+        String keys = cleanView ? "" : label("   ·   ←→ ELEGIR · RE PÁG CAMBIA PÁGINA · F FIJA",
+                "   ·   ←→ PICK · PG DN CHANGES PAGE · F PINS");
+        String line = SiegeTextFit.cutPlain(heading + keys, width - 82);
+        g.drawString(font, line, 8, 36, 0xFFF0EEE8, false);
         String detail = state + "  ·  " + SiegeBackgrounds.sourceTag(index, spanish()) + "  ·  "
                 + SiegeBackgrounds.sceneTag(index, spanish()) + "  ·  " + label("GALERÍA", "GALLERY") + " " + (page + 1) + "/"
                 + ((SiegeBackgrounds.count() + layout.capacity() - 1) / layout.capacity());
-        g.drawString(font, font.plainSubstrByWidth(detail, width - 82), 8, 49, 0xFFBCA56D, false);
+        g.drawString(font, SiegeTextFit.cutPlain(detail, width - 82), 8, 49, 0xFFBCA56D, false);
         super.render(g, mouseX, mouseY, partialTick);
         if (mouseX >= 8 && mouseX < width - 70 && mouseY >= 34 && mouseY < 47 && font.width(heading) > width - 82)
             g.renderTooltip(font, Component.literal(heading), mouseX, mouseY);
         SiegeUiSounds.updateHover(children());
     }
 
+    /**
+     * Teclado de la galeria de fondos.
+     *
+     * Antes solo Esc y el foco de botones: para elegir un fondo habia que usar el
+     * mouse sobre las miniaturas. Las flechas recorren la seleccion, AvPag/RePag
+     * cambian de pagina y F fija el fondo, como el boton FIJAR.
+     */
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         if (key == GLFW.GLFW_KEY_ESCAPE) {
             if (cleanView) toggleCleanView(); else onClose();
             return true;
         }
-        return cleanView || super.keyPressed(key, scanCode, modifiers);
+        if (cleanView) return super.keyPressed(key, scanCode, modifiers);
+        if (key == GLFW.GLFW_KEY_LEFT) { step(-1); return true; }
+        if (key == GLFW.GLFW_KEY_RIGHT) { step(1); return true; }
+        if (key == GLFW.GLFW_KEY_PAGE_UP) { changePage(-1); return true; }
+        if (key == GLFW.GLFW_KEY_PAGE_DOWN) { changePage(1); return true; }
+        if (key == GLFW.GLFW_KEY_HOME) { select(0); return true; }
+        if (key == GLFW.GLFW_KEY_END) { select(SiegeBackgrounds.count() - 1); return true; }
+        if (key == GLFW.GLFW_KEY_F) { pinCurrent(); return true; }
+        return super.keyPressed(key, scanCode, modifiers);
     }
     @Override
     public boolean mouseScrolled(double x, double y, double delta) {
@@ -272,9 +299,6 @@ public final class SiegeSceneScreen extends Screen {
     @Override
     public boolean isPauseScreen() { return false; }
     private Component text(String es, String en) { return Component.literal(label(es, en)); }
-    private String label(String es, String en) { return spanish() ? es : en; }
-    private boolean spanish() { return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_"); }
-
     private final class Thumbnail extends Button {
         private int scene;
         Thumbnail(SiegeGalleryLayout.Rect r) {
@@ -296,7 +320,7 @@ public final class SiegeSceneScreen extends Screen {
             g.fill(x + 1, y + h - 15, x + w - 1, y + h - 1, 0xFF14191E);
             String caption = getMessage().getString();
             int available = Math.max(1, w - 8);
-            if (font.width(caption) > available) caption = font.plainSubstrByWidth(caption, Math.max(0, available - font.width("…"))) + "…";
+            if (font.width(caption) > available) caption = SiegeTextFit.cutPlain(caption, Math.max(0, available - font.width("…"))) + "…";
             g.drawString(font, caption, x + 4, y + h - 12, edge, false);
             String number = String.format(java.util.Locale.ROOT, "%02d", scene + 1);
             g.fill(x + w - font.width(number) - 7, y + 3, x + w - 3, y + 15, 0xDB141214);
@@ -316,4 +340,8 @@ public final class SiegeSceneScreen extends Screen {
             }
         }
     }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

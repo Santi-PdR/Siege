@@ -20,6 +20,8 @@ public final class SiegeOperationsHubScreen extends Screen {
     private int laneTop, routeTop, routeButtonH, routeGap;
     private int searchY, resultsY, visibleResultSlots;
     private boolean compact;
+    /** Resultado elegido con el teclado; -1 mientras nadie eligio. */
+    private int selectedResult = -1;
 
     public SiegeOperationsHubScreen(Screen parent) {
         super(Component.literal("SIEGE // OPERATIONS"));
@@ -143,6 +145,60 @@ public final class SiegeOperationsHubScreen extends Screen {
             button.setMessage(Component.literal(fit(prefix + " · " + entry.title() + "  //  " + entry.subtitle(),
                     Math.max(20, button.getWidth() - 30))));
         }
+        clampSelection();
+    }
+
+    /**
+     * Teclado del Centro de Comando: flechas para elegir resultado, Enter para
+     * abrirlo y Esc para soltar el buscador sin cerrar la pantalla.
+     *
+     * Es la pantalla que mas se usa para llegar a todo lo demas; sin teclado
+     * obligaba a apuntar con el mouse en cada paso.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (searchBox != null && searchBox.isFocused()) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            openResult(selectedResult);
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (results.isEmpty()) return true;
+        int visible = Math.max(1, Math.min(visibleResultSlots, results.size()));
+        int next = switch (action) {
+            case PREVIOUS -> selectedResult - 1;
+            case NEXT -> selectedResult + 1;
+            case PAGE_UP -> selectedResult - visible;
+            case PAGE_DOWN -> selectedResult + visible;
+            case FIRST -> 0;
+            case LAST -> results.size() - 1;
+            case NONE -> selectedResult;
+        };
+        selectedResult = Math.max(0, Math.min(results.size() - 1, next));
+        // El aviso de seleccion solo cuando cambia, para no sonar con cada tope.
+        SiegeUiSounds.selection();
+        for (int i = 0; i < resultButtons.size(); i++) {
+            resultButtons.get(i).setSelected(i == selectedResult);
+        }
+        return true;
+    }
+
+    /** La seleccion sobrevive a un cambio de busqueda: se recorta, no se pierde. */
+    private void clampSelection() {
+        if (results.isEmpty()) {
+            selectedResult = -1;
+            return;
+        }
+        if (selectedResult < 0) return;
+        selectedResult = Math.min(selectedResult, results.size() - 1);
     }
 
     private void openResult(int slot) {
@@ -170,7 +226,7 @@ public final class SiegeOperationsHubScreen extends Screen {
         SiegeRouteHistory.record(route);
         SiegeUiSounds.confirm();
         switch (route) {
-            case BRIEFING -> minecraft.setScreen(new SiegeBriefingScreen(this));
+            case BRIEFING -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideData.Category.BRIEFING));
             case ATLAS -> minecraft.setScreen(new SiegeAtlasScreen(this));
             case RACES -> minecraft.setScreen(new SiegeRaceAtlasScreen(this));
             case PROGRESSION -> minecraft.setScreen(new SiegeProgressionMapScreen(this));
@@ -179,7 +235,7 @@ public final class SiegeOperationsHubScreen extends Screen {
             case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
             case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
             case KNOWLEDGE -> minecraft.setScreen(new SiegeKnowledgeScreen(this));
-            case FIELD_MANUAL -> minecraft.setScreen(new SiegeArchiveScreen(this));
+            case FIELD_MANUAL -> minecraft.setScreen(new SiegeGuideScreen(this, true));
             default -> { }
         }
     }
@@ -195,8 +251,8 @@ public final class SiegeOperationsHubScreen extends Screen {
         g.drawString(font, fit(label("OPERACIONES", "OPERATIONS") + " // " + SiegeRuntimeStatus.version(), panelW - 24),
                 tx, ty, SiegeTheme.INK, false);
         g.drawString(font, fit(label(
-                "Elegí qué querés hacer. Archivo, Arsenal y Ajustes quedan en el menú principal para no repetir accesos.",
-                "Choose what you want to do. Archive, Armory and Settings stay on the main menu to avoid duplicate shortcuts."),
+                "Seleccione una operación. La biblioteca, el arsenal y los ajustes permanecen en el menú principal para no duplicar accesos.",
+                "Select an operation. Library, armory and settings remain on the main menu to avoid duplicate shortcuts."),
                 panelW - 24), tx, ty + 13, SiegeTheme.MUTED, false);
         g.drawString(font, fit(laneDescription(lane), panelW - 24), tx, ty + 27, laneAccent(lane), false);
 
@@ -301,14 +357,11 @@ public final class SiegeOperationsHubScreen extends Screen {
         case KNOWLEDGE -> "search"; default -> "overview";
     }; }
 
-    private String fit(String value, int pixels) {
-        if (value == null || pixels <= 0) return "";
-        if (font.width(value) <= pixels) return value;
-        if (pixels <= font.width("…")) return font.plainSubstrByWidth(value, pixels);
-        return font.plainSubstrByWidth(value, pixels - font.width("…")) + "…";
-    }
-    private boolean spanish() { return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_"); }
-    private String label(String es, String en) { return spanish() ? es : en; }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
     @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

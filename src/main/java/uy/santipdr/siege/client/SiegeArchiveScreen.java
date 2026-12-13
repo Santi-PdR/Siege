@@ -36,10 +36,9 @@ public final class SiegeArchiveScreen extends Screen {
         this.parent = parent;
     }
 
-    private boolean es() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-    private String label(String spanish, String english) { return es() ? spanish : english; }
+    private boolean spanish() { return SiegeUiText.spanish(); }
+
+    private String label(String spanish, String english) { return spanish() ? spanish : english; }
     private Component text(String spanish, String english) { return Component.literal(label(spanish, english)); }
 
     @Override
@@ -65,7 +64,7 @@ public final class SiegeArchiveScreen extends Screen {
                     8 + slot % layout.columns() * (layout.tabWidth() + 4),
                     34 + slot / layout.columns() * 22,
                     layout.tabWidth(), 18,
-                    Component.literal(value.title(es())), b -> {
+                    Component.literal(value.title(spanish())), b -> {
                         if (value == category) return;
                         remember();
                         category = value;
@@ -76,7 +75,7 @@ public final class SiegeArchiveScreen extends Screen {
                         refresh();
                         SiegeUiSounds.click();
                     }, color).setSelected(value == category);
-            tab.setTooltip(Tooltip.create(Component.literal(value.title(es()))));
+            tab.setTooltip(Tooltip.create(Component.literal(value.title(spanish()))));
             tabs.add(addRenderableWidget(tab));
         }
 
@@ -119,7 +118,7 @@ public final class SiegeArchiveScreen extends Screen {
     }
 
     private void refresh() {
-        entries = SiegeArchiveData.entries(category, query, es());
+        entries = SiegeArchiveData.entries(category, query, spanish());
         if (entry == null || !entries.contains(entry)) entry = entries.isEmpty() ? null : entries.get(0);
         if (entry != null) page = Math.max(0, entries.indexOf(entry)) / layout.capacity();
         scroll = entry == null ? 0 : positions.getOrDefault(entry.id(), 0);
@@ -140,16 +139,16 @@ public final class SiegeArchiveScreen extends Screen {
         for (int i = start; i < end; i++) {
             var item = entries.get(i);
             SiegeButton row = new SiegeButton(layout.list().x(), layout.list().y() + (i - start) * 24,
-                    layout.list().w(), 20, Component.literal(item.title(es())), b -> {
+                    layout.list().w(), 20, Component.literal(item.title(spanish())), b -> {
                 remember();
                 entry = item;
                 scroll = positions.getOrDefault(item.id(), 0);
                 buildArticle();
                 for (SiegeButton candidate : rows)
-                    candidate.setSelected(candidate.getMessage().getString().equals(item.title(es())));
+                    candidate.setSelected(candidate.getMessage().getString().equals(item.title(spanish())));
                 SiegeUiSounds.click();
             }, sourceColor(item.source())).setSelected(item == entry);
-            row.setTooltip(Tooltip.create(Component.literal(item.source().label(es()) + " · " + item.title(es()))));
+            row.setTooltip(Tooltip.create(Component.literal(item.source().label(spanish()) + " · " + item.title(spanish()))));
             rows.add(addRenderableWidget(row));
         }
         prevPage.active = page > 0;
@@ -174,10 +173,10 @@ public final class SiegeArchiveScreen extends Screen {
             return;
         }
 
-        addLine(entry.title(es()), SiegeTheme.GOLD, 14);
-        addLine(entry.source().label(es()), sourceColor(entry.source()), 18);
+        addLine(entry.title(spanish()), SiegeTheme.GOLD, 14);
+        addLine(entry.source().label(spanish()), sourceColor(entry.source()), 18);
 
-        for (String paragraph : entry.body(es()).split("\n\n")) {
+        for (String paragraph : entry.body(spanish()).split("\n\n")) {
             int split = paragraph.indexOf('\n');
             if (split >= 0) {
                 addLine(paragraph.substring(0, split), sourceColor(entry.source()), 12);
@@ -204,8 +203,13 @@ public final class SiegeArchiveScreen extends Screen {
         if (entry != null) positions.put(entry.id(), scroll);
     }
 
+    /** Ultima pagina de la lista, con la capacidad real de la grilla. */
+    private int lastPage() {
+        return Math.max(0, (entries.size() - 1) / Math.max(1, layout.capacity()));
+    }
+
     private void turnPage(int step) {
-        int maxPage = Math.max(0, (entries.size() - 1) / Math.max(1, layout.capacity()));
+        int maxPage = lastPage();
         int next = Math.max(0, Math.min(maxPage, page + step));
         if (next == page) return;
         page = next;
@@ -232,7 +236,7 @@ public final class SiegeArchiveScreen extends Screen {
         int titleSpace = Math.max(1, titleRight - titleLeft);
         String rawTitle = width < 460 ? label("INTEL // MANUAL", "INTEL // MANUAL")
                 : label("INTEL // MANUAL DE CAMPO", "INTEL // FIELD MANUAL");
-        String title = font.plainSubstrByWidth(rawTitle, titleSpace);
+        String title = SiegeTextFit.cutPlain(rawTitle, titleSpace);
         g.drawCenteredString(font, title, titleLeft + titleSpace / 2, 12,
                 SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK);
 
@@ -241,8 +245,8 @@ public final class SiegeArchiveScreen extends Screen {
         SiegeTheme.panel(g, article.x(), article.y(), article.w(), article.h(), accent);
         g.enableScissor(article.x() + 2, article.y() + 2, article.right() - 2, article.bottom() - 2);
         if (entry == null) {
-            String empty = label("SIN RESULTADOS", "NO RESULTS");
-            g.drawString(font, font.plainSubstrByWidth(empty, article.w() - 16),
+            String empty = label("SIN RESULTADOS · OTRA PALABRA", "NO RESULTS · ANOTHER WORD");
+            g.drawString(font, SiegeTextFit.cutPlain(empty, article.w() - 16),
                     article.x() + 8, article.y() + 8, SiegeTheme.MUTED, false);
         } else {
             for (Line line : lines) {
@@ -265,6 +269,39 @@ public final class SiegeArchiveScreen extends Screen {
 
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
+    }
+
+    /**
+     * Teclado: flechas para leer el articulo, AvPag/RePag para avanzar de pagina,
+     * Inicio/Fin para los extremos.
+     *
+     * El manual ya tenia botones para todo esto; el teclado faltaba y es lo
+     * primero que prueba cualquiera que lee un texto largo.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (search != null && search.isFocused()) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.PAGE_UP || action == SiegeListKeys.Action.FIRST) {
+            if (page > 0) turnPage(-1);
+            else scroll = 0;
+            return true;
+        }
+        if (action == SiegeListKeys.Action.PAGE_DOWN || action == SiegeListKeys.Action.LAST) {
+            if (page < lastPage()) turnPage(1);
+            else scroll = maxScroll;
+            return true;
+        }
+        int step = Math.max(12, font.lineHeight + 2);
+        move(action == SiegeListKeys.Action.NEXT ? step : -step);
+        return true;
     }
 
     @Override

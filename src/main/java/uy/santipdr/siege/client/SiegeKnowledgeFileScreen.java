@@ -97,6 +97,30 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         }
     }
 
+    /**
+     * Teclado de lectura: flechas para el texto, AvPg/RePg por pagina, Inicio y
+     * Fin para los extremos.
+     *
+     * Una ficha larga solo se leia con la rueda, y el aviso del pie hablaba
+     * unicamente de la rueda. Ahora el teclado hace lo mismo y el pie lo dice.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        int visibleLines = Math.max(1, contentH / (font.lineHeight + 2));
+        offset = SiegeListKeys.applyLines(offset, Math.max(0, lineCount() - visibleLines), action, visibleLines);
+        return true;
+    }
+
+    /** Lineas del cuerpo con el mismo corte que el dibujo. */
+    private int lineCount() {
+        if (entry == null) return 0;
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        addParagraph(lines, entry.body(spanish()), contentW - 16, Component.empty().getVisualOrderText());
+        return lines.size();
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX >= contentX && mouseX < contentX + contentW
@@ -161,10 +185,28 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         g.disableScissor();
 
         if (maxOffset > 0) {
-            String scroll = label("RUEDA PARA LEER MÁS", "SCROLL TO READ MORE");
+            String scroll = label("FLECHAS O RUEDA PARA LEER MÁS", "ARROWS OR WHEEL TO READ MORE");
             g.drawString(font, scroll, contentX + contentW - font.width(scroll) - 7,
                     contentY + contentH - 11, accent, false);
         }
+        renderEndOfRecords(g);
+    }
+
+    /**
+     * Cierre de expediente. Cuando el registro no tiene confirmación suficiente,
+     * la ficha lo dice con la fórmula del archivo en vez de dejar el cuerpo cortado
+     * como si faltara texto por cargar.
+     */
+    private void renderEndOfRecords(GuiGraphics g) {
+        if (entry == null) return;
+        boolean open = entry.confidence() == SiegeKnowledgeData.Confidence.UNCONFIRMED
+                || entry.confidence() == SiegeKnowledgeData.Confidence.CONTRADICTION;
+        if (!open) return;
+        String line = label("No further records are currently available.",
+                "No further records are currently available.");
+        // Una linea por encima del aviso de desplazamiento, para no pisarlo.
+        g.drawString(font, fit(line, contentW - 16), contentX + 8,
+                contentY + contentH - font.lineHeight - 13, SiegeTheme.MUTED, false);
     }
 
     private void addParagraph(List<FormattedCharSequence> lines, String text, int width,
@@ -175,16 +217,11 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         }
     }
 
-    private String fit(String value, int pixels) {
-        if (value == null || pixels <= 0) return "";
-        if (font.width(value) <= pixels) return value;
-        if (pixels <= font.width("…")) return font.plainSubstrByWidth(value, pixels);
-        return font.plainSubstrByWidth(value, pixels - font.width("…")) + "…";
-    }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-    private String label(String es, String en) { return spanish() ? es : en; }
     @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

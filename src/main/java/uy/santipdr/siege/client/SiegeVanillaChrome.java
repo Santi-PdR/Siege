@@ -148,6 +148,16 @@ public final class SiegeVanillaChrome {
         g.pose().pushPose();
         g.pose().translate(0, 0, 430);
 
+        // Una pantalla con controles propios en la banda superior (las pestañas de
+        // crear mundo, por ejemplo) manda: no se borra nada arriba y la identidad
+        // de SIEGE va como etiqueta de esquina, fuera del camino.
+        if (topBandBusy(screen)) {
+            renderCornerTag(g, screen, family, accent);
+            renderContextStrip(screen, g, family, accent, firstWidgetY);
+            g.pose().popPose();
+            return;
+        }
+
         // Screen.render() has already drawn the vanilla title. Erase its entire
         // safe title band first, then paint exactly one SIEGE header over it.
         if (maskBottom > 20)
@@ -173,7 +183,7 @@ public final class SiegeVanillaChrome {
 
         if (width >= 50) {
             int titleMax = Math.max(1, width - sideReserve * 2);
-            String center = font.plainSubstrByWidth("SIEGE // " + familyLabel(family), titleMax);
+            String center = SiegeTextFit.cutPlain("SIEGE // " + familyLabel(family), titleMax);
             g.drawCenteredString(font, center, width / 2, 6, titleColor);
         }
 
@@ -192,6 +202,56 @@ public final class SiegeVanillaChrome {
         g.pose().popPose();
     }
 
+    /**
+     * La banda superior ya tiene controles del juego: SIEGE no la pinta.
+     *
+     * Se miran los widgets visibles y, ademas, cualquier otro elemento de la
+     * pantalla que no sea un widget: Crear mundo compone sus pestanas con una
+     * barra de navegacion propia y, si solo se contaran los widgets, la banda
+     * parecia libre y la cabecera de SIEGE las tapaba.
+     */
+    public static boolean topBandBusy(Screen screen) {
+        java.util.List<Integer> xs = new java.util.ArrayList<>();
+        java.util.List<Integer> ys = new java.util.ArrayList<>();
+        boolean foreignRenderable = false;
+        for (var child : screen.children()) {
+            if (child instanceof AbstractWidget widget) {
+                if (!widget.visible) continue;
+                xs.add(widget.getX());
+                ys.add(widget.getY());
+            } else {
+                foreignRenderable = true;
+            }
+        }
+        int[] wx = new int[xs.size()];
+        int[] wy = new int[ys.size()];
+        for (int i = 0; i < wx.length; i++) { wx[i] = xs.get(i); wy[i] = ys.get(i); }
+        if (SiegeMenuPolicy.topBandOccupied(screen.width, wx, wy)) return true;
+        // Una pantalla con elementos propios fuera de los widgets conserva su
+        // banda: es preferible una marca de esquina a perder controles.
+        return foreignRenderable && family(screen) == SiegeMenuPolicy.NativeFamily.WORLD;
+    }
+
+    /**
+     * Identidad de SIEGE sin barra: una etiqueta abajo a la izquierda.
+     *
+     * Se usa cuando la banda superior pertenece al juego. Antes la alternativa
+     * era tapar las pestañas; ahora la marca se mueve y la pantalla nativa queda
+     * entera.
+     */
+    public static void renderCornerTag(GuiGraphics g, Screen screen, SiegeMenuPolicy.NativeFamily family, int accent) {
+        var font = Minecraft.getInstance().font;
+        if (screen.width < 150 || screen.height < 60) return;
+        String tag = SiegeTextFit.cutPlain("SIEGE // " + familyLabel(family),
+                Math.max(40, screen.width / 3));
+        int w = font.width(tag) + 16;
+        int x = 5;
+        int y = screen.height - 16;
+        g.fill(x, y, x + w, y + 13, SiegeConfig.highContrast ? 0xF2090A0C : 0xE60B0D10);
+        g.fill(x, y, x + 2, y + 13, accent);
+        g.drawString(font, tag, x + 7, y + 3, SiegeConfig.highContrast ? 0xFFFFFFFF : 0xFFC3C9CD, false);
+    }
+
     private static void renderContextStrip(Screen screen, GuiGraphics g, SiegeMenuPolicy.NativeFamily family,
                                            int accent, int firstWidgetY) {
         String note = contextNote(family);
@@ -201,7 +261,7 @@ public final class SiegeVanillaChrome {
         var font = Minecraft.getInstance().font;
         int x = screen.width < 420 ? 8 : 14;
         int max = Math.max(1, screen.width - x * 2 - 6);
-        String clipped = font.plainSubstrByWidth(note, max);
+        String clipped = SiegeTextFit.cutPlain(note, max);
         int right = Math.min(screen.width - x, x + font.width(clipped) + 8);
         g.fill(x, y, right, y + 10, SiegeConfig.highContrast ? 0xFF101214 : 0xEF18191B);
         g.fill(x, y, x + 2, y + 10, accent);
@@ -216,6 +276,9 @@ public final class SiegeVanillaChrome {
             case MOUSE -> es ? "ENTRADA · SENSIBILIDAD, SCROLL Y PUNTERO" : "INPUT · SENSITIVITY, SCROLL AND POINTER";
             case ACCESSIBILITY -> es ? "ACCESIBILIDAD · NARRACIÓN, SUBTÍTULOS Y EFECTOS" : "ACCESSIBILITY · NARRATION, SUBTITLES AND EFFECTS";
             case CONTROLS -> es ? "CONTROLES · ASIGNACIÓN Y RESPUESTA" : "CONTROLS · BINDINGS AND RESPONSE";
+            // Crear mundo: las pestanas son del juego y SIEGE se limita a la marca.
+            case WORLD -> es ? "ARCHIVOS DE MUNDO · OPCIONES DE MINECRAFT SIN CAMBIOS"
+                    : "WORLD FILES · MINECRAFT OPTIONS UNCHANGED";
             case LANGUAGE -> es ? "IDIOMA · INTERFAZ Y RECURSOS" : "LANGUAGE · INTERFACE AND RESOURCES";
             case PACKS -> es ? "PAQUETES · RECURSOS DEL CLIENTE" : "PACKS · CLIENT RESOURCES";
             case SYSTEM -> es ? "SISTEMA · PREFERENCIAS DEL CLIENTE" : "SYSTEM · CLIENT PREFERENCES";
@@ -315,6 +378,6 @@ public final class SiegeVanillaChrome {
 
     private static boolean spanish() {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
+        return SiegeUiText.spanish();
     }
 }

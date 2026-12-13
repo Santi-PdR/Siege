@@ -9,6 +9,9 @@ import net.minecraft.network.chat.Component;
 
 /** Current newcomer path: front context first, then the systems a player needs. */
 public final class SiegeBriefingScreen extends Screen {
+    /** El recorrido de entrada, expuesto para la biblioteca. */
+    public static List<String> steps() { return STEPS; }
+
     private static final List<String> STEPS = List.of(
             "server-overview",
             "el-nucleo",
@@ -120,6 +123,31 @@ public final class SiegeBriefingScreen extends Screen {
         minecraft.setScreen(new SiegeKnowledgeFileScreen(this, entries.get(index)));
     }
 
+    /**
+     * Teclado del Briefing: flechas para recorrer los pasos, AvPg/RePg por
+     * pantalla, Inicio/Fin a los extremos.
+     *
+     * La rueda movia la lista pero no decia nada sobre cuantas tarjetas entran a
+     * la vez, asi que con el teclado el paso es el mismo que usa la rueda en esta
+     * pantalla (una columna compacta, dos en el resto).
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        List<SiegeKnowledgeData.Entry> entries = availableSteps();
+        if (entries.isEmpty()) return true;
+        int max = Math.max(0, entries.size() - cards.size());
+        int step = compact && panelW < 410 ? 1 : 2;
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            offset = Math.max(0, Math.min(max, offset + (action == SiegeListKeys.Action.NEXT ? step : -step)));
+        } else {
+            offset = SiegeListKeys.apply(offset, max, action, Math.max(1, cards.size() / step) * step);
+        }
+        refresh();
+        return true;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseY >= startY && mouseY <= panelY + panelH) {
@@ -145,12 +173,12 @@ public final class SiegeBriefingScreen extends Screen {
         g.drawString(font, fit("BRIEFING // " + SiegeRuntimeStatus.version(), headerW),
                 x, panelY + 9, SiegeTheme.INK, false);
         g.drawString(font, fit(label(
-                "Primero entendé el frente, El Núcleo y Stronghold 5-5; después pasá a tu progresión.",
-                "Understand the front, the Nucleus and Stronghold 5-5 first; then move into your progression."), panelW - 24),
+                "Primero el frente, El Núcleo y Stronghold 5-5; la progresión viene después.",
+                "The front, the Nucleus and Stronghold 5-5 come first; progression follows."), panelW - 24),
                 x, panelY + 23, SiegeTheme.MUTED, false);
         g.drawString(font, fit(label(
-                "La Enciclopedia explica sistemas; Intel manda cuando necesitás identificar una amenaza concreta.",
-                "The Encyclopedia explains systems; Intel is the reference when you need to identify a specific threat."), panelW - 24),
+                "La Enciclopedia explica sistemas; Intel es la referencia para identificar una amenaza concreta.",
+                "The Encyclopedia explains systems; Intel is the reference for identifying a specific threat."), panelW - 24),
                 x, panelY + 35, SiegeTheme.CYAN, false);
         SiegeTheme.divider(g, panelX + 10, startY - 8, panelW - 20, SiegeTheme.ORANGE);
 
@@ -159,16 +187,11 @@ public final class SiegeBriefingScreen extends Screen {
         SiegeScreenChrome.renderOverlay(this, g);
     }
 
-    private String fit(String value, int pixels) {
-        if (value == null || pixels <= 0) return "";
-        if (font.width(value) <= pixels) return value;
-        if (pixels <= font.width("…")) return font.plainSubstrByWidth(value, pixels);
-        return font.plainSubstrByWidth(value, pixels - font.width("…")) + "…";
-    }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-    private String label(String es, String en) { return spanish() ? es : en; }
     @Override public void onClose() { minecraft.setScreen(parent); }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

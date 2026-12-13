@@ -175,7 +175,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
         g.drawString(font, fit(label("ATLAS DE RAZAS", "RACE ATLAS") + " // " + SiegeRuntimeStatus.version(), panelW - 24),
                 panelX + 12, panelY + 9, SiegeTheme.INK, false);
         g.drawString(font, fit(label(
-                "Elegí una raza para ver su rareza, progresión y lo importante para entenderla.",
+                "Seleccione una raza para consultar rareza, progresión y los datos esenciales de su ficha.",
                 "Choose a race to see its rarity, progression and the important things to know."), panelW - 24),
                 panelX + 12, panelY + 21, SiegeTheme.MUTED, false);
         renderRarityStrip(g);
@@ -224,7 +224,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
 
     private void renderDetail(GuiGraphics g, int mouseX, int mouseY) {
         if (selected == null) {
-            g.drawString(font, label("No hay razas para mostrar.", "No races to show."), detailX + 8, detailY + 8,
+            g.drawString(font, label("Ninguna raza seleccionada en el índice.", "No race selected in the index."), detailX + 8, detailY + 8,
                     SiegeTheme.MUTED, false);
             return;
         }
@@ -281,13 +281,84 @@ public final class SiegeRaceAtlasScreen extends Screen {
         }
     }
 
-    private String fit(String text, int px) {
-        if (text == null || px <= 0) return "";
-        if (font.width(text) <= px) return text;
-        return font.plainSubstrByWidth(text, Math.max(1, px - font.width("…"))) + "…";
+    /**
+     * Teclado del Atlas de Razas: flechas para cambiar de raza, AvPag/RePag para
+     * leer el detalle y Enter para abrir la ficha completa.
+     *
+     * Es el mismo atlas que el resto de la app, pero se recorre solo con el mouse
+     * y la lista puede tener veinte razas. Ahora comparte la regla de teclado de
+     * todas las pantallas de lista.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            openSelectedKnowledge();
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            stepRace(action == SiegeListKeys.Action.NEXT ? 1 : -1);
+            return true;
+        }
+        int visibleLines = Math.max(1, (detailH - 54) / (font.lineHeight + 2));
+        detailOffset = SiegeListKeys.applyLines(detailOffset, Math.max(0, detailLines() - visibleLines),
+                action, visibleLines);
+        return true;
     }
-    private boolean spanish() { return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_"); }
-    private String label(String es, String en) { return spanish() ? es : en; }
+
+    /** Cambia de raza y la deja a la vista, sin tocar el detalle leido. */
+    private void stepRace(int delta) {
+        if (visible.isEmpty()) return;
+        int current = Math.max(0, visible.indexOf(selected));
+        int next = Math.max(0, Math.min(visible.size() - 1, current + delta));
+        if (next == current && selected != null) return;
+        // El desplazamiento vive en 'offset' y la lista se rearma en refresh().
+        offset = SiegeListKeys.reveal(offset, next, rows.size());
+        selected = visible.get(next);
+        detailOffset = 0;
+        SiegeUiSounds.selection();
+        refresh();
+    }
+
+    /**
+     * Lineas del detalle con el mismo corte que el dibujo.
+     *
+     * {@code renderDetail} arma esta lista cada cuadro; aca se repite el calculo
+     * para saber donde termina sin guardar estado entre cuadros.
+     */
+    private int detailLines() {
+        if (selected == null) return 0;
+        int w = Math.max(40, detailW - 18);
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        lines.addAll(font.split(Component.literal(label("RESUMEN — ", "SUMMARY — ") + selected.summary(spanish())), w));
+        SiegeKnowledgeData.Entry knowledge = selected.knowledgeId().isBlank()
+                ? null : SiegeKnowledgeRegistry.get(selected.knowledgeId());
+        if (knowledge != null) {
+            lines.add(Component.empty().getVisualOrderText());
+            for (String paragraph : knowledge.body(spanish()).split("\\n", -1)) {
+                if (paragraph.isEmpty()) lines.add(Component.empty().getVisualOrderText());
+                else lines.addAll(font.split(Component.literal(paragraph), w));
+            }
+        }
+        return lines.size();
+    }
+
+    /** Enter sobre la raza elegida: abre su ficha si tiene una. */
+    private void openSelectedKnowledge() {
+        if (selected == null || selected.knowledgeId().isBlank()) return;
+        SiegeKnowledgeData.Entry entry = SiegeKnowledgeRegistry.get(selected.knowledgeId());
+        if (entry == null) return;
+        SiegeUiSounds.confirm();
+        minecraft.setScreen(new SiegeKnowledgeFileScreen(this, entry));
+    }
+
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
     @Override public void onClose() { SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

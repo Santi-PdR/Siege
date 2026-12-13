@@ -220,6 +220,45 @@ public final class SiegeKnowledgeScreen extends Screen {
         return Mode.SYSTEMS;
     }
 
+    /**
+     * Teclado: flechas para recorrer temas, AvPag/RePag para mover la lista,
+     * Enter para abrir el tema completo.
+     *
+     * Con el buscador escribiendo, las teclas siguen siendo del texto.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (search != null && search.isFocused()) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            if (selected != null) {
+                SiegeUiSounds.confirm();
+                minecraft.setScreen(new SiegeKnowledgeFileScreen(this, selected));
+            }
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            if (visibleEntries.isEmpty()) return true;
+            int current = Math.max(0, visibleEntries.indexOf(selected));
+            int next = Math.max(0, Math.min(visibleEntries.size() - 1, current + (action == SiegeListKeys.Action.NEXT ? 1 : -1)));
+            listOffset = SiegeListKeys.reveal(listOffset, next, entryButtons.size());
+            selectVisible(next - listOffset);
+            return true;
+        }
+        int max = Math.max(0, visibleEntries.size() - entryButtons.size());
+        listOffset = SiegeListKeys.apply(listOffset, max, action, entryButtons.size());
+        refreshButtons();
+        return true;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX >= listX && mouseX < listX + listW
@@ -254,7 +293,8 @@ public final class SiegeKnowledgeScreen extends Screen {
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, entryButtons.size() * 22 + 6, SiegeTheme.GOLD);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, modeAccent(mode));
         if (visibleEntries.isEmpty()) {
-            g.drawString(font, label("No hay información que coincida.", "No matching information."),
+            g.drawString(font, fit(label("Nada con ese texto en esta sección.",
+                            "Nothing with that text in this section."), Math.max(20, listW - 14)),
                     listX + 7, listY + 7, SiegeTheme.MUTED, false);
         }
 
@@ -266,7 +306,7 @@ public final class SiegeKnowledgeScreen extends Screen {
 
     private void renderDetail(GuiGraphics g) {
         if (selected == null) {
-            g.drawString(font, label("Elegí un tema.", "Choose a topic."),
+            g.drawString(font, label("Ningún tema seleccionado.", "No topic selected."),
                     detailX + 8, detailY + 8, SiegeTheme.MUTED, false);
             return;
         }
@@ -344,17 +384,12 @@ public final class SiegeKnowledgeScreen extends Screen {
         };
     }
 
-    private String fit(String value, int pixels) {
-        if (value == null || pixels <= 0) return "";
-        if (font.width(value) <= pixels) return value;
-        if (pixels <= font.width("…")) return font.plainSubstrByWidth(value, pixels);
-        return font.plainSubstrByWidth(value, pixels - font.width("…")) + "…";
-    }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-    private String label(String es, String en) { return spanish() ? es : en; }
     @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

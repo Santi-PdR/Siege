@@ -54,7 +54,34 @@ public final class SiegeUiSounds {
     public static void category() { semantic(SiegeMod.UI_CLICK, 0.56F); }
     public static void warning() { semantic(SiegeMod.UI_BACK, 0.68F); }
     public static void error() { semantic(SiegeMod.UI_BACK, 0.72F); }
-    public static void resetHover() { hovered = null; }
+    public static void resetHover() { hovered = null; lastHover = 0L; }
+
+    /**
+     * Aviso cuando el sonido del sistema esta apagado o sin volumen.
+     *
+     * Si el jugador apago los efectos, cada click es silencioso a proposito y no
+     * hay nada que avisar. Pero si los tiene habilitados y el canal de Minecraft
+     * esta en 0%, los avisos de SIEGE tampoco suenan y no habia forma de notarlo:
+     * el resto del juego tambien queda mudo.
+     */
+    public static boolean masterMuted() {
+        var minecraft = net.minecraft.client.Minecraft.getInstance();
+        if (minecraft == null || minecraft.options == null) return false;
+        return minecraft.options.getSoundSourceVolume(
+                net.minecraft.sounds.SoundSource.MASTER) <= 0.0F;
+    }
+
+    public static String silenceHint(boolean spanish) {
+        if (!SiegeConfig.uiSounds) {
+            return spanish ? "Efectos de SIEGE apagados en Ajustes"
+                    : "SIEGE effects are off in Settings";
+        }
+        if (masterMuted()) {
+            return spanish ? "El volumen general del juego esta en 0%: no se oye nada"
+                    : "The game master volume is 0%: nothing can be heard";
+        }
+        return "";
+    }
 
     private static void semantic(RegistryObject<SoundEvent> sound, float gain) {
         long now = System.nanoTime() / 1_000_000L;

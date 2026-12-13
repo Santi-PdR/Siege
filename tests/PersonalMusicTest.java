@@ -1,6 +1,7 @@
 import uy.santipdr.siege.client.SiegeAudioImporter;
 import uy.santipdr.siege.client.SiegeAudioToolchain;
 import uy.santipdr.siege.client.SiegeConfig;
+import uy.santipdr.siege.client.SiegeImportQueue;
 import uy.santipdr.siege.client.SiegeMusicLink;
 import uy.santipdr.siege.client.SiegePersonalLibrary;
 import uy.santipdr.siege.client.SiegePersonalTrack;
@@ -40,6 +41,8 @@ public final class PersonalMusicTest {
         healingAndOrphans();
         modes();
         importers();
+        importQueue();
+        conversionBatch();
         toolchain();
         wavAndMixer();
     }
@@ -221,6 +224,100 @@ public final class PersonalMusicTest {
         check(java.nio.file.Files.exists(first) && java.nio.file.Files.exists(second),
                 "las reservas existen en disco");
         SiegeAudioToolchain.resetForTests();
+    }
+
+    /**
+     * La cola es lo que permite pegar varios links seguidos y no perder los que
+     * fallan. Se prueba sin red: solo el estado y la espera entre intentos.
+     */
+    private static void importQueue() {
+        SiegeImportQueue queue = new SiegeImportQueue();
+        long now = 1_000L;
+        check(queue.enqueue("A", "https://youtu.be/aaa", now), "primer link encolado");
+        check(queue.enqueue("B", "https://youtu.be/bbb", now), "segundo link encolado");
+        check(!queue.enqueue("A otra vez", "https://youtu.be/aaa", now), "el mismo link no se duplica");
+        check(queue.pending() == 2, "dos pendientes");
+
+        SiegeImportQueue.Entry first = queue.takeNext(now);
+        check(first != null && first.link().equals("https://youtu.be/aaa"), "sale el primero en orden");
+        check(queue.running() == 1, "uno corriendo");
+        check(queue.takeNext(now) == null, "no se solapan dos trabajos");
+
+        // Primer fallo: A vuelve a la cola con una espera por delante.
+        queue.complete(first, false, "HTTP 429", now);
+        check(queue.pending() == 2, "el fallido sigue pendiente");
+
+        // Mientras A espera su reintento, la cola no se queda quieta: avanza con
+        // B, que ya estaba listo. Un fallo no frena al siguiente.
+        SiegeImportQueue.Entry second = queue.takeNext(now);
+        check(second != null && second.link().equals("https://youtu.be/bbb"),
+                "un fallo en espera no frena al siguiente");
+        queue.complete(second, true, "", now);
+        check(queue.failed() == 0, "B se bajo bien");
+
+        // A vuelve a intentarlo cuando vence su espera.
+        SiegeImportQueue.Entry retried = queue.takeNext(now + 10_000L);
+        check(retried != null && retried.link().equals("https://youtu.be/aaa"), "A se reintenta a los 10 s");
+        check(queue.takeNext(now + 10_000L) == null, "no se solapan dos trabajos");
+        queue.complete(retried, false, "HTTP 429", now + 10_000L);
+        check(queue.takeNext(now + 10_000L) == null, "segundo fallo tampoco salta de inmediato");
+        SiegeImportQueue.Entry last = queue.takeNext(now + 70_000L);
+        check(last != null && last.link().equals("https://youtu.be/aaa"), "tercer intento a los 60 s");
+        queue.complete(last, false, "HTTP 429", now + 70_000L);
+        check(queue.failed() == 1, "tras tres intentos queda fallado");
+        check(queue.takeNext(now + 70_000L) == null, "un fallado definitivo no se toma solo");
+
+        check(queue.retry("https://youtu.be/aaa", now + 80_000L), "un fallado se puede reintentar");
+        check(!queue.retry("https://youtu.be/bbb", now + 80_000L), "uno bueno no se reintenta");
+        check(queue.retryAll(now + 80_000L) == 0, "no queda nada roto");
+        check(queue.clearFinished() == 1, "el completado se limpia");
+        check(queue.size() >= 1, "los pendientes siguen en la cola");
+        check(queue.takeNext(now + 80_000L) != null, "el reintentado vuelve a salir");
+
+        SiegeImportQueue batch = new SiegeImportQueue();
+        int added = batch.enqueueMissing(
+                java.util.List.of("https://youtu.be/x1", "https://youtu.be/x2"),
+                java.util.List.of("X1", "X2"), now);
+        check(added == 2, "una libreta con dos links sin audio encola los dos");
+        check(batch.size() == 2 && batch.failed() == 0, "estado inicial sano");
+    }
+
+    /**
+     * La conversion en lote: lo que la lista ofrece sin ir fila por fila.
+     *
+     * La libreta es la fuente de verdad (no hay que adivinar la carpeta): un
+     * archivo entra a la lista cuando existe. Se prueban las dos reglas que
+     * importan: un WAV nunca se reconvierte y el orden es estable.
+     */
+    private static void conversionBatch() throws Exception {
+        Path root = Files.createTempDirectory("siege-convert-");
+        Files.write(root.resolve("a.ogg"), new byte[]{1});
+        Files.write(root.resolve("b.mp3"), new byte[]{1});
+        Files.write(root.resolve("c.wav"), new byte[]{1});
+        SiegePersonalLibrary library = new SiegePersonalLibrary();
+        library.addFile("a", "a.ogg", 1_000L, 1L);
+        library.addFile("b", "b.mp3", 1_000L, 2L);
+        library.addFile("c", "c.wav", 1_000L, 3L);
+        int convertible = 0;
+        for (int i = 0; i < library.size(); i++) {
+            SiegePersonalTrack track = library.get(i);
+            // La libreta guarda lo que el jugador declaro, pero la carpeta solo
+            // reproduce ogg y wav: el resto ni entra a la cola.
+            if (!SiegePersonalTrack.playableName(track.fileName())) {
+                check(!SiegePersonalTrack.mixableName(track.fileName()), "extension rara no suena");
+                continue;
+            }
+            if (SiegePersonalTrack.mixableName(track.fileName())) {
+                check(track.fileName().endsWith(".wav"), "solo el wav suena sin convertir");
+                continue;
+            }
+            // Un .ogg se queda en la carpeta y espera su conversion.
+            check(track.hasFile(), "el archivo queda en la libreta");
+            convertible++;
+        }
+        check(convertible == 1, "solo el ogg necesita conversion: " + convertible);
+        check(library.size() == 3, "la libreta conserva las tres entradas");
+        deleteTree(root);
     }
 
     private static void importers() {

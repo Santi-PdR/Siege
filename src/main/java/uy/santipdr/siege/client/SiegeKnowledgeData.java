@@ -120,8 +120,8 @@ public final class SiegeKnowledgeData {
             "Eternal Craft — SIEGE", "Eternal Craft — SIEGE",
             "Servidor moddeado de guerra/supervivencia con razas, progresión, Trials, reliquias, Executores, bosses, dimensiones y sistemas propios.",
             "Modded war/survival server with races, progression, Trials, relics, Executors, bosses, dimensions and custom systems.",
-            "La enciclopedia 3.00 reúne únicamente información general del servidor. No guarda perfiles, inventarios, progreso privado ni notas personales. Las mecánicas cambian con el tiempo, por eso cada entrada conserva fecha y nivel de confianza cuando es necesario.",
-            "The 3.00 encyclopedia stores only general server information. It does not keep profiles, inventories, private progress or personal notes. Mechanics change over time, so each entry keeps dates and confidence when needed.",
+            "El registro reúne únicamente información general del servidor. No contiene perfiles, inventarios, progreso privado ni notas personales. Las mecánicas cambian con el tiempo, por lo que cada entrada conserva fecha y nivel de confianza cuando corresponde.",
+            "This record contains only general server information. It holds no profiles, inventories, private progress or personal notes. Mechanics change over time, so each entry keeps dates and confidence where applicable.",
             false, List.of("race-catalog", "rarity-order", "progression-v1-v4", "trials-basics"),
             src(Confidence.SYSTEM_OBSERVED, "22/09/2026", "Índice general", "Resumen no personal del servidor.", "Non-personal server summary.")),
 
@@ -352,8 +352,8 @@ public final class SiegeKnowledgeData {
 
         e("trials-basics", Zone.SERVER, Domain.TRIALS,
             "Trials · conceptos básicos", "Trials · basics",
-            "Pueden exigir raza/versión, nivel, kills u objetos; siempre conviene identificar requisito, recompensa, fracaso y repetibilidad.",
-            "May require race/version, level, kills or items; identify requirement, reward, failure and repeatability first.",
+            "Pueden exigir raza o versión, nivel, bajas u objetos; el expediente identifica requisito, recompensa, condiciones de fracaso y repetibilidad.",
+            "May require race or version, level, kills or items; the record identifies requirement, reward, failure conditions and repeatability.",
             "Muchos Trials o artefactos fueron descritos con V4 como primer requisito, pero no todos. Un dato faltante no significa que no exista requisito o castigo. Hay Trials ligados a meditación, progresión racial, armas y razas ocultas.",
             "Many Trials or artifacts were described with V4 as a first requirement, but not all. Missing data does not mean there is no requirement or penalty. Trials are linked to meditation, race progression, weapons and hidden races.",
             true, List.of("trial-meditation", "trial-spire", "progression-v1-v4"),

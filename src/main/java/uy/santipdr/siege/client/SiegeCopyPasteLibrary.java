@@ -104,6 +104,24 @@ public final class SiegeCopyPasteLibrary {
         return 0;
     }
 
+    /**
+     * Ranura distinta que ya tiene ese mismo texto, o {@link #UNBOUND}.
+     *
+     * Copiar un mensaje de una ranura a otra es normal; tener el mismo texto en
+     * dos teclas casi siempre es un error, y la ficha lo avisa con el numero en
+     * vez de dejarlo pasar. No se impide: el jugador decide.
+     */
+    public int duplicateOf(int slot, String value) {
+        if (!valid(slot) || value == null) return UNBOUND;
+        String needle = clean(value).trim();
+        if (needle.isEmpty()) return UNBOUND;
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            if (i == slot) continue;
+            if (messages[i] != null && messages[i].trim().equals(needle)) return i;
+        }
+        return UNBOUND;
+    }
+
     /** Ranura que tiene esa tecla, o {@link #UNBOUND} cuando esta libre. */
     public int slotForKey(int binding) {
         if (binding == UNBOUND) return UNBOUND;
@@ -331,6 +349,39 @@ public final class SiegeCopyPasteLibrary {
                 || keyCode == 342 || keyCode == 346 // alt izq/der
                 || keyCode == 343 || keyCode == 347 // super izq/der
                 || keyCode == 280;
+    }
+
+    /**
+     * Aviso cuando la tecla elegida ya hace algo en el juego.
+     *
+     * No se impide: hay jugadores que rebolean gustosos. Pero mandar un mensaje
+     * cada vez que se abre el inventario es un error dificil de adivinar, asi
+     * que la ficha lo dice en el momento de atar la tecla. Devuelve null cuando
+     * la tecla esta libre de significado.
+     */
+    public static String reservedWarning(int binding, boolean spanish) {
+        if (!isKeyboard(binding)) return null;
+        String use = switch (binding) {
+            case 340, 344 -> spanish ? "agacharse" : "sneaking";
+            case 341, 345 -> spanish ? "correr" : "sprinting";
+            case 258 -> spanish ? "abrir el chat o el inventario" : "opening chat or inventory";
+            case 256 -> spanish ? "cerrar pantallas" : "closing screens";
+            case 259 -> spanish ? "borrar texto" : "deleting text";
+            case 69 -> spanish ? "abrir el inventario" : "opening the inventory";
+            case 81 -> spanish ? "tirar el objeto en mano" : "dropping the held item";
+            case 84 -> spanish ? "abrir el chat" : "opening chat";
+            case 87, 65, 83, 68 -> spanish ? "caminar" : "walking";
+            case 32 -> spanish ? "saltar" : "jumping";
+            case 290 -> spanish ? "ayuda del juego" : "in-game help";
+            case 294 -> spanish ? "recargar chunks" : "reloading chunks";
+            case 300 -> spanish ? "pantalla completa" : "fullscreen";
+            default -> null;
+        };
+        if (use == null) return null;
+        String key = keyLabel(binding, spanish);
+        return spanish
+                ? key + " ya sirve para " + use + " · el mensaje se manda igual"
+                : key + " already " + use + " · the message still fires";
     }
 
     public static String defaultName(int index) { return "Mensaje " + (index + 1); }

@@ -51,7 +51,8 @@ assert "SiegeBackgrounds.sourceTag(scene, spanish())" in MEDIA
 assert "SiegeBackgrounds.rotationDetail(spanish(), now)" in MEDIA
 assert "SiegeBackgrounds.sourceTag(index, spanish)" in RUNTIME
 assert "SiegeBackgrounds.nextIndex(now)" in RUNTIME
-assert 'case VISUALS -> label("FONDOS", "VISUALS")' in MEDIA
+# 5.67: la seccion se llama VISUALES (fondos + galeria en la misma vista).
+assert 'case VISUALS -> label("VISUALES", "VISUALS")' in MEDIA
 
 # Player-facing version labels must never freeze at an older 5.x release.
 assert '"BRIEFING // " + SiegeRuntimeStatus.version()' in BRIEFING

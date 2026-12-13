@@ -158,6 +158,26 @@ public final class CopyPasteModTest {
         check(SiegeCopyPasteLibrary.keyLabel(GLFW.GLFW_KEY_RIGHT_ALT, true).equals("ALT GR"), "AltGr se llama ALT GR");
         check(SiegeCopyPasteLibrary.keyLabel(SiegeCopyPasteLibrary.encodeMouse(3), true).equals("Lateral 4"),
                 "boton lateral con nombre de mano");
+
+        // Teclas que el juego ya usa: se aceptan, pero se avisa para que nadie
+        // descubra tarde que su mensaje sale al abrir el inventario.
+        String tabWarning = SiegeCopyPasteLibrary.reservedWarning(GLFW.GLFW_KEY_TAB, true);
+        check(tabWarning != null && tabWarning.contains("TAB"), "Tab avisa que ya sirve para otra cosa");
+        check(SiegeCopyPasteLibrary.reservedWarning(GLFW.GLFW_KEY_F6, true) == null,
+                "una tecla sin uso no avisa nada");
+        check(SiegeCopyPasteLibrary.reservedWarning(side, true) == null,
+                "un boton del raton no avisa nada");
+        String englishWarning = SiegeCopyPasteLibrary.reservedWarning(GLFW.GLFW_KEY_E, false);
+        check(englishWarning != null && englishWarning.contains("inventory"), "el aviso respeta el idioma");
+
+        // Mismo texto en dos ranuras: se detecta y se informa la otra.
+        SiegeCopyPasteLibrary doubled = new SiegeCopyPasteLibrary();
+        doubled.setMessage(0, "Agrupando en el nucleo");
+        doubled.setMessage(1, "  Agrupando en el nucleo  ");
+        check(doubled.duplicateOf(1, "Agrupando en el nucleo") == 0, "detecta el mensaje repetido");
+        check(doubled.duplicateOf(0, "Agrupando en el nucleo") == 1, "y lo detecta desde el otro lado");
+        check(doubled.duplicateOf(2, "otra cosa") == SiegeCopyPasteLibrary.UNBOUND, "texto distinto no se marca");
+        check(doubled.duplicateOf(0, "   ") == SiegeCopyPasteLibrary.UNBOUND, "texto vacio no se marca");
     }
 
     private static void persistence(Path root) throws Exception {
@@ -197,6 +217,20 @@ public final class CopyPasteModTest {
         SiegeCopyPaste.reload();
         check(SiegeCopyPaste.library().message(0).equals(library.message(0)), "el runtime lee su archivo");
         check(SiegeCopyPaste.library().key(7) == GLFW.GLFW_KEY_G, "el runtime conserva las teclas");
+
+        // Copia legible: misma informacion que el archivo interno, pero en texto
+        // plano con una linea por ranura vacia saltada.
+        Path backup = SiegeCopyPaste.exportBackup();
+        check(backup != null && Files.isRegularFile(backup), "la copia legible se escribe");
+        check(backup.getFileName().toString().startsWith("siege-copypaste-backup-")
+                && backup.getFileName().toString().endsWith(".txt"), "nombre fechado y .txt");
+        check(SiegeCopyPaste.lastBackup().equals(backup.getFileName().toString()),
+                "el runtime recuerda el nombre de la copia");
+        String plain = Files.readString(backup, StandardCharsets.UTF_8);
+        check(plain.contains("acción"), "los acentos quedan legibles en la copia");
+        check(plain.contains("Aviso | con tuberia"), "la tuberia no se escapa en la copia");
+        check(plain.contains("01  [") && plain.contains("gg"), "las ranuras con texto aparecen numeradas");
+        check(plain.lines().filter(line -> line.startsWith("08")).count() == 1, "una linea por ranura con texto");
     }
 
     private static void legacyImport(Path root) throws Exception {
@@ -311,6 +345,14 @@ public final class CopyPasteModTest {
 
         trigger.reset();
         check(!trigger.isDown(0), "reset deja todo suelto");
+
+        // 5.65: la tecla de silencio de la musica usa el mismo pestillo, asi que
+        // mantenerla apretada no alterna entre silencio y sonido a 20 Hz.
+        SiegeCopyPasteTrigger silence = new SiegeCopyPasteTrigger();
+        check(!silence.risingOpen(GLFW.GLFW_KEY_F8, true), "silencio: siembra");
+        check(!silence.risingOpen(GLFW.GLFW_KEY_F8, true), "silencio: sostener no alterna");
+        check(!silence.risingOpen(GLFW.GLFW_KEY_F8, false), "silencio: soltar no hace nada");
+        check(silence.risingOpen(GLFW.GLFW_KEY_F8, true), "silencio: segunda pulsacion alterna");
     }
 
     /** La ficha se registra para quedarse con la proxima tecla, y la suelta. */

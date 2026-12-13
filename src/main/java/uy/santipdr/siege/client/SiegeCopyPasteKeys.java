@@ -29,6 +29,7 @@ public final class SiegeCopyPasteKeys {
     public static final String CATEGORY = "key.categories.siege";
 
     private static KeyMapping openKey;
+    private static KeyMapping silenceKey;
     private static boolean registered;
 
     private SiegeCopyPasteKeys() { }
@@ -40,6 +41,24 @@ public final class SiegeCopyPasteKeys {
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_ALT, CATEGORY);
         }
         return openKey;
+    }
+
+    /**
+     * Silencio rapido de la musica del menu.
+     *
+     * Estar en Controles (y no dentro de una pantalla) es lo que lo hace util:
+     * corta la musica en el momento sin abrir Ajustes ni perder la seleccion.
+     */
+    public static KeyMapping silenceKey() {
+        if (silenceKey == null) {
+            silenceKey = new KeyMapping("key.siege.music.silence", KeyConflictContext.UNIVERSAL,
+                    InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, CATEGORY);
+        }
+        return silenceKey;
+    }
+
+    public static int silenceBinding() {
+        return silenceKey().getKey().getValue();
     }
 
     /** Una tecla de una ranura tambien debe verse linda en Controles/ayuda. */
@@ -56,6 +75,7 @@ public final class SiegeCopyPasteKeys {
         if (registered) return;
         registered = true;
         event.register(openKey());
+        event.register(silenceKey());
     }
 
     /** Camino de respaldo: registro la primera vez que se necesita la tecla. */

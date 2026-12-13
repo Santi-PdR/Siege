@@ -100,12 +100,12 @@ public final class IntelPortraitScreen extends Screen {
         SiegeMusic.ensurePlaying();
         g.fill(0, 0, width, height, 0xFF0B0D10);
         int accent = IntelPresentation.accent(entry.category());
-        g.drawCenteredString(font, font.plainSubstrByWidth(entry.code() + " · " + entry.name(), width - 16), width / 2, 7, 0xFFE7DFC9);
+        g.drawCenteredString(font, SiegeTextFit.cutPlain(entry.code() + " · " + entry.name(), width - 16), width / 2, 7, 0xFFE7DFC9);
         String hint = camera.zoom() <= 1.001 ? label("IMAGEN COMPLETA · Rueda para ampliar", "FULL IMAGE · Scroll to zoom")
                 : draggingImage || draggingMap ? label("MOVIENDO IMAGEN", "PANNING IMAGE")
                 : label("ARRASTRÁ PARA EXPLORAR · Rueda para ampliar", "DRAG TO EXPLORE · Scroll to zoom");
         String amount = Math.round(camera.zoom() * 100) + "%";
-        g.drawString(font, font.plainSubstrByWidth(hint, width - font.width(amount) - 34), 8, 23, 0xFF9CA7AE, false);
+        g.drawString(font, SiegeTextFit.cutPlain(hint, width - font.width(amount) - 34), 8, 23, 0xFF9CA7AE, false);
         g.drawString(font, amount, width - font.width(amount) - 8, 23, 0xFFF0CE74, false);
         g.fill(8, 34, width - 8, 35, accent);
         int backdrop = switch (SiegeConfig.inspectorBackground) {
@@ -198,7 +198,7 @@ public final class IntelPortraitScreen extends Screen {
     @Override
     public boolean isPauseScreen() { return false; }
     private Component text(String es, String en) { return Component.literal(label(es, en)); }
-    private String label(String es, String en) { return minecraft.getLanguageManager().getSelected().startsWith("es_") ? es : en; }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
     private String backgroundLabelEs() {
         return switch (SiegeConfig.inspectorBackground) { case 1 -> "FONDO GRIS"; case 2 -> "FONDO PAPEL"; default -> "FONDO NEGRO"; };
     }

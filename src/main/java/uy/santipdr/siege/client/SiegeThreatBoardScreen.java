@@ -179,6 +179,47 @@ public final class SiegeThreatBoardScreen extends Screen {
         else if (selected.knowledge() != null) minecraft.setScreen(new SiegeKnowledgeFileScreen(this, selected.knowledge()));
     }
 
+    /**
+     * Teclado: flechas para elegir, AvPag/RePag para mover la lista, Enter para abrir.
+     *
+     * Las filas se pueden bajar con la rueda pero no se podian elegir sin el
+     * mouse; ahora el tablero se recorre entero desde el teclado.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (search != null && search.isFocused()) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            openSelected();
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            selectRelative(action == SiegeListKeys.Action.NEXT ? 1 : -1);
+            return true;
+        }
+        int max = Math.max(0, visible.size() - rows.size());
+        listOffset = SiegeListKeys.apply(listOffset, max, action, rows.size());
+        refreshRows();
+        return true;
+    }
+
+    /** Mueve la seleccion una fila y la mantiene a la vista. */
+    private void selectRelative(int delta) {
+        if (visible.isEmpty()) return;
+        int current = Math.max(0, visible.indexOf(selected));
+        int next = Math.max(0, Math.min(visible.size() - 1, current + delta));
+        listOffset = SiegeListKeys.reveal(listOffset, next, rows.size());
+        select(next - listOffset);
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX >= listX && mouseX < listX + listW && mouseY >= listY && mouseY < listY + rows.size() * 22) {
@@ -205,7 +246,7 @@ public final class SiegeThreatBoardScreen extends Screen {
         g.drawString(font, fit(modeDescription(mode) + " · " + visible.size(), panelW - 24), x, panelY + 32, modeAccent(mode), false);
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, rows.size() * 22 + 6, SiegeTheme.RED);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, modeAccent(mode));
-        if (visible.isEmpty()) g.drawString(font, label("No hay registros que coincidan.", "No matching records."),
+        if (visible.isEmpty()) g.drawString(font, label("Sin coincidencias en este tablero.", "No matches on this board."),
                 listX + 7, listY + 7, SiegeTheme.MUTED, false);
         renderDetail(g);
         if (search != null) SiegeTheme.frame(g, search.getX() - 1, search.getY() - 1,
@@ -215,7 +256,7 @@ public final class SiegeThreatBoardScreen extends Screen {
     }
 
     private void renderDetail(GuiGraphics g) {
-        if (selected == null) { g.drawString(font, label("Seleccioná una amenaza.", "Select a threat."),
+        if (selected == null) { g.drawString(font, label("Seleccionar una amenaza.", "Select a threat."),
                 detailX + 8, detailY + 8, SiegeTheme.MUTED, false); return; }
         int x = detailX + 8, y = detailY + 7, textW = Math.max(40, detailW - 16);
         g.drawString(font, fit(selected.title(), textW), x, y, SiegeTheme.INK, false);
@@ -261,12 +302,10 @@ public final class SiegeThreatBoardScreen extends Screen {
         return switch (category) { case "BOSS", "SUPER-UNIT" -> SiegeTheme.RED; case "TANK", "ELITE" -> SiegeTheme.ORANGE;
             case "ADVANCED" -> SiegeTheme.GOLD; case "UNKNOWN" -> SiegeTheme.MUTED; default -> SiegeTheme.CYAN; };
     }
-    private String fit(String value, int pixels) {
-        if (value == null || pixels <= 0) return ""; if (font.width(value) <= pixels) return value;
-        if (pixels <= font.width("…")) return font.plainSubstrByWidth(value, pixels);
-        return font.plainSubstrByWidth(value, pixels - font.width("…")) + "…";
-    }
-    private boolean spanish() { return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_"); }
-    private String label(String es, String en) { return spanish() ? es : en; }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
     @Override public void onClose() { minecraft.setScreen(parent); }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

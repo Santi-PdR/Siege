@@ -127,6 +127,29 @@ public final class SiegeMenuPolicy {
         return Math.min(safeHeight, Math.min(34, beforeWidgets));
     }
 
+    /**
+     * True when the screen keeps controls in the very top band (y < 20) near the
+     * horizontal centre.
+     *
+     * World creation (1.20.1) puts its World/More/Game Rules tabs exactly there.
+     * SIEGE painted its opaque header over that band, so the tabs were covered by
+     * a strip reading "SIEGE // WORLD" and the screen lost every tab: the advanced
+     * options existed but could not be reached. When this returns true the chrome
+     * draws its identity as a small corner tag instead of the full header, and
+     * never erases the vanilla title band.
+     */
+    public static boolean topBandOccupied(int screenWidth, int[] widgetXs, int[] widgetYs) {
+        if (screenWidth <= 0 || widgetXs == null || widgetYs == null) return false;
+        int count = Math.min(widgetXs.length, widgetYs.length);
+        int leftLimit = screenWidth / 4;
+        int rightLimit = screenWidth - screenWidth / 4;
+        for (int i = 0; i < count; i++) {
+            if (widgetYs[i] < 0 || widgetYs[i] >= 20) continue;
+            if (widgetXs[i] >= leftLimit && widgetXs[i] <= rightLimit) return true;
+        }
+        return false;
+    }
+
     public static int entryShade(long age, boolean effects, boolean reducedMotion) {
         if (!effects || reducedMotion || age < 0 || age >= 180) return 0;
         return (int)(42 * (180 - age) / 180);

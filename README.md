@@ -2,13 +2,17 @@
 
 Cliente Forge **1.20.1** para Eternal Craft: SIEGE. Reemplaza y amplía la experiencia de menús de Minecraft con una interfaz táctica propia, Intel, multimedia, fondos operacionales, navegación del servidor y herramientas de diagnóstico.
 
-## SIEGE 5.65 — CopyPasteMod legible, música sin preparar nada
+## SIEGE 5.66 — la música personal se maneja sola
 
-La versión actual en desarrollo es **5.65.0**. Ordena la ficha de **CopyPasteMod**
-(cabecera propia, filas con número y estado, una sola línea de ayuda, sin textos
-encimados) y hace que la **música personal** funcione en una instalación nueva:
-si faltan `yt-dlp` y `ffmpeg`, la pantalla los instala sola en
-`config/siege/tools`, con confirmación y progreso.
+La versión actual en desarrollo es **5.66.0**. La **música personal** gana lo que
+faltaba para usarla todos los días: los links se **encolan** (varios seguidos, sin
+rebotar), los que fallan se **reintentan** solos y quedan visibles con un botón
+para reintentarlos, cada pista se puede **escuchar antes** de dejarla en la
+rotación, y **F8** silencia el menú por 90 segundos sin perder la selección.
+
+Sigue vigente lo de 5.65: la ficha de **CopyPasteMod** con cabecera propia y sin
+textos encimados, y la instalación automática de `yt-dlp`/`ffmpeg` en
+`config/siege/tools` cuando el equipo no las tiene.
 
 ### CopyPasteMod (portado de CopyL)
 
@@ -150,6 +154,16 @@ bash <(gh api repos/Santi-PdR/Siege/contents/scripts/install-latest.sh --jq .con
 
 El instalador usa el JAR validado y publicado desde `main`, verifica la descarga y reemplaza versiones anteriores dentro de la instancia configurada. El entorno de uso actual es Forge 1.20.1 / Java 17.
 
+### Build de una rama, sin publicar
+
+Mientras una versión está en curso no existe release: el único binario es el artefacto de la última ejecución verde. Este comando lo baja, comprueba que sea el mod SIEGE y lo guarda con su nombre canónico:
+
+```bash
+bash scripts/fetch-branch-jar.sh arena/20949bf6-siege ~/Descargas
+```
+
+Se niega a bajar nada si la última compilación de esa rama no terminó en verde, e informa versión, commit y SHA-256 del archivo resultante.
+
 ## Build y validación
 
 GitHub Actions es el entorno autoritativo de build. El workflow prepara los recursos, audita fondos, reconstruye medios derivados, valida audio Ogg Vorbis, ejecuta contratos de regresión y finalmente compila el mod Forge.
@@ -158,6 +172,8 @@ Un PR no se considera listo sólo porque el código compile: también deben pasa
 
 ## Documentación actual
 
+- [Cambios de SIEGE 5.67](docs/CHANGELOG-5.67.0.md)
+- [Cambios de SIEGE 5.66](docs/CHANGELOG-5.66.0.md)
 - [Cambios de SIEGE 5.65](docs/CHANGELOG-5.65.0.md)
 - [Cambios de SIEGE 5.64](docs/CHANGELOG-5.64.0.md)
 - [Cambios de SIEGE 5.63](docs/CHANGELOG-5.63.0.md)

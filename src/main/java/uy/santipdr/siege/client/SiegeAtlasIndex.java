@@ -55,7 +55,7 @@ public final class SiegeAtlasIndex {
     public static String description(View view, boolean spanish) {
         return switch (view) {
             case RACES -> spanish
-                    ? "Razas y variantes conocidas. Para rarezas y búsqueda rápida también podés abrir el Atlas de Razas."
+                    ? "Razas y variantes conocidas. Rarezas y búsqueda rápida tienen su propio Atlas de Razas."
                     : "Known races and variants. For rarities and quick lookup you can also open the Race Atlas.";
             case PROGRESSION -> spanish
                     ? "Cómo avanzan las razas, qué son V1–V4, rutas especiales, habilidades, meditación y Trials."

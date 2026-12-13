@@ -105,7 +105,7 @@ public final class SiegePcmSink {
         });
         Library owner = library;
         if (owner != null) {
-            try { owner.releaseChannel(target); } catch (RuntimeException ignored) { }
+            try { owner.releaseChannel(target); } catch (RuntimeException ignored) { SiegeFaults.record("PCM", ignored); }
         }
     }
 
@@ -126,7 +126,7 @@ public final class SiegePcmSink {
         if (minecraft != null) {
             SoundManager manager = minecraft.getSoundManager();
             if (manager != null) {
-                try { manager.tick(false); } catch (RuntimeException ignored) { }
+                try { manager.tick(false); } catch (RuntimeException ignored) { SiegeFaults.record("PCM", ignored); }
             }
         }
         try {

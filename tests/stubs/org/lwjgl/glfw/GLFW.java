@@ -27,6 +27,10 @@ public final class GLFW {
     public static final int GLFW_KEY_C = 67;
     public static final int GLFW_KEY_D = 68;
     public static final int GLFW_KEY_G = 71;
+    public static final int GLFW_KEY_E = 69;
+    public static final int GLFW_KEY_Q = 81;
+    public static final int GLFW_KEY_T = 84;
+    public static final int GLFW_KEY_W = 87;
     public static final int GLFW_KEY_K = 75;
     public static final int GLFW_KEY_L = 76;
     public static final int GLFW_KEY_M = 77;
@@ -37,6 +41,7 @@ public final class GLFW {
     public static final int GLFW_KEY_GRAVE_ACCENT = 96;
     public static final int GLFW_KEY_ESCAPE = 256;
     public static final int GLFW_KEY_ENTER = 257;
+    public static final int GLFW_KEY_KP_ENTER = 335;
     public static final int GLFW_KEY_TAB = 258;
     public static final int GLFW_KEY_BACKSPACE = 259;
     public static final int GLFW_KEY_DELETE = 261;

@@ -15,11 +15,38 @@ public final class SiegeSystemScreen extends Screen {
     private int panelX, panelY, panelW, panelBottom, contentX, contentW;
     private int profileTop, profileBottom, statusTop;
     private boolean compact;
-    private SiegeButton diagnosticsButton, contrastButton, flashesButton;
+    private SiegeButton diagnosticsButton, visualLink;
+
+    /** Bloque del centro de comando que se muestra al abrir. */
+    public enum Area { PROFILES, ACTIONS }
+
+    private final Area area;
 
     public SiegeSystemScreen(Screen parent) {
+        this(parent, Area.PROFILES);
+    }
+
+    /**
+     * Centro de comando embebido en Ajustes.
+     *
+     * Deja de ser una ventana propia: Ajustes > Sistema abre su bloque de
+     * perfiles o el de acciones, y el resto de la pantalla sigue siendo la de
+     * siempre. La clase se conserva porque Ajustes no puede dibujar tarjetas de
+     * diagnostico sin este codigo.
+     */
+    public SiegeSystemScreen(Screen parent, Area area) {
         super(Component.literal("SIEGE // COMMAND CENTER"));
         this.parent = parent;
+        this.area = area == null ? Area.PROFILES : area;
+    }
+
+    public Area area() { return area; }
+
+    /** Etiqueta corta del bloque, para el encabezado de Ajustes. */
+    public static String areaLabel(Area area, boolean spanish) {
+        return area == Area.PROFILES
+                ? (spanish ? "PERFILES" : "PROFILES")
+                : (spanish ? "ACCIONES Y DIAGNÓSTICO" : "ACTIONS AND DIAGNOSTICS");
     }
 
     @Override
@@ -48,8 +75,8 @@ public final class SiegeSystemScreen extends Screen {
         int bottomRows = compact ? 3 : 2;
         int controlsTop = panelBottom - bottomRows * controlH - (bottomRows - 1) * 5 - 9;
         profileBottom = controlsTop - 10;
-        initProfiles(controlH);
-        initActions(controlsTop, controlH);
+        if (area == Area.PROFILES) initProfiles(controlH);
+        else initActions(controlsTop, controlH);
         refreshButtons();
     }
 
@@ -78,21 +105,21 @@ public final class SiegeSystemScreen extends Screen {
     private void initActions(int top, int h) {
         int gap = 5;
         int half = (contentW - gap) / 2;
-        contrastButton = addRenderableWidget(new SiegeButton(contentX, top, half, h,
-                Component.literal(label("CONTRASTE AUTOMÁTICO", "AUTO CONTRAST")), b -> {
-                    SiegeConfig.autoContrast = !SiegeConfig.autoContrast; SiegeConfig.save(); SiegeUiSounds.click(); refreshButtons();
+        // Contraste y destellos viven en Ajustes > Visuales. Aqui solo quedan
+        // como enlace: dos interruptores para el mismo valor se desincronizan
+        // en cuanto una de las dos pantallas se queda atras.
+        visualLink = addRenderableWidget(new SiegeButton(contentX, top, contentW, h,
+                Component.literal(label("CONTRASTE Y DESTELLOS", "CONTRAST AND FLASHES")), b -> {
+                    SiegeUiSounds.click(); minecraft.setScreen(SiegeSettingsScreen.at(this, SiegeSettingsScreen.Section.VISUALS));
                 }, SiegeTheme.CYAN).withIcon("eye"));
-        contrastButton.setTooltip(Tooltip.create(Component.literal(label(
-                "Impone mínimos de oscuridad detrás del texto sin reemplazar el fondo seleccionado.",
-                "Enforces minimum darkness behind text without replacing the selected background."))));
-
-        flashesButton = addRenderableWidget(new SiegeButton(contentX + half + gap, top, contentW - half - gap, h,
-                Component.literal(label("REDUCIR DESTELLOS", "REDUCE FLASHES")), b -> {
-                    SiegeConfig.reduceFlashes = !SiegeConfig.reduceFlashes; SiegeConfig.save(); SiegeUiSounds.click(); refreshButtons();
-                }, SiegeTheme.GREEN).withIcon("eye"));
-        flashesButton.setTooltip(Tooltip.create(Component.literal(label(
-                "Tiene prioridad sobre interferencias y cambios rápidos de luminancia.",
-                "Takes priority over interference and rapid luminance changes."))));
+        visualLink.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre Apariencia, que es donde se ajustan. Aquí sólo se resume su estado.",
+                "Opens Appearance, where they are adjusted. Here only their state is summarised."))));
+        visualLink.withBadge(label(
+                (SiegeConfig.autoContrast ? "CONTRASTE SÍ" : "CONTRASTE NO") + " · "
+                        + (SiegeConfig.reduceFlashes ? "DESTELLOS SÍ" : "DESTELLOS NO"),
+                (SiegeConfig.autoContrast ? "CONTRAST ON" : "CONTRAST OFF") + " · "
+                        + (SiegeConfig.reduceFlashes ? "FLASHES ON" : "FLASHES OFF")));
 
         int row2 = top + h + gap;
         diagnosticsButton = addRenderableWidget(new SiegeButton(contentX, row2, half, h,
@@ -117,22 +144,81 @@ public final class SiegeSystemScreen extends Screen {
         }
     }
 
-    private void applyProfile(SiegeClientProfile.Profile profile) {
-        SiegeClientProfile.apply(profile);
-        SiegeUiSounds.confirm();
+    /**
+     * Teclado para el centro de comando.
+     *
+     * Habia diez botones (cinco perfiles y cinco acciones) y ninguno respondia a
+     * las flechas: sin mouse no se podia elegir perfil ni abrir diagnostico. Se
+     * recorren los perfiles con ←/→ y se aplican o abren con Enter.
+     */
+    private int profileCursor = -1;
+
+    private List<SiegeClientProfile.Profile> profileOrder() {
+        return List.of(SiegeProfileSpec.presets());
+    }
+
+    private void moveProfileCursor(int delta) {
+        List<SiegeClientProfile.Profile> order = profileOrder();
+        if (order.isEmpty()) return;
+        if (profileCursor < 0) profileCursor = Math.max(0, order.indexOf(SiegeClientProfile.detect()));
+        profileCursor = Math.floorMod(profileCursor + delta, order.size());
+        SiegeUiSounds.selection();
+        highlightCursor();
+    }
+
+    /** Perfil marcado por el teclado, si lo hay. */
+    private SiegeClientProfile.Profile cursorProfile() {
+        List<SiegeClientProfile.Profile> order = profileOrder();
+        return profileCursor >= 0 && profileCursor < order.size() ? order.get(profileCursor) : null;
+    }
+
+    private void highlightCursor() {
         refreshButtons();
     }
 
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // Tab alterna los dos bloques del centro de comando: antes habia que
+        // volver al menu y entrar por la otra puerta.
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
+            Area next = area == Area.PROFILES ? Area.ACTIONS : Area.PROFILES;
+            SiegeUiSounds.category();
+            minecraft.setScreen(new SiegeSystemScreen(parent, next));
+            return true;
+        }
+        int left = org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT;
+        int right = org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT;
+        int up = org.lwjgl.glfw.GLFW.GLFW_KEY_UP;
+        int down = org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN;
+        if (keyCode == left || keyCode == up) { moveProfileCursor(-1); return true; }
+        if (keyCode == right || keyCode == down) { moveProfileCursor(1); return true; }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            List<SiegeClientProfile.Profile> order = profileOrder();
+            if (profileCursor >= 0 && profileCursor < order.size()) applyProfile(order.get(profileCursor));
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    private void applyProfile(SiegeClientProfile.Profile profile) {
+        SiegeClientProfile.apply(profile);
+        profileCursor = Math.max(0, profileOrder().indexOf(profile));
+        SiegeUiSounds.confirm();
+        refreshButtons();
+        highlightCursor();
+    }
+
     private void refreshButtons() {
-        if (contrastButton != null) contrastButton.setSelected(SiegeConfig.autoContrast)
-                .withBadge(label(SiegeConfig.autoContrast ? "SÍ" : "NO", SiegeConfig.autoContrast ? "ON" : "OFF"));
-        if (flashesButton != null) flashesButton.setSelected(SiegeConfig.reduceFlashes)
-                .withBadge(label(SiegeConfig.reduceFlashes ? "SÍ" : "NO", SiegeConfig.reduceFlashes ? "ON" : "OFF"));
         if (diagnosticsButton != null) diagnosticsButton.withBadge(SiegeDiagnosticReport.readiness() + "%");
         SiegeClientProfile.Profile active = SiegeClientProfile.detect();
+        SiegeClientProfile.Profile cursor = cursorProfile();
         for (var entry : profileButtons.entrySet()) {
-            boolean selected = entry.getKey() == active;
-            entry.getValue().setSelected(selected).withBadge(selected ? label("ACTIVO", "ACTIVE") : "");
+            boolean isActive = entry.getKey() == active;
+            // El marco tambien sigue al teclado: sin esto, moverse con las
+            // flechas no se veia en ningun lado.
+            entry.getValue().setSelected(isActive || entry.getKey() == cursor)
+                    .withBadge(isActive ? label("ACTIVO", "ACTIVE") : "");
         }
     }
 
@@ -144,7 +230,7 @@ public final class SiegeSystemScreen extends Screen {
         SiegeTheme.panel(g, panelX, panelY, panelW, Math.max(6, panelBottom - panelY), profileAccent);
         renderHeader(g);
         renderPriorityCards(g);
-        renderProfiles(g);
+        if (area == Area.PROFILES) renderProfiles(g);
         renderOperationalSummary(g);
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
@@ -154,6 +240,12 @@ public final class SiegeSystemScreen extends Screen {
     private void renderHeader(GuiGraphics g) {
         SiegeClientProfile.Profile profile = SiegeClientProfile.detect();
         String detail = SiegeRuntimeStatus.healthLabel(spanish()) + " · " + SiegeDiagnosticReport.readiness() + "%";
+        // La tecla de los perfiles se dice en el encabezado: era la unica forma de
+        // enterarse de que las flechas y Enter tambien funcionan aca.
+        detail = SiegeTextFit.cutPlain(detail, Math.max(40, contentW / 2 - 8)) + "  ·  "
+                + (area == Area.PROFILES
+                        ? label("←→ PERFIL · ENTER APLICA", "←→ PROFILE · ENTER APPLIES")
+                        : label("ENTER EJECUTA · TAB CAMBIA", "ENTER RUNS · TAB SWITCHES"));
         SiegeScreenChrome.renderHeader(g, this, contentX, panelY + 7, contentW, detail);
         String profileLine = profile == SiegeClientProfile.Profile.CUSTOM
                 ? label("PERSONALIZADO · MÁS CERCANO: ", "CUSTOM · NEAREST: ")
@@ -236,15 +328,13 @@ public final class SiegeSystemScreen extends Screen {
         }
     }
 
-    private String fit(String value, int width) {
-        if (font.width(value) <= width) return value;
-        return font.plainSubstrByWidth(value, Math.max(1, width - font.width("…"))) + "…";
-    }
-
-    private boolean spanish() { return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_"); }
-    private String label(String es, String en) { return spanish() ? es : en; }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
     @Override
     public void onClose() { SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

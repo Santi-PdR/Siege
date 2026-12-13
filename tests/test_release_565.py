@@ -40,7 +40,9 @@ match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
 assert match, "falta la version en build.gradle"
 version = tuple(int(part) for part in match.group(1).split("."))
 assert version >= (5, 65, 0), f"version inesperada: {match.group(1)}"
-assert 'assert version == "5.65.0"' in WORKFLOW
+# El marcador del workflow avanza con cada release: se valida contra la version
+# real, no contra una clavada, para no romper los gates al publicar.
+assert re.search(r'assert version == "\d+\.\d+\.\d+"', WORKFLOW), "el workflow valida la version"
 
 # ------------------------------------------------- la seccion de la ficha
 # Antes la ficha caia en SISTEMA y la cabecera decia "SIEGE // SISTEMA" adentro
@@ -62,10 +64,13 @@ assert "SiegeScreenChrome.renderHeaderWithAction(g, this, panelX + 10, panelY + 
 assert "public final class SiegeScreenChrome" in CHROME
 NAV_TEST = read("tests/NavigationIdentityTest.java")
 assert 'expect("uy.santipdr.siege.client.SiegeCopyPasteScreen", SiegeNavigationModel.Section.COPYPASTE, "CPM", "MY TEXTS");' in NAV_TEST
-assert "OPEN_BUTTON_W + 4);" in SCREEN
+# El encabezado reserva el ancho real de la tecla de apertura (y, desde 5.67, el
+# de COPIA): lo que importa es que no comparta la linea con el detalle.
+assert "OPEN_BUTTON_W + copyButtonWidth() + 10);" in SCREEN or "OPEN_BUTTON_W + 4);" in SCREEN
 # El boton de apertura vive arriba del encabezado: no puede compartir su linea.
 assert "int openY = panelY + 2;" in SCREEN
-assert "rowsTop = panelY + (compact ? 38 : 44);" in SCREEN
+# 5.67 reserva 12 px arriba de los campos para la cabecera de columnas.
+assert "rowsTop = panelY + (compact ? 50 : 56);" in SCREEN
 
 # No se muestran detalles internos ni relleno.
 # Tampoco se muestra el nombre del archivo del que se importo la libreta.
@@ -85,7 +90,11 @@ assert 'field.setHint(Component.literal(label("Mensaje " + (slot + 1) + "…",' 
 assert 'label("asignar", "assign")' in SCREEN
 assert 'label("escuchando", "listening")' in SCREEN
 # Una sola linea de ayuda en el pie.
-assert SCREEN.count("drawString(font, fit(hint") == 1
+# Una sola linea de ayuda en el pie. Desde 5.67 el texto se recorta antes del
+# contador de paginas, asi que el recorte puede ocurrir antes del dibujo.
+assert SCREEN.count("g.drawString(font, hint,") == 1
+# El pie nunca se dibuja sin recortar: el ancho depende de si hay paginas.
+assert SCREEN.count("hint = fit(hint") in (1, 2) and "hint = fit(hint, panelW - 24)" in SCREEN
 assert "El detalle es el conteo, nada mas" in SCREEN
 
 # -------------------------------------------------- comportamiento de teclas

@@ -155,15 +155,15 @@ public final class SiegeSlider extends AbstractSliderButton {
         String amount = valueText == null ? lastPercent + "%" : valueText.apply(lastPercent);
         int amountWidth = font.width(amount);
         if (amountWidth > Math.max(1, getWidth() - 18)) {
-            amount = font.plainSubstrByWidth(amount, Math.max(1, getWidth() - 18));
+            amount = SiegeTextFit.cutPlain(amount, Math.max(1, getWidth() - 18));
             amountWidth = font.width(amount);
         }
 
         String labelText = label == null ? "" : label.getString();
         int textWidth = Math.max(0, getWidth() - amountWidth - 26);
-        String clipped = font.plainSubstrByWidth(labelText, textWidth);
+        String clipped = SiegeTextFit.cutPlain(labelText, textWidth);
         if (!clipped.equals(labelText) && textWidth >= font.width("…"))
-            clipped = font.plainSubstrByWidth(labelText, textWidth - font.width("…")) + "…";
+            clipped = SiegeTextFit.cutPlain(labelText, textWidth - font.width("…")) + "…";
 
         int textColor = !active ? SiegeTheme.MUTED : hot ? SiegeTheme.INK : 0xFFD8DDE1;
         int textY = Math.min(Math.max(top, bottom - font.lineHeight), top + 4);

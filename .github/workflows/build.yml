@@ -63,7 +63,7 @@ jobs:
           java -cp build/guide-media-tests GuideMediaRegressionTest
           javac -d build/archive-tests src/main/java/uy/santipdr/siege/client/IntelSearch.java src/main/java/uy/santipdr/siege/client/SiegeArchiveData.java tests/ArchiveRegressionTest.java
           java -cp build/archive-tests ArchiveRegressionTest
-          javac -d build/config-tests tests/stubs/net/minecraftforge/fml/loading/FMLPaths.java tests/stubs/com/mojang/logging/LogUtils.java src/main/java/uy/santipdr/siege/client/SiegeConfig.java src/main/java/uy/santipdr/siege/client/SiegeSceneCatalog.java src/main/java/uy/santipdr/siege/client/SiegeSceneSchedule.java tests/ConfigRegressionTest.java
+          javac -d build/config-tests tests/stubs/net/minecraftforge/fml/loading/FMLPaths.java tests/stubs/com/mojang/logging/LogUtils.java src/main/java/uy/santipdr/siege/client/SiegeFaults.java src/main/java/uy/santipdr/siege/client/SiegeConfig.java src/main/java/uy/santipdr/siege/client/SiegeSceneCatalog.java src/main/java/uy/santipdr/siege/client/SiegeSceneSchedule.java tests/ConfigRegressionTest.java
           java -cp build/config-tests ConfigRegressionTest
           javac -d build/scene-tests src/main/java/uy/santipdr/siege/client/SiegeSceneCatalog.java src/main/java/uy/santipdr/siege/client/SiegeSceneSchedule.java tests/SceneScheduleTest.java
           java -cp build/scene-tests SceneScheduleTest
@@ -77,8 +77,9 @@ jobs:
           java -cp build/progression-tests ProgressionMapRegressionTest
           javac -d build/media-tests src/main/java/uy/santipdr/siege/client/SiegeMediaReferenceData.java tests/MediaReferenceRegressionTest.java
           java -cp build/media-tests MediaReferenceRegressionTest
-          javac -d build/ops-tests src/main/java/uy/santipdr/siege/client/IntelSearch.java src/main/java/uy/santipdr/siege/client/IntelEntry.java src/main/java/uy/santipdr/siege/client/AgreementReport.java src/main/java/uy/santipdr/siege/client/IntelData.java src/main/java/uy/santipdr/siege/client/IntelCurrentData.java src/main/java/uy/santipdr/siege/client/IntelCatalog.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgeData.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion40.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgePlayer510.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgePlayer540.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgeRegistry.java src/main/java/uy/santipdr/siege/client/SiegeCommandNetwork.java src/main/java/uy/santipdr/siege/client/SiegeOperationsIndex.java src/main/java/uy/santipdr/siege/client/SiegeRouteHistory.java tests/OperationsIndexTest.java
+          javac -d build/ops-tests src/main/java/uy/santipdr/siege/client/SiegeCommandPalette.java src/main/java/uy/santipdr/siege/client/SiegePaletteLayout.java src/main/java/uy/santipdr/siege/client/IntelSearch.java src/main/java/uy/santipdr/siege/client/IntelEntry.java src/main/java/uy/santipdr/siege/client/AgreementReport.java src/main/java/uy/santipdr/siege/client/IntelData.java src/main/java/uy/santipdr/siege/client/IntelCurrentData.java src/main/java/uy/santipdr/siege/client/IntelCatalog.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgeData.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion40.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgePlayer510.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgePlayer540.java src/main/java/uy/santipdr/siege/client/SiegeKnowledgeRegistry.java src/main/java/uy/santipdr/siege/client/SiegeCommandNetwork.java src/main/java/uy/santipdr/siege/client/SiegeOperationsIndex.java src/main/java/uy/santipdr/siege/client/SiegeRouteHistory.java tests/OperationsIndexTest.java tests/CommandPaletteTest.java
           java -cp build/ops-tests OperationsIndexTest
+          java -cp build/ops-tests CommandPaletteTest
           python3 tests/test_installer.py
           python3 tests/test_release_040.py
           python3 tests/test_release_050.py
@@ -91,6 +92,8 @@ jobs:
           python3 tests/test_release_562.py
           python3 tests/test_release_564.py
           python3 tests/test_release_565.py
+          python3 tests/test_release_566.py
+          python3 tests/test_release_567.py
 
       - name: Compile-check navigation, personal music and CopyPasteMod
         shell: bash
@@ -108,6 +111,10 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegePersonalPaths.java \
             src/main/java/uy/santipdr/siege/client/SiegeAudioImporter.java \
             src/main/java/uy/santipdr/siege/client/SiegeAudioToolchain.java \
+            src/main/java/uy/santipdr/siege/client/SiegeImportQueue.java \
+            src/main/java/uy/santipdr/siege/client/SiegeTextFit.java \
+            src/main/java/uy/santipdr/siege/client/SiegeListKeys.java \
+            src/main/java/uy/santipdr/siege/client/SiegeFaults.java \
             src/main/java/uy/santipdr/siege/client/SiegePersonalMusic.java \
             src/main/java/uy/santipdr/siege/client/SiegeWavDecoder.java \
             src/main/java/uy/santipdr/siege/client/SiegePcmMixer.java \
@@ -156,6 +163,15 @@ jobs:
           # asi que se compila junto con el nucleo: sigue sin ninguna pantalla.
           $report navigation javac -Xlint:-options -d build/navigation-tests $stub_sources $core_sources $navigation_sources tests/NavigationIdentityTest.java
           $report navigation-run java -cp build/navigation-tests NavigationIdentityTest
+          mkdir -p build/text-tests
+          $report textfit javac -Xlint:-options -d build/text-tests $stub_sources $core_sources tests/TextFitTest.java
+          $report textfit-run java -cp build/text-tests TextFitTest
+          mkdir -p build/list-tests
+          $report listkeys javac -Xlint:-options -d build/list-tests $stub_sources $core_sources tests/ListKeysTest.java
+          $report listkeys-run java -cp build/list-tests ListKeysTest
+          mkdir -p build/fault-tests
+          $report faults javac -Xlint:-options -d build/fault-tests $stub_sources $core_sources tests/FaultsTest.java
+          $report faults-run java -cp build/fault-tests FaultsTest
 
       - name: Upload compile-check logs on failure
         if: failure()
@@ -188,7 +204,7 @@ jobs:
           import re, pathlib
           gradle = pathlib.Path("build.gradle").read_text()
           version = re.search(r"^version = '([^']+)'", gradle, re.M).group(1)
-          assert version == "5.65.0", f"version inesperada: {version}"
+          assert version == "5.67.0", f"version inesperada: {version}"
           PY_VERSION
           grep -q 'class SiegeKnowledgeExpansion50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java
           grep -q 'class SiegeKnowledgeCorpus50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java
