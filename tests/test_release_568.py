@@ -52,3 +52,10 @@ assert 'label("Ningún paso seleccionado.", "No step selected.")' in progression
 assert "Las flechas recorren la vía; Enter abre la ficha." in progression
 assert "VER INFORMACIÓN · ENTER" in progression, "el boton no anuncia Enter"
 print("SIEGE 5.68 el detalle del mapa explica como empezar")
+
+# ------------------------------- la Enciclopedia marca donde coincide el texto
+knowledge = source("SiegeKnowledgeScreen.java")
+assert "private String matchBadge(SiegeKnowledgeData.Entry entry)" in knowledge
+assert "button.withBadge(matchBadge(entry))" in knowledge, "las filas no muestran la marca"
+assert 'label("T+T", "T+T")' in knowledge and 'label("TXT", "TXT")' in knowledge
+print("SIEGE 5.68 la Enciclopedia marca donde coincide la busqueda")

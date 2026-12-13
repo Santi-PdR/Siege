@@ -20,6 +20,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
    dice «Ningún paso seleccionado» y recuerda que las flechas recorren la vía y
    Enter abre la ficha. El botón de la ficha anuncia su tecla.
 
+4. **La Enciclopedia marca dónde coincide la búsqueda**: cada fila lleva `T`,
+   `TXT` o `T+T`, con el mismo criterio que la biblioteca. Antes había que abrir
+   fichas para descubrir que sólo nombraban el tema de pasada.
+
 ## Estado de la tanda
 
 La tanda recién abre. Los contratos de 5.67 siguen pasando sin cambios.

@@ -134,6 +134,23 @@ public final class SiegeKnowledgeScreen extends Screen {
         refreshButtons();
     }
 
+    /**
+     * Campo donde coincide la busqueda, o vacio si no hay busqueda activa.
+     *
+     * Mismo criterio que el indice de la biblioteca (5.67): T es titulo, TXT es
+     * cuerpo y las fuentes van aparte porque no son texto de lectura.
+     */
+    private String matchBadge(SiegeKnowledgeData.Entry entry) {
+        if (search == null) return "";
+        String q = SiegeOperationsIndex.normalize(search.getValue());
+        if (q.isBlank()) return "";
+        boolean inTitle = SiegeOperationsIndex.normalize(entry.title(spanish())).contains(q);
+        boolean inBody = SiegeOperationsIndex.normalize(entry.summary(spanish()) + " " + entry.body(spanish())).contains(q);
+        if (inTitle && inBody) return label("T+T", "T+T");
+        if (inTitle) return label("T", "T");
+        return inBody ? label("TXT", "TXT") : "";
+    }
+
     private boolean belongsToMode(SiegeKnowledgeData.Entry entry) {
         if (entry == null) return false;
         return switch (mode) {
@@ -178,6 +195,9 @@ public final class SiegeKnowledgeScreen extends Screen {
             SiegeKnowledgeData.Entry entry = visibleEntries.get(index);
             button.setMessage(Component.literal(fit(entry.title(spanish()), Math.max(20, listW - 28))));
             button.setSelected(selected != null && selected.id().equals(entry.id()));
+            // La marca dice en que campo pego la busqueda: abrir fichas para
+            // descubrir que solo nombraban el tema de pasada costaba tiempo.
+            button.withBadge(matchBadge(entry));
         }
     }
 
