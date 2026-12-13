@@ -240,6 +240,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     diagnóstico, multijugador, CopyPasteMod, atajos, briefing y base de
     conocimiento). Un gate recorre el código y falla si vuelve el voseo.
 
+62. **La biblioteca se lee con el teclado**: flechas, Re Pág/Av Pág, Inicio y Fin
+    recorren el índice o el artículo según dónde esté el ratón, con la misma
+    regla que el resto de las listas. Antes un texto largo obligaba a volver al
+    ratón.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con

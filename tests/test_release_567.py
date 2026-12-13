@@ -663,3 +663,10 @@ for _archivo in (CLIENT).glob("*.java"):
             _intrusos.append(f"{_archivo.name}:{_n} {_t[:90]}")
 assert not _intrusos, "voz de jugador en la interfaz:\n" + "\n".join(_intrusos)
 print("SIEGE 5.67 toda la interfaz habla en registro documental")
+
+# ---------------- la biblioteca se lee entera con el teclado
+assert "SiegeListKeys.action(keyCode)" in guide, "la biblioteca no usa la regla unica de teclado"
+assert "applyLines(scroll, maxScroll" in guide, "el articulo no se desplaza con el teclado"
+assert "overArticle()" in guide, "las teclas no distinguen indice de articulo"
+assert "mouseMoved" in guide, "sin seguimiento del raton no se sabe donde mira el jugador"
+print("SIEGE 5.67 la biblioteca se lee con el teclado")

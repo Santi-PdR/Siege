@@ -464,7 +464,18 @@ public final class SiegeGuideScreen extends Screen {
         SiegeUiSounds.updateHover(children());
     }
 
+    /** Ultima posicion conocida del raton: decide si las teclas mueven indice o texto. */
+    private int lastMouseX = -1, lastMouseY = -1;
+
+    private boolean overArticle() { return layout.article().contains(lastMouseX, lastMouseY); }
+
+    @Override public boolean mouseMoved(double x, double y) {
+        lastMouseX = (int)x; lastMouseY = (int)y;
+        return super.mouseMoved(x, y);
+    }
+
     @Override public boolean mouseScrolled(double x, double y, double delta) {
+        lastMouseX = (int)x; lastMouseY = (int)y;
         if (!Double.isFinite(delta) || delta == 0) return false;
         if (layout.list().contains(x, y)) { turnPage(delta > 0 ? -1 : 1); return true; }
         if (layout.article().contains(x, y) && maxScroll > 0) {
@@ -480,6 +491,22 @@ public final class SiegeGuideScreen extends Screen {
      */
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
+        // El expediente se recorre con el teclado como cualquier otra lista: sin
+        // esto, leer un articulo largo obligaba a volver al raton. El indice se
+        // mueve fila a fila y el texto, una pagina por vez.
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action != SiegeListKeys.Action.NONE) {
+            // Un solo par de teclas: la rueda del raton decide donde mira el
+            // jugador, pero el teclado tiene que servir sin mover el raton. Con
+            // el indice a la vista mueve filas; sobre el articulo, renglones.
+            if (overArticle()) {
+                scroll = SiegeListKeys.applyLines(scroll, maxScroll, action, Math.max(1, layout.article().h() / font.lineHeight));
+            } else {
+                page = SiegeListKeys.apply(page, Math.max(0, (entries.size() - 1) / layout.capacity()), action, layout.capacity());
+                buildList(); SiegeUiSounds.click();
+            }
+            return true;
+        }
         if (manual && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_M) {
             cycleManual();
             return true;
