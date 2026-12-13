@@ -28,7 +28,22 @@ public final class SiegeOperationsIndex {
 
     private SiegeOperationsIndex() { }
 
-    public static List<Entry> all(boolean spanish) {
+    /**
+     * The whole index used to be rebuilt (and every keyword string re-joined)
+     * on each keystroke in the Operations search box. Entries are immutable
+     * records, so the list is memoised once per language.
+     */
+    private static final List<Entry>[] ALL_CACHE = createAllCache();
+
+    @SuppressWarnings("unchecked")
+    private static List<Entry>[] createAllCache() {
+        return (List<Entry>[]) new List<?>[2];
+    }
+
+    public static synchronized List<Entry> all(boolean spanish) {
+        int slot = spanish ? 0 : 1;
+        List<Entry> cached = ALL_CACHE[slot];
+        if (cached != null) return cached;
         List<Entry> out = new ArrayList<>();
         addVisibleRoutes(out, spanish);
 
@@ -46,7 +61,9 @@ public final class SiegeOperationsIndex {
                     knowledge.domain().label(spanish),
                     SiegeKnowledgeRegistry.searchable(knowledge, spanish), Route.ATLAS, null, knowledge.id()));
         }
-        return List.copyOf(out);
+        List<Entry> built = List.copyOf(out);
+        ALL_CACHE[slot] = built;
+        return built;
     }
 
     public static List<Entry> search(String query, boolean spanish, int limit) {

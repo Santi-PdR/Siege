@@ -1,3 +1,4 @@
+import uy.santipdr.siege.client.SiegeMainMenu;
 import uy.santipdr.siege.client.SiegeNavigationModel;
 import uy.santipdr.siege.client.SiegeUiLayout;
 
@@ -17,7 +18,7 @@ public final class NavigationIdentityTest {
         expect("uy.santipdr.siege.client.SiegeKnowledgeScreen", SiegeNavigationModel.Section.KNOWLEDGE, "ENC", "SERVER ENCYCLOPEDIA");
         expect("uy.santipdr.siege.client.SiegeMultiplayerScreen", SiegeNavigationModel.Section.DEPLOYMENT, "DEP", "DEPLOYMENT");
         expect("uy.santipdr.siege.client.IntelScreenV3", SiegeNavigationModel.Section.INTEL, "INT", "INTEL DOSSIERS");
-        expect("uy.santipdr.siege.client.SiegeGuideScreen", SiegeNavigationModel.Section.REFERENCE, "REF", "ARCHIVE / ARMORY");
+        expect("uy.santipdr.siege.client.SiegeGuideScreen", SiegeNavigationModel.Section.REFERENCE, "REF", "REFERENCE LIBRARY");
         expect("uy.santipdr.siege.client.SiegeArchiveScreen", SiegeNavigationModel.Section.FIELD_MANUAL, "FLD", "FIELD MANUAL");
         expect("uy.santipdr.siege.client.SiegeEvidenceReelScreen", SiegeNavigationModel.Section.MEDIA, "MED", "EVIDENCE");
         expect("uy.santipdr.siege.client.SiegeMediaRoomScreen", SiegeNavigationModel.Section.MEDIA, "MED", "MEDIA ROOM");
@@ -37,8 +38,29 @@ public final class NavigationIdentityTest {
         check(SiegeNavigationModel.topInset(320, 240) < SiegeNavigationModel.topInset(1200, 700), "Compact inset");
         check(SiegeNavigationModel.statusWidth(300) < SiegeNavigationModel.statusWidth(1200), "Responsive status width");
         check(SiegeUiLayout.density(320, 240) == SiegeUiLayout.Density.ULTRA_COMPACT, "Ultra compact identity");
+        // 5.63: the home menu is one table with one entry per destination.
+        check(SiegeMainMenu.hasNoDuplicateActions(), "Home actions must not duplicate");
+        check(SiegeMainMenu.rowCount() == 6, "Home menu keeps six aligned rows (5.64 adds CopyPasteMod)");
+        check(SiegeMainMenu.controlCount() >= SiegeMainMenu.rowCount(), "Every row has at least one control");
+        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.COPYPE), "CopyPasteMod is reachable from home");
+        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.SETTINGS), "Settings keeps its door");
+        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.OPERATIONS), "Operations entry missing");
+        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.INTEL), "Intel entry missing");
+        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.ARCHIVE), "Archive entry missing");
+        for (int width : new int[]{320, 480, 640, 960, 1280, 1920}) {
+            for (boolean compact : new boolean[]{true, false}) {
+                SiegeMainMenu.Layout layout = SiegeMainMenu.layout(width, 240, 9, compact);
+                check(layout.slots().size() == SiegeMainMenu.controlCount(), "Slot count " + width);
+                for (SiegeMainMenu.Slot slot : layout.slots()) {
+                    check(slot.x() >= 0 && slot.x() + slot.width() <= width, "Slot inside viewport " + width);
+                    check(slot.width() > 0, "Positive width " + width);
+                    // 5.64: with six rows the block must still fit a 240 px window.
+                    check(slot.y() >= 0 && slot.y() + slot.height() <= 240, "Slot inside 240 px height " + width);
+                }
+            }
+        }
         check(SiegeUiLayout.density(1280, 720) == SiegeUiLayout.Density.WIDE, "Wide identity");
-        System.out.println("SIEGE 4.00 War Room, Briefing, Race Atlas, Progression, Threat Board, Media and native identities passed");
+        System.out.println("SIEGE 5.63 uniform home menu, War Room, Reference Library and native identities passed");
     }
 
     private static void expect(String className, SiegeNavigationModel.Section section, String code, String english) {

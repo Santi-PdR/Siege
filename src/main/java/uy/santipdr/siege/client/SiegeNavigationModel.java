@@ -29,7 +29,7 @@ public final class SiegeNavigationModel {
                  "ConnectScreen", "DisconnectedScreen" -> d(Section.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DEP", 0xFFE54852);
             case "IntelScreenV3" -> d(Section.INTEL, "DOSSIERS INTEL", "INTEL DOSSIERS", "INT", 0xFFD6AE65);
             case "SiegeArchiveScreen" -> d(Section.FIELD_MANUAL, "MANUAL DE CAMPO", "FIELD MANUAL", "FLD", 0xFFE89B59);
-            case "SiegeGuideScreen", "SiegeGuideImageScreen" -> d(Section.REFERENCE, "ARCHIVO / ARSENAL", "ARCHIVE / ARMORY", "REF", 0xFFD6AE65);
+            case "SiegeGuideScreen", "SiegeGuideImageScreen" -> d(Section.REFERENCE, "BIBLIOTECA DE REFERENCIA", "REFERENCE LIBRARY", "REF", 0xFFD6AE65);
             case "SiegeEvidenceReelScreen" -> d(Section.MEDIA, "EVIDENCIA", "EVIDENCE", "MED", 0xFF68C6D8);
             case "SiegeMediaRoomScreen" -> d(Section.MEDIA, "SALA MULTIMEDIA", "MEDIA ROOM", "MED", 0xFF68C6D8);
             case "SiegeSettingsScreen" -> d(Section.SETTINGS, "CONFIGURACIÓN", "SETTINGS", "CFG", 0xFFE54852);

@@ -86,9 +86,15 @@ public final class SiegeMediaRoomScreen extends Screen {
                 b -> { SiegeMusic.nextTrack(); SiegeUiSounds.click(); }, SiegeTheme.CYAN)
                 .withIcon("music").setCompactCenter(true));
 
-        playbackModeButton = addRenderableWidget(new SiegeButton(contentX, y + 25, contentW, 19,
+        int half = (contentW - gap) / 2;
+        playbackModeButton = addRenderableWidget(new SiegeButton(contentX, y + 25, half, 19,
                 Component.literal(playbackModeLabel()), b -> togglePlaybackMode(), SiegeTheme.GOLD)
                 .withIcon("music").setCompactCenter(true));
+        // 5.63: your own music is one click away from where music is managed.
+        addRenderableWidget(new SiegeButton(contentX + half + gap, y + 25, contentX + contentW - (contentX + half + gap), 19,
+                Component.literal(label("MIS MÚSICAS", "MY MUSIC")),
+                b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegePersonalMusicScreen(this)); },
+                SiegeTheme.GREEN).withIcon("music").setCompactCenter(true));
 
         int sceneY = y + 72;
         addRenderableWidget(new SiegeButton(contentX, sceneY, w, 19, Component.literal(label("◀ FONDO", "◀ SCENE")),
@@ -181,11 +187,12 @@ public final class SiegeMediaRoomScreen extends Screen {
         int x = contentX + 9;
         int y = contentY + 8;
         int w = contentW - 18;
-        g.drawString(font, fit(label("PISTA: ", "TRACK: ") + SiegeMusic.currentTrackName(), w), x, y, SiegeTheme.GOLD, false);
+        g.drawString(font, fit(label("PISTA: ", "TRACK: ") + SiegeMusic.currentTrackName()
+                + "  [" + SiegeMenuAudio.currentOriginLabel(spanish()) + "]", w), x, y, SiegeTheme.GOLD, false);
         y += 12;
         String progress = label("ESTADO: ", "STATE: ") + SiegeMusic.transitionLabel(spanish())
-                + " · " + SiegeMusic.currentTrackNumber() + "/" + SiegeMusic.trackNames().size()
-                + " · " + SiegeMusic.currentTimeLabel();
+                + " · " + SiegeMusic.currentTrackNumber() + "/" + SiegeMusic.trackCount()
+                + " · " + SiegeMusic.currentTimeLabel() + " · " + SiegeMenuAudio.modeLabel(spanish());
         g.drawString(font, fit(progress, w), x, y, SiegeTheme.MUTED, false);
         y += 12;
         g.fill(x, y, x + w, y + 3, 0xFF272C30);
@@ -208,6 +215,7 @@ public final class SiegeMediaRoomScreen extends Screen {
             g.drawString(font, label("PLAYLIST DISPONIBLE EN ESTE BUILD", "PLAYLIST AVAILABLE IN THIS BUILD"), x, listY, SiegeTheme.INK, false);
             int yy = listY + 13;
             for (String name : SiegeMusic.trackNames()) {
+                // Personal tracks and SIEGE tracks share one list; origin is part of the entry.
                 if (yy + font.lineHeight > contentY + contentH - 6) break;
                 g.drawString(font, "• " + name, x, yy,
                         name.equals(SiegeMusic.currentTrackName()) ? SiegeTheme.GOLD : SiegeTheme.MUTED, false);

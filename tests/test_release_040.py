@@ -24,6 +24,7 @@ MEDIA_ROOM = read("src/main/java/uy/santipdr/siege/client/SiegeMediaRoomScreen.j
 PROFILES = read("src/main/java/uy/santipdr/siege/client/SiegeClientProfile.java")
 PROFILE_SPEC = read("src/main/java/uy/santipdr/siege/client/SiegeProfileSpec.java")
 MENU_EVENTS = read("src/main/java/uy/santipdr/siege/client/Siege250MenuEvents.java")
+MENU = read("src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java")
 TITLE = read("src/main/java/uy/santipdr/siege/client/SiegeTitleScreen.java")
 MULTI = read("src/main/java/uy/santipdr/siege/client/SiegeMultiplayerScreen.java")
 INTEL = read("src/main/java/uy/santipdr/siege/client/IntelScreenV3.java")
@@ -82,12 +83,13 @@ assert "SiegeBackgrounds.rotationState" in MEDIA_ROOM
 for profile in ("CINEMATIC", "TACTICAL", "PERFORMANCE", "CALM", "READING", "CLASSIC", "HIGH_CONTRAST", "IMMERSIVE"):
     assert profile in PROFILES and profile in PROFILE_SPEC
 
-# Main-menu and server contracts remain intact.
-assert '"siege.menu.deployment"' in MENU_EVENTS
-assert "new SiegeBriefingScreen(screen)" in MENU_EVENTS
-assert "new SiegeOperationsHubScreen(screen)" in MENU_EVENTS
+# Main-menu and server contracts remain intact. 5.63 moved the destination table
+# out of the listener and into SiegeMainMenu; the routes themselves must not vanish.
+assert "BRIEFING" in MENU and "DEPLOYMENT" in MENU and "OPERATIONS" in MENU
+assert "new SiegeBriefingScreen(this)" in TITLE
+assert "new SiegeOperationsHubScreen(this)" in TITLE
 assert "SiegeTercero.exaroton.me:18736" in MULTI
-assert "GLFW_KEY_S && Screen.hasControlDown()" in TITLE
+assert "GLFW.GLFW_KEY_S && Screen.hasControlDown()" in TITLE
 for forbidden in ("FAVORITES", "toggleFavoriteIntel", "favoriteButton", "addIndexButton", "copyText", "GUARDAR"):
     assert forbidden not in INTEL
 assert '"tempest_jutcherson"' in EASTER

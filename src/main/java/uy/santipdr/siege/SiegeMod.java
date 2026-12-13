@@ -35,6 +35,8 @@ public final class SiegeMod {
     public SiegeMod() {
         SOUNDS.register(FMLJavaModLoadingContext.get().getModEventBus());
         SiegeConfig.load();
+        // CopyPasteMod se enchufa desde SiegeCopyPasteSetup (solo cliente);
+        // este entrypoint no nombra ninguna pantalla.
     }
 
     private static RegistryObject<SoundEvent> sound(String id) {

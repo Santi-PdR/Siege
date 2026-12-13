@@ -25,5 +25,13 @@
   "siege.settings.graphics.cinematic": "CINEMATIC",
   "siege.common.on": "ON",
   "siege.common.off": "OFF",
-  "siege.common.back": "BACK"
+  "siege.common.back": "BACK",
+  "key.categories.siege": "SIEGE",
+  "key.siege.copypaste.open": "Open CopyPasteMod",
+  "siege.copypaste.title": "CopyPasteMod",
+  "siege.copypaste.section": "Hotkeys",
+  "siege.copypaste.section.desc": "Saved messages on one key.",
+  "siege.copypaste.enabled": "Hotkeys in game",
+  "siege.copypaste.open_key": "Open key: %s",
+  "siege.copypaste.open_key.change": "Change open key"
 }
