@@ -113,8 +113,8 @@ public final class SiegeCommandPalette {
                         "musica audio sonido music audio sound"),
                 // Los tres viven en Ajustes > Visuales; la paleta no guarda
                 // copias propias de su valor.
-                c("contrast-toggle", Kind.TOGGLE, Group.SYSTEM, "Alto contraste: encender o apagar",
-                        "High contrast: on or off",
+                c("contrast-toggle", Kind.TOGGLE, Group.SYSTEM, "Alto contraste: contorno de texto",
+                        "High contrast: text outline",
                         "Refuerza el contorno de paneles y texto.", "Strengthens panel and text outlines.",
                         "contraste accesibilidad legibilidad contrast accessibility readability"),
                 c("auto-contrast-toggle", Kind.TOGGLE, Group.SYSTEM, "Contraste automático: encender o apagar",
@@ -135,11 +135,12 @@ public final class SiegeCommandPalette {
      * detalle o en las palabras clave.
      */
     public static List<Command> search(String query, boolean spanish, int limit) {
-        // La paleta puede mostrar el catalogo entero sin texto; el limite real
-        // lo pone la pantalla, que recorta a las filas visibles.
-        int cap = Math.max(1, Math.min(16, limit));
         String q = SiegeOperationsIndex.normalize(query);
         List<Command> source = all();
+        // La paleta puede mostrar el catalogo entero; el limite real lo pone la
+        // pantalla, que recorta a las filas visibles. El tope acompania al
+        // catalogo: uno fijo recortaba en silencio las acciones nuevas.
+        int cap = Math.max(1, Math.min(source.size(), limit));
         if (q.isBlank()) return source.subList(0, Math.min(cap, source.size()));
         String[] terms = q.split(" ");
         record Ranked(Command command, int score) { }

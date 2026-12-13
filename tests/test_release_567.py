@@ -534,6 +534,9 @@ assert "SiegeListKeys.reveal(" in scr, "las flechas no acompanan a la seleccion"
 assert "paletteShortcut" in theme, "el atajo no esta conectado al cliente"
 assert "SiegeKeyCapture.isCapturing()" in theme, "el atajo pisa la captura de teclas de CopyPasteMod"
 assert "visibleRows" in lay and "fits(" in lay, "la geometria de la paleta no se puede medir"
+assert "Math.min(source.size(), limit)" in pal, "el tope de la paleta no acompana al catalogo"
+assert "auto-contrast-toggle" in pal and "flashes-toggle" in pal and \
+    'case "auto-contrast-toggle"' in scr, "la paleta no conmuta contraste y destellos"
 assert "PALETA DE ACCIONES" in scr
 
 print("SIEGE 5.67 paleta Ctrl+K desde cualquier pantalla")

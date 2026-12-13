@@ -58,6 +58,14 @@ public final class CommandPaletteTest {
         check(SiegeCommandPalette.byId("no-existe") == null, "byId debe devolver null sin coincidencia");
         check(SiegeCommandPalette.byId("music-toggle").kind() == SiegeCommandPalette.Kind.TOGGLE,
                 "el interruptor de musica debe ser TOGGLE");
+        // Los dos interruptores que antes solo vivian en el centro de comando se
+        // conmutan tambien desde la paleta, pero su valor se guarda una sola vez.
+        check(SiegeCommandPalette.byId("auto-contrast-toggle").kind() == SiegeCommandPalette.Kind.TOGGLE,
+                "falta el interruptor de contraste automatico");
+        check(SiegeCommandPalette.byId("flashes-toggle").kind() == SiegeCommandPalette.Kind.TOGGLE,
+                "falta el interruptor de destellos");
+        check(contains(SiegeCommandPalette.search("destellos", true, 8), "flashes-toggle"),
+                "'destellos' debe encontrar su interruptor");
 
         // Geometria: la caja cabe y no deja filas fuera de su propio panel.
         for (int width = 320; width <= 1920; width += 40) {
