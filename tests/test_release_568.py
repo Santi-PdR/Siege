@@ -59,3 +59,12 @@ assert "private String matchBadge(SiegeKnowledgeData.Entry entry)" in knowledge
 assert "button.withBadge(matchBadge(entry))" in knowledge, "las filas no muestran la marca"
 assert 'label("T+T", "T+T")' in knowledge and 'label("TXT", "TXT")' in knowledge
 print("SIEGE 5.68 la Enciclopedia marca donde coincide la busqueda")
+
+# ------------------- marcas de coincidencia en razas y tablero de amenazas
+races = source("SiegeRaceAtlasScreen.java")
+assert "button.withBadge(matchBadge(race))" in races
+assert 'label("NOMBRE", "NAME")' in races and 'label("ETIQ", "TAG")' in races
+threats = source("SiegeThreatBoardScreen.java")
+assert "button.withBadge(matchBadge(ref))" in threats
+assert "boolean inTitle = SiegeOperationsIndex.normalize(ref.title()" in threats
+print("SIEGE 5.68 razas y amenazas marcan donde coincide la busqueda")

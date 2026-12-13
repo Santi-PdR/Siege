@@ -24,6 +24,12 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
    `TXT` o `T+T`, con el mismo criterio que la biblioteca. Antes había que abrir
    fichas para descubrir que sólo nombraban el tema de pasada.
 
+5. **El Atlas de Razas marca dónde coincide**: `NOMBRE`, `TXT`, `ETIQ` o `N+T`.
+   Son tres formas distintas de encontrar una raza —nombre, resumen y
+   etiquetas—, así que la fila dice cuál funcionó.
+6. **El Tablero de Amenazas hace lo mismo** con `T`, `TXT` y `T+T`: la fila
+   distingue la amenaza que se llama así de la que sólo la menciona.
+
 ## Estado de la tanda
 
 La tanda recién abre. Los contratos de 5.67 siguen pasando sin cambios.

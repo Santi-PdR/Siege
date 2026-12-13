@@ -162,8 +162,23 @@ public final class SiegeThreatBoardScreen extends Screen {
             ThreatRef ref = visible.get(index);
             button.setMessage(Component.literal(fit(ref.title() + "  //  " + ref.subtitle(), Math.max(20, listW - 28))));
             button.setSelected(selected != null && selected.id().equals(ref.id()));
+            // Igual que en el resto de los indices: la fila dice si el texto
+            // buscado nombra la amenaza o solo aparece en su descripcion.
+            button.withBadge(matchBadge(ref));
         }
         if (openButton != null) { openButton.visible = selected != null; openButton.active = selected != null; }
+    }
+
+    /** Campo donde coincide la busqueda dentro de una amenaza. */
+    private String matchBadge(ThreatRef ref) {
+        if (search == null) return "";
+        String q = SiegeOperationsIndex.normalize(search.getValue());
+        if (q.isBlank()) return "";
+        boolean inTitle = SiegeOperationsIndex.normalize(ref.title() + " " + ref.subtitle()).contains(q);
+        boolean inBody = SiegeOperationsIndex.normalize(ref.body()).contains(q);
+        if (inTitle && inBody) return label("T+T", "T+T");
+        if (inTitle) return label("T", "T");
+        return inBody ? label("TXT", "TXT") : "";
     }
 
     private void select(int slot) {
