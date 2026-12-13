@@ -68,18 +68,17 @@ frases en segunda persona que quedaban fuera de las fichas: música personal,
 diagnóstico, multijugador, CopyPasteMod, atajos, entrada y base de conocimiento.
 Un gate recorre el código y falla si vuelve el voseo.
 
-## 6. Cómo obtener el JAR sin publicar
+## 6. El JAR
 
-La versión no tiene release todavía. El binario está en el artefacto de la última
-ejecución verde:
+Publicado como release con el jar validado:
 
-```bash
-bash scripts/fetch-branch-jar.sh arena/20949bf6-siege ~/Descargas
-```
+- https://github.com/Santi-PdR/Siege/releases/tag/v5.67.0 →
+  `siege-menu-5.67.0.jar` (SHA-256 `4f80f303…e226`)
+- instalación verificada: `bash <(gh api repos/Santi-PdR/Siege/contents/scripts/install-latest.sh --jq .content | base64 -d)`
 
-El script se niega si la compilación no está en verde, comprueba que el archivo
-sea el mod SIEGE, lee la versión de `mods.toml`, lo guarda como
-`siege-menu-5.67.0.jar` e informa commit y SHA-256.
+Para tandas sin publicar sigue disponible `scripts/fetch-branch-jar.sh`, que baja
+el artefacto de la última ejecución verde de una rama y se niega si no está en
+verde.
 
 ## 7. Traducciones y pruebas
 
@@ -88,5 +87,5 @@ Sin cambios de alcance: el gate `tests/test_release_567.py` crece con cada punto
 
 ---
 
-**Estado:** rama `arena/20949bf6-siege`, CI en verde. Sin tag ni release: la
-publicación se hace cuando se pida.
+**Estado:** publicado. Merge a `main` en `b9911bb`, CI en verde y release
+`v5.67.0` con `dist/` actualizado al jar validado.

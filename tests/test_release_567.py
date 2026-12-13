@@ -34,7 +34,7 @@ JAVA_TEST = read("tests/TextFitTest.java")
 match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
 assert match, "falta la version"
 assert tuple(int(part) for part in match.group(1).split(".")) >= (5, 67, 0), match.group(1)
-assert 'assert version == "5.67.0"' in WORKFLOW
+assert 'assert version == "5.68.0"' in WORKFLOW
 
 # ----------------------------------------------------------- una sola idioma
 assert "public static boolean spanish()" in TEXT
@@ -704,5 +704,5 @@ print("SIEGE 5.67 el jar de una rama se descarga sin publicar")
 changelog = (ROOT / "docs" / "CHANGELOG-5.67.0.md").read_text(encoding="utf-8")
 assert "SIEGE 5.67.0" in changelog and "scripts/fetch-branch-jar.sh" in changelog
 assert "CHANGELOG-5.67.0.md" in (ROOT / "README.md").read_text(encoding="utf-8")
-assert "Sin tag ni release" in changelog, "el changelog debe decir que no se publico"
+assert "releases/tag/v5.67.0" in changelog, "el changelog no enlaza la release publicada"
 print("SIEGE 5.67 changelog de la version enlazado")

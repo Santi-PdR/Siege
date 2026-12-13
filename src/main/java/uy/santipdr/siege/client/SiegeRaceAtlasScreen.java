@@ -122,7 +122,24 @@ public final class SiegeRaceAtlasScreen extends Screen {
             String text = race.name() + "  //  " + race.rarity().label(spanish());
             button.setMessage(Component.literal(fit(text, Math.max(20, listW - 28))));
             button.setSelected(selected != null && selected.id().equals(race.id()));
+            // La marca dice si la busqueda pego en el nombre, en el resumen o en
+            // las etiquetas de la raza: son tres formas distintas de encontrarla.
+            button.withBadge(matchBadge(race));
         }
+    }
+
+    /** Campo donde coincide la busqueda de razas, o vacio sin busqueda. */
+    private String matchBadge(SiegeRaceAtlasData.Race race) {
+        if (search == null) return "";
+        String q = SiegeOperationsIndex.normalize(search.getValue());
+        if (q.isBlank()) return "";
+        boolean inName = SiegeOperationsIndex.normalize(race.name()).contains(q);
+        boolean inSummary = SiegeOperationsIndex.normalize(race.summary(spanish())).contains(q);
+        boolean inTags = SiegeOperationsIndex.normalize(String.join(" ", race.tags())).contains(q);
+        if (inName && (inSummary || inTags)) return label("N+T", "N+T");
+        if (inName) return label("NOMBRE", "NAME");
+        if (inSummary) return label("TXT", "TXT");
+        return inTags ? label("ETIQ", "TAG") : "";
     }
 
     private void choose(int slot) {

@@ -5,7 +5,7 @@ que el cliente hace por él. No cuenta traducciones sueltas, pruebas ni
 refactorizaciones internas: esas van al final, separadas, para no inflar el
 número.
 
-Estado: **en curso**. La versión no se publica hasta completar la tanda.
+Estado: **publicada** el 2026-12-13 (release `v5.67.0`, commit `b9911bb`).
 
 ## Interfaz, teclado y navegación
 
@@ -274,5 +274,7 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con
 Despliegue como eje, lenguaje documental, placa NOP, opciones de Minecraft en
 Crear mundo, ficha de atajos, capturas de Third Justice y jerarquía de lectura.
-La versión no se publica hasta que se pida: el trabajo vive en la rama con el CI
-en verde.
+
+La tanda se cerró con 67 mejoras y se publicó como **5.67.0**: release
+`v5.67.0`, `siege-menu-5.67.0.jar` adjunto y `dist/` actualizado al build
+validado.

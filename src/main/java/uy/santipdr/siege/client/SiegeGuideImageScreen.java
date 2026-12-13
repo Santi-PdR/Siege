@@ -28,23 +28,45 @@ public final class SiegeGuideImageScreen extends Screen {
         addRenderableWidget(new SiegeButton(8, height - 27, buttonW, 19, Component.literal(spanish() ? "VOLVER" : "BACK"), b -> onClose(), SiegeTheme.RED).setCompactCenter(true));
         for (int direction : new int[] {-1, 1}) {
             SiegeButton button = addRenderableWidget(new SiegeButton(width - 8 - (direction < 0 ? buttonW * 2 + 4 : buttonW), height - 27, buttonW, 19,
-                    Component.literal(direction < 0 ? "←" : "→"), b -> {
-                index = Math.floorMod(index + direction, images.size()); updateTexture(); SiegeUiSounds.click();
-            }, SiegeTheme.GOLD).setCompactCenter(true));
+                    Component.literal(direction < 0 ? "←" : "→"), b -> step(direction), SiegeTheme.GOLD).setCompactCenter(true));
             button.active = images.size() > 1;
-            button.setTooltip(Tooltip.create(Component.literal(spanish() ? "Cambiar imagen del artículo" : "Change article image")));
+            button.setTooltip(Tooltip.create(Component.literal(spanish() ? "Cambiar imagen del artículo · flechas" : "Change article image · arrows")));
         }
     }
     @Override public void render(GuiGraphics g, int mx, int my, float partialTick) {
         SiegeMusic.ensurePlaying(); g.fill(0, 0, width, height, 0xFF111012);
         var art = images.get(index);
-        String title = (index + 1) + "/" + images.size() + " · " + art.caption(spanish());
+        String title = (index + 1) + "/" + images.size() + " · " + art.caption(spanish())
+                + (images.size() > 1 ? "  ·  ←→" : "");
         g.drawCenteredString(font, SiegeTextFit.cutPlain(title, width - 16), width / 2, 8, SiegeTheme.INK);
         var box = SiegeGuideLayout.fit(new SiegeGuideLayout.Rect(8, 26, Math.max(1, width - 16), Math.max(1, height - 62)), art.width(), art.height());
         g.blit(texture, box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
         super.render(g, mx, my, partialTick); SiegeUiSounds.updateHover(children());
         if (my >= 5 && my < 21 && font.width(title) > width - 16) g.renderTooltip(font, Component.literal(title), mx, my);
     }
+    /**
+     * Teclado del visor: flechas (o A/D) cambian de imagen y Esc vuelve.
+     *
+     * Las capturas de Third Justice se miran seguidas; obligar a apuntar a dos
+     * botones de 100 px en cada cambio hacia que la comparacion se abandonara.
+     */
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_A) {
+            step(-1); return true;
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_D) {
+            step(1); return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    private void step(int direction) {
+        if (images.size() < 2) return;
+        index = Math.floorMod(index + direction, images.size());
+        updateTexture();
+        SiegeUiSounds.click();
+    }
+
     @Override public void onClose() { SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
 }

@@ -120,6 +120,39 @@ public final class SiegeProgressionMapScreen extends Screen {
         if (selected == null && !nodes.isEmpty()) selected = nodes.get(0);
     }
 
+    /**
+     * Teclado del mapa: las flechas cambian de nodo y Enter abre su ficha.
+     *
+     * Era la unica pantalla de lista que seguia exigiendo raton; con cinco o seis
+     * nodos por via, recorrerlos a mano era el camino normal.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        List<SiegeProgressionData.Node> nodes = track.nodes();
+        if (action != SiegeListKeys.Action.NONE && !nodes.isEmpty()) {
+            int current = selected == null ? -1 : indexOf(nodes, selected.id());
+            int next = SiegeListKeys.apply(Math.max(0, current), nodes.size() - 1, action, Math.max(1, nodes.size()));
+            choose(nodes.get(next));
+            return true;
+        }
+        if (selected != null && (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+            SiegeKnowledgeData.Entry info = SiegeKnowledgeRegistry.get(selected.knowledgeId());
+            if (info != null) {
+                SiegeUiSounds.confirm();
+                minecraft.setScreen(new SiegeKnowledgeFileScreen(this, info));
+                return true;
+            }
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    private static int indexOf(List<SiegeProgressionData.Node> nodes, String id) {
+        for (int i = 0; i < nodes.size(); i++) if (nodes.get(i).id().equals(id)) return i;
+        return 0;
+    }
+
     private void choose(SiegeProgressionData.Node node) {
         selected = node;
         SiegeUiSounds.selection();
@@ -176,7 +209,15 @@ public final class SiegeProgressionMapScreen extends Screen {
     }
 
     private void renderDetail(GuiGraphics g, int mouseX, int mouseY) {
-        if (selected == null) return;
+        if (selected == null) {
+            // Sin nodo elegido el panel dice como empezar en vez de quedar vacio.
+            g.drawString(font, fit(label("Ningún paso seleccionado.", "No step selected."),
+                    Math.max(20, detailW - 16)), detailX + 8, detailY + 10, SiegeTheme.MUTED, false);
+            g.drawString(font, fit(label("Las flechas recorren la vía; Enter abre la ficha.",
+                            "The arrows walk the track; Enter opens the record."),
+                    Math.max(20, detailW - 16)), detailX + 8, detailY + 26, SiegeTheme.MUTED, false);
+            return;
+        }
         int x = detailX + 8;
         int y = detailY + 8;
         int w = Math.max(40, detailW - 16);
@@ -196,7 +237,7 @@ public final class SiegeProgressionMapScreen extends Screen {
         boolean hot = mouseX >= x && mouseX < x + w && mouseY >= by && mouseY < by + 16;
         g.fill(x, by, x + w, by + 16, hot ? 0xCC314B59 : 0xB51A252B);
         g.fill(x, by, x + 2, by + 16, accent);
-        g.drawCenteredString(font, fit(label("VER INFORMACIÓN", "OPEN INFO"), w - 8), x + w / 2, by + 4,
+        g.drawCenteredString(font, fit(label("VER INFORMACIÓN · ENTER", "OPEN INFO · ENTER"), w - 8), x + w / 2, by + 4,
                 hot ? SiegeTheme.INK : SiegeTheme.MUTED);
     }
 

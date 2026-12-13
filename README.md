@@ -156,6 +156,9 @@ El instalador usa el JAR validado y publicado desde `main`, verifica la descarga
 
 ### Build de una rama, sin publicar
 
+Para una versión ya publicada no hace falta: la release trae el jar validado.
+Este atajo sirve mientras una tanda está en curso.
+
 Mientras una versión está en curso no existe release: el único binario es el artefacto de la última ejecución verde. Este comando lo baja, comprueba que sea el mod SIEGE y lo guarda con su nombre canónico:
 
 ```bash
@@ -172,6 +175,7 @@ Un PR no se considera listo sólo porque el código compile: también deben pasa
 
 ## Documentación actual
 
+- [Cambios de SIEGE 5.68](docs/CHANGELOG-5.68.0.md) (en curso)
 - [Cambios de SIEGE 5.67](docs/CHANGELOG-5.67.0.md)
 - [Cambios de SIEGE 5.66](docs/CHANGELOG-5.66.0.md)
 - [Cambios de SIEGE 5.65](docs/CHANGELOG-5.65.0.md)
