@@ -189,14 +189,14 @@ public final class SiegeGuideScreen extends Screen {
         int half = (layout.list().w() - 4) / 2;
         prevPage = addRenderableWidget(new SiegeButton(8, layout.footerY(), half, 18, Component.literal("←"), b -> turnPage(-1), SiegeTheme.RED).setCompactCenter(true));
         nextPage = addRenderableWidget(new SiegeButton(12 + half, layout.footerY(), layout.list().w() - half - 4, 18, Component.literal("→"), b -> turnPage(1), SiegeTheme.RED).setCompactCenter(true));
-        prevPage.setTooltip(Tooltip.create(text("Página anterior", "Previous page")));
-        nextPage.setTooltip(Tooltip.create(text("Página siguiente", "Next page")));
+        prevPage.setTooltip(Tooltip.create(text("Página anterior · Inicio al principio", "Previous page · Home for the start")));
+        nextPage.setTooltip(Tooltip.create(text("Página siguiente · Av Pág al final", "Next page · Page Down for the end")));
 
         var a = layout.article();
         up = addRenderableWidget(new SiegeButton(a.x(), layout.footerY(), 24, 18, Component.literal("↑"), b -> move(-Math.max(11, a.h() - 22)), SiegeTheme.GOLD).setCompactCenter(true));
         down = addRenderableWidget(new SiegeButton(a.x() + 28, layout.footerY(), 24, 18, Component.literal("↓"), b -> move(Math.max(11, a.h() - 22)), SiegeTheme.GOLD).setCompactCenter(true));
-        up.setTooltip(Tooltip.create(text("Subir lectura", "Scroll reading up")));
-        down.setTooltip(Tooltip.create(text("Bajar lectura", "Scroll reading down")));
+        up.setTooltip(Tooltip.create(text("Subir lectura · flechas o Re Pág", "Scroll reading up · arrows or Page Up")));
+        down.setTooltip(Tooltip.create(text("Bajar lectura · flechas o Av Pág", "Scroll reading down · arrows or Page Down")));
 
         int mediaX = a.x() + 56;
         int availableMedia = Math.max(1, a.w() - 56);

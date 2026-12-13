@@ -253,6 +253,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     nada, el panel de lectura ya no queda en blanco: dice que no hay
     coincidencias, repite la consulta y recuerda que × devuelve el índice entero.
 
+65. **El pie de la biblioteca anuncia sus teclas**: los botones de página y de
+    lectura dicen en su tooltip qué tecla hace lo mismo (`Inicio`, `Fin`, `Re Pág`,
+    `Av Pág` y flechas). Una tecla que existe y no se anuncia es una tecla que no
+    se usa.
+
 ## Estado de la tanda
 
 Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con

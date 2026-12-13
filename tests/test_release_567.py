@@ -685,3 +685,8 @@ assert "Sin coincidencias en esta sección." in guide and "No matches in this se
 assert "Consulta: " in guide and "devuelve el índice completo" in guide, \
     "el estado vacio no dice que consulta fallo ni como volver"
 print("SIEGE 5.67 sin resultados el articulo explica el estado")
+
+# ---------------- el pie anuncia las teclas que ya existen
+for hint in ("Inicio al principio", "Av Pág al final", "flechas o Re Pág", "flechas o Av Pág"):
+    assert hint in guide, f"el pie no anuncia {hint}"
+print("SIEGE 5.67 el pie de la biblioteca anuncia sus teclas")
