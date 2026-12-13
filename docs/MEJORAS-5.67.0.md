@@ -215,7 +215,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     cualquiera. El índice usa los encabezados que ya estaban en el texto: no añade
     contenido ni repite el resumen.
 
-## Pendiente en esta tanda
+## Estado de la tanda
 
-Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que
-falte se agrega a esta lista con su número.
+Los siete puntos pedidos quedaron cubiertos: interfaces fusionadas con
+Despliegue como eje, lenguaje documental, placa NOP, opciones de Minecraft en
+Crear mundo, ficha de atajos, capturas de Third Justice y jerarquía de lectura.
+La versión no se publica hasta que se pida: el trabajo vive en la rama con el CI
+en verde.
