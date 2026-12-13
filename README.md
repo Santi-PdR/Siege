@@ -156,6 +156,9 @@ El instalador usa el JAR validado y publicado desde `main`, verifica la descarga
 
 ### Build de una rama, sin publicar
 
+Para una versión ya publicada no hace falta: la release trae el jar validado.
+Este atajo sirve mientras una tanda está en curso.
+
 Mientras una versión está en curso no existe release: el único binario es el artefacto de la última ejecución verde. Este comando lo baja, comprueba que sea el mod SIEGE y lo guarda con su nombre canónico:
 
 ```bash
