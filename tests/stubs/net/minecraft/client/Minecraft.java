@@ -39,7 +39,11 @@ public class Minecraft {
         public double getGuiScale() { return 2.0D; }
         public long getWindow() { return 1L; }
     }
-    public static final class Options { }
+    public static final class Options {
+        /** Volumen general, como en el juego real. Los tests lo bajan a 0. */
+        public float masterVolume = 1.0F;
+        public float getSoundSourceVolume(net.minecraft.sounds.SoundSource source) { return masterVolume; }
+    }
     public static String defaultLanguage() { return "es_uy"; }
     public static String languageOverride() { return System.getProperty("siege.test.language", defaultLanguage()); }
     public static String normalizedLanguage() { return languageOverride().toLowerCase(Locale.ROOT); }

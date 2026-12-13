@@ -611,6 +611,11 @@ public final class SiegePersonalMusicScreen extends Screen {
         } else if (System.currentTimeMillis() < noticeUntil) {
             status = notice;
             color = SiegeTheme.CYAN;
+        } else if (!SiegeUiSounds.silenceHint(spanish()).isEmpty()) {
+            // Con el volumen general en cero nada suena y el jugador cree que la
+            // pista esta rota: se dice arriba de cualquier otro estado.
+            status = SiegeUiSounds.silenceHint(spanish());
+            color = SiegeTheme.ORANGE;
         } else {
             SiegeAudioToolchain.Status install = SiegeAudioToolchain.status();
             if (install.busy()) {

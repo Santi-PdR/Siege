@@ -343,3 +343,15 @@ assert diag_source.count("SiegeDiagnosticReport.entries(") == 1, \
 assert "private List<SiegeDiagnosticReport.Entry> report()" in diag_source, "no hay cache del informe"
 
 print("SIEGE 5.67 informe de diagnostico cacheado por version")
+
+# ------------------------------- el silencio total se explica, no se adivina
+sounds = (CLIENT / "SiegeUiSounds.java").read_text(encoding="utf-8")
+assert "masterMuted()" in sounds, "no se detecta el volumen general en cero"
+assert "silenceHint(" in sounds, "no hay texto que explique el silencio"
+assert "silenceHint(" in (CLIENT / "SiegePersonalMusicScreen.java").read_text(encoding="utf-8"), \
+    "la pantalla de musica no avisa que el volumen general esta en cero"
+assert "class Options" in (ROOT / "tests/stubs/net/minecraft/client/Minecraft.java").read_text(encoding="utf-8") \
+    and "getSoundSourceVolume" in (ROOT / "tests/stubs/net/minecraft/client/Minecraft.java").read_text(encoding="utf-8"), \
+    "el doble del cliente no tiene volumen general"
+
+print("SIEGE 5.67 el silencio total se explica")

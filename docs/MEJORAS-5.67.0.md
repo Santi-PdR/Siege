@@ -108,6 +108,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     teclado y clic) y cada pasada recorría veinte comprobaciones con acceso a
     disco. Ahora hay una versión que solo cambia al reparar o guardar.
 
+38. **El silencio total se explica**: si el volumen general del juego está en 0%
+    o los efectos de SIEGE están apagados, la pantalla de música lo dice en vez
+    de dejar creer que la pista está rota.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que
