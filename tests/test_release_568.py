@@ -46,3 +46,9 @@ assert match and tuple(int(p) for p in match.group(1).split(".")) >= (5, 68, 0),
 assert 'assert version == "5.68.0"' in WORKFLOW
 assert "tests/test_release_568.py" in WORKFLOW, "el gate nuevo no corre en el CI"
 print("SIEGE 5.68 la tanda esta declarada en el workflow")
+
+# ------------------------------------------- detalle del mapa sin cajas vacias
+assert 'label("Ningún paso seleccionado.", "No step selected.")' in progression
+assert "Las flechas recorren la vía; Enter abre la ficha." in progression
+assert "VER INFORMACIÓN · ENTER" in progression, "el boton no anuncia Enter"
+print("SIEGE 5.68 el detalle del mapa explica como empezar")

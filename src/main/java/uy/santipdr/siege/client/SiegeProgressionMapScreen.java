@@ -209,7 +209,15 @@ public final class SiegeProgressionMapScreen extends Screen {
     }
 
     private void renderDetail(GuiGraphics g, int mouseX, int mouseY) {
-        if (selected == null) return;
+        if (selected == null) {
+            // Sin nodo elegido el panel dice como empezar en vez de quedar vacio.
+            g.drawString(font, fit(label("Ningún paso seleccionado.", "No step selected."),
+                    Math.max(20, detailW - 16)), detailX + 8, detailY + 10, SiegeTheme.MUTED, false);
+            g.drawString(font, fit(label("Las flechas recorren la vía; Enter abre la ficha.",
+                            "The arrows walk the track; Enter opens the record."),
+                    Math.max(20, detailW - 16)), detailX + 8, detailY + 26, SiegeTheme.MUTED, false);
+            return;
+        }
         int x = detailX + 8;
         int y = detailY + 8;
         int w = Math.max(40, detailW - 16);
@@ -229,7 +237,7 @@ public final class SiegeProgressionMapScreen extends Screen {
         boolean hot = mouseX >= x && mouseX < x + w && mouseY >= by && mouseY < by + 16;
         g.fill(x, by, x + w, by + 16, hot ? 0xCC314B59 : 0xB51A252B);
         g.fill(x, by, x + 2, by + 16, accent);
-        g.drawCenteredString(font, fit(label("VER INFORMACIÓN", "OPEN INFO"), w - 8), x + w / 2, by + 4,
+        g.drawCenteredString(font, fit(label("VER INFORMACIÓN · ENTER", "OPEN INFO · ENTER"), w - 8), x + w / 2, by + 4,
                 hot ? SiegeTheme.INK : SiegeTheme.MUTED);
     }
 

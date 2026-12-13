@@ -1,0 +1,25 @@
+# SIEGE 5.68.0 — mejoras acumuladas
+
+Lista numerada de lo que cambia para el jugador. La tanda abre con lo que 5.67
+dejó a medias: pantallas que todavía pedían ratón y detalle que no se podía leer
+seguido.
+
+Estado: **en curso**. La versión no se publica hasta completar la tanda.
+
+## Interfaz, teclado y navegación
+
+1. **El Mapa de Progresión se recorre con el teclado.** Flechas, Re/Av Pág,
+   Inicio y Fin cambian de nodo dentro de la vía elegida, y Enter abre su ficha
+   en la Enciclopedia. Era la última pantalla de lista que exigía apuntar con el
+   ratón, nodo por nodo.
+2. **El visor de imágenes cambia de captura con las flechas** (o A/D), y el
+   título lo dice: `3/5 · caption · ←→`. Los botones y las teclas llaman al mismo
+   `step`, así que no pueden desincronizarse.
+
+3. **El detalle del Mapa de Progresión ya no queda vacío**: sin nodo elegido
+   dice «Ningún paso seleccionado» y recuerda que las flechas recorren la vía y
+   Enter abre la ficha. El botón de la ficha anuncia su tecla.
+
+## Estado de la tanda
+
+La tanda recién abre. Los contratos de 5.67 siguen pasando sin cambios.
