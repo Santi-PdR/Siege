@@ -143,3 +143,73 @@ assert 'src/main/java/uy/santipdr/siege/client/SiegeImportQueue.java' in WORKFLO
 assert "python3 tests/test_release_566.py" in WORKFLOW
 
 print("SIEGE 5.66 cola de descargas con reintentos, escucha previa y silencio rápido pasaron")
+
+# --------------------------------------------------- aridad de las entradas
+# Un error que el CI tarda tres minutos en encontrar: e() tiene una firma fija
+# y cada entrada nueva tiene que respetarla. Se cuentan los argumentos de todas
+# las llamadas del archivo, ignorando comas dentro de parentesis y de strings.
+def _call_args(source):
+    import re as _re
+    counts = []
+    for match in _re.finditer(r"\be\(", source):
+        # solo las que construyen una entrada
+        # Solo las llamadas que construyen una entrada: "out.add(e(" o "(e(".
+        before = source[:match.start()].rstrip()
+        if not (before.endswith("add(") or before.endswith("(e")):
+            continue
+        depth = 1
+        index = match.end()
+        in_string = False
+        escaped = False
+        while index < len(source) and depth > 0:
+            char = source[index]
+            if escaped:
+                escaped = False
+            elif char == "\\" and in_string:
+                escaped = True
+            elif char == '"':
+                in_string = not in_string
+            elif not in_string:
+                if char == "(":
+                    depth += 1
+                elif char == ")":
+                    depth -= 1
+            index += 1
+        body = source[match.end():index - 1]
+        args, current, level, string, escape = [], "", 0, False, False
+        for char in body:
+            if escape:
+                escape = False
+                current += char
+            elif string and char == "\\":
+                escape = True
+                current += char
+            elif char == '"':
+                string = not string
+                current += char
+            elif not string:
+                if char in "([":
+                    level += 1
+                elif char in ")]":
+                    level -= 1
+                elif char == "," and level == 0:
+                    args.append(current)
+                    current = ""
+                    continue
+                current += char
+            else:
+                current += char
+        args.append(current)
+        counts.append((len(args), body.strip().split("\n")[0][:40]))
+    return counts
+
+
+_diagnostic = read("src/main/java/uy/santipdr/siege/client/SiegeDiagnosticReport.java")
+_entries = _call_args(_diagnostic)
+assert _entries, "no se encontraron entradas de diagnostico"
+_bad = [entry for entry in _entries if entry[0] not in (12, 14)]
+assert not _bad, f"entradas de diagnostico con aridad rara: {_bad[:3]}"
+_music = [entry for entry in _entries if "MÚSICA PERSONAL" in _diagnostic]
+assert _music, "falta la entrada de musica personal"
+
+print("SIEGE 5.66 firma de las entradas de diagnostico verificada")

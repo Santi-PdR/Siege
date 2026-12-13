@@ -135,10 +135,11 @@ public final class SiegeDiagnosticReport {
         // Musica personal: es la unica parte del cliente que depende de la red y
         // de binarios externos, asi que es donde el jugador se queda trabado sin
         // entender por que. Cada estado tiene una reparacion concreta.
+        // e() recibe exactamente: codigo, idioma, titulo (es/en), detalle (es/en),
+        // impacto (es/en), recomendacion (es/en), gravedad y reparacion.
         SiegeAudioToolchain.Status install = SiegeAudioToolchain.status();
         if (install.busy()) {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
-                    "INSTALANDO HERRAMIENTAS", "INSTALLING TOOLS",
                     SiegeAudioToolchain.describe(true), SiegeAudioToolchain.describe(false),
                     "La instalación corre en segundo plano; el menú sigue usable.",
                     "The installation runs in the background; the menu stays usable.",
@@ -147,7 +148,6 @@ public final class SiegeDiagnosticReport {
                     Severity.OK, Recovery.NONE));
         } else if (install.state() == SiegeAudioToolchain.State.FAILED) {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
-                    "LA INSTALACIÓN FALLÓ", "INSTALL FAILED",
                     SiegeAudioToolchain.describe(true), SiegeAudioToolchain.describe(false),
                     "Sin yt-dlp/ffmpeg no se pueden bajar links; los archivos locales sí se reproducen.",
                     "Without yt-dlp/ffmpeg links cannot be fetched; local files still play.",
@@ -160,8 +160,6 @@ public final class SiegeDiagnosticReport {
                 if (track.hasLink()) { anyLinks = true; break; }
             }
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
-                    anyLinks ? "LINKS SIN HERRAMIENTAS" : "FALTAN YT-DLP Y FFMPEG",
-                    anyLinks ? "LINKS WITHOUT TOOLS" : "YT-DLP AND FFMPEG MISSING",
                     anyLinks ? "Hay pistas con enlace que no pueden descargarse todavía."
                             : "No hay herramientas para bajar links de YouTube o SoundCloud.",
                     anyLinks ? "Some tracks have a link that cannot be fetched yet."
@@ -175,8 +173,6 @@ public final class SiegeDiagnosticReport {
             int failed = SiegePersonalMusic.queue().failed();
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
                     "DESCARGAS FALLIDAS · " + failed, "FAILED DOWNLOADS · " + failed,
-                    "Hay links que se intentaron tres veces y no se pudieron bajar.",
-                    "Some links were tried three times and could not be fetched.",
                     "La lista no muestra audio que no exista en disco, así que esas entradas quedan sin sonar.",
                     "The list never shows audio that is not on disk, so those entries stay silent.",
                     "Reintentá: la cola vuelve a encolarlos y avisa el resultado.",
@@ -186,8 +182,6 @@ public final class SiegeDiagnosticReport {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
                     "DESCARGAS EN COLA · " + SiegePersonalMusic.queue().pending(),
                     "QUEUED DOWNLOADS · " + SiegePersonalMusic.queue().pending(),
-                    "La cola baja de a un link; podés seguir usando el menú.",
-                    "The queue fetches one link at a time; keep using the menu as usual.",
                     "Cerrar el juego interrumpe la descarga en curso.",
                     "Closing the game interrupts the current download.",
                     "Sin acción necesaria; esperá a que termine la cola.",
@@ -197,8 +191,6 @@ public final class SiegeDiagnosticReport {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
                     SiegePersonalMusic.readyCount() + (spanish ? " PISTAS LISTAS" : " READY TRACKS"),
                     SiegePersonalMusic.readyCount() + (spanish ? " PISTAS LISTAS" : " READY TRACKS"),
-                    SiegePersonalMusic.tools().label(spanish),
-                    SiegePersonalMusic.tools().label(spanish),
                     "El audio local se reproduce aunque no haya herramientas de descarga.",
                     "Local audio plays even without the download tools.",
                     "Sin acción necesaria.", "No action required.",
