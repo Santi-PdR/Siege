@@ -78,3 +78,13 @@ assert "private String indexLine()" in file_screen, "el indice no se dibuja"
 assert "private String paragraphTitle(String paragraph)" in file_screen
 assert "sectionNames.size() < 2" in file_screen, "una ficha de un parrafo no necesita indice"
 print("SIEGE 5.68 la ficha de conocimiento abre con su indice")
+
+# ------------------------------------------------------- documentacion de 5.68
+changelog = (ROOT / "docs" / "CHANGELOG-5.68.0.md").read_text(encoding="utf-8")
+assert "SIEGE 5.68.0" in changelog and "sin publicar" in changelog
+mejoras = (ROOT / "docs" / "MEJORAS-5.68.0.md").read_text(encoding="utf-8")
+import re as _re
+numeros = [int(m.group(1)) for m in _re.finditer(r"(?m)^(\d+)\. \*\*", mejoras)]
+assert numeros == list(range(1, len(numeros) + 1)), f"mejoras sin numerar en orden: {numeros}"
+assert "CHANGELOG-5.68.0.md" in (ROOT / "README.md").read_text(encoding="utf-8")
+print(f"SIEGE 5.68 {len(numeros)} mejoras documentadas y enlazadas")

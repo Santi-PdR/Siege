@@ -38,4 +38,7 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
 
 ## Estado de la tanda
 
-La tanda recién abre. Los contratos de 5.67 siguen pasando sin cambios.
+Siete puntos cerrados sobre una misma idea: lo que ya existía se puede recorrer
+sin ratón y la búsqueda dice por qué encontró lo que encontró. Los contratos de
+5.67 siguen pasando sin cambios; falta decidir si la tanda continúa antes de
+publicar.
