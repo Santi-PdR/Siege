@@ -201,3 +201,13 @@ for name in ("SiegeAtlasScreen.java", "SiegeKnowledgeScreen.java", "SiegeArchive
     assert "No hay información que coincida" not in source, f"{name}: volvio el texto vacio generico"
 
 print("SIEGE 5.67 estados vacios accionables")
+
+# ---------------------------------------- la lista de mejoras existe y esta numerada
+improvements = (ROOT / "docs" / "MEJORAS-5.67.0.md").read_text(encoding="utf-8")
+numbers = [int(m.group(1)) for m in __import__("re").finditer(r"^(\d+)\. ", improvements, __import__("re").M)]
+assert numbers == list(range(1, len(numbers) + 1)), "la lista de mejoras tiene numeros salteados o repetidos"
+assert len(numbers) >= 20, "la lista de mejoras quedo corta"
+assert "SiegeTextFit" in improvements and "SiegeListKeys" in improvements, \
+    "la lista de mejoras no menciona las piezas nuevas"
+
+print(f"SIEGE 5.67 {len(numbers)} mejoras documentadas y numeradas")

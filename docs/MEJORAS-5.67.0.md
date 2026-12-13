@@ -1,0 +1,67 @@
+# SIEGE 5.67.0 — mejoras acumuladas
+
+Lista numerada de lo que cambió de verdad en la experiencia del jugador o en lo
+que el cliente hace por él. No cuenta traducciones sueltas, pruebas ni
+refactorizaciones internas: esas van al final, separadas, para no inflar el
+número.
+
+Estado: **en curso**. La versión no se publica hasta completar la tanda.
+
+## Interfaz, teclado y navegación
+
+1. **Un solo idioma en todo el cliente.** Las 25 copias del helper español/inglés
+   delegan en `SiegeUiText`; una pantalla ya no puede mostrar el mismo mensaje en
+   dos idiomas dentro de la misma sesión.
+2. **Un solo recorte de texto.** `SiegeTextFit` reemplaza 18 copias de `fit()` y
+   33 usos sueltos de `plainSubstrByWidth`; el texto ya no se corta distinto
+   según la pantalla.
+3. **El recorte respeta el ancho de la elipsis.** Cuando el espacio es menor que
+   el propio `…`, se recorta sin el símbolo en vez de desbordar la caja.
+4. **Flechas para elegir en el Atlas.** Antes solo la rueda movía la lista; ahora
+   arriba/abajo cambian de tema y la página acompaña a la selección.
+5. **Enter abre el tema elegido** en el Atlas, la Enciclopedia, el Tablero de
+   Amenazas, el Atlas de Razas y, en Diagnóstico, ejecuta la reparación.
+6. **AvPág/RePág e Inicio/Fin en todas las listas**, con el mismo paso y el mismo
+   tope en cada pantalla (`SiegeListKeys`).
+7. **Una página deja una fila de referencia** para no perder el hilo al avanzar.
+8. **El Manual de Campo se lee con el teclado**: flechas para el texto, AvPág
+   para cambiar de página, Inicio/Fin para los extremos.
+9. **Esc suelta el buscador** en cinco pantallas: antes cerraba la ventana y se
+   perdía el filtro recién escrito; ahora un segundo Esc cierra.
+10. **Ajustes se recorre sin rueda**: AvPág, RePág, Inicio y Fin mueven la
+    sección y la posición queda guardada por sección.
+11. **El Diagnóstico se recorre con flechas** y mantiene el hallazgo elegido a la
+    vista, sin saltos de scroll al reparar.
+12. **El Atlas de Razas se maneja con el teclado**, incluido Enter para abrir la
+    ficha completa de la raza.
+13. **Los estados vacíos dicen qué hacer**: "probá otra palabra", "elegí una raza
+    de la lista", "sin coincidencias en este tablero", en lugar de una frase
+    genérica igual en todas partes.
+14. **La lista de música recuerda qué fila está elegida** y la marca con marco,
+    que se distingue incluso en alto contraste.
+15. **El pie de la música resume lo que importa**: cuántas pistas suenan y
+    cuántas esperan conversión, en vez de repetir la ruta completa de la carpeta.
+
+## CopyPasteMod
+
+16. **Aviso cuando la tecla ya hace algo en el juego**: atar Tab, E o Shift dice
+    para qué la usa Minecraft, sin impedir la asignación.
+17. **Aviso de mensaje repetido**: escribir el mismo texto que ya tiene otra
+    ranura dice cuál es, y el aviso se retira solo al corregirlo.
+18. **Ctrl+flechas salta de renglón** en la ficha, para no tabular veinte veces.
+19. **Ctrl+Supr vacía la ranura elegida** de una vez, con guardado inmediato.
+
+## Robustez del propio trabajo
+
+20. **El gate 5.67 detecta helpers duplicados** antes de compilar: dos `spanish()`
+    o dos `fit()` en la misma clase no vuelven a romper el CI.
+21. **El gate 5.67 detecta llamadas a helpers que la clase no define.**
+22. **El gate 5.67 exige el teclado en las pantallas de lista** y los estados
+    vacíos accionables, para que no se pierdan en la próxima tanda.
+23. **`ListKeysTest`** (17 chequeos) cubre la traducción de teclas, los topes y el
+    acompañamiento de la selección, sin abrir Minecraft.
+
+## Pendiente en esta tanda
+
+Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que
+falte se agrega a esta lista con su número.
