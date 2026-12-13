@@ -155,7 +155,7 @@ public final class SiegeCommandPaletteScreen extends Screen {
             case "atlas" -> new SiegeAtlasScreen(parent);
             case "races" -> new SiegeRaceAtlasScreen(parent);
             case "progression" -> new SiegeProgressionMapScreen(parent);
-            case "manual" -> new SiegeArchiveScreen(parent);
+            case "manual" -> new SiegeGuideScreen(parent, true);
             case "media" -> new SiegeMediaRoomScreen(parent);
             case "references" -> new SiegeGuideScreen(parent, SiegeGuideData.Category.INSPIRATIONS);
             case "copypaste" -> new SiegeCopyPasteScreen(parent);

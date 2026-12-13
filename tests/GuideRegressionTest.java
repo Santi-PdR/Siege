@@ -11,7 +11,7 @@ public final class GuideRegressionTest {
     public static void main(String[] args) throws Exception {
         int layouts = 0;
         for (int w = 320; w <= 1920; w += 7) for (int h = 180; h <= 1080; h += 7) {
-            var l = SiegeGuideLayout.of(w, h, SiegeGuideData.Category.values().length);
+            var l = SiegeGuideLayout.of(w, h, SiegeGuideData.Category.values().length + 1);
             check(l.tabWidth() > 0 && l.capacity() > 0, "positive controls");
             check(l.list().right() < l.article().x(), "columns separated");
             check(l.article().right() <= w - 8, "right margin");
@@ -19,7 +19,8 @@ public final class GuideRegressionTest {
             check(l.list().y() >= l.searchY() + 22, "search separated");
             check(l.list().y() + (l.capacity() - 1) * 24 + 20 <= l.list().bottom(), "list rows contained");
             check(l.article().y() + Math.min(21, l.article().h() - 20) + 18 <= l.article().bottom() - 2, "spoiler button contained");
-            int tabCount = SiegeGuideData.Category.values().length;
+            // Ocho pestanas: siete familias de datos y el Manual de Campo.
+            int tabCount = SiegeGuideData.Category.values().length + 1;
             for (int i = 0; i < tabCount; i++) {
                 int x = 8 + i % l.columns() * (l.tabWidth() + 4);
                 int y = l.tabY(i);

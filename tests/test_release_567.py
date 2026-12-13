@@ -555,3 +555,22 @@ for removed in ('"options.telemetry"', '"options.credits_and_attribution"'):
     assert removed in (CLIENT / "SiegeMenuPolicy.java").read_text(encoding="utf-8")
 
 print("SIEGE 5.67 Crear mundo conserva las opciones de Minecraft")
+
+# ---------------- una sola biblioteca incluye el Manual de Campo
+guide = (CLIENT / "SiegeGuideScreen.java").read_text(encoding="utf-8")
+assert "new SiegeArchiveScreen(" not in guide, "la biblioteca sigue abriendo el manual como ventana aparte"
+assert "private boolean manual;" in guide and "cycleManual()" in guide
+assert "SiegeArchiveData.entries(manualCategory, query, spanish())" in guide
+assert "SiegeGuideData.Category.values().length + 1" in guide, "las pestanas no cuentan el manual"
+assert "BIBLIOTECA SIEGE // MANUAL DE CAMPO" in guide
+assert "GLFW_KEY_M" in guide, "el manual no se recorre con el teclado"
+for screen in ("SiegeOperationsHubScreen.java", "SiegeCommandPaletteScreen.java"):
+    source = (CLIENT / screen).read_text(encoding="utf-8")
+    assert "new SiegeArchiveScreen(" not in source, f"{screen} sigue abriendo la ventana vieja"
+assert "new SiegeGuideScreen(this, true)" in (CLIENT / "SiegeOperationsHubScreen.java").read_text(encoding="utf-8")
+# Las tres familias del manual siguen enteras.
+archive = (CLIENT / "SiegeArchiveData.java").read_text(encoding="utf-8")
+for name in ("MISSIONS", "CONDITIONS", "PROTOCOLS"):
+    assert name in archive
+
+print("SIEGE 5.67 el Manual de Campo vive dentro de la biblioteca")

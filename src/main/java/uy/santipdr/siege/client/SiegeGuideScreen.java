@@ -25,7 +25,9 @@ import uy.santipdr.siege.SiegeMod;
  * conocimiento actual), ARCHIVO, OPERACIONES, DIFICULTAD, CRÓNICAS e
  * INSPIRACIÓN, más OBJETOS para el antiguo arsenal. Los expedientes de unidades
  * siguen en IntelScreenV3: ahí el material es una ficha por amenaza y no un
- * artículo de referencia.
+ * artículo de referencia. El Manual de Campo (misiones, estados y protocolos)
+ * deja de ser una ventana aparte en 5.67: entra como última sección de esta
+ * misma biblioteca, que era su lugar natural.
  */
 public final class SiegeGuideScreen extends Screen {
     public enum Mode { LIBRARY }
@@ -34,6 +36,9 @@ public final class SiegeGuideScreen extends Screen {
     private final Screen parent;
     private final Mode mode;
     private SiegeGuideData.Category category;
+    /** MANUAL es una seccion de esta pantalla, no una categoria de datos. */
+    private boolean manual;
+    private SiegeArchiveData.Category manualCategory = SiegeArchiveData.Category.MISSIONS;
     private SiegeGuideData.Entry entry;
     private List<SiegeGuideData.Entry> entries = List.of();
     private final List<SiegeButton> entryButtons = new ArrayList<>();
@@ -53,12 +58,19 @@ public final class SiegeGuideScreen extends Screen {
 
     public SiegeGuideScreen(Screen parent) { this(parent, SiegeGuideData.Category.BRIEFING); }
 
+    /** Abre la biblioteca directamente en el Manual de Campo. */
+    public SiegeGuideScreen(Screen parent, boolean fieldManual) {
+        this(parent, SiegeGuideData.Category.BRIEFING);
+        this.manual = fieldManual;
+    }
+
     /** Abre la biblioteca directamente en una seccion. */
     public SiegeGuideScreen(Screen parent, SiegeGuideData.Category section) {
         super(Component.literal("SIEGE"));
         this.parent = parent;
         this.mode = Mode.LIBRARY;
         this.category = section == null ? SiegeGuideData.Category.BRIEFING : section;
+        this.manual = false;
     }
 
 
@@ -75,6 +87,33 @@ public final class SiegeGuideScreen extends Screen {
                 SiegeGuideData.Category.OPERATIONS, SiegeGuideData.Category.DIFFICULTY,
                 SiegeGuideData.Category.CHRONICLES, SiegeGuideData.Category.INSPIRATIONS,
                 SiegeGuideData.Category.ITEMS);
+    }
+
+    /**
+     * Cambia el bloque del manual (Misiones, Estados, Protocolos).
+     *
+     * El manual son tres listas distintas y en la biblioteca comparten una sola
+     * pestana: la tecla M las recorre sin salir de la pantalla ni recuperar la
+     * ventana que se elimino. El titulo de la pestana muestra cual esta activa.
+     */
+    private void cycleManual() {
+        if (!manual) return;
+        SiegeArchiveData.Category[] values = SiegeArchiveData.Category.values();
+        int next = (manualCategory.ordinal() + 1) % values.length;
+        remember();
+        manualCategory = values[next];
+        entry = null;
+        page = scroll = 0;
+        refreshEntries();
+        SiegeUiSounds.category();
+    }
+
+    /** Secciones dibujadas como pestañas: las siete familias mas el manual. */
+    private static int sections() { return SiegeGuideData.Category.values().length + 1; }
+
+    /** Nombre de la pestaña del manual, con su categoria dentro. */
+    private String manualTitle() {
+        return label("MANUAL", "MANUAL") + " · " + manualCategory.title(spanish());
     }
 
     /** Entradas sintéticas del recorrido de entrada. */
@@ -101,18 +140,10 @@ public final class SiegeGuideScreen extends Screen {
     @Override protected void init() {
         SiegeUiSounds.resetHover();
         entryButtons.clear(); tabButtons.clear(); dragging = false;
-        layout = SiegeGuideLayout.of(width, height);
+        // Ocho pestanas: las siete familias de datos mas el Manual de Campo, que
+        // era una ventana aparte hasta 5.67.
+        layout = SiegeGuideLayout.of(width, height, sections());
         addRenderableWidget(new SiegeButton(8, 7, 64, 19, text("VOLVER", "BACK"), b -> onClose(), SiegeTheme.RED).setCompactCenter(true));
-
-        if (width >= 330) {
-            SiegeButton manual = addRenderableWidget(new SiegeButton(width - 118, 7, 110, 19,
-                    text("MANUAL DE CAMPO", "FIELD MANUAL"), b -> {
-                remember(); SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeArchiveScreen(this));
-            }, SiegeTheme.GOLD).withIcon("overview").setCompactCenter(true));
-            manual.setTooltip(Tooltip.create(text(
-                    "Estados de trauma, misiones y protocolos operativos.",
-                    "Trauma states, missions and operational protocols.")));
-        }
 
         int i = 0;
         List<SiegeGuideData.Category> available = categories();
@@ -120,11 +151,25 @@ public final class SiegeGuideScreen extends Screen {
             int slot = i++;
             SiegeButton tab = new SiegeButton(8 + slot % layout.columns() * (layout.tabWidth() + 4),
                     layout.tabY(slot), layout.tabWidth(), layout.tabHeight(), Component.literal(value.title(spanish())), b -> {
-                if (value == category) return;
-                remember(); category = value; entry = null; page = scroll = 0; query = "";
+                if (value == category && !manual) return;
+                remember(); manual = false; category = value; entry = null; page = scroll = 0; query = "";
                 search.setValue(""); refreshEntries(); SiegeUiSounds.category();
-            }, value == SiegeGuideData.Category.CHRONICLES ? SiegeTheme.GOLD : SiegeTheme.RED).setSelected(value == category);
+            }, value == SiegeGuideData.Category.CHRONICLES ? SiegeTheme.GOLD : SiegeTheme.RED).setSelected(value == category && !manual);
             tab.setTooltip(Tooltip.create(Component.literal(value.title(spanish()))));
+            tabButtons.add(addRenderableWidget(tab));
+        }
+        {
+            int slot = i;
+            SiegeButton tab = new SiegeButton(8 + slot % layout.columns() * (layout.tabWidth() + 4),
+                    layout.tabY(slot), layout.tabWidth(), layout.tabHeight(),
+                    Component.literal(manualTitle()), b -> {
+                if (manual) return;
+                remember(); manual = true; entry = null; page = scroll = 0; query = "";
+                search.setValue(""); refreshEntries(); SiegeUiSounds.category();
+            }, SiegeTheme.GOLD).setSelected(manual);
+            tab.setTooltip(Tooltip.create(text(
+                    "Misiones, estados de trauma y protocolos operativos. M cambia el bloque.",
+                    "Missions, trauma states and operational protocols. M changes the block.")));
             tabButtons.add(addRenderableWidget(tab));
         }
 
@@ -178,7 +223,15 @@ public final class SiegeGuideScreen extends Screen {
 
     private void refreshEntries() {
         List<SiegeGuideData.Entry> merged;
-        if (category == SiegeGuideData.Category.BRIEFING) {
+        if (manual) {
+            merged = new ArrayList<>();
+            for (SiegeArchiveData.Entry item : SiegeArchiveData.entries(manualCategory, query, spanish())) {
+                merged.add(new SiegeGuideData.Entry("archive:" + item.id(), SiegeGuideData.Category.ITEMS,
+                        item.title(spanish()), item.title(false),
+                        item.source().label(spanish()) + "\n\n" + item.body(spanish()),
+                        item.source().label(false) + "\n\n" + item.body(false), List.of(), false));
+            }
+        } else if (category == SiegeGuideData.Category.BRIEFING) {
             merged = new ArrayList<>();
             String q = SiegeOperationsIndex.normalize(query);
             for (SiegeGuideData.Entry item : briefingEntries()) {
@@ -194,8 +247,13 @@ public final class SiegeGuideScreen extends Screen {
         if (entry != null) page = entries.indexOf(entry) / layout.capacity();
         scroll = entry == null ? 0 : positions.getOrDefault(entry.id(), 0);
         List<SiegeGuideData.Category> available = categories();
-        int index = 0;
-        for (SiegeButton button : tabButtons) button.setSelected(available.get(index++) == category);
+        for (int i = 0; i < tabButtons.size(); i++) {
+            boolean last = i == tabButtons.size() - 1;
+            tabButtons.get(i).setSelected(last ? manual
+                    : !manual && i < available.size() && available.get(i) == category);
+        }
+        if (manual) tabButtons.get(tabButtons.size() - 1).setMessage(Component.literal(manualTitle()));
+        if (manual) pictures.active = false;
         buildList(); buildArticle();
     }
 
@@ -235,7 +293,9 @@ public final class SiegeGuideScreen extends Screen {
     private void buildArticle() {
         blocks.clear(); contentHeight = 0; wheelRemainder = 0; dragging = false;
         reveal.visible = locked();
-        pictures.visible = entry != null && !entry.images().isEmpty();
+        // El manual no trae evidencia visual propia: su bloque de imagenes queda
+        // apagado en vez de mostrar un boton que no hace nada.
+        pictures.visible = !manual && entry != null && !entry.images().isEmpty();
         reel.visible = isReelEntry() && layout.article().w() >= 170;
         if (entry == null || locked()) { maxScroll = scroll = 0; return; }
         lines(entry.title(spanish()), SiegeTheme.GOLD); contentHeight += 10;
@@ -288,7 +348,10 @@ public final class SiegeGuideScreen extends Screen {
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying(); SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
         g.fill(0, 0, width, height, 0xD00D0C0E);
-        String title = label("BIBLIOTECA SIEGE", "SIEGE LIBRARY");
+        // El manual es una seccion de la biblioteca, no una ventana: el titulo lo
+        // dice sin cambiar de identidad.
+        String title = manual ? label("BIBLIOTECA SIEGE // MANUAL DE CAMPO", "SIEGE LIBRARY // FIELD MANUAL")
+                : label("BIBLIOTECA SIEGE", "SIEGE LIBRARY");
         g.drawCenteredString(font, title, (80 + width - 8) / 2, 12, SiegeTheme.INK);
         var a = layout.article();
         SiegeTheme.panel(g, a.x(), a.y(), a.w(), a.h(),
@@ -333,6 +396,19 @@ public final class SiegeGuideScreen extends Screen {
             int amount = (int)wheelRemainder; wheelRemainder -= amount; move(-amount); return true;
         }
         return super.mouseScrolled(x, y, delta);
+    }
+
+    /**
+     * Con el manual abierto, M pasa al bloque siguiente y el manual se anuncia
+     * en el pie: la tecla no se adivina.
+     */
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (manual && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_M) {
+            cycleManual();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {

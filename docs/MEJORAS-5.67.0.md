@@ -196,6 +196,12 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     de mando deja de dibujarse en los flujos nativos y el pie de Crear mundo queda
     libre. Ninguna opción de Minecraft se oculta: se quitó solo la tira de SIEGE.
 
+54. **El Manual de Campo entra en la biblioteca**: misiones, estados de trauma y
+    protocolos eran la última ventana suelta de esa familia. Ahora es una octava
+    pestaña de la misma biblioteca y la tecla M recorre sus tres bloques sin
+    cambiar de pantalla. La sala de operaciones y la paleta Ctrl+K abren la
+    sección directamente, así que no se pierde ningún acceso.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

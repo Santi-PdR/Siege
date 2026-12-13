@@ -235,7 +235,7 @@ public final class SiegeOperationsHubScreen extends Screen {
             case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
             case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
             case KNOWLEDGE -> minecraft.setScreen(new SiegeKnowledgeScreen(this));
-            case FIELD_MANUAL -> minecraft.setScreen(new SiegeArchiveScreen(this));
+            case FIELD_MANUAL -> minecraft.setScreen(new SiegeGuideScreen(this, true));
             default -> { }
         }
     }
