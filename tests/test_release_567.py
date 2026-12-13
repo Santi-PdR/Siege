@@ -331,3 +331,15 @@ assert 'label("ENTER: ", "ENTER: ")' in diag, "el diagnostico no dice que hace E
 assert "SiegeTextFit.cutPlain(detail" in diag, "el detalle del encabezado no se acota"
 
 print("SIEGE 5.67 diagnostico explica la tecla de reparacion")
+
+# --------------------------- el informe de diagnostico se arma una vez, no seis por cuadro
+report = (CLIENT / "SiegeDiagnosticReport.java").read_text(encoding="utf-8")
+assert "public static long revision()" in report and "public static void invalidate()" in report, \
+    "el informe no expone una version para cachear"
+assert report.count("invalidate();") >= 2, "reparar y guardar no invalidan el informe"
+diag_source = (CLIENT / "SiegeDiagnosticsScreen.java").read_text(encoding="utf-8")
+assert diag_source.count("SiegeDiagnosticReport.entries(") == 1, \
+    "la pantalla vuelve a armar el informe en varios lugares: " + str(diag_source.count("SiegeDiagnosticReport.entries("))
+assert "private List<SiegeDiagnosticReport.Entry> report()" in diag_source, "no hay cache del informe"
+
+print("SIEGE 5.67 informe de diagnostico cacheado por version")

@@ -103,6 +103,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     nombre de la reparación, y el encabezado se corta al ancho real en vez de
     desbordar sobre el botón de la derecha.
 
+37. **El informe de Diagnóstico se arma una vez y se reutiliza**: antes se
+    recalculaba hasta seis veces por cuadro (encabezado, lista, detalle, botones,
+    teclado y clic) y cada pasada recorría veinte comprobaciones con acceso a
+    disco. Ahora hay una versión que solo cambia al reparar o guardar.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

@@ -7,6 +7,21 @@ import java.util.Locale;
 /** Live, side-effect-free diagnostic model. Repairs only run after explicit input. */
 public final class SiegeDiagnosticReport {
     private static final Locale LANG = Locale.ROOT;
+
+    /**
+     * Version del informe.
+     *
+     * Cambia cuando algo que el informe mira cambia (un volumen, un ajuste, un
+     * fallo nuevo). Con eso la pantalla sabe si puede reusar lo que ya armo en
+     * vez de recorrer las veinte comprobaciones en cada cuadro.
+     */
+    private static final java.util.concurrent.atomic.AtomicLong REVISION =
+            new java.util.concurrent.atomic.AtomicLong();
+
+    public static long revision() { return REVISION.get(); }
+
+    /** Vuelve a pedir el informe en la proxima lectura. */
+    public static void invalidate() { REVISION.incrementAndGet(); }
     public enum Severity { OK, NOTICE, WARNING, ERROR }
     public enum Recovery {
         NONE,
@@ -250,6 +265,9 @@ public final class SiegeDiagnosticReport {
 
     public static boolean repair(Entry entry) {
         if (entry == null || entry.recovery() == Recovery.NONE) return false;
+        // Reparar cambia el estado que el informe lee: la proxima lectura tiene
+        // que ser nueva, no la cacheada.
+        invalidate();
         switch (entry.recovery()) {
             case RESTORE_MUSIC_VOLUME -> SiegeConfig.musicVolume = 55;
             case RESTORE_UI_VOLUME -> SiegeConfig.uiVolume = 60;
@@ -284,6 +302,7 @@ public final class SiegeDiagnosticReport {
             case NONE -> { return false; }
         }
         SiegeConfig.save();
+        invalidate();
         return true;
     }
 

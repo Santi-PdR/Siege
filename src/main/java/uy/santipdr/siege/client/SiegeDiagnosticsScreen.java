@@ -66,7 +66,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
             detailX = detailW = 0;
         }
 
-        List<SiegeDiagnosticReport.Entry> entries = SiegeDiagnosticReport.entries(spanish());
+        List<SiegeDiagnosticReport.Entry> entries = report();
         selectedIndex = Math.max(0, Math.min(selectedIndex, Math.max(0, entries.size() - 1)));
         int rowH = rowHeight();
         scrollMax = Math.max(0, entries.size() * rowH - Math.max(1, viewportBottom - viewportTop));
@@ -94,9 +94,34 @@ public final class SiegeDiagnosticsScreen extends Screen {
         minecraft.setScreen(new SiegeDiagnosticsScreen(parent));
     }
 
+    /**
+     * Informe armado una vez por version y por idioma.
+     *
+     * Armar el informe recorre veinte comprobaciones y algunas tocan disco. Se
+     * llamaba hasta seis veces por cuadro (encabezado, lista, detalle, botones,
+     * teclado y clic), asi que el trabajo se repetia sin cambiar nada. Se
+     * invalida solo cuando la pantalla se reconstruye o se repara algo.
+     */
+    private List<SiegeDiagnosticReport.Entry> entries;
+    private long entriesRevision = Long.MIN_VALUE;
+
+    private List<SiegeDiagnosticReport.Entry> report() {
+        long revision = SiegeDiagnosticReport.revision();
+        if (entries == null || entriesRevision != revision) {
+            entriesRevision = revision;
+            entries = SiegeDiagnosticReport.entries(spanish());
+        }
+        return entries;
+    }
+
+    private void invalidateReport() {
+        entries = null;
+        entriesRevision = Long.MIN_VALUE;
+    }
+
     private SiegeDiagnosticReport.Entry selectedEntry() {
-        List<SiegeDiagnosticReport.Entry> entries = SiegeDiagnosticReport.entries(spanish());
-        return entries.isEmpty() ? null : entries.get(Math.max(0, Math.min(selectedIndex, entries.size() - 1)));
+        List<SiegeDiagnosticReport.Entry> report = report();
+        return report.isEmpty() ? null : report.get(Math.max(0, Math.min(selectedIndex, report.size() - 1)));
     }
 
     private void refreshButtons() {
@@ -171,7 +196,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
 
     private SiegeDiagnosticReport.Severity highestSeverity() {
         SiegeDiagnosticReport.Severity result = SiegeDiagnosticReport.Severity.OK;
-        for (SiegeDiagnosticReport.Entry entry : SiegeDiagnosticReport.entries(false)) {
+        for (SiegeDiagnosticReport.Entry entry : report()) {
             if (entry.severity() == SiegeDiagnosticReport.Severity.ERROR) return entry.severity();
             if (entry.severity() == SiegeDiagnosticReport.Severity.WARNING) result = entry.severity();
             else if (entry.severity() == SiegeDiagnosticReport.Severity.NOTICE && result == SiegeDiagnosticReport.Severity.OK)
@@ -181,7 +206,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
     }
 
     private void renderEntries(GuiGraphics g, int mouseX, int mouseY) {
-        List<SiegeDiagnosticReport.Entry> entries = SiegeDiagnosticReport.entries(spanish());
+        List<SiegeDiagnosticReport.Entry> entries = report();
         int rowH = rowHeight();
         g.enableScissor(listX, viewportTop, listX + listW, viewportBottom);
         for (int i = 0; i < entries.size(); i++) {
@@ -254,7 +279,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
         if (button == 0 && x >= listX && x < listX + listW && y >= viewportTop && y < viewportBottom) {
             int rowH = rowHeight();
             int index = ((int)y - viewportTop + scrollOffset) / rowH;
-            if (index >= 0 && index < SiegeDiagnosticReport.entries(spanish()).size()) {
+            if (index >= 0 && index < report().size()) {
                 if (selectedIndex != index) SiegeUiSounds.selection();
                 selectedIndex = index;
                 refreshButtons();
@@ -280,7 +305,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
         }
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
-        int total = SiegeDiagnosticReport.entries(spanish()).size();
+        int total = report().size();
         if (total == 0) return true;
         if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
             int next = Math.max(0, Math.min(total - 1, selectedIndex + (action == SiegeListKeys.Action.NEXT ? 1 : -1)));
