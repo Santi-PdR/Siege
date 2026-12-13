@@ -149,7 +149,7 @@ assert "Normalizer.isNormalized" in INDEX
 
 # ------------------------------------------------- nombres de archivo atomicos
 # Reservar el nombre y mover en el mismo paso: dos imports no se pisan.
-assert "static Path reserveTarget(Path musicRoot, String base) throws IOException" in IMPORTER
+assert "public static Path reserveTarget(Path musicRoot, String base) throws IOException" in IMPORTER
 assert "Files.createFile(path);" in IMPORTER
 assert "uniqueName(" not in IMPORTER
 assert IMPORTER.count("Path target = reserveTarget(musicRoot, base);") == 2

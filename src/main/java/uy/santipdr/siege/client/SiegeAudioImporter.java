@@ -352,7 +352,7 @@ public final class SiegeAudioImporter {
      * prueba el siguiente sufijo. El llamador escribe encima del archivo vacio
      * que reservamos.
      */
-    static Path reserveTarget(Path musicRoot, String base) throws IOException {
+    public static Path reserveTarget(Path musicRoot, String base) throws IOException {
         Files.createDirectories(musicRoot);
         for (int counter = 1; counter <= 999; counter++) {
             String candidate = (counter == 1 ? base : base + "-" + counter) + ".wav";

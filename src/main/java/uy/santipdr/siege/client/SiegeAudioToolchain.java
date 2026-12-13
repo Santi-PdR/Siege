@@ -341,7 +341,7 @@ public final class SiegeAudioToolchain {
     }
 
     /** Solo para pruebas: deja el estado como al arrancar. */
-    static void resetForTests() {
+    public static void resetForTests() {
         STATUS.state = State.MISSING;
         STATUS.message = "";
         STATUS.perMille = 0;
