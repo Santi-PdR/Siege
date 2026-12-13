@@ -29,6 +29,19 @@ public final class SiegeScreenChrome {
     }
 
     public static void renderHeader(GuiGraphics g, Screen screen, int x, int y, int width, String detail) {
+        renderHeaderWithAction(g, screen, x, y, width, detail, 0);
+    }
+
+    /**
+     * Encabezado que deja un hueco a la derecha para un boton.
+     *
+     * Antes el "detalle" se dibujaba alineado a la derecha del todo y sin saber
+     * que la pantalla ponia un boton ahi arriba: el texto y el boton se pisaban
+     * (se leia "ABRIR: ALT GRHRT"). Con {@code actionWidth} el detalle y el
+     * titulo se recortan antes del hueco, y el boton va encima sin peleas.
+     */
+    public static void renderHeaderWithAction(GuiGraphics g, Screen screen, int x, int y, int width,
+                                              String detail, int actionWidth) {
         if (screen == null || width < 24) return;
         var font = Minecraft.getInstance().font;
         boolean spanish = spanish();
@@ -36,15 +49,25 @@ public final class SiegeScreenChrome {
         int accent = descriptor.accent();
         String left = "SIEGE // " + descriptor.label(spanish);
         String right = detail == null ? "" : detail;
-        g.fill(x, y, x + width, y + 18, SiegeConfig.highContrast ? 0xF708090B : 0xE70B0D10);
+        int reserved = actionWidth <= 0 ? 8 : Math.min(width / 2, actionWidth + 8);
+        int usable = Math.max(1, width - reserved);
+        int ink = SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK;
+        int panel = SiegeConfig.highContrast ? 0xF708090B : 0xE70B0D10;
+        g.fill(x, y, x + width, y + 18, panel);
         g.fill(x, y, x + Math.min(3, width), y + 18, accent);
         g.fill(x + 7, y + 16, x + width - 5, y + 17, 0xFF30373C);
-        g.drawString(font, fit(left, Math.max(1, width - 18 - font.width(right))), x + 9, y + 4,
-                SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK, false);
+        // Alcance a la izquierda del detalle: el titulo se recorta ahi y nunca
+        // se dibuja debajo de el, tenga el largo que tenga.
+        int leftRoom = usable;
         if (!right.isBlank()) {
-            String clipped = fit(right, Math.max(1, width / 2));
-            g.drawString(font, clipped, x + width - 7 - font.width(clipped), y + 4, accent, false);
+            // El detalle se recorta a la mitad del ancho disponible: si fuera
+            // mas largo se comeria el titulo y volveriamos al texto encimado.
+            String clipped = fit(right, Math.max(1, usable / 2));
+            int rightStart = x + 6 + usable - font.width(clipped);
+            g.drawString(font, clipped, rightStart, y + 4, accent, false);
+            leftRoom = Math.max(1, rightStart - 10 - (x + 9));
         }
+        g.drawString(font, fit(left, leftRoom), x + 9, y + 4, ink, false);
     }
 
     private static void renderHomeTag(Screen screen, GuiGraphics g, SiegeNavigationModel.Descriptor descriptor, boolean spanish) {

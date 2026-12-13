@@ -90,6 +90,7 @@ jobs:
           python3 tests/test_release_561.py
           python3 tests/test_release_562.py
           python3 tests/test_release_564.py
+          python3 tests/test_release_565.py
 
       - name: Compile-check navigation, personal music and CopyPasteMod
         shell: bash
@@ -106,6 +107,7 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegePersonalLibrary.java \
             src/main/java/uy/santipdr/siege/client/SiegePersonalPaths.java \
             src/main/java/uy/santipdr/siege/client/SiegeAudioImporter.java \
+            src/main/java/uy/santipdr/siege/client/SiegeAudioToolchain.java \
             src/main/java/uy/santipdr/siege/client/SiegePersonalMusic.java \
             src/main/java/uy/santipdr/siege/client/SiegeWavDecoder.java \
             src/main/java/uy/santipdr/siege/client/SiegePcmMixer.java \
@@ -186,7 +188,7 @@ jobs:
           import re, pathlib
           gradle = pathlib.Path("build.gradle").read_text()
           version = re.search(r"^version = '([^']+)'", gradle, re.M).group(1)
-          assert version == "5.64.0", f"version inesperada: {version}"
+          assert version == "5.65.0", f"version inesperada: {version}"
           PY_VERSION
           grep -q 'class SiegeKnowledgeExpansion50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java
           grep -q 'class SiegeKnowledgeCorpus50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java

@@ -16,13 +16,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * Optional bridge to the player's own local toolchain.
+ * Bridge to the local toolchain that turns a link into PCM WAV.
  *
- * SIEGE never bundles, downloads or ships a ripper. If the player already has
- * {@code yt-dlp} and {@code ffmpeg} on PATH, the pasted link can be resolved
- * locally into a plain PCM WAV that SIEGE can play. If those tools are missing
- * the request fails with an explicit, actionable message instead of leaving a
- * dead entry in the playlist.
+ * SIEGE no incluye ni redistribuye un descargador adentro del jar. Si el
+ * jugador ya tiene {@code yt-dlp} y {@code ffmpeg}, se usan; si no, la pantalla
+ * ofrece instalarlos en {@code config/siege/tools} con un clic
+ * ({@link SiegeAudioToolchain}) y despues el link se resuelve igual. Cuando
+ * ninguna de las dos cosas pasa, el trabajo falla con un mensaje concreto en
+ * lugar de dejar una entrada muda en la lista.
  *
  * No Minecraft types are used here on purpose: command construction and WAV
  * inspection stay unit-testable.
@@ -69,16 +70,24 @@ public final class SiegeAudioImporter {
 
     private SiegeAudioImporter() { }
 
+    /**
+     * Primero el binario instalado por SIEGE y despues el del sistema.
+     *
+     * La instalacion automatica deja las herramientas en config/siege/tools; si
+     * el jugador ya las tenia en el PATH, se usa esa copia sin duplicar 110 MB.
+     */
     public static Tools detect() {
-        String ytVersion = probeVersion(List.of("yt-dlp", "--version"));
-        String ffVersion = probeVersion(List.of("ffmpeg", "-version"));
+        String yt = SiegeAudioToolchain.command(SiegeAudioToolchain.Tool.YT_DLP);
+        String ff = SiegeAudioToolchain.command(SiegeAudioToolchain.Tool.FFMPEG);
+        String ytVersion = probeVersion(List.of(yt, "--version"));
+        String ffVersion = probeVersion(List.of(ff, "-version"));
         return new Tools(!ytVersion.isEmpty(), !ffVersion.isEmpty(), ytVersion, ffVersion);
     }
 
     /** Deterministic command used for a link import; exposed for contract tests. */
     public static List<String> linkCommand(Path outputBase, String link) {
         List<String> cmd = new ArrayList<>();
-        cmd.add("yt-dlp");
+        cmd.add(SiegeAudioToolchain.command(SiegeAudioToolchain.Tool.YT_DLP));
         cmd.add("--no-playlist");
         cmd.add("--no-warnings");
         cmd.add("--newline");
@@ -95,7 +104,8 @@ public final class SiegeAudioImporter {
 
     /** Deterministic command used to normalise a file the player already has. */
     public static List<String> fileCommand(Path input, Path output) {
-        return List.of("ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        return List.of(SiegeAudioToolchain.command(SiegeAudioToolchain.Tool.FFMPEG),
+                "-y", "-hide_banner", "-loglevel", "error",
                 "-i", input.toString(),
                 "-vn", "-ac", Integer.toString(TARGET_CHANNELS),
                 "-ar", Integer.toString(TARGET_RATE),
@@ -154,8 +164,11 @@ public final class SiegeAudioImporter {
                 return job;
             }
             long duration = readWavDurationMs(produced);
-            String fileName = uniqueName(musicRoot, base);
-            Path target = musicRoot.resolve(fileName);
+            // Reservar el destino y mover en el mismo paso: antes se elegia un
+            // nombre libre, otro import lo tomaba y REPLACE_EXISTING pisaba una
+            // pista que ya estaba en la lista.
+            Path target = reserveTarget(musicRoot, base);
+            String fileName = target.getFileName().toString();
             Files.move(produced, target, StandardCopyOption.REPLACE_EXISTING);
             job.fileName = fileName;
             job.durationMs = duration;
@@ -189,15 +202,23 @@ public final class SiegeAudioImporter {
             String base = safeFileBase(title, "track");
             Path output = tempDir.resolve(base + ".wav");
             int exit = run(fileCommand(source, output), tempDir, logger);
-            if (exit != 0 || !Files.isRegularFile(output)) {
+            // Un ffmpeg que ya tiene el audio en WAV no necesita nada: si no
+            // produjo salida pero la fuente ya es PCM, se copia tal cual. Asi
+            // "convertir" tambien funciona en un archivo que ya estaba listo.
+            if ((exit != 0 || !Files.isRegularFile(output) || Files.size(output) < 44L)
+                    && SiegeWavDecoder.probe(source).playable()) {
+                Files.copy(source, output, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (!Files.isRegularFile(output) || Files.size(output) < 44L) {
                 job.state = State.FAILED;
                 job.message = "exit " + exit;
                 return job;
             }
-            String fileName = uniqueName(musicRoot, base);
-            Files.move(output, musicRoot.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
+            Path target = reserveTarget(musicRoot, base);
+            String fileName = target.getFileName().toString();
+            Files.move(output, target, StandardCopyOption.REPLACE_EXISTING);
             job.fileName = fileName;
-            job.durationMs = readWavDurationMs(musicRoot.resolve(fileName));
+            job.durationMs = readWavDurationMs(target);
             job.percent = 100;
             job.state = State.DONE;
             job.message = "ok";
@@ -323,15 +344,27 @@ public final class SiegeAudioImporter {
         }
     }
 
-    private static String uniqueName(Path musicRoot, String base) {
-        String candidate = base + ".wav";
-        int counter = 2;
-        while (Files.exists(musicRoot.resolve(candidate))) {
-            candidate = base + "-" + counter + ".wav";
-            counter++;
-            if (counter > 999) break;
+    /**
+     * Crea el archivo destino de forma atomica y devuelve su ruta.
+     *
+     * {@code Files.createFile} falla si el nombre ya existe, asi que dos
+     * imports simultaneos no pueden quedarse con el mismo archivo: el segundo
+     * prueba el siguiente sufijo. El llamador escribe encima del archivo vacio
+     * que reservamos.
+     */
+    public static Path reserveTarget(Path musicRoot, String base) throws IOException {
+        Files.createDirectories(musicRoot);
+        for (int counter = 1; counter <= 999; counter++) {
+            String candidate = (counter == 1 ? base : base + "-" + counter) + ".wav";
+            Path path = musicRoot.resolve(candidate);
+            try {
+                Files.createFile(path);
+                return path;
+            } catch (java.nio.file.FileAlreadyExistsException taken) {
+                // Nombre ocupado: siguiente.
+            }
         }
-        return candidate;
+        throw new IOException("no free name for " + base);
     }
 
     private static void deleteTree(Path dir) {

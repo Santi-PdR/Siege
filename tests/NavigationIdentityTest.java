@@ -25,6 +25,8 @@ public final class NavigationIdentityTest {
         expect("uy.santipdr.siege.client.SiegeSettingsScreen", SiegeNavigationModel.Section.SETTINGS, "CFG", "SETTINGS");
         expect("uy.santipdr.siege.client.SiegeSystemScreen", SiegeNavigationModel.Section.COMMAND, "CMD", "COMMAND CENTER");
         expect("uy.santipdr.siege.client.SiegeDiagnosticsScreen", SiegeNavigationModel.Section.DIAGNOSTICS, "DIA", "DIAGNOSTICS");
+        // 5.65: CopyPasteMod dejo de caer en SISTEMA y tiene su propia cabecera.
+        expect("uy.santipdr.siege.client.SiegeCopyPasteScreen", SiegeNavigationModel.Section.COPYPASTE, "CPM", "MY TEXTS");
         expect("uy.santipdr.siege.client.SiegeSceneScreen", SiegeNavigationModel.Section.BACKGROUNDS, "BG", "BACKGROUNDS");
         expect("uy.santipdr.siege.client.IntelPortraitScreen", SiegeNavigationModel.Section.INSPECTOR, "VIEW", "INTEL INSPECTOR");
         expect("net.minecraft.client.gui.screens.SoundOptionsScreen", SiegeNavigationModel.Section.NATIVE, "AUD", "AUDIO MIX");

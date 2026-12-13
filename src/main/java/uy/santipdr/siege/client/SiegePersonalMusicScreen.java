@@ -29,6 +29,9 @@ public final class SiegePersonalMusicScreen extends Screen {
     private int visibleRows;
     private int listOffset;
     private String lastRevision = "";
+    /** Listado de la carpeta reciclado por cuadro: dibujar no debe ir al disco. */
+    private java.util.List<java.nio.file.Path> folderSnapshot;
+    private long folderSnapshotAt;
 
     public SiegePersonalMusicScreen(Screen parent) {
         super(Component.literal("SIEGE // PERSONAL MUSIC"));
@@ -86,14 +89,12 @@ public final class SiegePersonalMusicScreen extends Screen {
         listY = fieldY + 50;
         listH = Math.max(40, panelY + panelH - listY - 34);
         visibleRows = Math.max(1, listH / ROW_HEIGHT);
-        addRenderableWidget(new SiegeButton(listX, panelY + panelH - 26, Math.min(150, listW / 2), 19,
-                Component.literal(label("ACTUALIZAR", "REFRESH")), b -> {
-                    SiegePersonalMusic.refreshTools();
-                    SiegePersonalMusic.reload();
-                    SiegeUiSounds.confirm();
-                }, SiegeTheme.GREEN).withIcon("overview").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(listX + Math.min(150, listW / 2) + 6, panelY + panelH - 26,
-                Math.min(150, listW / 2), 19,
+        int footerButtonW = Math.min(150, listW / 2);
+        SiegeButton toolsButton = new SiegeButton(listX + footerButtonW + 6, panelY + panelH - 26,
+                footerButtonW, 19, Component.literal(toolsButtonLabel()), b -> onToolsButton(), SiegeTheme.GREEN)
+                .withIcon("package").setCompactCenter(true);
+        addRenderableWidget(toolsButton);
+        addRenderableWidget(new SiegeButton(listX, panelY + panelH - 26, footerButtonW, 19,
                 Component.literal(label("VACIAR LISTA", "CLEAR LIST")), b -> confirmClear(), SiegeTheme.RED)
                 .withIcon("warning").setCompactCenter(true));
         setInitialFocus(linkField);
@@ -128,8 +129,8 @@ public final class SiegePersonalMusicScreen extends Screen {
             return;
         }
         if (!SiegePersonalMusic.tools().canImportLinks()) {
-            notify(label("Enlace guardado. Falta yt-dlp/ffmpeg para bajar el audio: mirá la ayuda de abajo.",
-                    "Link saved. yt-dlp/ffmpeg are missing to fetch the audio: see the help below."));
+            notify(label("Enlace guardado. Tocá INSTALAR para bajar lo necesario y descargarlo.",
+                    "Link saved. Press INSTALL to fetch what is needed and download it."));
             return;
         }
         if (SiegePersonalMusic.importLink("", link)) {
@@ -141,6 +142,72 @@ public final class SiegePersonalMusicScreen extends Screen {
         }
     }
 
+    /**
+     * Un boton, dos trabajos: si faltan herramientas las instala, y si ya estan
+     * relee la carpeta. Antes este lugar decia ACTUALIZAR y no hacia nada por
+     * el jugador sin yt-dlp/ffmpeg, que es el caso normal en una instalacion
+     * nueva.
+     */
+    private String toolsButtonLabel() {
+        SiegeAudioToolchain.Status status = SiegeAudioToolchain.status();
+        if (status.busy()) return (status.perMille() / 10) + "%";
+        if (SiegePersonalMusic.tools().canImportLinks()) return label("ACTUALIZAR", "REFRESH");
+        return label("INSTALAR", "INSTALL");
+    }
+
+    private void onToolsButton() {
+        SiegeAudioToolchain.Status status = SiegeAudioToolchain.status();
+        if (status.busy()) {
+            notify(label("Instalando herramientas…", "Installing tools…"));
+            return;
+        }
+        if (SiegePersonalMusic.tools().canImportLinks()) {
+            SiegePersonalMusic.refreshTools();
+            SiegePersonalMusic.reload();
+            notify(label("Carpeta releída.", "Folder reloaded."));
+            SiegeUiSounds.confirm();
+            return;
+        }
+        java.util.List<SiegeAudioToolchain.Download> plan = SiegeAudioToolchain.plan();
+        if (plan.isEmpty()) {
+            notify(label("No hay descarga para este sistema. Copiá archivos .wav a la carpeta.",
+                    "No download available for this system. Copy .wav files into the folder."));
+            return;
+        }
+        confirmInstall(plan);
+    }
+
+    /**
+     * Instalar baja unos 110 MB de binarios. Se pregunta una vez, en texto que
+     * dice que se baja, cuanto ocupa y donde queda; nunca se hace solo.
+     */
+    private void confirmInstall(java.util.List<SiegeAudioToolchain.Download> plan) {
+        StringBuilder names = new StringBuilder();
+        for (SiegeAudioToolchain.Download download : plan) {
+            if (names.length() > 0) names.append(", ");
+            names.append(download.tool() == SiegeAudioToolchain.Tool.FFMPEG ? "ffmpeg" : "yt-dlp");
+        }
+        minecraft.setScreen(new ConfirmScreen(confirmed -> {
+            minecraft.setScreen(this);
+            if (!confirmed) return;
+            if (SiegeAudioToolchain.install(plan, line -> { })) {
+                notify(label("Instalando " + names + " (" + SiegeAudioToolchain.approximateSize()
+                                + "). Podés seguir usando el menú.",
+                        "Installing " + names + " (" + SiegeAudioToolchain.approximateSize()
+                                + "). You can keep using the menu."));
+            } else {
+                notify(label("Ya hay una instalación en curso.", "An installation is already running."));
+            }
+        }, Component.literal(label("¿INSTALAR LAS HERRAMIENTAS?", "INSTALL THE TOOLS?")),
+                Component.literal(label(
+                        "Se descargan " + names + " (" + SiegeAudioToolchain.approximateSize()
+                                + ") en config/siege/tools para poder bajar links de YouTube y SoundCloud. "
+                                + "No se toca nada del sistema y podés borrar esa carpeta cuando quieras.",
+                        "Downloads " + names + " (" + SiegeAudioToolchain.approximateSize()
+                                + ") into config/siege/tools so YouTube and SoundCloud links can be fetched. "
+                                + "Nothing outside that folder is touched and you can delete it any time."))));
+    }
+
     private void openFolder() {
         try {
             java.nio.file.Files.createDirectories(SiegePersonalPaths.musicDir());
@@ -149,7 +216,12 @@ public final class SiegePersonalMusicScreen extends Screen {
             List<String> command = os.contains("win")
                     ? List.of("explorer", target)
                     : os.contains("mac") ? List.of("open", target) : List.of("xdg-open", target);
-            new ProcessBuilder(command).start();
+            ProcessBuilder builder = new ProcessBuilder(command);
+            // Si el explorador escribe en la salida y nadie la lee, el proceso
+            // queda vivo esperando: se descarta explicitamente.
+            builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+            builder.redirectError(ProcessBuilder.Redirect.DISCARD);
+            builder.start();
             notify(label("Carpeta abierta. Copiá tus .ogg o .wav ahí y usá ACTUALIZAR.",
                     "Folder opened. Copy your .ogg or .wav files there and press REFRESH."));
         } catch (Exception error) {
@@ -222,8 +294,36 @@ public final class SiegePersonalMusicScreen extends Screen {
         SiegeUiSounds.updateHover(children());
     }
 
+    /**
+     * Listado unico de la carpeta para todo el cuadro.
+     *
+     * Antes cada fila llamaba a {@code track.state(...)}, y un tema cuyo nombre
+     * guardado no coincide exacto con el archivo lista la carpeta entera: con
+     * veinte filas eso son decenas de listados por segundo solo por dibujar. Se
+     * arma una vez cada 500 ms y se reutiliza en todas las filas.
+     */
+    private List<java.nio.file.Path> folderSnapshot() {
+        long now = System.currentTimeMillis();
+        if (folderSnapshot == null || now - folderSnapshotAt > 500L) {
+            folderSnapshotAt = now;
+            folderSnapshot = listFolder();
+        }
+        return folderSnapshot;
+    }
+
+    private static List<java.nio.file.Path> listFolder() {
+        java.nio.file.Path root = SiegePersonalPaths.musicDir();
+        if (root == null || !java.nio.file.Files.isDirectory(root)) return List.of();
+        try (var files = java.nio.file.Files.list(root)) {
+            return files.filter(java.nio.file.Files::isRegularFile).toList();
+        } catch (Exception ignored) {
+            return List.of();
+        }
+    }
+
     private void renderList(GuiGraphics g, int mouseX, int mouseY) {
         List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
+        List<java.nio.file.Path> folder = tracks.isEmpty() ? List.of() : folderSnapshot();
         g.drawString(font, label("LISTA PERSONAL", "PERSONAL LIST"), listX, listY - 11, SiegeTheme.INK, false);
         if (tracks.isEmpty()) {
             g.drawString(font, fit(label(
@@ -246,7 +346,7 @@ public final class SiegePersonalMusicScreen extends Screen {
             int rowY = listY + shown * ROW_HEIGHT;
             boolean hot = mouseX >= listX && mouseX <= listX + listW && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT - 2;
             g.fill(listX, rowY, listX + listW, rowY + ROW_HEIGHT - 2, hot ? 0xFF171C20 : 0xFF12161A);
-            int accent = switch (track.state(SiegePersonalPaths.musicDir())) {
+            int accent = switch (track.state(SiegePersonalPaths.musicDir(), folder)) {
                 case READY -> SiegeTheme.GREEN;
                 case NEEDS_CONVERSION -> SiegeTheme.CYAN;
                 case PENDING -> GOLD;
@@ -257,13 +357,24 @@ public final class SiegePersonalMusicScreen extends Screen {
             String kind = track.hasLink() ? SiegeMusicLink.kindLabel(track.link(), spanish()) : label("LOCAL", "LOCAL");
             String head = track.title() + "  //  " + kind;
             g.drawString(font, fit(head, listW - 230), listX + 7, rowY + 4, SiegeTheme.INK, false);
-            String state = track.stateLabel(SiegePersonalPaths.musicDir(), spanish());
+            String state = stateLabel(track.state(SiegePersonalPaths.musicDir(), folder), spanish());
             String timing = track.durationMs() > 0L ? " · " + formatTime(track.durationMs()) : "";
             g.drawString(font, state + timing, listX + listW - 214, rowY + 4, accent, false);
             g.drawString(font, label("QUITAR", "REMOVE"), listX + listW - 74, rowY + 4,
                     hot ? SiegeTheme.FOCUS : SiegeTheme.MUTED, false);
         }
         renderScrollBar(g);
+    }
+
+    /** Etiqueta del estado sin volver a tocar el disco: el estado ya se sabe. */
+    private String stateLabel(SiegePersonalTrack.State state, boolean spanish) {
+        return switch (state) {
+            case READY -> spanish ? "LISTA" : "READY";
+            case NEEDS_CONVERSION -> spanish ? "CONVERTIR" : "CONVERT";
+            case PENDING -> spanish ? "SIN AUDIO" : "NO AUDIO";
+            case MISSING_FILE -> spanish ? "ARCHIVO AUSENTE" : "FILE MISSING";
+            case INVALID -> spanish ? "INVÁLIDA" : "INVALID";
+        };
     }
 
     private void renderScrollBar(GuiGraphics g) {
@@ -292,18 +403,31 @@ public final class SiegePersonalMusicScreen extends Screen {
             status = notice;
             color = SiegeTheme.CYAN;
         } else {
-            status = SiegePersonalMusic.tools().canImportLinks()
-                    ? label("Listo: los enlaces se descargan a tu carpeta personal.",
-                    "Ready: links are downloaded into your personal folder.")
-                    : label("Sin yt-dlp/ffmpeg: podés agregar enlaces y copiar archivos .ogg/.wav a mano.",
-                    "Without yt-dlp/ffmpeg: you can add links and copy .ogg/.wav files manually.");
+            SiegeAudioToolchain.Status install = SiegeAudioToolchain.status();
+            if (install.busy()) {
+                status = SiegeAudioToolchain.describe(spanish());
+                color = GOLD;
+            } else if (SiegePersonalMusic.tools().canImportLinks()) {
+                status = label("Listo: los enlaces se descargan a tu carpeta personal.",
+                        "Ready: links are downloaded into your personal folder.");
+            } else if (install.state() == SiegeAudioToolchain.State.FAILED) {
+                status = SiegeAudioToolchain.describe(spanish())
+                        + label(" · revisá tu conexión y probá de nuevo",
+                        " · check your connection and try again");
+                color = SiegeTheme.RED;
+            } else {
+                status = label("Falta lo necesario para bajar links: tocá INSTALAR.",
+                        "Links need extra tools: press INSTALL.");
+                color = GOLD;
+            }
         }
         g.drawString(font, fit(status, panelW - 24), panelX + 10, y, color, false);
         String folder = label("Carpeta: ", "Folder: ") + SiegePersonalPaths.musicDir().toAbsolutePath();
         g.drawString(font, fit(folder, panelW - 24), panelX + 10, y + 11, SiegeTheme.MUTED, false);
+        // La ruta completa ya se ve arriba; aca solo lo que el jugador hace.
         g.drawString(font, fit(label(
-                        "Sólo se reproduce audio que exista en disco. Agregar un enlace no crea una entrada muda.",
-                        "Only audio that exists on disk is played. Adding a link never creates a silent entry."),
+                        "Se reproduce sólo el audio que ya está en la carpeta.",
+                        "Only audio already in the folder is played."),
                 panelW - 24), panelX + 10, y + 22, SiegeTheme.MUTED, false);
     }
 

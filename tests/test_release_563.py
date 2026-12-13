@@ -100,10 +100,12 @@ assert "new URI(value)" in LINK
 assert "public static boolean supported(String raw)" in LINK
 assert "public static String linkId(String raw)" in LINK
 
-assert 'cmd.add("yt-dlp");' in IMPORTER
+# 5.65: el binario se resuelve primero en config/siege/tools y despues por PATH.
+assert 'cmd.add(SiegeAudioToolchain.command(SiegeAudioToolchain.Tool.YT_DLP));' in IMPORTER
 assert '"--extract-audio"' in IMPORTER and '"wav"' in IMPORTER
 assert '"ffmpeg:-ac " + TARGET_CHANNELS + " -ar " + TARGET_RATE' in IMPORTER
-assert 'List.of("ffmpeg", "-y"' in IMPORTER
+assert 'SiegeAudioToolchain.command(SiegeAudioToolchain.Tool.FFMPEG),' in IMPORTER
+assert '"-y", "-hide_banner", "-loglevel", "error",' in IMPORTER
 assert "public static long readWavDurationMs(Path file)" in IMPORTER
 assert "IMPORT_TIMEOUT_SECONDS" in IMPORTER
 assert "redirectErrorStream(true)" in IMPORTER
