@@ -9,10 +9,22 @@ public record SiegeGuideLayout(int width, int height, int columns, int tabWidth,
         public boolean contains(double px, double py) { return px >= x && px < right() && py >= y && py < bottom(); }
     }
     public static SiegeGuideLayout of(int width, int height) {
-        int tabCount = Math.max(1, SiegeGuideData.Category.values().length);
-        // Six archive families fit comfortably in one row on normal menu widths.
-        // Narrow logical viewports use two rows instead of shrinking labels into unreadable tabs.
-        int columns = width >= 560 ? tabCount : Math.min(3, tabCount);
+        return of(width, height, SiegeGuideData.Category.values().length);
+    }
+
+    /**
+     * Geometria con un numero explicito de secciones.
+     *
+     * La biblioteca de 5.67 junta siete familias en una sola pantalla (antes eran
+     * seis en Archivo y una en Arsenal). La prueba recorre todas con la cuenta
+     * real en vez de suponer seis.
+     */
+    public static SiegeGuideLayout of(int width, int height, int sections) {
+        int tabCount = Math.max(1, sections);
+        // Seven families keep one row on normal menu widths. Narrow logical
+        // viewports use more rows instead of shrinking labels into unreadable tabs.
+        int wideColumns = width >= 1100 ? tabCount : width >= 700 ? 4 : 3;
+        int columns = Math.min(wideColumns, tabCount);
         int tabs = Math.max(1, (width - 16 - (columns - 1) * 4) / columns);
         int rows = (tabCount + columns - 1) / columns;
         int searchY = 34 + rows * 22 + 4;
@@ -24,6 +36,9 @@ public record SiegeGuideLayout(int width, int height, int columns, int tabWidth,
                 new Rect(nav + 16, top, Math.max(1, width - nav - 24), Math.max(1, bottom - top)),
                 height - 26, Math.max(1, (bottom - top) / 24));
     }
+    /** Y de la pestana numero {@code index}, para que dibujo y prueba coincidan. */
+    public int tabY(int index) { return 34 + index / columns * 22; }
+
     public static Rect fit(Rect area, int sourceWidth, int sourceHeight) {
         if (sourceWidth <= 0 || sourceHeight <= 0) throw new IllegalArgumentException("Image dimensions");
         double scale = Math.min(area.w() / (double)sourceWidth, area.h() / (double)sourceHeight);

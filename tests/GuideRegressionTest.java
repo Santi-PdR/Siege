@@ -11,7 +11,7 @@ public final class GuideRegressionTest {
     public static void main(String[] args) throws Exception {
         int layouts = 0;
         for (int w = 320; w <= 1920; w += 7) for (int h = 180; h <= 1080; h += 7) {
-            var l = SiegeGuideLayout.of(w, h);
+            var l = SiegeGuideLayout.of(w, h, SiegeGuideData.Category.values().length);
             check(l.tabWidth() > 0 && l.capacity() > 0, "positive controls");
             check(l.list().right() < l.article().x(), "columns separated");
             check(l.article().right() <= w - 8, "right margin");
@@ -25,8 +25,12 @@ public final class GuideRegressionTest {
                 int y = 34 + i / l.columns() * 22;
                 check(x + l.tabWidth() <= w - 8 && y + 18 < l.searchY(), "tab bounds");
             }
-            if (w >= 560) check(l.columns() == tabCount, "wide guide keeps one category row");
-            else check(l.columns() <= 3, "narrow guide limits category columns");
+            // 5.67: siete secciones en una sola biblioteca. Solo el ancho minimo
+            // reparte las pestanas en varias filas; nunca se apilan sin control.
+            check(l.columns() >= 1 && l.columns() <= tabCount, "category columns bounded");
+            if (w >= 1100) check(l.columns() == tabCount, "wide guide keeps one category row");
+            else check(l.columns() <= 4, "narrow guide limits category columns");
+            check(l.tabY(tabCount - 1) + 18 < l.searchY(), "last tab clears the search box");
             for (int[] image : new int[][] {{1528,918},{353,158},{1280,600},{1360,768}}) {
                 var area = l.article();
                 var box = SiegeGuideLayout.fit(area, image[0], image[1]);
