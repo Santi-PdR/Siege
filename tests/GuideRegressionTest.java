@@ -30,7 +30,9 @@ public final class GuideRegressionTest {
             check(l.columns() >= 1 && l.columns() <= tabCount, "category columns bounded");
             if (w >= 1100) check(l.columns() == tabCount, "wide guide keeps one category row");
             else check(l.columns() <= 4, "narrow guide limits category columns");
-            check(l.tabY(tabCount - 1) + 18 < l.searchY(), "last tab clears the search box");
+            check(l.tabY(tabCount - 1) + l.tabHeight() < l.searchY(), "last tab clears the search box");
+            check(l.tabHeight() >= 13, "tab label still readable");
+            check(l.article().h() >= 24 && l.capacity() >= 1, "reading area survives short viewports");
             for (int[] image : new int[][] {{1528,918},{353,158},{1280,600},{1360,768}}) {
                 var area = l.article();
                 var box = SiegeGuideLayout.fit(area, image[0], image[1]);

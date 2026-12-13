@@ -1,8 +1,8 @@
 package uy.santipdr.siege.client;
 
 /** Logical-pixel geometry shared with tests, independent of GUI scale. */
-public record SiegeGuideLayout(int width, int height, int columns, int tabWidth, int searchY,
-                               Rect list, Rect article, int footerY, int capacity) {
+public record SiegeGuideLayout(int width, int height, int columns, int tabWidth, int tabStep,
+                               int searchY, Rect list, Rect article, int footerY, int capacity) {
     public record Rect(int x, int y, int w, int h) {
         public int right() { return x + w; }
         public int bottom() { return y + h; }
@@ -27,17 +27,24 @@ public record SiegeGuideLayout(int width, int height, int columns, int tabWidth,
         int columns = Math.min(wideColumns, tabCount);
         int tabs = Math.max(1, (width - 16 - (columns - 1) * 4) / columns);
         int rows = (tabCount + columns - 1) / columns;
-        int searchY = 34 + rows * 22 + 4;
+        // Con siete familias y ventanas bajas, tres filas de pestanas se comian el
+        // area de busqueda y de lectura: la ultima pestana quedaba encima del
+        // buscador. A partir de la tercera fila la pestana se achica.
+        int step = rows >= 3 ? 17 : 22;
+        int searchY = 34 + rows * step + 4;
         int top = searchY + 26;
-        int bottom = height - 34;
+        int bottom = Math.max(top + 24, height - 34);
         int nav = Math.min(190, Math.max(88, width / 4));
-        return new SiegeGuideLayout(width, height, columns, tabs, searchY,
+        return new SiegeGuideLayout(width, height, columns, tabs, step, searchY,
                 new Rect(8, top, nav, Math.max(1, bottom - top)),
                 new Rect(nav + 16, top, Math.max(1, width - nav - 24), Math.max(1, bottom - top)),
                 height - 26, Math.max(1, (bottom - top) / 24));
     }
+    /** Alto de la pestana; se reduce cuando hay tres filas. */
+    public int tabHeight() { return tabStep - 4; }
+
     /** Y de la pestana numero {@code index}, para que dibujo y prueba coincidan. */
-    public int tabY(int index) { return 34 + index / columns * 22; }
+    public int tabY(int index) { return 34 + index / columns * tabStep; }
 
     public static Rect fit(Rect area, int sourceWidth, int sourceHeight) {
         if (sourceWidth <= 0 || sourceHeight <= 0) throw new IllegalArgumentException("Image dimensions");

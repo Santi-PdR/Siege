@@ -119,7 +119,7 @@ public final class SiegeGuideScreen extends Screen {
         for (var value : available) {
             int slot = i++;
             SiegeButton tab = new SiegeButton(8 + slot % layout.columns() * (layout.tabWidth() + 4),
-                    layout.tabY(slot), layout.tabWidth(), 18, Component.literal(value.title(spanish())), b -> {
+                    layout.tabY(slot), layout.tabWidth(), layout.tabHeight(), Component.literal(value.title(spanish())), b -> {
                 if (value == category) return;
                 remember(); category = value; entry = null; page = scroll = 0; query = "";
                 search.setValue(""); refreshEntries(); SiegeUiSounds.category();
