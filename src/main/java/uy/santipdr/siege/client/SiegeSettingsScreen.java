@@ -601,13 +601,7 @@ public final class SiegeSettingsScreen extends Screen {
         };
     }
 
-    private String fit(String value, int w) {
-        if (font.width(value) <= w) return value;
-        return font.plainSubstrByWidth(value, Math.max(1, w - font.width("…"))) + "…";
-    }
-
-    private boolean spanish() { return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_"); }
-    private String label(String es, String en) { return spanish() ? es : en; }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
     // CopyPasteMod: desde Ajustes se puede reasignar la tecla de apertura sin
     // pasar por el archivo ni reiniciar. La captura vive aqui y no en el widget
@@ -656,4 +650,8 @@ public final class SiegeSettingsScreen extends Screen {
         Slot(AbstractWidget widget, int baseY) { this(widget, baseY, 0, -1); }
     }
     private enum Section { APPEARANCE, MOTION, AUDIO, INTEL, ACCESSIBILITY, BACKGROUNDS, COPYPE, SYSTEM }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

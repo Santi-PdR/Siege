@@ -281,13 +281,11 @@ public final class SiegeRaceAtlasScreen extends Screen {
         }
     }
 
-    private String fit(String text, int px) {
-        if (text == null || px <= 0) return "";
-        if (font.width(text) <= px) return text;
-        return font.plainSubstrByWidth(text, Math.max(1, px - font.width("…"))) + "…";
-    }
-    private boolean spanish() { return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_"); }
-    private String label(String es, String en) { return spanish() ? es : en; }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
     @Override public void onClose() { SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

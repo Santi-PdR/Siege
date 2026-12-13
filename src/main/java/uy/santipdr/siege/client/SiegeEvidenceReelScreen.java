@@ -35,11 +35,6 @@ public final class SiegeEvidenceReelScreen extends Screen {
         this.fallbackFrames = reel.size() >= 2 ? reel : supplied == null ? List.of() : List.copyOf(supplied);
     }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-
-    private String label(String es, String en) { return spanish() ? es : en; }
     private boolean fullVideo() { return video.full() && video.frames() > 0; }
     private int frameCount() { return fullVideo() ? video.frames() : fallbackFrames.size(); }
     private long frameMs() { return fullVideo() ? Math.max(1L, Math.round(1000.0 / video.fps())) : 1100L; }
@@ -187,4 +182,8 @@ public final class SiegeEvidenceReelScreen extends Screen {
 
     @Override public void onClose() { SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

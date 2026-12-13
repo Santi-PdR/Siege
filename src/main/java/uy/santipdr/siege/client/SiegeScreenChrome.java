@@ -141,16 +141,9 @@ public final class SiegeScreenChrome {
         g.drawString(font, health, x + w - 5 - font.width(health), y + 2, SiegeRuntimeStatus.healthAccent(), false);
     }
 
-    private static String fit(String value, int width) {
-        var font = Minecraft.getInstance().font;
-        if (width <= 0) return "";
-        if (font.width(value) <= width) return value;
-        if (width <= font.width("…")) return font.plainSubstrByWidth(value, width);
-        return font.plainSubstrByWidth(value, width - font.width("…")) + "…";
-    }
+    private static String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
     private static boolean spanish() {
-        Minecraft minecraft = Minecraft.getInstance();
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
+        return SiegeUiText.spanish();
     }
 }

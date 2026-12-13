@@ -503,15 +503,15 @@ public final class IntelScreenV3 extends Screen {
         if (files.isEmpty()) {
             int centerX = wide ? (sidebarWidth + width) / 2 : width / 2;
             if (height / 2 - 26 > contentTop) SiegeTheme.icon(g, centerX - 4, height / 2 - 26, "search", accent);
-            g.drawCenteredString(font, font.plainSubstrByWidth(label("SIN RESULTADOS", "NO RESULTS"), wide ? width - sidebarWidth - 30 : width - 20),
+            g.drawCenteredString(font, SiegeTextFit.cutPlain(label("SIN RESULTADOS", "NO RESULTS"), wide ? width - sidebarWidth - 30 : width - 20),
                     centerX, height / 2 - 5, 0xFF8A9298);
             String empty = !query.isBlank() ? label("Revisá los contadores de categorías o borrá la búsqueda con ×.", "Check category counts or clear the search with ×.")
                     : label("La base de datos todavía no contiene registros.", "The database does not contain records yet.");
-            g.drawCenteredString(font, font.plainSubstrByWidth(empty, wide ? width - sidebarWidth - 30 : width - 20),
+            g.drawCenteredString(font, SiegeTextFit.cutPlain(empty, wide ? width - sidebarWidth - 30 : width - 20),
                     centerX, height / 2 + 10, 0xFF68727A);
             if (!query.isBlank()) {
                 String searched = label("BÚSQUEDA: ", "QUERY: ") + query;
-                g.drawCenteredString(font, font.plainSubstrByWidth(searched, wide ? width - sidebarWidth - 50 : width - 40),
+                g.drawCenteredString(font, SiegeTextFit.cutPlain(searched, wide ? width - sidebarWidth - 50 : width - 40),
                         centerX, height / 2 + 24, accent);
             }
         } else {
@@ -545,21 +545,21 @@ public final class IntelScreenV3 extends Screen {
         g.fill(10, filesBandBottom - 2, sidebarWidth - 10, filesBandBottom - 1, 0xFF24323A);
 
         String heading = label("INTEL // CLASIFICADO", "INTEL // CLASSIFIED");
-        g.drawCenteredString(font, font.plainSubstrByWidth(heading, width - sidebarWidth - 20),
+        g.drawCenteredString(font, SiegeTextFit.cutPlain(heading, width - sidebarWidth - 20),
                 (sidebarWidth + width) / 2, 16, 0xFFF0EEE8);
         List<IntelEntry> files = filtered();
         int visible = visibleEntries();
         int from = files.isEmpty() ? 0 : listOffset + 1;
         int to = Math.min(files.size(), listOffset + visible);
         String range = files.size() > visible && visible > 0 ? "  " + from + "–" + to + "/" + files.size() : " [" + files.size() + "]";
-        g.drawString(font, font.plainSubstrByWidth(label("ARCHIVOS", "FILES") + range, sidebarWidth - 24),
+        g.drawString(font, SiegeTextFit.cutPlain(label("ARCHIVOS", "FILES") + range, sidebarWidth - 24),
                 12, filesBandTop + 7, 0xFF89959D, false);
     }
 
     private void renderCompactChrome(GuiGraphics g, int accent) {
         g.fill(0, 0, width, 26, 0xF207090B);
         g.fill(0, 25, width, 27, accent);
-        String heading = font.plainSubstrByWidth(label("INTEL // CLASIFICADO", "INTEL // CLASSIFIED"), Math.max(40, width - 180));
+        String heading = SiegeTextFit.cutPlain(label("INTEL // CLASIFICADO", "INTEL // CLASSIFIED"), Math.max(40, width - 180));
         g.drawCenteredString(font, heading, width / 2, 8, 0xFFF0EEE8);
         g.fill(0, contentTop - 3, width, contentTop - 2, 0x4C454E55);
     }
@@ -595,15 +595,15 @@ public final class IntelScreenV3 extends Screen {
             g.fill(x + availableWidth - 4, y + 5, x + availableWidth - 3, bottom - 3, 0x557A5B21);
         }
         String ref = entry.code() + "  ·  " + (selected + 1) + "/" + filtered().size();
-        ref = font.plainSubstrByWidth(ref, Math.max(24, inner));
+        ref = SiegeTextFit.cutPlain(ref, Math.max(24, inner));
         g.drawString(font, ref, x + pad, y + 6, muted, false);
         int classificationWidth = inner - font.width(ref) - 12;
         if (classificationWidth >= 24) {
-            String classification = font.plainSubstrByWidth(categoryFullName(entry.category()), classificationWidth);
+            String classification = SiegeTextFit.cutPlain(categoryFullName(entry.category()), classificationWidth);
             g.drawString(font, classification, x + availableWidth - pad - font.width(classification), y + 6, accent, false);
         }
 
-        g.drawString(font, font.plainSubstrByWidth(entry.name(), inner), x + pad, y + 18, ink, false);
+        g.drawString(font, SiegeTextFit.cutPlain(entry.name(), inner), x + pad, y + 18, ink, false);
         if (font.width(entry.name()) > inner && pointerX >= x + pad && pointerX < x + availableWidth - pad && pointerY >= y + 18 && pointerY < y + 29)
             contextualHint = Component.literal(entry.name());
         bodyLeft = x + pad;
@@ -732,7 +732,7 @@ public final class IntelScreenV3 extends Screen {
         boolean reported = AgreementReport.applies(entry);
         String data = reported ? label("DATOS PARCIALES", "PARTIAL DATA") : label("DATOS ", "DATA ") + completeness + "%";
         int titleWidth = Math.max(24, w - font.width(data) - 10);
-        g.drawString(font, font.plainSubstrByWidth(label("ADVERTENCIA TÁCTICA", "TACTICAL ADVISORY"), titleWidth), x, y + 5, accent, false);
+        g.drawString(font, SiegeTextFit.cutPlain(label("ADVERTENCIA TÁCTICA", "TACTICAL ADVISORY"), titleWidth), x, y + 5, accent, false);
         g.drawString(font, data, x + w - font.width(data), y + 5, muted, false);
         if (pointerX >= x + w - font.width(data) && pointerX < x + w && pointerY >= y && pointerY < y + 19)
             contextualHint = Component.literal(reported
@@ -901,14 +901,6 @@ public final class IntelScreenV3 extends Screen {
         return "★".repeat(Math.max(0, count)) + "☆".repeat(Math.max(0, 5 - count));
     }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-
-    private String label(String es, String en) {
-        return spanish() ? es : en;
-    }
-
     @Override
     public void onClose() {
         SiegeUiSounds.back();
@@ -921,4 +913,8 @@ public final class IntelScreenV3 extends Screen {
     }
 
     private record DetailLine(FormattedCharSequence value, int color, String source, int offset) { }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

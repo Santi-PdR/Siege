@@ -92,6 +92,7 @@ jobs:
           python3 tests/test_release_564.py
           python3 tests/test_release_565.py
           python3 tests/test_release_566.py
+          python3 tests/test_release_567.py
 
       - name: Compile-check navigation, personal music and CopyPasteMod
         shell: bash
@@ -110,6 +111,7 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegeAudioImporter.java \
             src/main/java/uy/santipdr/siege/client/SiegeAudioToolchain.java \
             src/main/java/uy/santipdr/siege/client/SiegeImportQueue.java \
+            src/main/java/uy/santipdr/siege/client/SiegeTextFit.java \
             src/main/java/uy/santipdr/siege/client/SiegePersonalMusic.java \
             src/main/java/uy/santipdr/siege/client/SiegeWavDecoder.java \
             src/main/java/uy/santipdr/siege/client/SiegePcmMixer.java \
@@ -158,6 +160,9 @@ jobs:
           # asi que se compila junto con el nucleo: sigue sin ninguna pantalla.
           $report navigation javac -Xlint:-options -d build/navigation-tests $stub_sources $core_sources $navigation_sources tests/NavigationIdentityTest.java
           $report navigation-run java -cp build/navigation-tests NavigationIdentityTest
+          mkdir -p build/text-tests
+          $report textfit javac -Xlint:-options -d build/text-tests $stub_sources $core_sources tests/TextFitTest.java
+          $report textfit-run java -cp build/text-tests TextFitTest
 
       - name: Upload compile-check logs on failure
         if: failure()
@@ -190,7 +195,7 @@ jobs:
           import re, pathlib
           gradle = pathlib.Path("build.gradle").read_text()
           version = re.search(r"^version = '([^']+)'", gradle, re.M).group(1)
-          assert version == "5.66.0", f"version inesperada: {version}"
+          assert version == "5.67.0", f"version inesperada: {version}"
           PY_VERSION
           grep -q 'class SiegeKnowledgeExpansion50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java
           grep -q 'class SiegeKnowledgeCorpus50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java

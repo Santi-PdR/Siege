@@ -54,11 +54,8 @@ public final class SiegeMenuThemeEvents {
     }
 
     private static boolean spanish() {
-        Minecraft minecraft = Minecraft.getInstance();
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
+        return SiegeUiText.spanish();
     }
-
-    private static String label(String es, String en) { return spanish() ? es : en; }
 
     private static String compactVersion(String full) {
         if (full == null || full.isBlank()) return "DEV";
@@ -295,4 +292,8 @@ public final class SiegeMenuThemeEvents {
             return super.keyPressed(key, scan, modifiers);
         }
     }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

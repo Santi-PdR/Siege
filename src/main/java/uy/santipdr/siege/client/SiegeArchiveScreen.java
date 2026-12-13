@@ -36,9 +36,8 @@ public final class SiegeArchiveScreen extends Screen {
         this.parent = parent;
     }
 
-    private boolean es() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
+    private boolean spanish() { return SiegeUiText.spanish(); }
+
     private String label(String spanish, String english) { return es() ? spanish : english; }
     private Component text(String spanish, String english) { return Component.literal(label(spanish, english)); }
 
@@ -232,7 +231,7 @@ public final class SiegeArchiveScreen extends Screen {
         int titleSpace = Math.max(1, titleRight - titleLeft);
         String rawTitle = width < 460 ? label("INTEL // MANUAL", "INTEL // MANUAL")
                 : label("INTEL // MANUAL DE CAMPO", "INTEL // FIELD MANUAL");
-        String title = font.plainSubstrByWidth(rawTitle, titleSpace);
+        String title = SiegeTextFit.cutPlain(rawTitle, titleSpace);
         g.drawCenteredString(font, title, titleLeft + titleSpace / 2, 12,
                 SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK);
 
@@ -242,7 +241,7 @@ public final class SiegeArchiveScreen extends Screen {
         g.enableScissor(article.x() + 2, article.y() + 2, article.right() - 2, article.bottom() - 2);
         if (entry == null) {
             String empty = label("SIN RESULTADOS", "NO RESULTS");
-            g.drawString(font, font.plainSubstrByWidth(empty, article.w() - 16),
+            g.drawString(font, SiegeTextFit.cutPlain(empty, article.w() - 16),
                     article.x() + 8, article.y() + 8, SiegeTheme.MUTED, false);
         } else {
             for (Line line : lines) {

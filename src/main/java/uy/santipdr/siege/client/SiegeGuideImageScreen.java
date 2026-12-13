@@ -19,7 +19,8 @@ public final class SiegeGuideImageScreen extends Screen {
         this.parent = parent; this.images = List.copyOf(images);
         this.index = Math.floorMod(index, images.size()); updateTexture();
     }
-    private boolean es() { return minecraft.getLanguageManager().getSelected().startsWith("es_"); }
+    private boolean spanish() { return SiegeUiText.spanish(); }
+
     private void updateTexture() { texture = new ResourceLocation(SiegeMod.MOD_ID, "textures/gui/guide/" + images.get(index).file()); }
     @Override protected void init() {
         SiegeUiSounds.resetHover();
@@ -38,7 +39,7 @@ public final class SiegeGuideImageScreen extends Screen {
         SiegeMusic.ensurePlaying(); g.fill(0, 0, width, height, 0xFF111012);
         var art = images.get(index);
         String title = (index + 1) + "/" + images.size() + " · " + art.caption(es());
-        g.drawCenteredString(font, font.plainSubstrByWidth(title, width - 16), width / 2, 8, SiegeTheme.INK);
+        g.drawCenteredString(font, SiegeTextFit.cutPlain(title, width - 16), width / 2, 8, SiegeTheme.INK);
         var box = SiegeGuideLayout.fit(new SiegeGuideLayout.Rect(8, 26, Math.max(1, width - 16), Math.max(1, height - 62)), art.width(), art.height());
         g.blit(texture, box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
         super.render(g, mx, my, partialTick); SiegeUiSounds.updateHover(children());

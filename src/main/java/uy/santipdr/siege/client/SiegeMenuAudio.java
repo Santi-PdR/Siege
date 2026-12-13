@@ -841,6 +841,6 @@ public final class SiegeMenuAudio {
 
     private static boolean spanish() {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
+        return SiegeUiText.spanish();
     }
 }

@@ -471,13 +471,11 @@ public final class SiegeCopyPasteScreen extends Screen {
         return false;
     }
 
-    private String fit(String value, int px) {
-        if (value == null || px <= 0) return "";
-        if (font.width(value) <= px) return value;
-        return font.plainSubstrByWidth(value, Math.max(1, px - font.width("…"))) + "…";
-    }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
     private boolean spanish() { return SiegeUiText.spanish(); }
 
-    private String label(String es, String en) { return spanish() ? es : en; }
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

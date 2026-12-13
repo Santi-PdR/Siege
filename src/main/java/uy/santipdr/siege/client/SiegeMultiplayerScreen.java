@@ -504,24 +504,15 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         return y;
     }
 
-    private String fit(String value, int w) {
-        if (w <= 0) return "";
-        if (font.width("…") > w) return font.plainSubstrByWidth(value, w);
-        if (font.width(value) <= w) return value;
-        return font.plainSubstrByWidth(value, Math.max(0, w - font.width("…"))) + "…";
-    }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
     private void panel(GuiGraphics g, int x, int y, int w, int h) {
         SiegeTheme.panel(g, x, y, w, h, 0xFF865055);
     }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-
-    private String label(String es, String en) {
-        return spanish() ? es : en;
-    }
-
     private record Control(int slot, Button original, SiegeButton view) {}
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

@@ -1,0 +1,99 @@
+"""SIEGE 5.67 — un cliente con una sola forma de hablar y una sola de recortar.
+
+Antes de sumar funciones, el cliente tenía el mismo código copiado en cada
+pantalla: 25 helpers de idioma y 18 copias del recorte de texto, con tres
+comportamientos distintos en los bordes. Eso no se ve en una captura, pero es
+la razón por la que dos paneles del mismo menú cortaban el texto distinto.
+
+Este gate cuida que:
+
+1. El idioma se decida en un solo lugar (`SiegeUiText`).
+2. El recorte de texto se haga en un solo lugar (`SiegeTextFit`) y respete
+   bordes: ancho 0 no muestra nada, lo que entra se ve entero, lo que no entra
+   termina en "…" sin pasarse del ancho.
+3. No vuelvan a aparecer copias locales de esas dos reglas.
+"""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CLIENT = ROOT / "src/main/java/uy/santipdr/siege/client"
+
+
+def read(relative):
+    return (ROOT / relative).read_text(encoding="utf-8")
+
+
+WORKFLOW = read(".github/workflows/build.yml")
+GRADLE = read("build.gradle")
+TEXT = read("src/main/java/uy/santipdr/siege/client/SiegeUiText.java")
+FIT = read("src/main/java/uy/santipdr/siege/client/SiegeTextFit.java")
+JAVA_TEST = read("tests/TextFitTest.java")
+
+# ------------------------------------------------------------------ version
+match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
+assert match, "falta la version"
+assert tuple(int(part) for part in match.group(1).split(".")) >= (5, 67, 0), match.group(1)
+assert 'assert version == "5.67.0"' in WORKFLOW
+
+# ----------------------------------------------------------- una sola idioma
+assert "public static boolean spanish()" in TEXT
+assert "public static String of(String es, String en)" in TEXT
+assert "return selected == null || selected.isEmpty() || selected.startsWith(\"es\");" in TEXT
+
+# Nadie más decide el idioma leyendo el LanguageManager directamente.
+offenders = []
+for path in CLIENT.glob("*.java"):
+    if path.name == "SiegeUiText.java":
+        continue
+    source = path.read_text(encoding="utf-8")
+    if "getLanguageManager()" in source:
+        offenders.append(path.name)
+assert not offenders, f"pantallas que deciden el idioma por su cuenta: {offenders}"
+
+# Los helpers locales existen, pero delegan.
+for path in CLIENT.glob("*Screen*.java"):
+    source = path.read_text(encoding="utf-8")
+    for pattern in ("return minecraft != null && minecraft.getLanguageManager()",
+                    'getSelected().startsWith("es_") ? es : en'):
+        assert pattern not in source, f"{path.name}: helper de idioma copiado"
+
+# --------------------------------------------------------- un solo recorte
+assert "public static String cut(String value, int width)" in FIT
+assert "public static String cut(Font font, String value, int width)" in FIT
+assert "public static String cutPlain(String value, int width)" in FIT
+assert 'private static final String ELLIPSIS = "…";' in FIT
+# Las reglas de borde están escritas una sola vez.
+assert "if (value == null || value.isEmpty() || width <= 0) return \"\";" in FIT
+assert "if (font.width(value) <= width) return value;" in FIT
+assert "if (width <= ellipsis) return font.plainSubstrByWidth(value, width);" in FIT
+
+copies = []
+for path in CLIENT.glob("*.java"):
+    if path.name == "SiegeTextFit.java":
+        continue
+    source = path.read_text(encoding="utf-8")
+    if "plainSubstrByWidth" in source:
+        # SiegeButton puede seguir usando el ancho para su propio layout, pero no
+        # debe reimplementar el recorte.
+        copies.append(path.name)
+assert not copies, f"recortes de texto copiados: {copies}"
+
+# Cada pantalla que tenía su propio fit ahora delega.
+delegating = 0
+for path in CLIENT.glob("*.java"):
+    source = path.read_text(encoding="utf-8")
+    if "SiegeTextFit.cut(" in source:
+        delegating += 1
+assert delegating >= 15, f"pantallas que delegan el recorte: {delegating}"
+
+# --------------------------------------------------------------- contratos
+for required in ("ancho 0 no muestra nada", "lo que no entra termina en puntos",
+                 "sin lugar para puntos no se agregan", "el idioma es coherente"):
+    assert required in JAVA_TEST, f"falta la prueba {required!r}"
+assert "tests/TextFitTest.java" in WORKFLOW
+assert "TextFitTest" in WORKFLOW
+assert "src/main/java/uy/santipdr/siege/client/SiegeTextFit.java" in WORKFLOW
+assert "python3 tests/test_release_567.py" in WORKFLOW
+
+print("SIEGE 5.67 idioma y recorte de texto unicos pasaron")

@@ -173,7 +173,7 @@ public final class SiegeVanillaChrome {
 
         if (width >= 50) {
             int titleMax = Math.max(1, width - sideReserve * 2);
-            String center = font.plainSubstrByWidth("SIEGE // " + familyLabel(family), titleMax);
+            String center = SiegeTextFit.cutPlain("SIEGE // " + familyLabel(family), titleMax);
             g.drawCenteredString(font, center, width / 2, 6, titleColor);
         }
 
@@ -201,7 +201,7 @@ public final class SiegeVanillaChrome {
         var font = Minecraft.getInstance().font;
         int x = screen.width < 420 ? 8 : 14;
         int max = Math.max(1, screen.width - x * 2 - 6);
-        String clipped = font.plainSubstrByWidth(note, max);
+        String clipped = SiegeTextFit.cutPlain(note, max);
         int right = Math.min(screen.width - x, x + font.width(clipped) + 8);
         g.fill(x, y, right, y + 10, SiegeConfig.highContrast ? 0xFF101214 : 0xEF18191B);
         g.fill(x, y, x + 2, y + 10, accent);
@@ -315,6 +315,6 @@ public final class SiegeVanillaChrome {
 
     private static boolean spanish() {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
+        return SiegeUiText.spanish();
     }
 }

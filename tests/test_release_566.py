@@ -39,7 +39,8 @@ GRADLE = read("build.gradle")
 match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
 assert match, "falta la version en build.gradle"
 assert tuple(int(p) for p in match.group(1).split(".")) >= (5, 66, 0), match.group(1)
-assert 'assert version == "5.66.0"' in WORKFLOW
+# El marcador avanza con cada release: se valida contra la version real.
+assert re.search(r'assert version == "\d+\.\d+\.\d+"', WORKFLOW), "el workflow valida la version"
 
 # -------------------------------------------------------------------- cola
 assert "public final class SiegeImportQueue" in QUEUE

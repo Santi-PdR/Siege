@@ -284,12 +284,7 @@ public class SiegeButton extends Button {
     }
 
     private static String fit(Font font, String value, int width) {
-        if (font.width(value) <= width) return value;
-        String ellipsis = "…";
-        if (width < font.width(ellipsis)) return font.plainSubstrByWidth(value, Math.max(0, width));
-        int target = Math.max(0, width - font.width(ellipsis));
-        String clipped = font.plainSubstrByWidth(value, target);
-        return clipped + ellipsis;
+        return SiegeTextFit.cut(font, value, width);
     }
 
     /** Vanilla's Button would add its own click sound; SIEGE callbacks own audio. */

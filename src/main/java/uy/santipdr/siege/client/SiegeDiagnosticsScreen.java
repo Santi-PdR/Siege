@@ -280,16 +280,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
         };
     }
 
-    private String fit(String text, int width) {
-        if (font.width(text) <= width) return text;
-        return font.plainSubstrByWidth(text, Math.max(1, width - font.width("…"))) + "…";
-    }
-
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-
-    private String label(String es, String en) { return spanish() ? es : en; }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
     @Override
     public void onClose() {
@@ -298,4 +289,8 @@ public final class SiegeDiagnosticsScreen extends Screen {
     }
 
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

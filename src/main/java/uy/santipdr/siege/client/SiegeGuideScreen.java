@@ -59,7 +59,8 @@ public final class SiegeGuideScreen extends Screen {
                 SiegeGuideData.Category.INSPIRATIONS);
     }
 
-    private boolean es() { return minecraft.getLanguageManager().getSelected().startsWith("es_"); }
+    private boolean spanish() { return SiegeUiText.spanish(); }
+
     private String label(String spanish, String english) { return es() ? spanish : english; }
     private Component text(String spanish, String english) { return Component.literal(label(spanish, english)); }
 
@@ -250,9 +251,9 @@ public final class SiegeGuideScreen extends Screen {
         SiegeTheme.panel(g, a.x(), a.y(), a.w(), a.h(), mode == Mode.ARMORY ? SiegeTheme.GOLD : SiegeTheme.RED);
         g.enableScissor(a.x() + 2, a.y() + 2, a.right() - 2, a.bottom() - 2);
         if (entry == null) {
-            g.drawString(font, font.plainSubstrByWidth(label("SIN RESULTADOS", "NO RESULTS"), a.w() - 16), a.x() + 8, a.y() + 8, SiegeTheme.MUTED, false);
+            g.drawString(font, SiegeTextFit.cutPlain(label("SIN RESULTADOS", "NO RESULTS"), a.w() - 16), a.x() + 8, a.y() + 8, SiegeTheme.MUTED, false);
         } else if (locked()) {
-            g.drawString(font, font.plainSubstrByWidth(label("DESENLACE · SPOILERS", "OUTCOME · SPOILERS"), a.w() - 16), a.x() + 8, a.y() + 6, SiegeTheme.GOLD, false);
+            g.drawString(font, SiegeTextFit.cutPlain(label("DESENLACE · SPOILERS", "OUTCOME · SPOILERS"), a.w() - 16), a.x() + 8, a.y() + 6, SiegeTheme.GOLD, false);
         } else {
             for (Block block : blocks) {
                 int y = a.y() + 8 + block.y() - scroll;

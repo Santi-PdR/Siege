@@ -15,7 +15,7 @@ public final class SiegeCommandStrip {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null) return;
 
-        boolean spanish = minecraft.getLanguageManager().getSelected().startsWith("es_");
+        boolean spanish = SiegeUiText.spanish();
         SiegeClientProfile.Profile profile = SiegeRuntimeStatus.profile();
         int accent = SiegeClientProfile.accent(profile);
         int health = SiegeRuntimeStatus.healthAccent();
@@ -72,7 +72,7 @@ public final class SiegeCommandStrip {
         int rightWidth = font.width(healthText);
         int rightX = x + width - 6 - rightWidth;
         int centerSpace = Math.max(1, rightX - leftX - 10);
-        String left = font.plainSubstrByWidth(detail, centerSpace);
+        String left = SiegeTextFit.cutPlain(detail, centerSpace);
         g.drawString(font, left, leftX, y + 3, SiegeConfig.highContrast ? 0xFFFFFFFF : 0xFFC7CDD1, false);
         g.drawString(font, healthText, rightX, y + 3, health, false);
         g.pose().popPose();
