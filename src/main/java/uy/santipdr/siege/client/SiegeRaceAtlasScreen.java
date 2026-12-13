@@ -314,11 +314,12 @@ public final class SiegeRaceAtlasScreen extends Screen {
         int current = Math.max(0, visible.indexOf(selected));
         int next = Math.max(0, Math.min(visible.size() - 1, current + delta));
         if (next == current && selected != null) return;
-        listOffset = SiegeListKeys.reveal(listOffset, next, rows.size());
+        // El desplazamiento vive en 'offset' y la lista se rearma en refresh().
+        offset = SiegeListKeys.reveal(offset, next, rows.size());
         selected = visible.get(next);
         detailOffset = 0;
         SiegeUiSounds.selection();
-        refreshRows();
+        refresh();
     }
 
     /**
