@@ -29,9 +29,13 @@ public record SiegePersonalTrack(String id, String title, String link, String fi
     public boolean hasFile() { return !fileName.isEmpty(); }
 
     public State state(Path musicRoot) {
+        return state(musicRoot, null);
+    }
+
+    public State state(Path musicRoot, java.util.List<Path> folderSnapshot) {
         if (id.isEmpty() || title.isEmpty()) return State.INVALID;
         if (fileName.isEmpty()) return hasLink() ? State.PENDING : State.INVALID;
-        Path resolved = resolve(musicRoot);
+        Path resolved = resolve(musicRoot, folderSnapshot);
         if (resolved == null) return State.MISSING_FILE;
         return mixableName(fileName) ? State.READY : State.NEEDS_CONVERSION;
     }
@@ -50,6 +54,19 @@ public record SiegePersonalTrack(String id, String title, String link, String fi
 
     /** Resolves inside the personal music folder only; never escapes it. */
     public Path resolve(Path musicRoot) {
+        return resolve(musicRoot, null);
+    }
+
+    /**
+     * Igual que {@link #resolve(Path)} pero reciclando el listado de la carpeta
+     * del cuadro de ese momento.
+     *
+     * Sin el listado, cada tema que no coincide exacto lista la carpeta entera
+     * para buscar por mayusculas; con 20 filas dibujadas son decenas de listados
+     * por segundo dentro del dibujo. La pantalla arma el listado una vez por
+     * cuadro y lo pasa aca.
+     */
+    public Path resolve(Path musicRoot, java.util.List<Path> folderSnapshot) {
         if (musicRoot == null || fileName.isEmpty() || !playableName(fileName)) return null;
         Path root = musicRoot.normalize();
         // El nombre se guarda en minúsculas, pero el archivo del jugador puede
@@ -59,6 +76,12 @@ public record SiegePersonalTrack(String id, String title, String link, String fi
         Path candidate = root.resolve(fileName).normalize();
         if (!candidate.startsWith(root)) return null;
         if (java.nio.file.Files.isRegularFile(candidate)) return candidate;
+        if (folderSnapshot != null) {
+            for (Path entry : folderSnapshot) {
+                if (entry.getFileName().toString().equalsIgnoreCase(fileName)) return entry;
+            }
+            return null;
+        }
         try (var files = java.nio.file.Files.list(root)) {
             for (Path entry : files.toList()) {
                 if (!java.nio.file.Files.isRegularFile(entry)) continue;

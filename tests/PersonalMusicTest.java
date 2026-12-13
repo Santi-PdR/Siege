@@ -39,6 +39,7 @@ public final class PersonalMusicTest {
         healingAndOrphans();
         modes();
         importers();
+        toolchain();
         wavAndMixer();
     }
 
@@ -159,16 +160,82 @@ public final class PersonalMusicTest {
         check(source.contains("synchronized (PCM_LOCK)"), "PCM sector guarded between threads");
     }
 
+    /**
+     * La instalacion automatica es lo que hace que la musica funcione sin que
+     * el jugador tenga que preparar nada: se prueba la eleccion de binario por
+     * sistema, la validacion de firma y que el comando use lo instalado.
+     */
+    private static void toolchain() throws Exception {
+        SiegeAudioToolchain.resetForTests();
+        java.util.List<SiegeAudioToolchain.Download> plan = SiegeAudioToolchain.plan();
+        check(plan.size() <= 2, "plan acotado a dos descargas");
+        for (SiegeAudioToolchain.Download download : plan) {
+            check(download.url().startsWith("https://"), "solo https: " + download.url());
+            check(!download.fileName().isBlank(), "nombre de archivo");
+            if (download.tool() == SiegeAudioToolchain.Tool.FFMPEG) {
+                check(download.gzip(), "ffmpeg se publica comprimido");
+                check(download.url().contains("/ffmpeg-"), "url de ffmpeg-static: " + download.url());
+            } else {
+                check(download.url().contains("/yt-dlp"), "url de yt-dlp: " + download.url());
+            }
+        }
+        // Firmas de ejecutables: lo que baja GitHub tiene que ser un binario.
+        check(SiegeAudioToolchain.looksExecutable(
+                new byte[]{0x7F, 'E', 'L', 'F', 2, 1}, false), "ELF aceptado");
+        check(SiegeAudioToolchain.looksExecutable(
+                new byte[]{(byte) 0xCF, (byte) 0xFA, (byte) 0xED, (byte) 0xFE}, false), "Mach-O aceptado");
+        check(SiegeAudioToolchain.looksExecutable(
+                new byte[]{'M', 'Z', (byte) 0x90, 0}, false), "PE aceptado");
+        check(SiegeAudioToolchain.looksExecutable(
+                new byte[]{(byte) 0x1F, (byte) 0x8B, 8, 0}, true), "gzip aceptado");
+        check(!SiegeAudioToolchain.looksExecutable(
+                "<html>404</html>".getBytes(java.nio.charset.StandardCharsets.UTF_8), false),
+                "una pagina de error no es un ejecutable");
+        check(!SiegeAudioToolchain.looksExecutable(new byte[0], false), "archivo vacio rechazado");
+
+        // Con un binario administrado presente, el comando lo usa a el.
+        java.nio.file.Path tools = SiegeAudioToolchain.toolsDir();
+        java.nio.file.Files.createDirectories(tools);
+        String name = SiegeAudioToolchain.executableNames(SiegeAudioToolchain.Tool.FFMPEG).get(0);
+        java.nio.file.Path fake = tools.resolve(name);
+        java.nio.file.Files.write(fake, new byte[]{0x7F, 'E', 'L', 'F'});
+        try {
+            check(SiegeAudioToolchain.managed(SiegeAudioToolchain.Tool.FFMPEG).equals(fake),
+                    "el binario instalado se detecta");
+            check(SiegeAudioImporter.fileCommand(Path.of("/tmp/i.ogg"), Path.of("/tmp/o.wav")).get(0)
+                    .equals(fake.toAbsolutePath().toString()), "el comando sale de la carpeta administrada");
+        } finally {
+            java.nio.file.Files.deleteIfExists(fake);
+        }
+        check(!SiegeAudioToolchain.describe(false).isEmpty(), "hay texto de estado");
+
+        // Dos imports con el mismo titulo no pueden pisarse: reserveTarget crea
+        // el archivo o falla, y el segundo toma el siguiente sufijo.
+        java.nio.file.Path music = java.nio.file.Files.createTempDirectory("siege-reserve-");
+        java.nio.file.Path first = SiegeAudioImporter.reserveTarget(music, "tema");
+        java.nio.file.Path second = SiegeAudioImporter.reserveTarget(music, "tema");
+        check(!first.equals(second), "dos reservas no comparten archivo");
+        check(first.getFileName().toString().equals("tema.wav"), "primer nombre limpio");
+        check(second.getFileName().toString().equals("tema-2.wav"), "segundo nombre con sufijo");
+        check(java.nio.file.Files.exists(first) && java.nio.file.Files.exists(second),
+                "las reservas existen en disco");
+        SiegeAudioToolchain.resetForTests();
+    }
+
     private static void importers() {
         List<String> command = SiegeAudioImporter.linkCommand(Path.of("/tmp/out"), "https://youtu.be/abc");
-        check(command.get(0).equals("yt-dlp"), "import uses yt-dlp");
+        // El primer argumento es el binario administrado si SIEGE ya lo instalo,
+        // y si no el nombre suelto que se resuelve por PATH.
+        check(java.nio.file.Path.of(command.get(0)).getFileName().toString().startsWith("yt-dlp"),
+                "import uses yt-dlp: " + command.get(0));
         check(command.contains("--extract-audio") && command.contains("wav"), "import extracts wav");
         check(command.contains("--no-playlist"), "playlist expansion disabled");
         check(command.get(command.size() - 1).equals("https://youtu.be/abc"), "link is the last argument");
         check(command.contains("ffmpeg:-ac 2 -ar 44100"), "output format pinned");
 
         List<String> convert = SiegeAudioImporter.fileCommand(Path.of("/tmp/in.ogg"), Path.of("/tmp/out.wav"));
-        check(convert.get(0).equals("ffmpeg"), "conversion uses ffmpeg");
+        check(java.nio.file.Path.of(convert.get(0)).getFileName().toString().startsWith("ffmpeg"),
+                "conversion uses ffmpeg: " + convert.get(0));
         check(convert.contains("pcm_s16le"), "conversion targets PCM16");
 
         check(SiegeAudioImporter.safeFileBase("Tale of a Cruel World!", "x").equals("tale-of-a-cruel-world"),

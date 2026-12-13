@@ -284,15 +284,12 @@ public final class SiegeSettingsScreen extends Screen {
                 add(toggle(label("ATAJOS EN PARTIDA", "HOTKEYS IN GAME"), () -> SiegeConfig.copyPasteEnabled,
                         () -> { SiegeConfig.copyPasteEnabled = !SiegeConfig.copyPasteEnabled; SiegeConfig.save(); },
                         SiegeTheme.CYAN, h), y); y += h + gap;
+                // Un solo boton para la tecla de apertura: antes habia dos que
+                // hacian exactamente lo mismo y una frase larga que se cortaba.
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
                         "ABRIR: ", "OPEN: ") + SiegeCopyPasteLibrary.keyLabel(
                         SiegeCopyPasteKeys.openKeyBinding(), spanish()) + label(" · CAMBIAR", " · CHANGE")),
                         b -> captureCopyPasteOpenKey(b), SiegeTheme.GOLD).withIcon("settings"), y);
-                y += h + gap;
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
-                        "TECLA DE APERTURA EN CONTROLES", "OPEN KEY IN CONTROLS")),
-                        b -> { SiegeUiSounds.click(); captureCopyPasteOpenKey(b); }, SiegeTheme.GOLD)
-                        .withIcon("settings"), y);
                 y += h + gap;
             }
             case SYSTEM -> {

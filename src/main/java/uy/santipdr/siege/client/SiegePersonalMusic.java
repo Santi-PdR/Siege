@@ -149,6 +149,18 @@ public final class SiegePersonalMusic {
         toolsCheckedAt = System.currentTimeMillis();
     }
 
+    /**
+     * Relee la toolchain sin tocar la lista ni avisar a las pantallas.
+     *
+     * La llama el instalador cuando termina: en ese momento las herramientas
+     * ya existen, pero todavia no hay ningun tema nuevo. Relee y no dispara
+     * onChange para no reconstruir el cuadro por un cambio que no cambia nada
+     * de lo que el jugador ve en la lista.
+     */
+    public static void refreshToolsQuietly() {
+        refreshTools();
+    }
+
     public static boolean importRunning() {
         return activeJob != null && activeJob.running();
     }
