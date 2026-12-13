@@ -537,3 +537,21 @@ assert "visibleRows" in lay and "fits(" in lay, "la geometria de la paleta no se
 assert "PALETA DE ACCIONES" in scr
 
 print("SIEGE 5.67 paleta Ctrl+K desde cualquier pantalla")
+
+# ---------------- Crear mundo conserva todas las opciones de Minecraft
+chrome = (CLIENT / "SiegeVanillaChrome.java").read_text(encoding="utf-8")
+assert "foreignRenderable" in chrome, \
+    "las pestanas de Crear mundo no son widgets: hay que ver el resto de los hijos"
+assert "NativeFamily.WORLD" in chrome and "foreignRenderable && family(screen)" in chrome, \
+    "un flujo de mundo con controles propios debe conservar la banda superior"
+assert "ARCHIVOS DE MUNDO · OPCIONES DE MINECRAFT SIN CAMBIOS" in chrome
+assert "if (SiegeVanillaChrome.topBandBusy(screen)) return;" in (CLIENT / "SiegeCommandStrip.java").read_text(encoding="utf-8"), \
+    "la tira de mando sigue pintandose en Crear mundo"
+assert "if (owned(screen)) SiegeCommandStrip.render(screen, g);" in theme, \
+    "la tira de mando debe quedarse en las pantallas de SIEGE"
+# Ninguna opcion de Minecraft se oculta desde el aviso de pestanas.
+assert "hideNativeButton" in (CLIENT / "SiegeMenuPolicy.java").read_text(encoding="utf-8")
+for removed in ('"options.telemetry"', '"options.credits_and_attribution"'):
+    assert removed in (CLIENT / "SiegeMenuPolicy.java").read_text(encoding="utf-8")
+
+print("SIEGE 5.67 Crear mundo conserva las opciones de Minecraft")

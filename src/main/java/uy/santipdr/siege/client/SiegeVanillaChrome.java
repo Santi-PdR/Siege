@@ -202,20 +202,34 @@ public final class SiegeVanillaChrome {
         g.pose().popPose();
     }
 
-    /** La banda superior ya tiene controles del juego: SIEGE no la pinta. */
+    /**
+     * La banda superior ya tiene controles del juego: SIEGE no la pinta.
+     *
+     * Se miran los widgets visibles y, ademas, cualquier otro elemento de la
+     * pantalla que no sea un widget: Crear mundo compone sus pestanas con una
+     * barra de navegacion propia y, si solo se contaran los widgets, la banda
+     * parecia libre y la cabecera de SIEGE las tapaba.
+     */
     public static boolean topBandBusy(Screen screen) {
         java.util.List<Integer> xs = new java.util.ArrayList<>();
         java.util.List<Integer> ys = new java.util.ArrayList<>();
+        boolean foreignRenderable = false;
         for (var child : screen.children()) {
-            if (child instanceof AbstractWidget widget && widget.visible) {
+            if (child instanceof AbstractWidget widget) {
+                if (!widget.visible) continue;
                 xs.add(widget.getX());
                 ys.add(widget.getY());
+            } else {
+                foreignRenderable = true;
             }
         }
         int[] wx = new int[xs.size()];
         int[] wy = new int[ys.size()];
         for (int i = 0; i < wx.length; i++) { wx[i] = xs.get(i); wy[i] = ys.get(i); }
-        return SiegeMenuPolicy.topBandOccupied(screen.width, wx, wy);
+        if (SiegeMenuPolicy.topBandOccupied(screen.width, wx, wy)) return true;
+        // Una pantalla con elementos propios fuera de los widgets conserva su
+        // banda: es preferible una marca de esquina a perder controles.
+        return foreignRenderable && family(screen) == SiegeMenuPolicy.NativeFamily.WORLD;
     }
 
     /**
@@ -262,6 +276,9 @@ public final class SiegeVanillaChrome {
             case MOUSE -> es ? "ENTRADA · SENSIBILIDAD, SCROLL Y PUNTERO" : "INPUT · SENSITIVITY, SCROLL AND POINTER";
             case ACCESSIBILITY -> es ? "ACCESIBILIDAD · NARRACIÓN, SUBTÍTULOS Y EFECTOS" : "ACCESSIBILITY · NARRATION, SUBTITLES AND EFFECTS";
             case CONTROLS -> es ? "CONTROLES · ASIGNACIÓN Y RESPUESTA" : "CONTROLS · BINDINGS AND RESPONSE";
+            // Crear mundo: las pestanas son del juego y SIEGE se limita a la marca.
+            case WORLD -> es ? "ARCHIVOS DE MUNDO · OPCIONES DE MINECRAFT SIN CAMBIOS"
+                    : "WORLD FILES · MINECRAFT OPTIONS UNCHANGED";
             case LANGUAGE -> es ? "IDIOMA · INTERFAZ Y RECURSOS" : "LANGUAGE · INTERFACE AND RESOURCES";
             case PACKS -> es ? "PAQUETES · RECURSOS DEL CLIENTE" : "PACKS · CLIENT RESOURCES";
             case SYSTEM -> es ? "SISTEMA · PREFERENCIAS DEL CLIENTE" : "SYSTEM · CLIENT PREFERENCES";

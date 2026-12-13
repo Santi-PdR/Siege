@@ -187,7 +187,9 @@ public final class SiegeMenuThemeEvents {
         }
 
         SiegeScreenChrome.renderOverlay(screen, g);
-        if (!(screen instanceof SiegeTitleScreen)) SiegeCommandStrip.render(screen, g);
+        // La tira de mando es de las pantallas de SIEGE. En un flujo nativo de
+        // Minecraft ensuciaba Crear mundo y ademas se montaba sobre sus botones.
+        if (owned(screen)) SiegeCommandStrip.render(screen, g);
 
         if (transitionScreen != screen) {
             transitionScreen = screen;

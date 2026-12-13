@@ -189,6 +189,13 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     paginan, Esc cierra y un clic fuera también. Mientras CopyPasteMod espera una
     tecla, Ctrl+K es una tecla candidata y no abre nada.
 
+53. **Crear mundo recupera las opciones avanzadas**: las pestañas Mundo / Más /
+    Reglas no son widgets normales, así que la detección de "banda ocupada" no
+    las veía y la cabecera de SIEGE las tapaba. Ahora cualquier control propio de
+    la pantalla conserva la banda (SIEGE deja solo su marca de esquina), la tira
+    de mando deja de dibujarse en los flujos nativos y el pie de Crear mundo queda
+    libre. Ninguna opción de Minecraft se oculta: se quitó solo la tira de SIEGE.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

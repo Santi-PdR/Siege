@@ -12,6 +12,8 @@ public final class SiegeCommandStrip {
         boolean title = screen instanceof SiegeTitleScreen;
         boolean settings = screen instanceof SiegeSettingsScreen;
         if ((!title && !settings) || screen.width < (title ? 650 : 520) || screen.height < 260) return;
+        // En Crear mundo la banda pertenece al juego y el pie a sus botones.
+        if (SiegeVanillaChrome.topBandBusy(screen)) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null) return;
 
