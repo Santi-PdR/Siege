@@ -145,6 +145,12 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     superior, donde Minecraft pone Mundo / Más / Reglas. Ahora detecta controles
     propios ahí, no toca nada y deja su identidad como etiqueta de esquina.
 
+46. **El registro visual NOP se rehace**: la placa era un PNG de 320×180 de
+    1 KB con el texto incrustado y en un solo idioma; al dibujarla a 640×360
+    salía borrosa y repetía en inglés lo que la ficha ya decía. Ahora es una
+    retícula documental de 640×360 en RGB y el texto lo escribe la pantalla en el
+    idioma activo, con el código real de la unidad en vez de una frase genérica.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

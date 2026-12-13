@@ -622,7 +622,7 @@ public final class IntelScreenV3 extends Screen {
             int imageH = imageW * 9 / 16;
             int imageY = y + 37;
             portraitX = bodyRight - imageW; portraitY = imageY; portraitW = imageW; portraitH = imageH;
-            g.blit(portraitTexture(entry, bossFrame(entry)), portraitX, imageY, imageW, imageH, 0, 0, 640, 360, 640, 360);
+            drawPortrait(g, entry, portraitX, imageY, imageW, imageH, accent, ink, muted);
             g.fill(portraitX, imageY, portraitX + imageW, imageY + 1, accent);
             g.fill(portraitX, imageY + imageH - 1, portraitX + imageW, imageY + imageH, accent);
             g.fill(portraitX, imageY, portraitX + 1, imageY + imageH, accent);
@@ -634,7 +634,7 @@ public final class IntelScreenV3 extends Screen {
             int imageW = Math.min(inner, imageH * 16 / 9);
             imageH = imageW * 9 / 16;
             portraitX = bodyLeft + (inner - imageW) / 2; portraitY = detailBodyTop; portraitW = imageW; portraitH = imageH;
-            g.blit(portraitTexture(entry, bossFrame(entry)), portraitX, detailBodyTop, imageW, imageH, 0, 0, 640, 360, 640, 360);
+            drawPortrait(g, entry, portraitX, detailBodyTop, imageW, imageH, accent, ink, muted);
             g.fill(portraitX, portraitY, portraitX + portraitW, portraitY + 1, accent);
             g.fill(portraitX, portraitY + portraitH - 1, portraitX + portraitW, portraitY + portraitH, accent);
             detailBodyTop += imageH + 8;
@@ -855,6 +855,42 @@ public final class IntelScreenV3 extends Screen {
     private int bossFrame(IntelEntry entry) {
         if (!entry.category().equals("BOSS") || !SiegeConfig.animatedIntel || SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes) return 0;
         return Math.floorMod((int) (Math.max(0, System.currentTimeMillis() - entryChangedAt) / 450L), BOSS_FRAME_COUNT);
+    }
+
+    /**
+     * Dibuja el registro visual.
+     *
+     * Cuando la unidad no tiene imagen, antes se estiraba una placa de 320x180
+     * con el texto ya incrustado (y en un solo idioma): al pasar a 640x360 se veia
+     * borrosa y repetia en ingles lo que la ficha ya dice. Ahora la placa es de
+     * 640x360 sin texto y lo escribe esta pantalla, en el idioma activo y con el
+     * codigo real en lugar de una frase inventada.
+     */
+    private void drawPortrait(GuiGraphics g, IntelEntry entry, int x, int y, int w, int h,
+                              int accent, int ink, int muted) {
+        ResourceLocation texture = portraitTexture(entry, bossFrame(entry));
+        g.blit(texture, x, y, w, h, 0, 0, 640, 360, 640, 360);
+        if (!SiegePortraits.isPlaceholder(texture)) return;
+        // La placa deja libre la banda superior y el pie; el resto es reticula.
+        int pad = Math.max(4, w / 34);
+        int top = y + Math.max(9, h * 26 / 360);
+        String header = SiegeTextFit.cutPlain(spanish() ? "REGISTRO VISUAL NOP" : "NOP VISUAL RECORD",
+                Math.max(20, w - pad * 2));
+        g.drawString(font, header, x + pad, top, accent, false);
+        String code = SiegeTextFit.cutPlain(entry.code(), Math.max(16, w - pad * 2));
+        int codeX = x + w - pad - font.width(code);
+        if (codeX > x + pad + font.width(header) + 6) g.drawString(font, code, codeX, top, muted, false);
+
+        int boxTop = y + h * 74 / 360;
+        int boxBottom = y + h * 268 / 360;
+        String line1 = SiegeTextFit.cutPlain(spanish() ? "SIN REGISTRO VISUAL" : "NO VISUAL RECORD",
+                Math.max(20, w - pad * 2));
+        String line2 = SiegeTextFit.cutPlain(spanish() ? "No se recuperó imagen de esta unidad."
+                        : "No image was recovered for this unit.",
+                Math.max(20, w - pad * 2));
+        int baseY = boxTop + (boxBottom - boxTop) / 2 - 12;
+        g.drawString(font, line1, x + (w - font.width(line1)) / 2, baseY, ink, false);
+        g.drawString(font, line2, x + (w - font.width(line2)) / 2, baseY + 12, muted, false);
     }
 
     private ResourceLocation portraitTexture(IntelEntry entry, int frame) {

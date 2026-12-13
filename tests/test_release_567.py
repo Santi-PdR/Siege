@@ -424,3 +424,21 @@ assert "GROUP_H" in settings, "no hay separadores de bloque"
 assert "CONTROLES NATIVOS DE MINECRAFT" in settings, "los controles nativos no se alcanzan"
 
 print("SIEGE 5.67 ajustes en cinco secciones")
+
+# ---------------- registro visual NOP nitido y en el idioma activo
+import struct
+placeholder = ROOT / "src/main/resources/assets/siege/textures/gui/intel/placeholder/classified.png"
+data = placeholder.read_bytes()
+width, height = struct.unpack(">II", data[16:24])
+assert (width, height) == (640, 360), f"la placa NOP debe medir 640x360, mide {width}x{height}"
+assert data[24] == 8 and data[25] == 2, "la placa NOP debe ser PNG RGB de 8 bits"
+assert len(data) < 60_000, f"la placa NOP no debe recuperar el texto incrustado ({len(data)} bytes)"
+assert width == 640 and "640, 360, 640, 360" in (CLIENT / "IntelScreenV3.java").read_text(encoding="utf-8")
+intel = (CLIENT / "IntelScreenV3.java").read_text(encoding="utf-8")
+assert "drawPortrait(" in intel, "la ficha no sabe dibujar la placa vacia"
+assert 'spanish() ? "REGISTRO VISUAL NOP" : "NOP VISUAL RECORD"' in intel
+assert 'spanish() ? "SIN REGISTRO VISUAL" : "NO VISUAL RECORD"' in intel
+portraits = (CLIENT / "SiegePortraits.java").read_text(encoding="utf-8")
+assert "isPlaceholder(" in portraits, "no se distingue la placa vacia de una imagen real"
+
+print("SIEGE 5.67 placa de registro visual NOP en 640x360 y en dos idiomas")
