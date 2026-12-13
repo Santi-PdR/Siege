@@ -128,6 +128,11 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     los diez botones (cinco perfiles y cinco acciones) no respondían a nada que no
     fuera el mouse, y el encabezado ahora lo dice.
 
+42. **La galería de fondos se recorre con teclado**: ←/→ eligen, AvPág/RePág
+    cambian de página, Inicio/Fin van al primero y al último, y F fija el fondo.
+    Además, cambiar de página ahora lleva la selección a esa página: antes se
+    cambiaba la ventana y quedaba elegido un fondo que no se estaba viendo.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

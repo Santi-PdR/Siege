@@ -142,6 +142,15 @@ public final class SiegeSceneScreen extends Screen {
         int next = Math.max(0, Math.min(lastPage, page + direction));
         if (next == page) return;
         page = next;
+        // Cambiar de pagina con el teclado movia la ventana pero dejaba la
+        // seleccion en otra hoja: F fijaba algo que no se estaba viendo. La
+        // seleccion viaja con la pagina.
+        int first = next * layout.capacity();
+        if (first != index && first < SiegeBackgrounds.count()) {
+            previousIndex = index;
+            index = first;
+            changedAt = System.currentTimeMillis();
+        }
         refresh();
         SiegeUiSounds.click();
     }
@@ -182,7 +191,10 @@ public final class SiegeSceneScreen extends Screen {
                 : SiegeConfig.selectedScene == index ? label("FIJADO", "PINNED")
                 : index == liveScene ? label("EN USO", "IN USE") : label("SIN APLICAR", "NOT APPLIED");
         String heading = String.format("%02d / %02d  ·  %s", index + 1, SiegeBackgrounds.count(), SiegeBackgrounds.name(index, spanish()));
-        g.drawString(font, SiegeTextFit.cutPlain(heading, width - 82), 8, 36, 0xFFF0EEE8, false);
+        String keys = cleanView ? "" : label("   ·   ←→ ELEGIR · RE PÁG CAMBIA PÁGINA · F FIJA",
+                "   ·   ←→ PICK · PG DN CHANGES PAGE · F PINS");
+        String line = SiegeTextFit.cutPlain(heading + keys, width - 82);
+        g.drawString(font, line, 8, 36, 0xFFF0EEE8, false);
         String detail = state + "  ·  " + SiegeBackgrounds.sourceTag(index, spanish()) + "  ·  "
                 + SiegeBackgrounds.sceneTag(index, spanish()) + "  ·  " + label("GALERÍA", "GALLERY") + " " + (page + 1) + "/"
                 + ((SiegeBackgrounds.count() + layout.capacity() - 1) / layout.capacity());
@@ -193,13 +205,28 @@ public final class SiegeSceneScreen extends Screen {
         SiegeUiSounds.updateHover(children());
     }
 
+    /**
+     * Teclado de la galeria de fondos.
+     *
+     * Antes solo Esc y el foco de botones: para elegir un fondo habia que usar el
+     * mouse sobre las miniaturas. Las flechas recorren la seleccion, AvPag/RePag
+     * cambian de pagina y F fija el fondo, como el boton FIJAR.
+     */
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         if (key == GLFW.GLFW_KEY_ESCAPE) {
             if (cleanView) toggleCleanView(); else onClose();
             return true;
         }
-        return cleanView || super.keyPressed(key, scanCode, modifiers);
+        if (cleanView) return super.keyPressed(key, scanCode, modifiers);
+        if (key == GLFW.GLFW_KEY_LEFT) { step(-1); return true; }
+        if (key == GLFW.GLFW_KEY_RIGHT) { step(1); return true; }
+        if (key == GLFW.GLFW_KEY_PAGE_UP) { changePage(-1); return true; }
+        if (key == GLFW.GLFW_KEY_PAGE_DOWN) { changePage(1); return true; }
+        if (key == GLFW.GLFW_KEY_HOME) { select(0); return true; }
+        if (key == GLFW.GLFW_KEY_END) { select(SiegeBackgrounds.count() - 1); return true; }
+        if (key == GLFW.GLFW_KEY_F) { pinCurrent(); return true; }
+        return super.keyPressed(key, scanCode, modifiers);
     }
     @Override
     public boolean mouseScrolled(double x, double y, double delta) {

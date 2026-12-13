@@ -386,3 +386,13 @@ assert 'label("←→ PERFIL · ENTER APLICA", "←→ PROFILE · ENTER APPLIES"
     "no se dice que las flechas cambian de perfil"
 
 print("SIEGE 5.67 centro de comando con teclado para perfiles")
+
+# ------------------------------ la galeria de fondos se recorre con teclado
+scene = (CLIENT / "SiegeSceneScreen.java").read_text(encoding="utf-8")
+for key in ("GLFW_KEY_LEFT", "GLFW_KEY_RIGHT", "GLFW_KEY_PAGE_UP", "GLFW_KEY_PAGE_DOWN",
+            "GLFW_KEY_HOME", "GLFW_KEY_END", "GLFW_KEY_F"):
+    assert key in scene, f"la galeria no responde a {key}"
+assert 'label("   ·   ←→ ELEGIR · RE PÁG CAMBIA PÁGINA · F FIJA"' in scene, "no se dicen las teclas"
+assert "int first = next * layout.capacity();" in scene, "cambiar de pagina no lleva la seleccion"
+
+print("SIEGE 5.67 galeria de fondos con teclado")
