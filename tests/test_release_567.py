@@ -324,3 +324,10 @@ settings_source = (CLIENT / "SiegeSettingsScreen.java").read_text(encoding="utf-
 assert "lastBackupName()" in settings_source, "Ajustes no dice donde quedo la copia"
 
 print("SIEGE 5.67 restablecer deja copia fechada")
+
+# ------------------------------ el diagnostico dice que hace Enter y hasta donde llega
+diag = (CLIENT / "SiegeDiagnosticsScreen.java").read_text(encoding="utf-8")
+assert 'label("ENTER: ", "ENTER: ")' in diag, "el diagnostico no dice que hace Enter"
+assert "SiegeTextFit.cutPlain(detail" in diag, "el detalle del encabezado no se acota"
+
+print("SIEGE 5.67 diagnostico explica la tecla de reparacion")

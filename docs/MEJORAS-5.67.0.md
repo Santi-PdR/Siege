@@ -99,6 +99,10 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
     carpeta `config`, y la pantalla dice su nombre: deshacer ya no depende de
     haber respaldado antes a mano.
 
+36. **El diagnóstico dice qué hace Enter** sobre el hallazgo elegido, con el
+    nombre de la reparación, y el encabezado se corta al ancho real en vez de
+    desbordar sobre el botón de la derecha.
+
 ## Pendiente en esta tanda
 
 Se sigue sumando hasta llegar a la tanda acordada antes de publicar. Lo que

@@ -139,7 +139,15 @@ public final class SiegeDiagnosticsScreen extends Screen {
         int w = panelW - 22;
         String detail = SiegeDiagnosticReport.priorityLabel(highestSeverity(), spanish()) + " · "
                 + SiegeDiagnosticReport.readiness() + "%";
-        SiegeScreenChrome.renderHeader(g, this, x, panelY + 7, w, detail);
+        // El encabezado dice que hace Enter con el hallazgo elegido: la tecla
+        // existe desde 5.67 y sin esta linea nadie se entera.
+        SiegeDiagnosticReport.Entry chosen = selectedEntry();
+        if (chosen != null && chosen.recovery() != SiegeDiagnosticReport.Recovery.NONE) {
+            detail += " · " + label("ENTER: ", "ENTER: ") + recoveryLabel(chosen.recovery());
+        }
+        // La linea puede crecer con la tecla de reparacion: se corta al ancho del
+        // encabezado en vez de desbordar sobre el boton de la derecha.
+        SiegeScreenChrome.renderHeader(g, this, x, panelY + 7, w, SiegeTextFit.cutPlain(detail, Math.max(40, w - 8)));
 
         int critical = SiegeDiagnosticReport.errors(spanish());
         int attention = SiegeDiagnosticReport.warnings(spanish()) + SiegeDiagnosticReport.notices(spanish());
