@@ -239,9 +239,8 @@ public final class SiegeDiagnosticReport {
             out.add(e("LOG", spanish, "FALLOS INTERNOS", "INTERNAL FAULTS",
                     String.format(LANG, "%d fallo(s) en %s", SiegeFaults.total(), places),
                     String.format(LANG, "%d fault(s) in %s", SiegeFaults.total(), places),
-                    "El juego siguió andando; el fallo se descartó para no cortar nada.",
-                    "The game kept running; the fault was dropped so nothing breaks.",
-                    "El último: " + last, "The last one: " + last,
+                    "El último: " + last,
+                    "The last one: " + last,
                     "Si algo no funciona, reiniciá el juego y probá de nuevo; el fallo no se repite solo.",
                     "If something does not work, restart the game and try again; the fault does not repeat on its own.",
                     Severity.NOTICE, Recovery.NONE));

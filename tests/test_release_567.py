@@ -215,6 +215,48 @@ assert "SiegeFaults.recent()" in (CLIENT / "SiegeDiagnosticReport.java").read_te
     "el diagnostico no muestra los fallos registrados"
 
 print("SIEGE 5.67 fallos tragados con rastro y en el diagnostico")
+# ------------------- toda llamada a e() del informe lleva sus 12 argumentos
+report_source = (CLIENT / "SiegeDiagnosticReport.java").read_text(encoding="utf-8")
+import re as _re
+index = 0
+wrong_arity = []
+while True:
+    index = report_source.find('e("', index)
+    if index < 0:
+        break
+    depth, cursor, in_string = 0, report_source.index("(", index), False
+    while cursor < len(report_source):
+        character = report_source[cursor]
+        if character == '"' and report_source[cursor - 1] != "\\":
+            in_string = not in_string
+        if not in_string:
+            if character == "(":
+                depth += 1
+            elif character == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+        cursor += 1
+    inner = report_source[index + 2: cursor]
+    depth, args, in_string = 0, 1, False
+    for position, character in enumerate(inner):
+        if character == '"' and inner[position - 1] != "\\":
+            in_string = not in_string
+        if in_string:
+            continue
+        if character in "([":
+            depth += 1
+        elif character in ")]":
+            depth -= 1
+        elif character == "," and depth == 0:
+            args += 1
+    if args != 12:
+        wrong_arity.append(f"linea {report_source[:index].count(chr(10)) + 1} ({args} args)")
+    index = cursor
+
+assert not wrong_arity, "entradas del informe con aridad incorrecta: " + ", ".join(wrong_arity)
+print("SIEGE 5.67 entradas del diagnostico con los 12 argumentos de e()")
+
 
 
 # ---------------------------------------- la lista de mejoras existe y esta numerada
