@@ -237,8 +237,8 @@ public final class SiegeDiagnosticReport {
             String places = String.join(", ", SiegeFaults.places());
             String last = faults.get(0).toString();
             out.add(e("LOG", spanish, "FALLOS INTERNOS", "INTERNAL FAULTS",
-                    LANG.format("%d fallo(s) en %s", SiegeFaults.total(), places),
-                    LANG.format("%d fault(s) in %s", SiegeFaults.total(), places),
+                    String.format(LANG, "%d fallo(s) en %s", SiegeFaults.total(), places),
+                    String.format(LANG, "%d fault(s) in %s", SiegeFaults.total(), places),
                     "El juego siguió andando; el fallo se descartó para no cortar nada.",
                     "The game kept running; the fault was dropped so nothing breaks.",
                     "El último: " + last, "The last one: " + last,
