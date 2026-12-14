@@ -58,8 +58,8 @@ public final class IntelPortraitScreen extends Screen {
         }, SiegeTheme.RED));
         centerButton.setTooltip(Tooltip.create(text("Centrar sin cambiar el zoom", "Center without changing zoom")));
         fitButton.withIcon("image"); centerButton.withIcon("overview");
-        minus.setTooltip(Tooltip.create(text("Alejar la imagen", "Zoom out")));
-        plus.setTooltip(Tooltip.create(text("Ampliar la imagen", "Zoom in")));
+        minus.withShortcut("−").setTooltip(Tooltip.create(text("Alejar la imagen", "Zoom out")));
+        plus.withShortcut("+").setTooltip(Tooltip.create(text("Ampliar la imagen", "Zoom in")));
         fitButton.setTooltip(Tooltip.create(text("Centrar y mostrar el expediente completo", "Center and show the complete artwork")));
         refresh();
     }
@@ -144,6 +144,8 @@ public final class IntelPortraitScreen extends Screen {
                  org.lwjgl.glfw.GLFW.GLFW_KEY_UP, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN -> {
                 if (camera.zoom() <= 1.001) return true;
                 int step = (modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0 ? 60 : 20;
+                // Flecha izquierda descubre el borde izquierdo: la imagen se
+                // mueve a la derecha, igual que al arrastrarla con el puntero.
                 camera.drag(keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT ? step
                                 : keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT ? -step : 0,
                         keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_UP ? step
