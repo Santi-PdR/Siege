@@ -102,6 +102,9 @@ jobs:
         run: |
           # El mod se compila en el build de Forge; este paso es mas barato y
           # atrapa el error de llaves o de tipo a medio escribir en segundos.
+          # Si el runner no puede instalar tree-sitter, el script lo dice y sigue:
+          # la compilacion real de abajo es la que manda.
+          python3 -m pip install --quiet --disable-pip-version-check tree_sitter tree_sitter_java || true
           python3 tests/java_syntax.py
 
       - name: Compile-check navigation, personal music and CopyPasteMod
