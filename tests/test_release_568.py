@@ -81,7 +81,7 @@ print("SIEGE 5.68 la ficha de conocimiento abre con su indice")
 
 # ------------------------------------------------------- documentacion de 5.68
 changelog = (ROOT / "docs" / "CHANGELOG-5.68.0.md").read_text(encoding="utf-8")
-assert "SIEGE 5.68.0" in changelog and "sin publicar" in changelog
+assert "SIEGE 5.68.0" in changelog and "releases/tag/v5.68.0" in changelog
 mejoras = (ROOT / "docs" / "MEJORAS-5.68.0.md").read_text(encoding="utf-8")
 import re as _re
 numeros = [int(m.group(1)) for m in _re.finditer(r"(?m)^(\d+)\. \*\*", mejoras)]
