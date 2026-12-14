@@ -1,6 +1,6 @@
 {
-  "jar": "siege-menu-5.68.0.jar",
-  "version": "5.68.0",
-  "commit": "ccd940770dddc49c225727c46ec00ca20a9e39ba",
-  "sha256": "68718b0f0221f289f1f607c4109ec21719e89113c9fab48359a278aa2bdd8e42"
+  "jar": "siege-menu-5.70.0.jar",
+  "version": "5.70.0",
+  "commit": "b8c9024a575d33bad02f4db6a3d162301466be3e",
+  "sha256": "342584cb2456f4f7fd91871f11f132f67e265696822697a349fe6e775202b4fa"
 }
