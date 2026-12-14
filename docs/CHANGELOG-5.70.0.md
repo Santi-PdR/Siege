@@ -1,6 +1,6 @@
 # SIEGE 5.70.0 — el menú se explica y se opera solo
 
-**Estado:** en curso (rama `arena/20949bf6-siege`, pendiente de publicación).
+**Versión:** `5.70.0`.
 
 Esta tanda tiene un solo tema: **ninguna función del menú depende de adivinar una
 tecla, y el estado del cliente se lee igual en todas las pantallas**. No agrega
@@ -109,7 +109,7 @@ recordarlo.
 
 ## Instalación
 
-Pendiente de publicación. Para probar la rama antes de publicar:
+Para probar una rama antes de publicarla:
 
 ```
 bash scripts/fetch-branch-jar.sh arena/20949bf6-siege ~/Descargas

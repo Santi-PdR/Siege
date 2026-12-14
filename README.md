@@ -175,7 +175,7 @@ Un PR no se considera listo sólo porque el código compile: también deben pasa
 
 ## Documentación actual
 
-- [Cambios de SIEGE 5.70](docs/CHANGELOG-5.70.0.md) (en curso)
+- [Cambios de SIEGE 5.70](docs/CHANGELOG-5.70.0.md)
 - [Cambios de SIEGE 5.68](docs/CHANGELOG-5.68.0.md)
 - [Cambios de SIEGE 5.67](docs/CHANGELOG-5.67.0.md)
 - [Cambios de SIEGE 5.66](docs/CHANGELOG-5.66.0.md)
