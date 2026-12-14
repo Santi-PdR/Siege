@@ -187,7 +187,9 @@ jobs:
           $report faults javac -Xlint:-options -d build/fault-tests $stub_sources $core_sources tests/FaultsTest.java
           $report faults-run java -cp build/fault-tests FaultsTest
           mkdir -p build/hints-tests
-          $report keyhints javac -Xlint:-options -d build/hints-tests $stub_sources $core_sources tests/KeyHintsTest.java
+          # La ayuda y el estado se dibujan con SiegeTheme: se compilan junto con la
+          # navegacion, que es donde vive el tema.
+          $report keyhints javac -Xlint:-options -d build/hints-tests $stub_sources $core_sources $navigation_sources tests/KeyHintsTest.java
           $report keyhints-run java -cp build/hints-tests KeyHintsTest
 
       - name: Upload compile-check logs on failure
