@@ -58,7 +58,7 @@ print("SIEGE 5.70 la ayuda de teclas tiene una sola definicion y respeta los bor
 # La tecla de ayuda es una entrada de Controles, no una tecla clavada.
 keys = source("SiegeCopyPasteKeys.java")
 assert 'new KeyMapping("key.siege.help"' in keys
-assert "KeyConflictContext.GUILESS" in keys
+assert "KeyConflictContext.GUI" in keys
 assert "public static int helpBinding()" in keys
 assert "event.register(helpKey());" in keys
 list_keys = source("SiegeListKeys.java")
@@ -81,7 +81,7 @@ for name in SCREENS:
     text = source(name + ".java")
     assert "private SiegeKeyHints.Keys keys()" in text, f"{name}: no declara sus teclas"
     assert "SiegeKeyHints.renderScreen(this" in text, f"{name}: no dibuja la ayuda"
-    assert "SiegeKeyHints.handle(keyCode)" in text, f"{name}: no escucha la tecla de ayuda"
+    assert re.search(r"SiegeKeyHints\.handle\((?:keyCode|key)\)", text), f"{name}: no escucha la tecla de ayuda"
     assert "SiegeKeyHints.reset();" in text, f"{name}: la ayuda no se cierra al entrar"
     assert "F1" in text, f"{name}: la ayuda no menciona como se abre"
 print(f"SIEGE 5.70 {len(SCREENS)} pantallas declaran sus teclas y su ayuda")

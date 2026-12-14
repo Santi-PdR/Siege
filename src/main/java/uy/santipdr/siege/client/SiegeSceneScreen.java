@@ -225,7 +225,7 @@ public final class SiegeSceneScreen extends Screen {
     }
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+        if (SiegeKeyHints.handle(key)) return true;
         if (key == GLFW.GLFW_KEY_ESCAPE) {
             if (cleanView) toggleCleanView(); else onClose();
             return true;

@@ -72,7 +72,7 @@ public final class SiegeCopyPasteKeys {
      */
     public static KeyMapping helpKey() {
         if (helpKey == null) {
-            helpKey = new KeyMapping("key.siege.help", KeyConflictContext.GUILESS,
+            helpKey = new KeyMapping("key.siege.help", KeyConflictContext.GUI,
                     InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F1, CATEGORY);
         }
         return helpKey;
