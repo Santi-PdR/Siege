@@ -58,7 +58,7 @@ while IFS= read -r line; do
 done <"${log}"
 # Incluso errores del lanzador (por ejemplo, `java: command not found`) deben
 # dejar una pista visible en el check, no solo el resumen genérico del job.
-if [ "${line_count}" -eq 0 ]; then
+if [ "${line_count}" -lt 8 ]; then
   while IFS= read -r line; do
     [ -z "${line}" ] && continue
     printf '::error title=CI %s (salida)::%s\n' "${label}" "${line:0:900}"

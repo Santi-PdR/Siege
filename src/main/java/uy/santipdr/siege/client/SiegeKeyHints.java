@@ -104,14 +104,12 @@ public final class SiegeKeyHints {
     public static boolean toggle() {
         open = !open;
         openedAt = System.currentTimeMillis();
-        SiegeUiSounds.click();
         return open;
     }
 
     public static void close() {
         if (!open) return;
         open = false;
-        SiegeUiSounds.back();
     }
 
     /** Marca las teclas que estan "vivas" ahora mismo (foco, escucha, seleccion). */
