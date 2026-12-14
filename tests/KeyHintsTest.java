@@ -107,6 +107,8 @@ public final class KeyHintsTest {
         check(segments.size() >= 5, "el estado arma todos sus tramos");
         equal(SiegeStatusLine.join(segments).contains("MÚSICA 75%") ? 1 : 0, 1, "volumen visible");
         equal(SiegeStatusLine.join(segments).contains("PREPARACIÓN 100%") ? 1 : 0, 1, "preparacion visible");
+        equal(SiegeStatusLine.join(segments).contains("INTEL DISPONIBLE") ? 1 : 0, 1,
+                "la disponibilidad de Intel se expresa como estado");
         equal(SiegeStatusLine.alert(true, all), "", "todo en orden no tiene alerta");
 
         // El silencio y los fallos mandan: son estados que se olvidan.
@@ -138,7 +140,9 @@ public final class KeyHintsTest {
         // Version vacia no deja el tramo en blanco.
         SiegeStatusLine.Fields dev = new SiegeStatusLine.Fields(
                 null, 0, 100, true, 10, false, 0L, false, false, false, false, 0);
-        check(SiegeStatusLine.join(SiegeStatusLine.segments(true, dev)).contains("vDEV"), "la version vacia cae en DEV");
+        String devText = SiegeStatusLine.join(SiegeStatusLine.segments(true, dev));
+        check(devText.contains("vDEV"), "la version vacia cae en DEV");
+        check(devText.contains("INTEL VACÍO"), "sin Intel se informa un estado vacío");
         // Los porcentajes fuera de rango se corrigen solos.
         SiegeStatusLine.Fields wild = new SiegeStatusLine.Fields(
                 "5.70.0", 0, 250, true, 900, false, 0L, false, false, false, false, 0);

@@ -85,7 +85,8 @@ public final class SiegeStatusLine {
                         : f.readiness() >= 60 ? SiegeTheme.GOLD : SiegeTheme.RED));
 
         // 3. Numeros de contenido: informan, no urgen.
-        out.add(new Segment("INTEL " + Math.max(0, f.intel()), SiegeTheme.CYAN));
+        out.add(new Segment("INTEL " + (f.intel() ? (spanish ? "DISPONIBLE" : "READY")
+                : (spanish ? "VACÍO" : "EMPTY")), SiegeTheme.CYAN));
         out.add(new Segment((spanish ? "TEXTOS " : "TEXTS ") + Math.max(0, f.texts()), SiegeTheme.CYAN));
         out.add(new Segment("v" + version, SiegeTheme.MUTED));
         return out;

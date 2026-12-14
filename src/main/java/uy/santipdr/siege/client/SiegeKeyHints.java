@@ -225,6 +225,21 @@ public final class SiegeKeyHints {
      *
      * @param withLine false en las fichas que ya tienen su propio pie de texto
      */
+    private static void renderHintLine(net.minecraft.client.gui.screens.Screen screen,
+                                      GuiGraphics g, String hint) {
+        if (screen.width < 320 || screen.height < 200 || hint == null || hint.isBlank()) return;
+        var font = net.minecraft.client.Minecraft.getInstance().font;
+        if (font == null) return;
+        int room = Math.max(1, screen.width - screen.width / 3 - 22);
+        String text = SiegeTextFit.cutPlain(hint, room);
+        int w = font.width(text) + 12;
+        int x = 5;
+        int y = screen.height - 15;
+        g.fill(x, y, x + w, y + 12, 0xD80B0D10);
+        g.fill(x, y, x + 2, y + 12, SiegeTheme.MUTED);
+        g.drawString(font, text, x + 6, y + 2, SiegeTheme.MUTED, false);
+    }
+
     public static void renderScreen(net.minecraft.client.gui.screens.Screen screen,
                                     GuiGraphics g, Keys keys, boolean withLine) {
         if (screen == null || g == null || keys == null || keys.isEmpty()) return;
@@ -237,7 +252,7 @@ public final class SiegeKeyHints {
         }
         if (withLine) {
             String line = hint(keys, spanish, screen.width, screen.width / 3 + 26);
-            SiegeScreenChrome.renderKeyHint(screen, g, line);
+            renderHintLine(screen, g, line);
             // Sin la tecla de ayuda la linea nunca explica como ver el resto.
             if (!open) {
                 String tail = spanish ? "F1 ayuda" : "F1 help";
