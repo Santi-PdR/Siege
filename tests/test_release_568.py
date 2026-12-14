@@ -43,7 +43,10 @@ print("SIEGE 5.68 el visor de imagenes cambia con las flechas")
 # ------------------------------------------------------------- version 5.68
 match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
 assert match and tuple(int(p) for p in match.group(1).split(".")) >= (5, 68, 0), match.group(1) if match else "sin version"
-assert 'assert version == "5.68.0"' in WORKFLOW
+# El gate del CI sigue la version vigente del proyecto, no una clavadada.
+match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
+assert match, "falta la version"
+assert f'assert version == "{match.group(1)}"' in WORKFLOW
 assert "tests/test_release_568.py" in WORKFLOW, "el gate nuevo no corre en el CI"
 print("SIEGE 5.68 la tanda esta declarada en el workflow")
 
@@ -88,3 +91,10 @@ numeros = [int(m.group(1)) for m in _re.finditer(r"(?m)^(\d+)\. \*\*", mejoras)]
 assert numeros == list(range(1, len(numeros) + 1)), f"mejoras sin numerar en orden: {numeros}"
 assert "CHANGELOG-5.68.0.md" in (ROOT / "README.md").read_text(encoding="utf-8")
 print(f"SIEGE 5.68 {len(numeros)} mejoras documentadas y enlazadas")
+
+# ---------------- crash de 5.68.0: divisor del indice sin texto
+guide_screen = source("SiegeGuideScreen.java")
+assert "if (block.line() == null)" in guide_screen, \
+    "el divisor del indice vuelve a pasar una linea nula a drawString"
+assert "blocks.add(new Block(contentHeight, 1, null, 0xFF2A3035, null))" in guide_screen
+print("SIEGE 5.68 el divisor del indice no dibuja texto nulo")

@@ -13,6 +13,8 @@ import net.minecraft.util.FormattedCharSequence;
 public final class SiegeKnowledgeScreen extends Screen {
     private enum Mode { START, RACES, PROGRESSION, SYSTEMS, ITEMS }
     private static final int ROWS = 7;
+    private static final int ROW_H = 21;
+    private static final int ROW_STEP = 24;
 
     private final Screen parent;
     private final String requestedId;
@@ -80,7 +82,7 @@ public final class SiegeKnowledgeScreen extends Screen {
             listY = bodyTop;
             listW = panelW - 20;
             detailX = listX;
-            detailY = bodyTop + 3 * 22 + 8;
+            detailY = bodyTop + 3 * ROW_STEP + 8;
             detailW = listW;
             detailH = Math.max(46, panelY + panelH - detailY - 10);
         } else {
@@ -96,7 +98,9 @@ public final class SiegeKnowledgeScreen extends Screen {
         int rowCount = compact ? 3 : ROWS;
         for (int i = 0; i < rowCount; i++) {
             int slot = i;
-            SiegeButton row = new SiegeButton(listX, listY + i * 22, listW, 19,
+            // 5.68: 24 px de paso y 21 de alto; con 22/19 las siete filas se
+            // tocaban y la lista parecia una sola caja rayada.
+            SiegeButton row = new SiegeButton(listX, listY + i * ROW_STEP, listW, ROW_H,
                     Component.empty(), b -> selectVisible(slot), SiegeTheme.GOLD).withIcon("overview");
             row.visible = false;
             row.active = false;

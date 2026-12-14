@@ -614,7 +614,7 @@ public final class IntelScreenV3 extends Screen {
             contextualHint = Component.literal(entry.name());
         bodyLeft = x + pad;
         bodyRight = x + availableWidth - pad;
-        detailBodyTop = y + 34;
+        detailBodyTop = y + 38;
         bodyBottom = bottom - 25;
         // At compact scales, metadata belongs to the scroll area; it cannot push it off-screen.
         if (!readingMode && !compactMode && availableWidth >= 420 && bodyBottom - detailBodyTop >= 150) {
@@ -628,7 +628,7 @@ public final class IntelScreenV3 extends Screen {
             g.fill(portraitX, imageY, portraitX + 1, imageY + imageH, accent);
             g.fill(portraitX + imageW - 1, imageY, portraitX + imageW, imageY + imageH, accent);
             renderTacticalSummary(g, entry, portraitX, imageY + imageH + 8, imageW, bodyBottom, ink, muted, accent);
-            bodyRight = portraitX - 14;
+            bodyRight = portraitX - 18;
         } else if (!readingMode && bodyBottom - detailBodyTop >= 140) {
             int imageH = Math.min(80, (bodyBottom - detailBodyTop) / 3);
             int imageW = Math.min(inner, imageH * 16 / 9);
@@ -681,7 +681,7 @@ public final class IntelScreenV3 extends Screen {
             bodyCache = List.copyOf(lines); bodyCacheKey = cacheKey;
         }
         List<DetailLine> lines = bodyCache;
-        int lineHeight = SiegeConfig.comfortableReading ? 14 : 11;
+        int lineHeight = SiegeConfig.comfortableReading ? 15 : 12;
         int visible = Math.max(1, (bodyBottom - detailBodyTop) / lineHeight);
         String readingKey = entry.code() + ":" + readingMode + ":" + spanish();
         if (!readingKey.equals(lastReadingCode)) {

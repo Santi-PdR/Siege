@@ -395,6 +395,8 @@ public final class SiegeGuideScreen extends Screen {
         }
         if (drawn > 0) lines(line.toString(), SiegeTheme.MUTED);
         contentHeight += 6;
+        // Un divisor de un pixel: solo color, sin texto. Se dibuja aparte para
+        // no pasarle una linea nula a drawString (crash de 5.68.0).
         blocks.add(new Block(contentHeight, 1, null, 0xFF2A3035, null));
         contentHeight += 10;
     }
@@ -483,7 +485,12 @@ public final class SiegeGuideScreen extends Screen {
             for (Block block : blocks) {
                 int y = a.y() + 8 + block.y() - scroll;
                 if (y + block.h() < a.y() || y >= a.bottom()) continue;
-                if (block.art() == null) g.drawString(font, block.line(), a.x() + 8, y, block.color(), false);
+                if (block.line() == null) {
+                    // Divisor del indice: no hay texto, solo una linea de color.
+                    g.fill(a.x() + 8, y, a.right() - 8, y + Math.max(1, block.h()), block.color());
+                } else if (block.art() == null) {
+                    g.drawString(font, block.line(), a.x() + 8, y, block.color(), false);
+                }
                 else {
                     var box = imageBox(block);
                     var art = block.art();

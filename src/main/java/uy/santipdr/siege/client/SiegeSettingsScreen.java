@@ -123,9 +123,9 @@ public final class SiegeSettingsScreen extends Screen {
     }
 
     private void buildSectionControls() {
-        int h = compact ? 20 : 22;
-        int sliderH = compact ? 26 : 30;
-        int gap = compact ? 5 : 6;
+        int h = compact ? 21 : 23;
+        int sliderH = compact ? 27 : 31;
+        int gap = compact ? 6 : 7;
         int y = 0;
         switch (section) {
             case VISUALS -> {
@@ -336,7 +336,10 @@ public final class SiegeSettingsScreen extends Screen {
     }
 
     /** Alto de una linea de grupo: separa bloques sin gastar una fila de control. */
-    private static final int GROUP_H = 15;
+    // 5.68: 18 px de cabecera de grupo y 6 de aire. Los grupos de ajustes se
+    // pisaban entre si cuando habia dos seguidos, y a escala 2 se leia como un
+    // unico bloque de botones.
+    private static final int GROUP_H = 18;
 
     /** Marca de bloque dentro de una seccion; no es un control. */
     private AbstractWidget group(String text) {

@@ -95,7 +95,9 @@ public final class SiegeMainMenu {
     public static Layout layout(int width, int height, int margin, boolean compact) {
         int menuWidth = menuWidth(width, margin, compact);
         int buttonHeight = buttonHeight(compact);
-        int gap = compact ? 4 : 5;
+        // 5.68: un punto mas de aire entre filas. El bloque sigue entrando en
+        // 240 px de alto porque el tope de `top` lo acerca al margen inferior.
+        int gap = compact ? 5 : 6;
         int total = buttonHeight * ROWS.size() + gap * (ROWS.size() - 1);
         // 5.64 adds a sixth row. The block starts a little higher and may hug the
         // bottom margin, so a 240 px tall window still fits every row instead of

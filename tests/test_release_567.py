@@ -34,7 +34,9 @@ JAVA_TEST = read("tests/TextFitTest.java")
 match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
 assert match, "falta la version"
 assert tuple(int(part) for part in match.group(1).split(".")) >= (5, 67, 0), match.group(1)
-assert 'assert version == "5.68.0"' in WORKFLOW
+# El gate del CI sigue la version vigente: se comprueba contra build.gradle en
+# vez de clavar un numero que envejece cada tanda.
+assert f'assert version == "{match.group(1)}"' in WORKFLOW
 
 # ----------------------------------------------------------- una sola idioma
 assert "public static boolean spanish()" in TEXT
@@ -361,9 +363,11 @@ cp = (CLIENT / "SiegeCopyPaste.java").read_text(encoding="utf-8")
 assert "exportBackup()" in cp and "describeBackup()" in cp, "no hay copia legible de la libreta"
 assert "siege-copypaste-backup-" in cp, "la copia no lleva fecha en el nombre"
 cps = (CLIENT / "SiegeCopyPasteScreen.java").read_text(encoding="utf-8")
-assert "exportBackup()" in cps, "la pantalla no ofrece la copia"
-assert "copyButtonWidth()" in cps and cps.count("copyButtonWidth()") >= 3, \
-    "el ancho reservado del encabezado no coincide con el boton"
+assert "exportBackup()" in cps, "la ficha no expone la copia legible"
+# 5.68 saco el boton de copia del encabezado (la libreta se guarda sola y la
+# exportacion sigue en la capa de datos). El encabezado reserva solo la tecla.
+assert "copyButtonWidth" not in cps, "el boton de copia volvio al encabezado"
+assert "OPEN_BUTTON_W + 10);" in cps
 
 print("SIEGE 5.67 copia legible de la libreta")
 
