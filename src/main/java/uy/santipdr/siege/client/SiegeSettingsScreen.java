@@ -55,7 +55,7 @@ public final class SiegeSettingsScreen extends Screen {
         controlSlots.clear(); navButtons.clear(); musicTracks.clear();
         compact = width < 680 || height < 350;
         int margin = SiegeUiLayout.safeMargin(width, height);
-        panelWidth = Math.max(278, Math.min(980, width - margin * 2));
+        panelWidth = SiegeSettingsLayout.panelWidth(width, margin);
         panelX = (width - panelWidth) / 2;
         panelY = compact ? 34 : 42;
         panelBottom = height - (compact ? 8 : 16);
@@ -73,17 +73,18 @@ public final class SiegeSettingsScreen extends Screen {
     private void initCompactNavigation() {
         navX = panelX + 8;
         navWidth = panelWidth - 16;
-        int columns = SiegeUiLayout.settingsSectionColumns(navWidth);
-        int gap = 3;
-        int h = 17;
-        int cellW = Math.max(54, (navWidth - gap * (columns - 1)) / columns);
+        int gap = SiegeSettingsLayout.NAV_GAP;
+        int columns = SiegeSettingsLayout.navigationColumns(navWidth);
+        int h = SiegeSettingsLayout.NAV_BUTTON_HEIGHT;
+        int cellW = SiegeSettingsLayout.navigationCellWidth(navWidth, columns);
         Section[] values = Section.values();
         for (int i = 0; i < values.length; i++) {
             Section value = values[i];
             int row = i / columns, col = i % columns;
             int x = navX + col * (cellW + gap);
             int w = col == columns - 1 ? navX + navWidth - x : cellW;
-            SiegeButton button = new SiegeButton(x, panelY + 7 + row * (h + gap), w, h,
+            int navTop = SiegeSettingsLayout.compactNavigationTop(panelY);
+            SiegeButton button = new SiegeButton(x, navTop + row * (h + gap), w, h,
                     Component.literal(sectionLabel(value)), b -> switchSection(value), sectionAccent(value))
                     .setCompactCenter(true).setSelected(value == section);
             button.setTooltip(Tooltip.create(Component.literal(sectionDescription(value))));
@@ -92,7 +93,7 @@ public final class SiegeSettingsScreen extends Screen {
         int rows = (values.length + columns - 1) / columns;
         contentX = panelX + 9;
         contentWidth = panelWidth - 18;
-        viewportTop = panelY + 13 + rows * (h + gap) + 28;
+        viewportTop = SiegeSettingsLayout.compactIntroTop(panelY, rows);
         viewportBottom = panelBottom - 9;
         controlStart = viewportTop + 34;
     }
@@ -522,13 +523,19 @@ public final class SiegeSettingsScreen extends Screen {
     private void renderSectionIntro(GuiGraphics g) {
         int y = viewportTop;
         String kicker = sectionKicker(section);
-        g.drawString(font, kicker, contentX, y, sectionAccent(section), false);
-        g.drawString(font, fit(sectionTitle(section), contentWidth), contentX, y + 12,
-                SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK, false);
         String profile = SiegeClientProfile.detect() == SiegeClientProfile.Profile.CUSTOM
                 ? "CUSTOM → " + SiegeClientProfile.shortLabel(SiegeProfileMetrics.nearest(), spanish()) + " " + SiegeProfileMetrics.fitPercent(SiegeProfileMetrics.nearest()) + "%"
                 : SiegeClientProfile.label(SiegeClientProfile.detect(), spanish());
-        g.drawString(font, fit(profile, Math.max(50, contentWidth / 2)), contentX + contentWidth - font.width(fit(profile, Math.max(50, contentWidth / 2))), y,
+        SiegeSettingsLayout.Intro intro = SiegeSettingsLayout.intro(contentWidth, font.width(profile));
+        String visibleKicker = fit(kicker, intro.kickerWidth());
+        String visibleProfile = fit(profile, intro.profileWidth());
+        g.drawString(font, visibleKicker, contentX, y, sectionAccent(section), false);
+        g.drawString(font, fit(sectionTitle(section), contentWidth), contentX, y + 12,
+                SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK, false);
+        int profileX = intro.centerProfile()
+                ? contentX + Math.max(0, (contentWidth - font.width(visibleProfile)) / 2)
+                : contentX + contentWidth - font.width(visibleProfile);
+        g.drawString(font, visibleProfile, profileX, y + intro.profileY(),
                 SiegeClientProfile.accent(SiegeClientProfile.detect()), false);
     }
 
