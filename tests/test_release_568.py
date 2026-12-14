@@ -29,7 +29,7 @@ print("SIEGE 5.68 base de la tanda lista")
 progression = source("SiegeProgressionMapScreen.java")
 assert "boolean keyPressed" in progression, "el mapa de progresion no escucha el teclado"
 assert "SiegeListKeys.action(keyCode)" in progression, "el mapa no usa la regla unica"
-assert "GLFW_KEY_ENTER" in progression, "Enter no abre la ficha del nodo"
+assert "SiegeListKeys.confirm(keyCode)" in progression, "Enter no abre la ficha del nodo"
 assert "private static int indexOf(List<SiegeProgressionData.Node>" in progression
 print("SIEGE 5.68 el mapa de progresion se recorre con el teclado")
 

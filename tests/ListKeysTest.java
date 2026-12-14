@@ -26,6 +26,14 @@ public final class ListKeysTest {
         expect(SiegeListKeys.action(269), SiegeListKeys.Action.LAST, "fin");
         expect(SiegeListKeys.action(262), SiegeListKeys.Action.NONE, "flecha derecha no es de lista");
         expect(SiegeListKeys.action(32), SiegeListKeys.Action.NONE, "espacio no es de lista");
+        // 5.70: J y K son las mismas intenciones que las flechas verticales.
+        expect(SiegeListKeys.action(75), SiegeListKeys.Action.PREVIOUS, "K sube");
+        expect(SiegeListKeys.action(74), SiegeListKeys.Action.NEXT, "J baja");
+        // La confirmacion es una sola para las dos Enter del teclado.
+        equal(SiegeListKeys.confirm(257) ? 1 : 0, 1, "Enter principal confirma");
+        equal(SiegeListKeys.confirm(335) ? 1 : 0, 1, "Enter del teclado numerico confirma");
+        equal(SiegeListKeys.confirm(32) ? 1 : 0, 0, "espacio no confirma por si solo");
+        equal(SiegeListKeys.space(32) ? 1 : 0, 1, "espacio es su propia confirmacion");
     }
 
     private static void clamping() {

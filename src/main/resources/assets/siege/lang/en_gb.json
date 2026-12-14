@@ -34,5 +34,6 @@
   "siege.copypaste.section.desc": "Saved messages on one key.",
   "siege.copypaste.enabled": "Hotkeys in game",
   "siege.copypaste.open_key": "Open key: %s",
-  "siege.copypaste.open_key.change": "Change open key"
+  "siege.copypaste.open_key.change": "Change open key",
+  "key.siege.help": "Open the on-screen key help"
 }

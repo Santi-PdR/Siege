@@ -36,6 +36,7 @@ public final class SiegeThreatBoardScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         rows.clear();
         compact = width < 690 || height < 390;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -44,7 +45,7 @@ public final class SiegeThreatBoardScreen extends Screen {
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 17 : 23));
         addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
 
         int tabX = panelX + 10, tabY = panelY + 40, gap = 4;
@@ -200,8 +201,32 @@ public final class SiegeThreatBoardScreen extends Screen {
      * Las filas se pueden bajar con la rueda pero no se podian elegir sin el
      * mouse; ahora el tablero se recorre entero desde el teclado.
      */
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer amenazas", "move through threats"))
+                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
+                .add("Inicio / Fin", label("primera y última", "first and last"))
+                .add("Enter", label("abrir la ficha de la amenaza", "open the threat dossier"))
+                .add("Esc", label("volver al listado o cerrar el buscador", "back to the list or leave search"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
+    /**
+     * Escribir para buscar (5.70).
+     *
+     * El primer caracter imprimible se lleva el buscador: apuntar al campo y
+     * hacer clic antes de escribir era un paso de mas en todas las listas.
+     */
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (SiegeTypeAhead.typed(this, search, character)) return true;
+        return super.charTyped(character, modifiers);
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         if (search != null && search.isFocused()) {
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
                 setFocused(null);
@@ -209,8 +234,7 @@ public final class SiegeThreatBoardScreen extends Screen {
             }
             return super.keyPressed(keyCode, scanCode, modifiers);
         }
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+        if (SiegeListKeys.confirm(keyCode)) {
             openSelected();
             return true;
         }
@@ -218,6 +242,15 @@ public final class SiegeThreatBoardScreen extends Screen {
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
         if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
             selectRelative(action == SiegeListKeys.Action.NEXT ? 1 : -1);
+            return true;
+        }
+        if (action == SiegeListKeys.Action.FIRST || action == SiegeListKeys.Action.LAST) {
+            // 5.70: Inicio/Fin llevan la seleccion al extremo y la dejan a la
+            // vista; antes solo movian la ventana de la lista.
+            if (visible.isEmpty()) return true;
+            int target = action == SiegeListKeys.Action.FIRST ? 0 : visible.size() - 1;
+            listOffset = SiegeListKeys.reveal(listOffset, target, rows.size());
+            select(target - listOffset);
             return true;
         }
         int max = Math.max(0, visible.size() - rows.size());
@@ -268,6 +301,8 @@ public final class SiegeThreatBoardScreen extends Screen {
                 search.getWidth() + 2, search.getHeight() + 2, search.isFocused() ? SiegeTheme.FOCUS : modeAccent(mode));
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children()); SiegeScreenChrome.renderOverlay(this, g);
+        SiegeKeyHints.markActive("Enter");
+        SiegeKeyHints.renderScreen(this, g, keys(), true);
     }
 
     private void renderDetail(GuiGraphics g) {

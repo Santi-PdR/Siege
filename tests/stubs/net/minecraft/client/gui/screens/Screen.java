@@ -16,6 +16,7 @@ public abstract class Screen {
     public boolean mouseReleased(double x, double y, int button) { return false; }
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) { return false; }
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) { return false; }
+    public boolean charTyped(char character, int modifiers) { return false; }
     public void render(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float partialTick) { }
     public void init() { }
     public void tick() { }

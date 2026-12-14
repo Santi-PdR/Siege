@@ -38,6 +38,7 @@ public final class SiegeSceneScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         thumbnails.clear();
         int firstVisible = layout == null ? index : page * layout.capacity();
         layout = SiegeGalleryLayout.of(width, height);
@@ -200,6 +201,7 @@ public final class SiegeSceneScreen extends Screen {
                 + ((SiegeBackgrounds.count() + layout.capacity() - 1) / layout.capacity());
         g.drawString(font, SiegeTextFit.cutPlain(detail, width - 82), 8, 49, 0xFFBCA56D, false);
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         if (mouseX >= 8 && mouseX < width - 70 && mouseY >= 34 && mouseY < 47 && font.width(heading) > width - 82)
             g.renderTooltip(font, Component.literal(heading), mouseX, mouseY);
         SiegeUiSounds.updateHover(children());
@@ -212,8 +214,18 @@ public final class SiegeSceneScreen extends Screen {
      * mouse sobre las miniaturas. Las flechas recorren la seleccion, AvPag/RePag
      * cambian de pagina y F fija el fondo, como el boton FIJAR.
      */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("← → / Inicio / Fin", label("recorrer escenas", "move through scenes"))
+                .add("Re Pág / Av Pág", label("saltar de a cinco", "jump five at a time"))
+                .add("F", label("vista limpia", "clean view"))
+                .add("Esc", label("salir de la vista limpia o volver", "leave clean view or go back"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         if (key == GLFW.GLFW_KEY_ESCAPE) {
             if (cleanView) toggleCleanView(); else onClose();
             return true;

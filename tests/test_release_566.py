@@ -106,8 +106,12 @@ for lang in sorted((ROOT / "src/main/resources/assets/siege/lang").glob("*.json"
     assert "key.siege.music.silence" in data, f"{lang.name}: falta la tecla de silencio"
     assert data["key.siege.music.silence"].strip(), f"{lang.name}: traduccion vacia"
 # La tira de estado lo muestra, para que nadie se pregunte por que no suena.
-assert "SiegeMenuAudio.silenced()" in STRIP
-assert "SiegeMenuAudio.previewing()" in STRIP
+# 5.70: la tira ya no arma el texto, lo pide al modelo de estado unico; el
+# silencio temporal y la escucha se siguen mostrando, ahora desde ahi.
+assert "SiegeStatusLine.segments" in STRIP
+STATUS = read("src/main/java/uy/santipdr/siege/client/SiegeStatusLine.java")
+assert "silenced()" in STRIP and "SILENCIO" in STATUS, "la tira no anuncia el silencio temporal"
+assert "previewing()" in read("src/main/java/uy/santipdr/siege/client/SiegeMenuAudio.java")
 
 # -------------------------------------------------- lo de 5.65 sigue en pie
 assert "send(" not in COPPY, "la ficha de CopyPasteMod no envia mensajes"

@@ -71,6 +71,10 @@ public final class SiegeConfig {
     public static MusicSource musicSource = MusicSource.MIX;
     /** CopyPasteMod: las teclas de los mensajes guardados solo disparan si esto esta encendido. */
     public static boolean copyPasteEnabled = true;
+    /** 5.70: escribir en una lista sin apuntar al buscador toma el campo solo. */
+    public static boolean typeToSearch = true;
+    /** 5.70: la linea de ayuda de teclas al pie de cada ficha. */
+    public static boolean keyHints = true;
 
     private static Properties lastSaved;
     private static boolean loadedSuccessfully = true;
@@ -121,6 +125,8 @@ public final class SiegeConfig {
         confirmQuit = bool(p, "confirmQuit", true);
         autoContrast = bool(p, "autoContrast", true);
         copyPasteEnabled = bool(p, "copyPasteEnabled", true);
+        typeToSearch = bool(p, "typeToSearch", true);
+        keyHints = bool(p, "keyHints", true);
         scanlineIntensity = integer(p, "scanlineIntensity", 55, 0, 100);
         interferenceIntensity = integer(p, "interferenceIntensity", 55, 0, 100);
         backgroundDarkness = integer(p, "backgroundDarkness", 23, 0, 70);
@@ -174,6 +180,8 @@ public final class SiegeConfig {
         p.setProperty("confirmQuit", Boolean.toString(confirmQuit));
         p.setProperty("autoContrast", Boolean.toString(autoContrast));
         p.setProperty("copyPasteEnabled", Boolean.toString(copyPasteEnabled));
+        p.setProperty("typeToSearch", Boolean.toString(typeToSearch));
+        p.setProperty("keyHints", Boolean.toString(keyHints));
         p.setProperty("scanlineIntensity", Integer.toString(scanlineIntensity));
         p.setProperty("interferenceIntensity", Integer.toString(interferenceIntensity));
         p.setProperty("backgroundDarkness", Integer.toString(backgroundDarkness));
@@ -310,6 +318,8 @@ public final class SiegeConfig {
         graphics = Graphics.CINEMATIC;
         musicSource = MusicSource.MIX;
         copyPasteEnabled = true;
+        typeToSearch = true;
+        keyHints = true;
         save();
     }
 

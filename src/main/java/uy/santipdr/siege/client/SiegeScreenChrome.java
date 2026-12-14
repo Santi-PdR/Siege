@@ -67,7 +67,15 @@ public final class SiegeScreenChrome {
             g.drawString(font, clipped, rightStart, y + 4, accent, false);
             leftRoom = Math.max(1, rightStart - 10 - (x + 9));
         }
-        g.drawString(font, fit(left, leftRoom), x + 9, y + 4, ink, false);
+        // 5.70: si el nombre completo no entra, en lugar de dejarlo cortado a la
+        // mitad ("SIEGE // BIBLIOTECA DE…") se muestra la sigla de la seccion,
+        // que identifica el destino igual y nunca miente sobre donde se esta.
+        String title = left;
+        if (font.width(title) > leftRoom) {
+            String acronym = "SIEGE // " + descriptor.acronym();
+            if (font.width(acronym) <= leftRoom) title = acronym;
+        }
+        g.drawString(font, fit(title, leftRoom), x + 9, y + 4, ink, false);
     }
 
     private static void renderHomeTag(Screen screen, GuiGraphics g, SiegeNavigationModel.Descriptor descriptor, boolean spanish) {
@@ -123,6 +131,29 @@ public final class SiegeScreenChrome {
         g.drawString(font, fit(title, Math.max(40, w - font.width(profile) - 30)), x + 10, y + 5, SiegeTheme.INK, false);
         g.drawString(font, profile, x + w - 9 - font.width(profile), y + 5,
                 SiegeClientProfile.accent(SiegeRuntimeStatus.profile()), false);
+    }
+
+    /**
+     * Ayuda de teclas de la ficha, al pie y a la izquierda.
+     *
+     * La etiqueta de seccion dice donde se esta; esta linea dice que se puede
+     * hacer. Se dibuja en la misma banda para no quitarle alto al contenido, y
+     * se recorta antes de la etiqueta para que las dos nunca se toquen.
+     */
+    public static void renderKeyHint(Screen screen, GuiGraphics g, String hint) {
+        if (screen == null || g == null || hint == null || hint.isBlank()) return;
+        if (screen.width < 320 || screen.height < 200) return;
+        var font = Minecraft.getInstance().font;
+        if (font == null) return;
+        int reserve = screen.width / 3 + 12;
+        int room = Math.max(1, screen.width - reserve - 10);
+        String text = fit(hint, room);
+        int w = font.width(text) + 12;
+        int x = 5;
+        int y = screen.height - 15;
+        g.fill(x, y, x + w, y + 12, 0xD80B0D10);
+        g.fill(x, y, x + 2, y + 12, SiegeTheme.MUTED);
+        g.drawString(font, text, x + 6, y + 2, SiegeTheme.MUTED, false);
     }
 
     private static void renderSectionTag(Screen screen, GuiGraphics g, SiegeNavigationModel.Descriptor descriptor, boolean spanish) {

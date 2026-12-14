@@ -533,7 +533,10 @@ for route in ("deployment", "intel", "threats", "library", "atlas", "races", "pr
     assert f'c("{route}"' in pal, f"la paleta no ofrece {route}"
 assert "GLFW_KEY_K" in scr and "GLFW_MOD_CONTROL" in scr, "Ctrl+K no abre la paleta"
 assert "setInitialFocus(search)" in scr, "el buscador no toma el foco"
-assert "GFLW_KEY_ENTER" not in scr and "GLFW_KEY_ENTER" in scr, "Enter no ejecuta la accion"
+# 5.70: la confirmacion paso a SiegeListKeys.confirm(), compartida por todas
+# las fichas; lo que importa es que la paleta ejecute la accion con Enter.
+assert "GFLW_KEY_ENTER" not in scr and "SiegeListKeys.confirm(keyCode)" in scr, \
+    "Enter no ejecuta la accion"
 assert "SiegeListKeys.reveal(" in scr, "las flechas no acompanan a la seleccion"
 assert "paletteShortcut" in theme, "el atajo no esta conectado al cliente"
 assert "SiegeKeyCapture.isCapturing()" in theme, "el atajo pisa la captura de teclas de CopyPasteMod"

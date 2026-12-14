@@ -20,6 +20,11 @@ public final class GLFW {
     public static final int GLFW_KEY_SLASH = 47;
     public static final int GLFW_KEY_0 = 48;
     public static final int GLFW_KEY_1 = 49;
+    public static final int GLFW_KEY_2 = 50;
+    public static final int GLFW_KEY_3 = 51;
+    public static final int GLFW_KEY_4 = 52;
+    public static final int GLFW_KEY_5 = 53;
+    public static final int GLFW_KEY_6 = 54;
     public static final int GLFW_KEY_SEMICOLON = 59;
     public static final int GLFW_KEY_EQUAL = 61;
     public static final int GLFW_KEY_A = 65;
@@ -67,6 +72,8 @@ public final class GLFW {
     public static final int GLFW_KEY_F11 = 300;
     public static final int GLFW_KEY_F12 = 301;
     public static final int GLFW_KEY_KP_0 = 320;
+    public static final int GLFW_KEY_KP_SUBTRACT = 333;
+    public static final int GLFW_KEY_KP_ADD = 334;
     public static final int GLFW_KEY_KP_1 = 321;
     public static final int GLFW_KEY_KP_7 = 327;
     public static final int GLFW_KEY_KP_9 = 329;

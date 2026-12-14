@@ -23,6 +23,7 @@ public final class SiegeMediaRoomScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         playbackModeButton = null;
         compact = width < 640 || height < 370;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -32,7 +33,7 @@ public final class SiegeMediaRoomScreen extends Screen {
         panelH = Math.max(1, height - panelY - (compact ? 18 : 24));
 
         addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
         addRenderableWidget(new SiegeButton(Math.max(8, width - (compact ? 78 : 112) - 8), 7,
                 compact ? 78 : 112, 19, Component.literal(label("GALERÍA", "GALLERY")),
@@ -178,6 +179,7 @@ public final class SiegeMediaRoomScreen extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         if (playbackModeButton != null) playbackModeButton.setMessage(Component.literal(playbackModeLabel()));
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
@@ -323,8 +325,16 @@ public final class SiegeMediaRoomScreen extends Screen {
      * despues de moverte con el teclado. Ahora el pie tambien nombra la referencia
      * elegida, que es lo que se mira al comparar musica con SIEGE.
      */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer la referencia", "move through the reference"))
+                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
         int total = referenceCount();

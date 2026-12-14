@@ -34,5 +34,6 @@
   "siege.copypaste.section.desc": "Mensajes guardados en una tecla.",
   "siege.copypaste.enabled": "Atajos en partida",
   "siege.copypaste.open_key": "Tecla de apertura: %s",
-  "siege.copypaste.open_key.change": "Cambiar tecla de apertura"
+  "siege.copypaste.open_key.change": "Cambiar tecla de apertura",
+  "key.siege.help": "Abrir la ayuda de teclas de la ficha"
 }

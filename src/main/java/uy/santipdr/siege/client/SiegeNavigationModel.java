@@ -9,6 +9,21 @@ public final class SiegeNavigationModel {
 
     public record Descriptor(Section section, String es, String en, String code, int accent) {
         public String label(boolean spanish) { return spanish ? es : en; }
+
+        /**
+         * Sigla de la seccion para el encabezado.
+         *
+         * 5.70: el titulo dejaba de decir donde estaba el jugador en cuanto la
+         * ventana era angosta (se recortaba el nombre completo). La sigla turno
+         * no ocupa lugar y es unica por seccion, asi que el destino nunca se
+         * pierde; el nombre largo se recupera en la ayuda de teclas.
+         */
+        public String acronym() {
+            if (code != null && !code.isBlank()) return code;
+            String source = en == null || en.isBlank() ? es : en;
+            if (source == null || source.isBlank()) return "SIEGE";
+            return source.substring(0, Math.min(3, source.length())).toUpperCase(java.util.Locale.ROOT);
+        }
     }
 
     private SiegeNavigationModel() { }

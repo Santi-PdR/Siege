@@ -14,6 +14,29 @@ import org.lwjgl.glfw.GLFW;
 public final class SiegeListKeys {
     private SiegeListKeys() { }
 
+    /** Enter principal o del teclado numerico: la confirmacion de la casa. */
+    public static boolean confirm(int keyCode) {
+        return keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER;
+    }
+
+    /** Barra espaciadora: la segunda confirmacion, para listas y visores. */
+    public static boolean space(int keyCode) {
+        return keyCode == GLFW.GLFW_KEY_SPACE;
+    }
+
+    /**
+     * Tecla de ayuda contextual.
+     *
+     * F1 es el valor de fabrica, pero manda la entrada de Controles: si el
+     * jugador la cambia, la ayuda la sigue. La barra inclinada funciona siempre
+     * como atajo fijo dentro de una ficha (ahi no se escribe texto).
+     */
+    public static boolean help(int keyCode) {
+        if (keyCode == GLFW.GLFW_KEY_SLASH) return true;
+        int configured = SiegeCopyPasteKeys.helpBinding();
+        return configured != GLFW.GLFW_KEY_UNKNOWN && keyCode == configured;
+    }
+
     /** Que pidio el jugador al presionar una tecla. */
     public enum Action { NONE, PREVIOUS, NEXT, PAGE_UP, PAGE_DOWN, FIRST, LAST }
 
@@ -25,8 +48,10 @@ public final class SiegeListKeys {
      */
     public static Action action(int keyCode) {
         return switch (keyCode) {
-            case GLFW.GLFW_KEY_UP -> Action.PREVIOUS;
-            case GLFW.GLFW_KEY_DOWN -> Action.NEXT;
+            // 5.70: J y K hacen lo mismo que las flechas en todas las pantallas
+            // que usan esta regla, sin tocar ninguna de ellas.
+            case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_K -> Action.PREVIOUS;
+            case GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_J -> Action.NEXT;
             case GLFW.GLFW_KEY_PAGE_UP -> Action.PAGE_UP;
             case GLFW.GLFW_KEY_PAGE_DOWN -> Action.PAGE_DOWN;
             case GLFW.GLFW_KEY_HOME -> Action.FIRST;

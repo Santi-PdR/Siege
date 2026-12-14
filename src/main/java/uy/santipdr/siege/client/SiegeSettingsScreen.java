@@ -51,6 +51,7 @@ public final class SiegeSettingsScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         controlSlots.clear(); navButtons.clear(); musicTracks.clear();
         compact = width < 680 || height < 350;
         int margin = SiegeUiLayout.safeMargin(width, height);
@@ -61,7 +62,7 @@ public final class SiegeSettingsScreen extends Screen {
 
         addRenderableWidget(new SiegeButton(8, 7, Math.min(88, Math.max(58, width / 7)), 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), ACCENT)
-                .withIcon("back").setCompactCenter(true));
+                .withIcon("back").setCompactCenter(true).withShortcut("Esc"));
 
         if (compact) initCompactNavigation(); else initWideNavigation();
         buildSectionControls();
@@ -293,6 +294,12 @@ public final class SiegeSettingsScreen extends Screen {
                         SiegeCopyPasteKeys.openKeyBinding(), spanish()) + label(" · CAMBIAR", " · CHANGE")),
                         b -> captureCopyPasteOpenKey(b), SiegeTheme.GOLD).withIcon("settings"), y);
                 y += h + gap;
+                add(toggle(label("AYUDA DE TECLAS EN PANTALLA", "ON-SCREEN KEY HINTS"), () -> SiegeConfig.keyHints,
+                        () -> { SiegeConfig.keyHints = !SiegeConfig.keyHints; SiegeConfig.save(); },
+                        SiegeTheme.CYAN, h), y); y += h + gap;
+                add(toggle(label("ESCRIBIR PARA BUSCAR", "TYPE TO SEARCH"), () -> SiegeConfig.typeToSearch,
+                        () -> { SiegeConfig.typeToSearch = !SiegeConfig.typeToSearch; SiegeConfig.save(); },
+                        SiegeTheme.CYAN, h), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
                         "CONTROLES NATIVOS DE MINECRAFT", "MINECRAFT CONTROLS")),
                         b -> { SiegeUiSounds.click(); minecraft.setScreen(new net.minecraft.client.gui.screens.controls.ControlsScreen(this, minecraft.options)); },
@@ -507,6 +514,7 @@ public final class SiegeSettingsScreen extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         SiegeUiSounds.updateHover(children());
         refreshMusicStates();
     }
@@ -544,12 +552,33 @@ public final class SiegeSettingsScreen extends Screen {
      * llegar al final; con el teclado se recorre igual que el resto de SIEGE.
      * Las flechas quedan libres para los sliders y los campos que tengan foco.
      */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("Re Pág / Av Pág", label("recorrer los ajustes", "scroll the settings"))
+                .add("Inicio / Fin", label("arriba y abajo del todo", "top and bottom"))
+                .add("Tab", label("pasar de un control al siguiente", "go to the next control"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
-        if (action != SiegeListKeys.Action.PAGE_UP && action != SiegeListKeys.Action.PAGE_DOWN
-                && action != SiegeListKeys.Action.FIRST && action != SiegeListKeys.Action.LAST) {
-            return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        // 5.70: arriba/abajo mueven de a un control. Antes solo respondian las
+        // teclas de pagina completa y en una lista de treinta ajustes cada salto
+        // se pasaba de largo.
+        int rowStep = compact ? 20 : 22;
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            int delta = (action == SiegeListKeys.Action.NEXT ? 1 : -1) * (rowStep + 6);
+            int before = scrollOffset;
+            scrollOffset = SiegeUiLayout.clampScroll(scrollOffset + delta, scrollMax);
+            if (scrollOffset != before) {
+                SECTION_SCROLL.put(section, scrollOffset);
+                layoutControls();
+                SiegeUiSounds.click();
+            }
+            return true;
         }
         int controlH = compact ? 20 : 22;
         int visibleRows = Math.max(1, (viewportBottom - controlStart) / Math.max(1, controlH + 6));

@@ -77,6 +77,7 @@ public final class SiegeCopyPasteScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         SiegeCopyPaste.ensureLoaded();
         boolean compact = height < 320;
         panelW = Math.min(PANEL_MAX_W, Math.max(300, width - 24));
@@ -128,7 +129,7 @@ public final class SiegeCopyPasteScreen extends Screen {
 
         int backW = Math.min(150, panelW / 3);
         addRenderableWidget(new SiegeButton(panelX + (panelW - backW) / 2, panelY + panelH - 26, backW, 20,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
 
         if (pageCount > 1) {
@@ -344,6 +345,7 @@ public final class SiegeCopyPasteScreen extends Screen {
         renderFooter(g);
 
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         SiegeUiSounds.updateHover(children());
     }
 
@@ -532,8 +534,20 @@ public final class SiegeCopyPasteScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("Tab / Mayús+Tab", label("pasar de ranura", "move between slots"))
+                .add("Ctrl+Inicio / Ctrl+Fin", label("primera y última ranura", "first and last slot"))
+                .add("Intro", label("escuchar la tecla de la ranura", "listen for the slot key"))
+                .add("Ctrl+Supr", label("vaciar la ranura", "clear the slot"))
+                .add("Mayús+Supr", label("soltar la tecla", "release the key"))
+                .add("Re Pág / Av Pág", label("cambiar de página", "change page"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         if (captureKey(keyCode, modifiers)) return true;
         if ((keyCode == GLFW.GLFW_KEY_PAGE_UP || keyCode == GLFW.GLFW_KEY_PAGE_DOWN) && pageCount > 1) {
             turnPage(keyCode == GLFW.GLFW_KEY_PAGE_UP ? -1 : 1);

@@ -30,6 +30,7 @@ public final class SiegeCopyPasteKeys {
 
     private static KeyMapping openKey;
     private static KeyMapping silenceKey;
+    private static KeyMapping helpKey;
     private static boolean registered;
 
     private SiegeCopyPasteKeys() { }
@@ -61,6 +62,26 @@ public final class SiegeCopyPasteKeys {
         return silenceKey().getKey().getValue();
     }
 
+    /**
+     * Ayuda de teclas de la ficha abierta (5.70).
+     *
+     * Es una entrada mas de Controles, no una tecla clavada: quien use F1 para
+     * otra cosa la cambia ahi y el panel la sigue. Dentro de una ficha tambien
+     * responde la barra inclinada, que no aparece en Controles porque ahi no
+     * tiene sentido configurarla.
+     */
+    public static KeyMapping helpKey() {
+        if (helpKey == null) {
+            helpKey = new KeyMapping("key.siege.help", KeyConflictContext.GUILESS,
+                    InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F1, CATEGORY);
+        }
+        return helpKey;
+    }
+
+    public static int helpBinding() {
+        return helpKey().getKey().getValue();
+    }
+
     /** Una tecla de una ranura tambien debe verse linda en Controles/ayuda. */
     public static InputConstants.Key keyOf(int slot) {
         int binding = SiegeCopyPaste.library().key(slot);
@@ -76,6 +97,7 @@ public final class SiegeCopyPasteKeys {
         registered = true;
         event.register(openKey());
         event.register(silenceKey());
+        event.register(helpKey());
     }
 
     /** Camino de respaldo: registro la primera vez que se necesita la tecla. */

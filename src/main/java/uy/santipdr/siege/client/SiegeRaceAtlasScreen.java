@@ -29,6 +29,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         rows.clear();
         compact = width < 660 || height < 390;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -38,7 +39,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
         panelH = Math.max(1, height - panelY - (compact ? 18 : 24));
 
         addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
         int progressionW = compact ? 88 : 126;
         addRenderableWidget(new SiegeButton(Math.max(8, width - progressionW - 8), 7,
@@ -204,6 +205,8 @@ public final class SiegeRaceAtlasScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
+        SiegeKeyHints.markActive("Enter");
+        SiegeKeyHints.renderScreen(this, g, keys(), true);
     }
 
     private void renderRarityStrip(GuiGraphics g) {
@@ -306,10 +309,20 @@ public final class SiegeRaceAtlasScreen extends Screen {
      * y la lista puede tener veinte razas. Ahora comparte la regla de teclado de
      * todas las pantallas de lista.
      */
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer razas", "move through races"))
+                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
+                .add("Inicio / Fin", label("primera y última raza", "first and last race"))
+                .add("Enter", label("abrir la ficha de la raza", "open the race dossier"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
+        if (SiegeListKeys.confirm(keyCode)) {
             openSelectedKnowledge();
             return true;
         }

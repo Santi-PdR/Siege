@@ -142,6 +142,7 @@ public final class SiegeGuideScreen extends Screen {
 
     @Override protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         entryButtons.clear(); tabButtons.clear(); dragging = false;
         // Ocho pestanas: las siete familias de datos mas el Manual de Campo, que
         // era una ventana aparte hasta 5.67.
@@ -510,6 +511,7 @@ public final class SiegeGuideScreen extends Screen {
             g.fill(a.right() - 7, thumbY, a.right() - 3, thumbY + thumbHeight, SiegeTheme.GOLD);
         }
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         SiegeUiSounds.updateHover(children());
     }
 
@@ -540,7 +542,19 @@ public final class SiegeGuideScreen extends Screen {
      * Con el manual abierto, M pasa al bloque siguiente y el manual se anuncia
      * en el pie: la tecla no se adivina.
      */
-    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer y desplazar", "move and scroll"))
+                .add("1–9", label("saltar de párrafo", "jump between paragraphs"))
+                .add("M", label("marcar como leído", "mark as read"))
+                .add("Esc", label("volver al índice", "back to the index"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
         // El expediente se recorre con el teclado como cualquier otra lista: sin
         // esto, leer un articulo largo obligaba a volver al raton. El indice se

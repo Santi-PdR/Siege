@@ -30,7 +30,7 @@ def source(name):
 
 match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
 assert match, "falta la version en build.gradle"
-assert match.group(1) == "5.69.0", match.group(1)
+assert tuple(int(x) for x in match.group(1).split(".")) >= (5, 69, 0), match.group(1)
 assert f'assert version == "{match.group(1)}"' in WORKFLOW, "el CI no fija la version vigente"
 print("SIEGE 5.69 version y CI alineados")
 
@@ -92,7 +92,9 @@ assert "private static final int ROW_H = 21;" in knowledge
 print("SIEGE 5.69 menu, ajustes y lista con mas aire")
 
 # ------------------------------------------------------------------ documental
-assert "docs/CHANGELOG-5.69.0.md" in README, "el README no enlaza el changelog de la tanda"
+# 5.70 continua la tanda; el enlace vigente del README es el de la version actual.
+current = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M).group(1)
+assert f"docs/CHANGELOG-{current}.md" in README, "el README no enlaza el changelog vigente"
 changelog = read("docs/CHANGELOG-5.69.0.md")
 assert "5.69.0" in changelog
 assert "BACKUP" in changelog, "el changelog no documenta la retirada del boton"
