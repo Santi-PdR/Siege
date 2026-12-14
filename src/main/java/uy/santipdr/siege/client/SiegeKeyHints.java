@@ -72,6 +72,7 @@ public final class SiegeKeyHints {
         /** Resumen de una linea: "Enter abre · Re/Av Pag pagina · F1 ayuda". */
         public String summary(boolean spanish, int maxEntries) {
             List<Entry> list = list();
+            if (list.isEmpty()) return "";
             int limit = Math.max(1, Math.min(maxEntries, list.size()));
             StringBuilder text = new StringBuilder();
             for (int i = 0; i < limit; i++) {
