@@ -35,6 +35,12 @@ fichas de un solo párrafo no muestran índice.
 
 ## 4. Estado
 
-Siete mejoras numeradas en [`MEJORAS-5.68.0.md`](MEJORAS-5.68.0.md). CI verde en
-la rama; **sin publicar**: la release se hace cuando se pida, y para probarla
-antes está `scripts/fetch-branch-jar.sh`.
+Publicada como **5.68.0**:
+
+- https://github.com/Santi-PdR/Siege/releases/tag/v5.68.0 →
+  `siege-menu-5.68.0.jar` (SHA-256 `2d8bdcf8…c37d1`, 756 entradas)
+- merge a `main` en `65738c0`, CI en verde, `dist/` actualizado
+- instalación verificada:
+  `bash <(gh api repos/Santi-PdR/Siege/contents/scripts/install-latest.sh --jq .content | base64 -d)`
+
+Siete mejoras numeradas en [`MEJORAS-5.68.0.md`](MEJORAS-5.68.0.md).

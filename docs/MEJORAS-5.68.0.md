@@ -4,7 +4,7 @@ Lista numerada de lo que cambia para el jugador. La tanda abre con lo que 5.67
 dejó a medias: pantallas que todavía pedían ratón y detalle que no se podía leer
 seguido.
 
-Estado: **en curso**. La versión no se publica hasta completar la tanda.
+Estado: **publicada** el 2026-12-13 (release `v5.68.0`, commit `65738c0`).
 
 ## Interfaz, teclado y navegación
 
@@ -39,6 +39,5 @@ Estado: **en curso**. La versión no se publica hasta completar la tanda.
 ## Estado de la tanda
 
 Siete puntos cerrados sobre una misma idea: lo que ya existía se puede recorrer
-sin ratón y la búsqueda dice por qué encontró lo que encontró. Los contratos de
-5.67 siguen pasando sin cambios; falta decidir si la tanda continúa antes de
-publicar.
+sin ratón y la búsqueda dice por qué encontró lo que encontró. La tanda se
+publicó como **5.68.0** con `siege-menu-5.68.0.jar` en la release.
