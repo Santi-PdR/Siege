@@ -94,8 +94,8 @@ public final class KeyHintsTest {
         check(!SiegeKeyHints.visible(), "reset cierra");
         // El atajo de ayuda sale de Controles: si el jugador lo cambia, la ayuda
         // escucha la tecla nueva.
-        equal(SiegeListKeys.help(47) ? 1 : 0, 1, "la barra siempre responde");
-        equal(SiegeListKeys.help(SiegeCopyPasteKeys.helpBinding()) ? 1 : 0, 1,
+        equal(SiegeKeyHints.help(47) ? 1 : 0, 1, "la barra siempre responde");
+        equal(SiegeKeyHints.help(SiegeCopyPasteKeys.helpBinding()) ? 1 : 0, 1,
                 "la tecla configurada en Controles responde");
         equal(SiegeCopyPasteKeys.helpBinding() > 0 ? 1 : 0, 1, "la tecla de ayuda tiene valor de fabrica");
     }

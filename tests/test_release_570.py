@@ -62,7 +62,7 @@ assert "KeyConflictContext.GUILESS" in keys
 assert "public static int helpBinding()" in keys
 assert "event.register(helpKey());" in keys
 list_keys = source("SiegeListKeys.java")
-assert "int configured = SiegeCopyPasteKeys.helpBinding();" in list_keys
+assert "int configured = SiegeCopyPasteKeys.helpBinding();" in hints
 for lang in sorted((ROOT / "src/main/resources/assets/siege/lang").glob("*.json")):
     data = json.loads(lang.read_text(encoding="utf-8"))
     assert data.get("key.siege.help", "").strip(), f"{lang.name}: falta la tecla de ayuda"

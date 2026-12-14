@@ -206,8 +206,17 @@ public final class SiegeKeyHints {
         return false;
     }
 
-    private static boolean help(int keyCode) {
-        return SiegeListKeys.help(keyCode);
+    /**
+     * Tecla de ayuda.
+     *
+     * F1 es el valor de fabrica, pero manda la entrada de Controles: si el
+     * jugador la cambia, la ayuda la sigue. La barra inclinada funciona siempre
+     * como atajo fijo dentro de una ficha (ahi no se escribe texto).
+     */
+    public static boolean help(int keyCode) {
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_SLASH) return true;
+        int configured = SiegeCopyPasteKeys.helpBinding();
+        return configured != org.lwjgl.glfw.GLFW.GLFW_KEY_UNKNOWN && keyCode == configured;
     }
 
     /**

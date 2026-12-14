@@ -19,6 +19,7 @@ public final class GLFW {
     public static final int GLFW_KEY_PERIOD = 46;
     public static final int GLFW_KEY_SLASH = 47;
     public static final int GLFW_KEY_0 = 48;
+    public static final int GLFW_KEY_UNKNOWN = -1;
     public static final int GLFW_KEY_1 = 49;
     public static final int GLFW_KEY_2 = 50;
     public static final int GLFW_KEY_3 = 51;
@@ -36,6 +37,7 @@ public final class GLFW {
     public static final int GLFW_KEY_Q = 81;
     public static final int GLFW_KEY_T = 84;
     public static final int GLFW_KEY_W = 87;
+    public static final int GLFW_KEY_J = 74;
     public static final int GLFW_KEY_K = 75;
     public static final int GLFW_KEY_L = 76;
     public static final int GLFW_KEY_M = 77;
