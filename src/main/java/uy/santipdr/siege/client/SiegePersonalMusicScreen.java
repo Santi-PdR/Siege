@@ -42,6 +42,7 @@ public final class SiegePersonalMusicScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         SiegePersonalMusic.ensureLoaded();
         compact = width < 640 || height < 380;
         int margin = compact ? 7 : Math.max(12, width / 60);
@@ -51,7 +52,7 @@ public final class SiegePersonalMusicScreen extends Screen {
         panelH = Math.max(1, height - panelY - (compact ? 12 : 18));
 
         addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
 
         int modeW = compact ? 118 : 150;
@@ -353,8 +354,17 @@ public final class SiegePersonalMusicScreen extends Screen {
      * manos en el teclado despues de pegar un link. Se usan letras que no
      * escriben en el campo de enlace, y solo cuando el foco no esta en el.
      */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer pistas", "move through tracks"))
+                .add("Enter", label("reproducir la pista", "play the track"))
+                .add("E · R", label("editar · quitar", "edit · remove"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         boolean typing = linkField != null && linkField.isFocused();
         List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
         if (!typing) {
@@ -379,8 +389,7 @@ public final class SiegePersonalMusicScreen extends Screen {
                 selectRow(next);
                 return true;
             }
-            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                    || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            if (SiegeListKeys.confirm(keyCode)) {
                 if (selectedIndex >= 0 && selectedIndex < tracks.size()) {
                     previewEntry(tracks.get(selectedIndex));
                 } else if (!tracks.isEmpty()) {
@@ -468,6 +477,7 @@ public final class SiegePersonalMusicScreen extends Screen {
         renderList(g, mouseX, mouseY);
         renderFooter(g);
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         SiegeUiSounds.updateHover(children());
     }
 

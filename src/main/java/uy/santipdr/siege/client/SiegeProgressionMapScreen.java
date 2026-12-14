@@ -25,6 +25,7 @@ public final class SiegeProgressionMapScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         nodeButtons.clear();
         compact = width < 680 || height < 390;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -34,7 +35,7 @@ public final class SiegeProgressionMapScreen extends Screen {
         panelH = Math.max(1, height - panelY - (compact ? 18 : 24));
 
         addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
         addRenderableWidget(new SiegeButton(Math.max(8, width - (compact ? 82 : 114) - 8), 7,
                 compact ? 82 : 114, 19, Component.literal(label("RAZAS", "RACES")),
@@ -126,8 +127,19 @@ public final class SiegeProgressionMapScreen extends Screen {
      * Era la unica pantalla de lista que seguia exigiendo raton; con cinco o seis
      * nodos por via, recorrerlos a mano era el camino normal.
      */
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ ← → / J K", label("recorrer el mapa", "move through the map"))
+                .add("Re Pág / Av Pág", label("saltar de a un tramo", "jump a section"))
+                .add("Inicio / Fin", label("primer y último nodo", "first and last node"))
+                .add("Enter", label("abrir la ficha del nodo", "open the node dossier"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         List<SiegeProgressionData.Node> nodes = track.nodes();
         if (action != SiegeListKeys.Action.NONE && !nodes.isEmpty()) {
@@ -136,8 +148,7 @@ public final class SiegeProgressionMapScreen extends Screen {
             choose(nodes.get(next));
             return true;
         }
-        if (selected != null && (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+        if (selected != null && (SiegeListKeys.confirm(keyCode))) {
             SiegeKnowledgeData.Entry info = SiegeKnowledgeRegistry.get(selected.knowledgeId());
             if (info != null) {
                 SiegeUiSounds.confirm();
@@ -195,6 +206,8 @@ public final class SiegeProgressionMapScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
+        SiegeKeyHints.markActive("Enter");
+        SiegeKeyHints.renderScreen(this, g, keys(), true);
     }
 
     private void renderConnectors(GuiGraphics g) {

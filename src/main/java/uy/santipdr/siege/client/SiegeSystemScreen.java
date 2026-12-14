@@ -52,6 +52,7 @@ public final class SiegeSystemScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         profileButtons.clear();
         compact = width < 720 || height < 410;
         int margin = SiegeUiLayout.safeMargin(width, height);
@@ -63,7 +64,7 @@ public final class SiegeSystemScreen extends Screen {
         contentW = panelW - 22;
 
         addRenderableWidget(new SiegeButton(8, 7, Math.min(88, Math.max(60, width / 7)), 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
 
         statusTop = panelY + 64;
@@ -176,8 +177,17 @@ public final class SiegeSystemScreen extends Screen {
         refreshButtons();
     }
 
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("Tab", label("alternar los dos bloques", "switch between the two blocks"))
+                .add("↑ ↓ ← →", label("recorrer el bloque activo", "move inside the active block"))
+                .add("Enter", label("abrir el elemento elegido", "open the chosen item"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         // Tab alterna los dos bloques del centro de comando: antes habia que
         // volver al menu y entrar por la otra puerta.
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
@@ -192,8 +202,7 @@ public final class SiegeSystemScreen extends Screen {
         int down = org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN;
         if (keyCode == left || keyCode == up) { moveProfileCursor(-1); return true; }
         if (keyCode == right || keyCode == down) { moveProfileCursor(1); return true; }
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+        if (SiegeListKeys.confirm(keyCode)) {
             List<SiegeClientProfile.Profile> order = profileOrder();
             if (profileCursor >= 0 && profileCursor < order.size()) applyProfile(order.get(profileCursor));
             return true;
@@ -233,6 +242,8 @@ public final class SiegeSystemScreen extends Screen {
         if (area == Area.PROFILES) renderProfiles(g);
         renderOperationalSummary(g);
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.markActive("Enter");
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         SiegeUiSounds.updateHover(children());
         refreshButtons();
     }

@@ -13,6 +13,8 @@ import net.minecraft.util.FormattedCharSequence;
 public final class SiegeKnowledgeScreen extends Screen {
     private enum Mode { START, RACES, PROGRESSION, SYSTEMS, ITEMS }
     private static final int ROWS = 7;
+    private static final int ROW_H = 21;
+    private static final int ROW_STEP = 24;
 
     private final Screen parent;
     private final String requestedId;
@@ -39,6 +41,7 @@ public final class SiegeKnowledgeScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         entryButtons.clear();
         compact = width < 650 || height < 380;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -48,7 +51,7 @@ public final class SiegeKnowledgeScreen extends Screen {
         panelH = Math.max(1, height - panelY - (compact ? 17 : 23));
 
         addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
 
         int modeX = panelX + 10;
@@ -80,7 +83,7 @@ public final class SiegeKnowledgeScreen extends Screen {
             listY = bodyTop;
             listW = panelW - 20;
             detailX = listX;
-            detailY = bodyTop + 3 * 22 + 8;
+            detailY = bodyTop + 3 * ROW_STEP + 8;
             detailW = listW;
             detailH = Math.max(46, panelY + panelH - detailY - 10);
         } else {
@@ -96,7 +99,9 @@ public final class SiegeKnowledgeScreen extends Screen {
         int rowCount = compact ? 3 : ROWS;
         for (int i = 0; i < rowCount; i++) {
             int slot = i;
-            SiegeButton row = new SiegeButton(listX, listY + i * 22, listW, 19,
+            // 5.68: 24 px de paso y 21 de alto; con 22/19 las siete filas se
+            // tocaban y la lista parecia una sola caja rayada.
+            SiegeButton row = new SiegeButton(listX, listY + i * ROW_STEP, listW, ROW_H,
                     Component.empty(), b -> selectVisible(slot), SiegeTheme.GOLD).withIcon("overview");
             row.visible = false;
             row.active = false;
@@ -246,8 +251,31 @@ public final class SiegeKnowledgeScreen extends Screen {
      *
      * Con el buscador escribiendo, las teclas siguen siendo del texto.
      */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer la lista", "move through the list"))
+                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
+                .add("Enter", label("abrir el tema", "open the topic"))
+                .add("Esc", label("cerrar el buscador o la ficha", "leave search or the screen"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
+    /**
+     * Escribir para buscar (5.70).
+     *
+     * El primer caracter imprimible se lleva el buscador: apuntar al campo y
+     * hacer clic antes de escribir era un paso de mas en todas las listas.
+     */
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (SiegeTypeAhead.typed(this, search, character)) return true;
+        return super.charTyped(character, modifiers);
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         if (search != null && search.isFocused()) {
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
                 setFocused(null);
@@ -255,8 +283,7 @@ public final class SiegeKnowledgeScreen extends Screen {
             }
             return super.keyPressed(keyCode, scanCode, modifiers);
         }
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+        if (SiegeListKeys.confirm(keyCode)) {
             if (selected != null) {
                 SiegeUiSounds.confirm();
                 minecraft.setScreen(new SiegeKnowledgeFileScreen(this, selected));
@@ -271,6 +298,15 @@ public final class SiegeKnowledgeScreen extends Screen {
             int next = Math.max(0, Math.min(visibleEntries.size() - 1, current + (action == SiegeListKeys.Action.NEXT ? 1 : -1)));
             listOffset = SiegeListKeys.reveal(listOffset, next, entryButtons.size());
             selectVisible(next - listOffset);
+            return true;
+        }
+        if (action == SiegeListKeys.Action.FIRST || action == SiegeListKeys.Action.LAST) {
+            // 5.70: Inicio/Fin llevan la seleccion al extremo y la dejan a la
+            // vista, en vez de solo mover la ventana de la lista.
+            if (visibleEntries.isEmpty()) return true;
+            int target = action == SiegeListKeys.Action.FIRST ? 0 : visibleEntries.size() - 1;
+            listOffset = SiegeListKeys.reveal(listOffset, target, entryButtons.size());
+            selectVisible(target - listOffset);
             return true;
         }
         int max = Math.max(0, visibleEntries.size() - entryButtons.size());
@@ -320,6 +356,8 @@ public final class SiegeKnowledgeScreen extends Screen {
 
         renderDetail(g);
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.markActive("Enter");
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
     }

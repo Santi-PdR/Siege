@@ -27,6 +27,7 @@ public final class IntelPortraitScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         draggingImage = draggingMap = false;
         bottom = Math.max(top + 1, height - 35);
         camera.resize(width - 16, bottom - top);
@@ -57,8 +58,8 @@ public final class IntelPortraitScreen extends Screen {
         }, SiegeTheme.RED));
         centerButton.setTooltip(Tooltip.create(text("Centrar sin cambiar el zoom", "Center without changing zoom")));
         fitButton.withIcon("image"); centerButton.withIcon("overview");
-        minus.setTooltip(Tooltip.create(text("Alejar la imagen", "Zoom out")));
-        plus.setTooltip(Tooltip.create(text("Ampliar la imagen", "Zoom in")));
+        minus.withShortcut("−").setTooltip(Tooltip.create(text("Alejar la imagen", "Zoom out")));
+        plus.withShortcut("+").setTooltip(Tooltip.create(text("Ampliar la imagen", "Zoom in")));
         fitButton.setTooltip(Tooltip.create(text("Centrar y mostrar el expediente completo", "Center and show the complete artwork")));
         refresh();
     }
@@ -95,6 +96,67 @@ public final class IntelPortraitScreen extends Screen {
         centerButton.active = camera.zoom() > 1.001 && (Math.abs(camera.visibleLeft() + camera.visibleRight() - 1) > 0.001
                 || Math.abs(camera.visibleTop() + camera.visibleBottom() - 1) > 0.001);
     }
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("+ / −", label("ampliar y alejar", "zoom in and out"))
+                .add("0", label("ajustar la imagen completa", "fit the whole image"))
+                .add("Flechas", label("mover por la imagen ampliada", "pan the zoomed image"))
+                .add("B", label("alternar el fondo", "cycle the background"))
+                .add("Esc", label("volver al expediente", "back to the dossier"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
+    /**
+     * Inspector con teclado (5.70).
+     *
+     * Antes solo respondia al puntero: para ampliar habia que buscar el boton,
+     * y para moverse por la imagen ampliada, arrastrar. Con una imagen de 640x360
+     * a 400 % el arrastre era la unica forma de llegar a una esquina, y la rueda
+     * no llega si el puntero salio del area.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
+        switch (keyCode) {
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_EQUAL, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ADD -> {
+                changeZoom(camera.zoom() * 1.25, width / 2.0, (top + bottom) / 2.0);
+                return true;
+            }
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_MINUS, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_SUBTRACT -> {
+                changeZoom(camera.zoom() / 1.25, width / 2.0, (top + bottom) / 2.0);
+                return true;
+            }
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_0, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_0 -> {
+                camera.reset();
+                refresh();
+                SiegeUiSounds.click();
+                return true;
+            }
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_B -> {
+                SiegeConfig.inspectorBackground = (SiegeConfig.inspectorBackground + 1) % 3;
+                SiegeConfig.save();
+                refresh();
+                SiegeUiSounds.click();
+                return true;
+            }
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT,
+                 org.lwjgl.glfw.GLFW.GLFW_KEY_UP, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN -> {
+                if (camera.zoom() <= 1.001) return true;
+                int step = (modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0 ? 60 : 20;
+                // Flecha izquierda descubre el borde izquierdo: la imagen se
+                // mueve a la derecha, igual que al arrastrarla con el puntero.
+                camera.drag(keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT ? step
+                                : keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT ? -step : 0,
+                        keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_UP ? step
+                                : keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN ? -step : 0);
+                updateCenterState();
+                return true;
+            }
+            default -> { return super.keyPressed(keyCode, scanCode, modifiers); }
+        }
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
@@ -152,6 +214,7 @@ public final class IntelPortraitScreen extends Screen {
             g.fill(mx, bottom + 1, mx + 1, bottom + 4, SiegeTheme.MUTED);
         }
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         if (mouseY >= 5 && mouseY < 19 && font.width(entry.code() + " · " + entry.name()) > width - 16)
             g.renderTooltip(font, Component.literal(entry.code() + " · " + entry.name()), mouseX, mouseY);
         else if (mouseY >= 20 && mouseY < 34 && mouseX >= width - font.width(amount) - 12)

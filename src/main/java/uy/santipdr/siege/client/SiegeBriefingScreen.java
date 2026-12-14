@@ -44,6 +44,7 @@ public final class SiegeBriefingScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         cards.clear();
         compact = width < 620 || height < 360;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -53,7 +54,7 @@ public final class SiegeBriefingScreen extends Screen {
         panelH = Math.max(1, height - panelY - (compact ? 17 : 23));
 
         addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
 
         int atlasW = compact ? 84 : 118;
@@ -131,8 +132,17 @@ public final class SiegeBriefingScreen extends Screen {
      * la vez, asi que con el teclado el paso es el mismo que usa la rueda en esta
      * pantalla (una columna compacta, dos en el resto).
      */
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer el briefing", "move through the briefing"))
+                .add("Re Pág / Av Pág", label("saltar de a un paso", "jump between steps"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
         List<SiegeKnowledgeData.Entry> entries = availableSteps();
@@ -185,6 +195,7 @@ public final class SiegeBriefingScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
+        SiegeKeyHints.renderScreen(this, g, keys(), true);
     }
 
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }

@@ -95,7 +95,9 @@ public final class SiegeMainMenu {
     public static Layout layout(int width, int height, int margin, boolean compact) {
         int menuWidth = menuWidth(width, margin, compact);
         int buttonHeight = buttonHeight(compact);
-        int gap = compact ? 4 : 5;
+        // 5.68: un punto mas de aire entre filas. El bloque sigue entrando en
+        // 240 px de alto porque el tope de `top` lo acerca al margen inferior.
+        int gap = compact ? 5 : 6;
         int total = buttonHeight * ROWS.size() + gap * (ROWS.size() - 1);
         // 5.64 adds a sixth row. The block starts a little higher and may hug the
         // bottom margin, so a 240 px tall window still fits every row instead of
@@ -127,6 +129,28 @@ public final class SiegeMainMenu {
     }
 
     public static int buttonHeight(boolean compact) { return compact ? 19 : 22; }
+
+    /**
+     * Numero visible de cada fila (5.70).
+     *
+     * Las puertas de la portada se abren con 1 a 6 y hasta ahora nada lo decia:
+     * el atajo existia solo en la cabeza de quien lo habia escrito. La fila
+     * hereda el numero de su posicion, que es lo que dibuja la portada y lo que
+     * lee el teclado, y sale de la misma tabla para que no puedan discrepar.
+     */
+    public static String rowNumber(Item item) {
+        for (int row = 0; row < ROWS.size(); row++) {
+            if (ROWS.get(row).items().contains(item)) return Integer.toString(row + 1);
+        }
+        return "";
+    }
+
+    /** Item de la fila {@code row} (base 0), o null si la fila no existe. */
+    public static Item firstOfRow(int row) {
+        if (row < 0 || row >= ROWS.size()) return null;
+        Row target = ROWS.get(row);
+        return target.items().isEmpty() ? null : target.items().get(0);
+    }
 
     /**
      * Picks the label that actually fits. The measurement is injected so this

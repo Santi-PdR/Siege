@@ -31,6 +31,7 @@ public final class SiegeOperationsHubScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         resultButtons.clear();
         compact = width < 600 || height < 360;
         int margin = compact ? 7 : Math.max(12, width / 70);
@@ -40,7 +41,7 @@ public final class SiegeOperationsHubScreen extends Screen {
         panelH = Math.max(1, height - panelY - (compact ? 18 : 24));
 
         addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
 
         routeButtonH = compact ? 18 : 20;
@@ -155,8 +156,31 @@ public final class SiegeOperationsHubScreen extends Screen {
      * Es la pantalla que mas se usa para llegar a todo lo demas; sin teclado
      * obligaba a apuntar con el mouse en cada paso.
      */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer resultados", "move through results"))
+                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
+                .add("Enter", label("abrir la ruta elegida", "open the chosen route"))
+                .add("Esc", label("cerrar la búsqueda o volver", "leave search or go back"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
+    /**
+     * Escribir para buscar (5.70).
+     *
+     * El primer caracter imprimible se lleva el buscador: apuntar al campo y
+     * hacer clic antes de escribir era un paso de mas en todas las listas.
+     */
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (SiegeTypeAhead.typed(this, searchBox, character)) return true;
+        return super.charTyped(character, modifiers);
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         if (searchBox != null && searchBox.isFocused()) {
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
                 setFocused(null);
@@ -164,8 +188,7 @@ public final class SiegeOperationsHubScreen extends Screen {
             }
             return super.keyPressed(keyCode, scanCode, modifiers);
         }
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+        if (SiegeListKeys.confirm(keyCode)) {
             openResult(selectedResult);
             return true;
         }
@@ -267,6 +290,8 @@ public final class SiegeOperationsHubScreen extends Screen {
                 searchBox.isFocused() ? SiegeTheme.FOCUS : SiegeTheme.CYAN);
 
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.markActive("Enter");
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
     }

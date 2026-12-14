@@ -87,6 +87,7 @@ public final class IntelScreenV3 extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         bodyCacheKey = summaryCacheKey = null;
         draggingScroll = draggingSummary = false;
         portraitW = summaryMax = maxDetailScroll = 0;
@@ -468,8 +469,32 @@ public final class IntelScreenV3 extends Screen {
         return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("← →", label("categoría anterior y siguiente", "previous and next category"))
+                .add("↑ ↓ / J K", label("recorrer las fichas", "move through the dossiers"))
+                .add("Re Pág / Av Pág", label("recorrer el texto de la ficha", "scroll the dossier text"))
+                .add("Tab", label("pasar de la lista al texto", "switch from list to text"))
+                .add("Esc", label("cerrar el buscador o volver", "leave search or go back"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
+    /**
+     * Escribir para buscar (5.70).
+     *
+     * El primer caracter imprimible se lleva el buscador: apuntar al campo y
+     * hacer clic antes de escribir era un paso de mas en todas las listas.
+     */
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (SiegeTypeAhead.typed(this, search, character)) return true;
+        return super.charTyped(character, modifiers);
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         if (search != null && search.isFocused()) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 setFocused(null);
@@ -483,6 +508,19 @@ public final class IntelScreenV3 extends Screen {
         }
         if (keyCode == GLFW.GLFW_KEY_RIGHT) {
             stepEntry(1);
+            return true;
+        }
+        // 5.70: sin esto, dentro de una ficha solo se podia cambiar de expediente
+        // con las flechas horizontales, que ademas chocan con mover el texto.
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            stepEntry(action == SiegeListKeys.Action.NEXT ? 1 : -1);
+            return true;
+        }
+        if (action != SiegeListKeys.Action.NONE) {
+            int visibleLines = Math.max(1, (bodyBottom - detailBodyTop) /
+                    (SiegeConfig.comfortableReading ? 15 : 12));
+            detailScroll = SiegeListKeys.applyLines(detailScroll, maxDetailScroll, action, visibleLines);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -531,6 +569,7 @@ public final class IntelScreenV3 extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         if (contextualHint != null) g.renderTooltip(font, contextualHint, mouseX, mouseY);
         SiegeUiSounds.updateHover(children());
     }
@@ -614,7 +653,7 @@ public final class IntelScreenV3 extends Screen {
             contextualHint = Component.literal(entry.name());
         bodyLeft = x + pad;
         bodyRight = x + availableWidth - pad;
-        detailBodyTop = y + 34;
+        detailBodyTop = y + 38;
         bodyBottom = bottom - 25;
         // At compact scales, metadata belongs to the scroll area; it cannot push it off-screen.
         if (!readingMode && !compactMode && availableWidth >= 420 && bodyBottom - detailBodyTop >= 150) {
@@ -628,7 +667,7 @@ public final class IntelScreenV3 extends Screen {
             g.fill(portraitX, imageY, portraitX + 1, imageY + imageH, accent);
             g.fill(portraitX + imageW - 1, imageY, portraitX + imageW, imageY + imageH, accent);
             renderTacticalSummary(g, entry, portraitX, imageY + imageH + 8, imageW, bodyBottom, ink, muted, accent);
-            bodyRight = portraitX - 14;
+            bodyRight = portraitX - 18;
         } else if (!readingMode && bodyBottom - detailBodyTop >= 140) {
             int imageH = Math.min(80, (bodyBottom - detailBodyTop) / 3);
             int imageW = Math.min(inner, imageH * 16 / 9);
@@ -681,7 +720,7 @@ public final class IntelScreenV3 extends Screen {
             bodyCache = List.copyOf(lines); bodyCacheKey = cacheKey;
         }
         List<DetailLine> lines = bodyCache;
-        int lineHeight = SiegeConfig.comfortableReading ? 14 : 11;
+        int lineHeight = SiegeConfig.comfortableReading ? 15 : 12;
         int visible = Math.max(1, (bodyBottom - detailBodyTop) / lineHeight);
         String readingKey = entry.code() + ":" + readingMode + ":" + spanish();
         if (!readingKey.equals(lastReadingCode)) {

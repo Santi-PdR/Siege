@@ -33,6 +33,7 @@ public final class SiegeKnowledgeFileScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         compact = width < 620 || height < 360;
         int margin = compact ? 7 : Math.max(12, width / 80);
         panelX = margin;
@@ -47,7 +48,7 @@ public final class SiegeKnowledgeFileScreen extends Screen {
 
         indexParagraphs();
         addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
 
         if (hasNextStep()) {
@@ -113,8 +114,16 @@ public final class SiegeKnowledgeFileScreen extends Screen {
      * Una ficha larga solo se leia con la rueda, y el aviso del pie hablaba
      * unicamente de la rueda. Ahora el teclado hace lo mismo y el pie lo dice.
      */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("1–9", label("saltar al apartado", "jump to a section"))
+                .add("Esc", label("volver a la lista", "back to the list"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         // 1-9 saltan al parrafo numerado: una ficha de diez pantallas no se
         // recorre a flechazos cuando lo que se busca es el final del texto.
         int digit = keyCode - org.lwjgl.glfw.GLFW.GLFW_KEY_1;
@@ -207,6 +216,7 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         SiegeTheme.panel(g, contentX - 3, contentY - 3, contentW + 6, contentH + 6, accent);
         renderContent(g, accent);
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
     }

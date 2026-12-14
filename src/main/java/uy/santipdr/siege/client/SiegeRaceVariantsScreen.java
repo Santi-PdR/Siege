@@ -26,6 +26,7 @@ public final class SiegeRaceVariantsScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         int margin = width < 520 ? 8 : Math.max(14, width / 70);
         panelX = margin;
         panelY = 36;
@@ -97,11 +98,20 @@ public final class SiegeRaceVariantsScreen extends Screen {
      * habia forma de pasar a una variante que no entrara en el panel. Flechas,
      * AvPag/RePag, Inicio/Fin y Enter cubren lo mismo que la rueda.
      */
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer variantes", "move through variants"))
+                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
+                .add("Enter", label("abrir la variante", "open the variant"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+        if (SiegeListKeys.confirm(keyCode)) {
             int slot = Math.max(0, focusedSlot());
             if (!paths.isEmpty()) open(paths.get(Math.min(paths.size() - 1, offset + slot)));
             return true;
@@ -190,6 +200,8 @@ public final class SiegeRaceVariantsScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
+        SiegeKeyHints.markActive("Enter");
+        SiegeKeyHints.renderScreen(this, g, keys(), true);
     }
 
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }

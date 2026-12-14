@@ -34,7 +34,9 @@ JAVA_TEST = read("tests/TextFitTest.java")
 match = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M)
 assert match, "falta la version"
 assert tuple(int(part) for part in match.group(1).split(".")) >= (5, 67, 0), match.group(1)
-assert 'assert version == "5.68.0"' in WORKFLOW
+# El gate del CI sigue la version vigente: se comprueba contra build.gradle en
+# vez de clavar un numero que envejece cada tanda.
+assert f'assert version == "{match.group(1)}"' in WORKFLOW
 
 # ----------------------------------------------------------- una sola idioma
 assert "public static boolean spanish()" in TEXT
@@ -361,9 +363,11 @@ cp = (CLIENT / "SiegeCopyPaste.java").read_text(encoding="utf-8")
 assert "exportBackup()" in cp and "describeBackup()" in cp, "no hay copia legible de la libreta"
 assert "siege-copypaste-backup-" in cp, "la copia no lleva fecha en el nombre"
 cps = (CLIENT / "SiegeCopyPasteScreen.java").read_text(encoding="utf-8")
-assert "exportBackup()" in cps, "la pantalla no ofrece la copia"
-assert "copyButtonWidth()" in cps and cps.count("copyButtonWidth()") >= 3, \
-    "el ancho reservado del encabezado no coincide con el boton"
+assert "exportBackup()" in cps, "la ficha no expone la copia legible"
+# 5.68 saco el boton de copia del encabezado (la libreta se guarda sola y la
+# exportacion sigue en la capa de datos). El encabezado reserva solo la tecla.
+assert "copyButtonWidth" not in cps, "el boton de copia volvio al encabezado"
+assert "OPEN_BUTTON_W + 10);" in cps
 
 print("SIEGE 5.67 copia legible de la libreta")
 
@@ -529,7 +533,10 @@ for route in ("deployment", "intel", "threats", "library", "atlas", "races", "pr
     assert f'c("{route}"' in pal, f"la paleta no ofrece {route}"
 assert "GLFW_KEY_K" in scr and "GLFW_MOD_CONTROL" in scr, "Ctrl+K no abre la paleta"
 assert "setInitialFocus(search)" in scr, "el buscador no toma el foco"
-assert "GFLW_KEY_ENTER" not in scr and "GLFW_KEY_ENTER" in scr, "Enter no ejecuta la accion"
+# 5.70: la confirmacion paso a SiegeListKeys.confirm(), compartida por todas
+# las fichas; lo que importa es que la paleta ejecute la accion con Enter.
+assert "GFLW_KEY_ENTER" not in scr and "SiegeListKeys.confirm(keyCode)" in scr, \
+    "Enter no ejecuta la accion"
 assert "SiegeListKeys.reveal(" in scr, "las flechas no acompanan a la seleccion"
 assert "paletteShortcut" in theme, "el atajo no esta conectado al cliente"
 assert "SiegeKeyCapture.isCapturing()" in theme, "el atajo pisa la captura de teclas de CopyPasteMod"

@@ -41,6 +41,7 @@ public final class SiegeTitleScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         boolean compact = SiegeUiLayout.compactTitle(width, height);
         int margin = compact ? 9 : Math.max(14, width / 55);
         // One geometry source for every row: no post-hoc listener surgery.
@@ -71,7 +72,9 @@ public final class SiegeTitleScreen extends Screen {
                 Component.literal(text), b -> {
                     SiegeUiSounds.click();
                     openMenuAction(item.action());
-                }, item.accent()).setMainMenuStyle(true).setCompactCenter(true).withIcon(item.icon());
+                }, item.accent()).setMainMenuStyle(true).setCompactCenter(true).withIcon(item.icon())
+                // El numero de la fila se ve en el boton: es la tecla que la abre.
+                .withShortcut(compact ? "" : SiegeMainMenu.rowNumber(item));
         button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
                 Component.literal(menuHint(item.action(), compact))));
         return button;
@@ -151,6 +154,10 @@ public final class SiegeTitleScreen extends Screen {
             previewReading = false;
         }
         renderTrackAnnouncement(graphics, compact);
+        // 5.70: la portada avisa lo que se olvida (audio silenciado, fallos de la
+        // sesion). El resto del estado vive en el chip de abajo y no compite con
+        // el arte del fondo.
+        renderAlertChip(graphics, compact);
         String musicLabel = musicButtonLabel();
         if (musicButton != null && !musicButton.getMessage().getString().equals(musicLabel))
             musicButton.setMessage(Component.literal(musicLabel));
@@ -159,6 +166,7 @@ public final class SiegeTitleScreen extends Screen {
 
         super.render(graphics, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
+        SiegeKeyHints.renderScreen(this, graphics, keys(), false);
     }
 
     private void renderTitle(GuiGraphics g, boolean compact, int panelRight) {
@@ -219,6 +227,26 @@ public final class SiegeTitleScreen extends Screen {
         int dividerHalf = Math.min(110, Math.max(34, mainWidth / 2));
         g.fill(center - dividerHalf, dividerY, center + dividerHalf, dividerY + 1, 0x80675C60);
         g.fill(center - 12, dividerY, center + 12, dividerY + 2, 0xFFE54852);
+    }
+
+    /**
+     * Aviso de estado que la portada no mostraba: audio silenciado o fallos.
+     *
+     * Van arriba, sobre la banda del titulo, porque son las dos cosas que el
+     * jugador nota como "no suena" o "algo se rompio" y no tenia donde leerlas.
+     */
+    private void renderAlertChip(GuiGraphics g, boolean compact) {
+        String alert = SiegeStatusLine.alert(spanish(), SiegeCommandStrip.fields());
+        if (alert == null || alert.isBlank()) return;
+        int w = Math.min(Math.max(120, width - 20), font.width(alert) + 18);
+        // Se apoya en el borde derecho de la ventana: el menu vive a la izquierda
+        // y la ficha de Intel a la derecha, asi que el aviso no tapa ninguno.
+        int x = width - w - 8;
+        if (x < 6) x = 6;
+        int y = compact ? 4 : 6;
+        g.fill(x, y, x + w, y + 13, 0xE60B0D10);
+        g.fill(x, y, x + 2, y + 13, SiegeTheme.ORANGE);
+        g.drawString(font, SiegeTextFit.cutPlain(alert, w - 12), x + 7, y + 3, 0xFFE9D2A6, false);
     }
 
     private void renderTrackAnnouncement(GuiGraphics g, boolean compact) {
@@ -588,8 +616,26 @@ public final class SiegeTitleScreen extends Screen {
         return false;
     }
 
+    /**
+     * Teclas de la portada, declaradas una sola vez (5.70).
+     *
+     * Las siete puertas se abren con el teclado: Tab ya recorria los botones,
+     * pero nadie lo sabia, y cambiar la ficha de Intel obligaba a apuntar a las
+     * flechitas de la esquina.
+     */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("Tab / Mayús+Tab", label("recorrer las puertas", "move through the doors"))
+                .add("Enter", label("abrir la puerta elegida", "open the chosen door"))
+                .add("← →", label("cambiar la ficha de Intel", "change the Intel dossier"))
+                .add("1–6", label("abrir una puerta por número", "open a door by number"))
+                .add("Ctrl+S", label("abrir los mundos guardados", "open saved worlds"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         if (previewX >= 0 && keyCode == GLFW.GLFW_KEY_LEFT) {
             stepIntelPreview(-1);
             return true;
@@ -601,6 +647,16 @@ public final class SiegeTitleScreen extends Screen {
         if (keyCode == GLFW.GLFW_KEY_S && Screen.hasControlDown()) {
             minecraft.setScreen(new SelectWorldScreen(this));
             return true;
+        }
+        // Numero de fila: la puerta se abre sin mirar donde quedo el puntero.
+        if (keyCode >= GLFW.GLFW_KEY_1 && keyCode <= GLFW.GLFW_KEY_6
+                && (modifiers & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_ALT)) == 0) {
+            SiegeMainMenu.Item first = SiegeMainMenu.firstOfRow(keyCode - GLFW.GLFW_KEY_1);
+            if (first != null) {
+                SiegeUiSounds.click();
+                openMenuAction(first.action());
+                return true;
+            }
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }

@@ -44,6 +44,7 @@ public final class SiegeArchiveScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         rows.clear();
         tabs.clear();
         dragging = false;
@@ -268,6 +269,7 @@ public final class SiegeArchiveScreen extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         SiegeUiSounds.updateHover(children());
     }
 
@@ -278,8 +280,31 @@ public final class SiegeArchiveScreen extends Screen {
      * El manual ya tenia botones para todo esto; el teclado faltaba y es lo
      * primero que prueba cualquiera que lee un texto largo.
      */
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("desplazar el artículo", "scroll the article"))
+                .add("Re Pág / Av Pág", label("cambiar de página", "change page"))
+                .add("Inicio / Fin", label("principio y final", "start and end"))
+                .add("Esc", label("volver al manual", "back to the manual"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
+
+    /**
+     * Escribir para buscar (5.70).
+     *
+     * El primer caracter imprimible se lleva el buscador: apuntar al campo y
+     * hacer clic antes de escribir era un paso de mas en todas las listas.
+     */
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (SiegeTypeAhead.typed(this, search, character)) return true;
+        return super.charTyped(character, modifiers);
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         if (search != null && search.isFocused()) {
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
                 setFocused(null);

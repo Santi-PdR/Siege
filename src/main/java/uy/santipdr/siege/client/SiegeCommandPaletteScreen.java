@@ -40,6 +40,7 @@ public final class SiegeCommandPaletteScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         rows.clear();
         compact = width < 480 || height < 260;
         layout = SiegePaletteLayout.of(width, height, SiegeCommandPalette.all().size());
@@ -58,7 +59,7 @@ public final class SiegeCommandPaletteScreen extends Screen {
 
         addRenderableWidget(new SiegeButton(layout.x + layout.width - 62, 7, 54, 18,
                 Component.literal(label("CERRAR", "CLOSE")), b -> onClose(), SiegeTheme.RED)
-                .withIcon("back").setCompactCenter(true));
+                .withIcon("back").setCompactCenter(true).withShortcut("Esc"));
 
         for (int i = 0; i < ROWS; i++) {
             int slot = i;
@@ -142,6 +143,14 @@ public final class SiegeCommandPaletteScreen extends Screen {
                     SiegeConfig.reduceFlashes = !SiegeConfig.reduceFlashes;
                     SiegeConfig.save();
                 }
+                case "keys-toggle" -> {
+                    SiegeConfig.keyHints = !SiegeConfig.keyHints;
+                    SiegeConfig.save();
+                }
+                case "typesearch-toggle" -> {
+                    SiegeConfig.typeToSearch = !SiegeConfig.typeToSearch;
+                    SiegeConfig.save();
+                }
                 default -> { }
             }
             // Un interruptor no cambia de pantalla: la paleta se queda abierta
@@ -200,8 +209,17 @@ public final class SiegeCommandPaletteScreen extends Screen {
      * Teclado: flechas mueven la seleccion, AvPag/RePag la pagina, Enter ejecuta
      * y Esc cierra. Con el buscador enfocado las letras siguen siendo del texto.
      */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer comandos", "move through commands"))
+                .add("Enter", label("ejecutar el comando", "run the command"))
+                .add("Esc", label("cerrar la paleta", "close the palette"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
             onClose();
             return true;
@@ -226,8 +244,7 @@ public final class SiegeCommandPaletteScreen extends Screen {
             refreshRows();
             return true;
         }
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+        if (SiegeListKeys.confirm(keyCode)) {
             run();
             return true;
         }
@@ -256,6 +273,8 @@ public final class SiegeCommandPaletteScreen extends Screen {
                     layout.x + 10, layout.rowsTop + 2, SiegeTheme.MUTED, false);
         }
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.markActive("Enter");
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         g.drawString(font, fit(label(
                         "↑↓ elegir · Enter ejecutar · Esc cerrar",
                         "↑↓ select · Enter run · Esc close"), layout.width - 20),

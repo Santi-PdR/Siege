@@ -95,6 +95,17 @@ jobs:
           python3 tests/test_release_566.py
           python3 tests/test_release_567.py
           python3 tests/test_release_568.py
+          python3 tests/test_release_569.py
+          python3 tests/test_release_570.py
+
+      - name: Check Java syntax of every source file
+        run: |
+          # El mod se compila en el build de Forge; este paso es mas barato y
+          # atrapa el error de llaves o de tipo a medio escribir en segundos.
+          # Si el runner no puede instalar tree-sitter, el script lo dice y sigue:
+          # la compilacion real de abajo es la que manda.
+          python3 -m pip install --quiet --disable-pip-version-check tree_sitter tree_sitter_java || true
+          python3 tests/java_syntax.py
 
       - name: Compile-check navigation, personal music and CopyPasteMod
         shell: bash
@@ -102,7 +113,8 @@ jobs:
           # tests/stubs is a deterministic client double (no window, no GL, fixed
           # audio device). Two separate bundles keep the compile set honest:
           #   1. the engines and the CopyPasteMod core: no screens at all;
-          #   2. the navigation model plus its geometry and button.
+          #   2. the navigation model plus its geometry, its button and the UI
+          #      helpers that draw with the theme (key help, status line).
           # Screens are compiled by the real Forge build below, where every
           # Minecraft class is available.
           stub_sources="$(find tests/stubs -name '*.java' -print | sort | tr '\n' ' ')"
@@ -145,7 +157,10 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegeControlLayout.java \
             src/main/java/uy/santipdr/siege/client/SiegeButton.java \
             src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java \
-            src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java"
+            src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java \
+            src/main/java/uy/santipdr/siege/client/SiegeKeyHints.java \
+            src/main/java/uy/santipdr/siege/client/SiegeStatusLine.java \
+            src/main/java/uy/santipdr/siege/client/SiegeTypeAhead.java"
 
           # Cada conjunto se compila y corre por separado: si algo falla, la
           # anotación del check dice cuál y con qué error.
@@ -173,6 +188,10 @@ jobs:
           mkdir -p build/fault-tests
           $report faults javac -Xlint:-options -d build/fault-tests $stub_sources $core_sources tests/FaultsTest.java
           $report faults-run java -cp build/fault-tests FaultsTest
+          mkdir -p build/hints-tests
+          # La ayuda y el estado dibujan con SiegeTheme, que vive con la navegacion.
+          $report keyhints javac -Xlint:-options -d build/hints-tests $stub_sources $core_sources $navigation_sources tests/KeyHintsTest.java
+          $report keyhints-run java -cp build/hints-tests KeyHintsTest
 
       - name: Upload compile-check logs on failure
         if: failure()
@@ -205,7 +224,7 @@ jobs:
           import re, pathlib
           gradle = pathlib.Path("build.gradle").read_text()
           version = re.search(r"^version = '([^']+)'", gradle, re.M).group(1)
-          assert version == "5.68.0", f"version inesperada: {version}"
+          assert version == "5.70.0", f"version inesperada: {version}"
           PY_VERSION
           grep -q 'class SiegeKnowledgeExpansion50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java
           grep -q 'class SiegeKnowledgeCorpus50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java

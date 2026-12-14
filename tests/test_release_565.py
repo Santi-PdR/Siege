@@ -64,9 +64,9 @@ assert "SiegeScreenChrome.renderHeaderWithAction(g, this, panelX + 10, panelY + 
 assert "public final class SiegeScreenChrome" in CHROME
 NAV_TEST = read("tests/NavigationIdentityTest.java")
 assert 'expect("uy.santipdr.siege.client.SiegeCopyPasteScreen", SiegeNavigationModel.Section.COPYPASTE, "CPM", "MY TEXTS");' in NAV_TEST
-# El encabezado reserva el ancho real de la tecla de apertura (y, desde 5.67, el
-# de COPIA): lo que importa es que no comparta la linea con el detalle.
-assert "OPEN_BUTTON_W + copyButtonWidth() + 10);" in SCREEN or "OPEN_BUTTON_W + 4);" in SCREEN
+# El encabezado reserva el ancho real de la tecla de apertura. 5.68 quito el
+# boton de copia de la cabecera: el espacio reservado es solo el de la tecla.
+assert "OPEN_BUTTON_W + 10);" in SCREEN or "OPEN_BUTTON_W + 4);" in SCREEN
 # El boton de apertura vive arriba del encabezado: no puede compartir su linea.
 assert "int openY = panelY + 2;" in SCREEN
 # 5.67 reserva 12 px arriba de los campos para la cabecera de columnas.
@@ -83,7 +83,7 @@ assert "debugLine()" not in SCREEN
 assert 'label("Esa tecla estaba en la ranura "' in SCREEN
 
 # ------------------------------------------------------------ filas legibles
-assert "private static final int ROW_H = 20;" in SCREEN
+assert "private static final int ROW_H = 21;" in SCREEN
 assert "private static final int ROW_STEP = ROW_H + ROW_GAP;" in SCREEN
 assert 'String number = String.format(java.util.Locale.ROOT, "%02d", slot + 1);' in SCREEN
 assert 'field.setHint(Component.literal(label("Mensaje " + (slot + 1) + "…",' in SCREEN
@@ -95,7 +95,9 @@ assert 'label("escuchando", "listening")' in SCREEN
 assert SCREEN.count("g.drawString(font, hint,") == 1
 # El pie nunca se dibuja sin recortar: el ancho depende de si hay paginas.
 assert SCREEN.count("hint = fit(hint") in (1, 2) and "hint = fit(hint, panelW - 24)" in SCREEN
-assert "El detalle es el conteo, nada mas" in SCREEN
+# 5.68: el conteo vive en la cabecera de columnas, junto a las ranuras que
+# describe; el encabezado lleva la seccion, no el mismo numero repetido.
+assert 'label("TEXTO GUARDADO", "SAVED TEXT")' in SCREEN
 
 # -------------------------------------------------- comportamiento de teclas
 # Sin Ctrl+C/Ctrl+V: la tecla ata el mensaje y el envio lo hace el hotkey.

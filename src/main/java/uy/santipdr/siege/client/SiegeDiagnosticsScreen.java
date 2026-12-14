@@ -23,6 +23,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        SiegeKeyHints.reset();
         compact = SiegeUiLayout.density(width, height) == SiegeUiLayout.Density.ULTRA_COMPACT
                 || SiegeUiLayout.density(width, height) == SiegeUiLayout.Density.COMPACT;
         split = width >= 760 && height >= 390;
@@ -49,12 +50,35 @@ public final class SiegeDiagnosticsScreen extends Screen {
         alignButton = addRenderableWidget(new SiegeButton(innerX + third + gap, bottomY, third, buttonH,
                 Component.literal(label("ALINEAR PERFIL", "ALIGN PROFILE")), b -> alignNearest(), SiegeTheme.CYAN)
                 .withIcon("shield").setCompactCenter(true));
+        // 5.70: el boton decia "CENTRO DE COMANDO" pero cerraba la ficha; ahora
+        // abre de verdad el centro de comando, en su bloque de perfiles.
         addRenderableWidget(new SiegeButton(innerX + (third + gap) * 2, bottomY,
                 innerW - (third + gap) * 2, buttonH,
-                Component.literal(label("CENTRO DE COMANDO", "COMMAND CENTER")), b -> onClose(), SiegeTheme.RED)
-                .withIcon("overview").setCompactCenter(true));
+                Component.literal(label("CENTRO DE COMANDO", "COMMAND CENTER")),
+                b -> { SiegeUiSounds.confirm(); minecraft.setScreen(
+                        new SiegeSystemScreen(this, SiegeSystemScreen.Area.PROFILES)); },
+                SiegeTheme.RED).withIcon("overview").setCompactCenter(true));
 
-        viewportTop = panelY + (compact ? 66 : 76);
+        // 5.70: desde el diagnostico se puede seguir a la pantalla que arregla lo
+        // que se acaba de leer, sin volver a Ajustes y buscar la puerta.
+        int quickY = panelY + (compact ? 52 : 58);
+        int quickW = Math.max(72, (innerW - gap * 2) / 3);
+        addRenderableWidget(new SiegeButton(innerX, quickY, quickW, compact ? 16 : 18,
+                Component.literal(label("ESTADO DEL CLIENTE", "CLIENT STATUS")),
+                b -> { SiegeUiSounds.confirm(); minecraft.setScreen(
+                        new SiegeSystemScreen(this, SiegeSystemScreen.Area.ACTIONS)); },
+                SiegeTheme.CYAN).withIcon("overview").setCompactCenter(true));
+        addRenderableWidget(new SiegeButton(innerX + quickW + gap, quickY, quickW, compact ? 16 : 18,
+                Component.literal(label("PALETA DE COMANDOS", "COMMAND PALETTE")),
+                b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeCommandPaletteScreen(this)); },
+                SiegeTheme.GOLD).withIcon("search").setCompactCenter(true));
+        addRenderableWidget(new SiegeButton(innerX + (quickW + gap) * 2, quickY,
+                innerW - (quickW + gap) * 2, compact ? 16 : 18,
+                Component.literal(label("AJUSTES", "SETTINGS")),
+                b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeSettingsScreen(this)); },
+                SiegeTheme.RED).withIcon("settings").setCompactCenter(true));
+
+        viewportTop = quickY + (compact ? 22 : 24);
         viewportBottom = bottomY - 8;
         listX = innerX;
         if (split) {
@@ -144,6 +168,8 @@ public final class SiegeDiagnosticsScreen extends Screen {
         if (split) renderSelectedDetail(g);
 
         super.render(g, mouseX, mouseY, partialTick);
+        SiegeKeyHints.markActive("Enter");
+        SiegeKeyHints.renderScreen(this, g, keys(), false);
         SiegeUiSounds.updateHover(children());
         refreshButtons();
     }
@@ -163,13 +189,23 @@ public final class SiegeDiagnosticsScreen extends Screen {
         // encabezado en vez de desbordar sobre el boton de la derecha.
         SiegeScreenChrome.renderHeader(g, this, x, panelY + 7, w, SiegeTextFit.cutPlain(detail, Math.max(40, w - 8)));
 
+        // 5.70: la segunda linea suma los estados que se olvidan (silencio,
+        // movimiento reducido, fallos) en vez de repetir solo los conteos.
+        var segments = SiegeStatusLine.fit(
+                SiegeStatusLine.segments(spanish(), SiegeCommandStrip.fields()),
+                Math.max(60, w), font::width);
+        if (!segments.isEmpty()) {
+            g.drawString(font, fit(SiegeStatusLine.join(segments), w), x, panelY + (compact ? 30 : 32),
+                    SiegeTheme.CYAN, false);
+        }
+
         int critical = SiegeDiagnosticReport.errors(spanish());
         int attention = SiegeDiagnosticReport.warnings(spanish()) + SiegeDiagnosticReport.notices(spanish());
         int operational = SiegeDiagnosticReport.operational(spanish());
         String summary = label("CRÍTICO ", "CRITICAL ") + critical
                 + "  ·  " + label("ATENCIÓN ", "ATTENTION ") + attention
                 + "  ·  " + label("OPERATIVO ", "OPERATIONAL ") + operational;
-        g.drawString(font, fit(summary, w), x, panelY + 31, SiegeTheme.MUTED, false);
+        g.drawString(font, fit(summary, w), x, panelY + (compact ? 40 : 43), SiegeTheme.MUTED, false);
 
         int barY = panelY + 46;
         g.fill(x, barY, x + w, barY + 4, 0xFF252A2E);
@@ -285,10 +321,17 @@ public final class SiegeDiagnosticsScreen extends Screen {
      * El informe se recorre con el mouse pero no habia forma de reparar sin
      * apuntar al boton; ahora el hallazgo elegido se atiende desde el teclado.
      */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    private SiegeKeyHints.Keys keys() {
+        return new SiegeKeyHints.Keys()
+                .add("↑ ↓ / J K", label("recorrer hallazgos", "move through findings"))
+                .add("Enter", label("aplicar la reparación del hallazgo", "apply the finding repair"))
+                .add("F1", label("ver esta ayuda", "show this help"));
+    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+        if (SiegeKeyHints.handle(keyCode)) return true;
+        if (SiegeListKeys.confirm(keyCode)) {
             repairSelected();
             return true;
         }
