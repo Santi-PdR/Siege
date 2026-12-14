@@ -123,7 +123,7 @@ public final class SiegeKeyHints {
 
     /** La linea corta que cada pantalla puede dibujar donde le convenga. */
     public static String hint(Keys keys, boolean spanish, int width, int reserved) {
-        if (keys == null || keys.isEmpty()) return "";
+        if (keys == null || keys.isEmpty() || width <= 0 || width <= reserved) return "";
         return SiegeTextFit.cutPlain(keys.summary(spanish, INLINE), Math.max(12, width - reserved));
     }
 
