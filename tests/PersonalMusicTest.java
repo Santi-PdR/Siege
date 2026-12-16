@@ -197,12 +197,12 @@ public final class PersonalMusicTest {
                 java.util.Map.entry("ffmpeg-linux-arm64.gz", 25_568_691L));
         try {
             String[][] platforms = {
-                    {"Linux", "x86_64", "yt-dlp_linux", "ffmpeg-linux-x64"},
-                    {"Linux", "aarch64", "yt-dlp_linux_aarch64", "ffmpeg-linux-arm64"},
-                    {"Windows 11", "amd64", "yt-dlp.exe", "ffmpeg-win32-x64"},
-                    {"Windows 11", "aarch64", "yt-dlp.exe", "ffmpeg-win32-x64"},
-                    {"Mac OS X", "x86_64", "yt-dlp", "ffmpeg-darwin-x64"},
-                    {"Mac OS X", "aarch64", "yt-dlp", "ffmpeg-darwin-arm64"}
+                    {"Linux", "x86_64", "yt-dlp", "yt-dlp_linux", "ffmpeg-linux-x64"},
+                    {"Linux", "aarch64", "yt-dlp", "yt-dlp_linux_aarch64", "ffmpeg-linux-arm64"},
+                    {"Windows 11", "amd64", "yt-dlp.exe", "yt-dlp.exe", "ffmpeg-win32-x64"},
+                    {"Windows 11", "aarch64", "yt-dlp.exe", "yt-dlp_arm64.exe", "ffmpeg-win32-x64"},
+                    {"Mac OS X", "x86_64", "yt-dlp", "yt-dlp_macos", "ffmpeg-darwin-x64"},
+                    {"Mac OS X", "aarch64", "yt-dlp", "yt-dlp_macos", "ffmpeg-darwin-arm64"}
             };
             for (String[] platform : platforms) {
                 System.setProperty("os.name", platform[0]);
@@ -213,8 +213,9 @@ public final class PersonalMusicTest {
                         .filter(d -> d.tool() == SiegeAudioToolchain.Tool.YT_DLP).findFirst().orElseThrow();
                 SiegeAudioToolchain.Download ffmpeg = plan.stream()
                         .filter(d -> d.tool() == SiegeAudioToolchain.Tool.FFMPEG).findFirst().orElseThrow();
-                check(ytdlp.fileName().equals(platform[2]), "yt-dlp platform asset " + platform[0] + "/" + platform[1]);
-                check(ffmpeg.url().contains(platform[3]), "ffmpeg platform asset " + platform[0] + "/" + platform[1]);
+                check(ytdlp.fileName().equals(platform[2]), "yt-dlp install name " + platform[0] + "/" + platform[1]);
+                check(ytdlp.url().endsWith("/" + platform[3]), "yt-dlp release asset " + platform[0] + "/" + platform[1]);
+                check(ffmpeg.url().contains(platform[4]), "ffmpeg platform asset " + platform[0] + "/" + platform[1]);
                 check(ytdlp.url().startsWith("https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/"),
                         "yt-dlp uses pinned release URL");
                 if (platform[0].startsWith("Windows") && platform[1].equals("aarch64"))
