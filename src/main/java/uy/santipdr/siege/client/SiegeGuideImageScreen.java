@@ -22,6 +22,7 @@ public final class SiegeGuideImageScreen extends Screen {
     private boolean spanish() { return SiegeUiText.spanish(); }
 
     private void updateTexture() { texture = new ResourceLocation(SiegeMod.MOD_ID, "textures/gui/guide/" + images.get(index).file()); }
+
     @Override protected void init() {
         SiegeUiSounds.resetHover();
         int buttonW = Math.min(100, (width - 32) / 3);
@@ -48,7 +49,7 @@ public final class SiegeGuideImageScreen extends Screen {
         String title = (index + 1) + "/" + images.size() + " · " + art.caption(spanish())
                 + (images.size() > 1 ? (spanish() ? "  ·  ←→ · Inicio/Fin" : "  ·  ←→ · Home/End") : "");
         g.drawCenteredString(font, SiegeTextFit.cutPlain(title, width - 16), width / 2, 8, SiegeTheme.INK);
-        var box = SiegeGuideLayout.fit(new SiegeGuideLayout.Rect(8, 26, Math.max(1, width - 16), Math.max(1, height - 62)), art.width(), art.height());
+        var box = SiegeGuideLayout.fitNative(new SiegeGuideLayout.Rect(8, 26, Math.max(1, width - 16), Math.max(1, height - 62)), art.width(), art.height());
         g.blit(texture, box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
         super.render(g, mx, my, partialTick); SiegeUiSounds.updateHover(children());
 

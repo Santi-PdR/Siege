@@ -6,7 +6,8 @@ out/
 *.iml
 .idea/
 
-# Generated only in the GitHub Actions build from the owner's full soundtrack masters.
+# Generated only during builds from retained media transport sources.
+src/main/resources/assets/siege/textures/gui/guide/third_justice_video/
 src/main/resources/assets/siege/sounds/music/*.ogg
 src/main/resources/assets/siege/music_durations.properties
 ci-logs/

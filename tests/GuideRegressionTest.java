@@ -43,6 +43,20 @@ public final class GuideRegressionTest {
             }
             layouts++;
         }
+        for (int[] fitCase : new int[][] {
+                {800, 450, 1024, 579}, {1600, 900, 762, 207}, {1280, 720, 256, 144}, {320, 180, 1024, 579}
+        }) {
+            var area = new SiegeGuideLayout.Rect(5, 7, fitCase[0], fitCase[1]);
+            var nativeFit = SiegeGuideLayout.fitNative(area, fitCase[2], fitCase[3]);
+            check(nativeFit.w() <= fitCase[2] && nativeFit.h() <= fitCase[3], "Native viewer must never upscale source pixels");
+            check(nativeFit.x() >= area.x() && nativeFit.y() >= area.y()
+                    && nativeFit.right() <= area.right() && nativeFit.bottom() <= area.bottom(), "Native fit outside viewport");
+            check(nativeFit.w() * fitCase[3] == nativeFit.h() * fitCase[2]
+                    || Math.abs(nativeFit.w() * fitCase[3] - nativeFit.h() * fitCase[2]) < Math.max(fitCase[2], fitCase[3]),
+                    "Native fit changed original aspect");
+        }
+        check(SiegeGuideLayout.fitNative(new SiegeGuideLayout.Rect(0, 0, 1600, 900), 762, 207).w() == 762,
+                "Larger viewports should retain the original screenshot width");
         var ids = new HashSet<String>();
         var files = new HashSet<String>();
         check(SiegeGuideData.ENTRIES.size() == 30, "30 reference entries");

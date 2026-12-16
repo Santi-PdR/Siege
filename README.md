@@ -26,7 +26,6 @@ El instalador automatizado del repositorio se alimenta de la distribución valid
 
 - Navegación adaptable y accesible por teclado; Briefing concentra el material de referencia y se retiraron puertas redundantes.
 - Ajustes reorganizados, con ayuda contextual para los controles y distribución que respeta ventanas compactas.
-- Paleta de comandos `Ctrl+K` con resultados completos, explicación de acciones y estado de los interruptores.
 - Biblioteca de Referencia con búsqueda, favoritos locales y navegación entre entradas.
 - Intel, atlas, progresión, Sala Multimedia y herramientas de diagnóstico con filtros, orientación y ayudas contextuales.
 - Música personal opcional para enlaces compatibles y archivos locales. Las pistas y la biblioteca permanecen en el cliente; los binarios auxiliares se descargan solo tras confirmar y se verifican por SHA-256.

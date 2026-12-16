@@ -15,8 +15,8 @@ progression = read("SiegeProgressionMapScreen.java")
 race_atlas = read("SiegeRaceAtlasScreen.java")
 threat_board = read("SiegeThreatBoardScreen.java")
 briefing = read("SiegeBriefingScreen.java")
-palette = read("SiegeCommandPaletteScreen.java")
 chrome = read("SiegeScreenChrome.java")
+theme_events = read("SiegeMenuThemeEvents.java")
 title = read("SiegeTitleScreen.java")
 archive = read("SiegeArchiveScreen.java")
 guide = read("SiegeGuideScreen.java")
@@ -69,7 +69,6 @@ assert "button.setTooltip(Tooltip.create(Component.literal(ref.title()" in threa
 assert "tooltipPreview(ref.body())" in threat_board
 for marker in ("back.setTooltip", "atlas.setTooltip"):
     assert marker in briefing, marker
-assert "close.setTooltip" in palette
 for marker in ("entries.size() + \"/\" + totalEntries", "Keep the query while switching categories",
                "Try another word or category", "GLFW_MOD_CONTROL", "Ctrl+"):
     assert marker in archive, marker
@@ -83,8 +82,9 @@ for marker in ("Inicio/Fin", "Home/End", "GLFW_KEY_HOME", "GLFW_KEY_END"):
 for marker in ("musicButtonTooltip()", "SiegeMusic.currentTrackName()", "Now playing:", "refreshMusicTooltip()"):
     assert marker in title, marker
 assert title.count("refreshMusicTooltip();") >= 3
-for marker in ("ENTRANCE_NS", "System.nanoTime()", "SiegeConfig.reducedMotion", "SiegeConfig.menuEffects", "renderEntrance(screen, g)"):
-    assert marker in chrome, marker
+for marker in ("SiegeMenuPolicy.entryShade", "openedAt", "SiegeConfig.reducedMotion", "SiegeConfig.menuEffects"):
+    assert marker in theme_events, marker
+assert "renderEntrance" not in chrome, "a second fade must not be layered over the shared transition"
 assert "publish_release:" in workflow
 assert "default: false" in workflow
 assert "inputs.publish_release == true" in workflow

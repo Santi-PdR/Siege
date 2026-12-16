@@ -12,7 +12,7 @@ public final class SiegeTheme {
     public static final int GREEN = 0xFF72C98B;
     public static final int INK = 0xFFF0EDEA;
     public static final int MUTED = 0xFFA4A3A1;
-    public static final int SURFACE = 0xF018181A;
+    public static final int SURFACE = 0xF00D1317;
     public static final int FOCUS = 0xFFF2D36F;
     private SiegeTheme() { }
 
@@ -27,16 +27,23 @@ public final class SiegeTheme {
     public static void panel(GuiGraphics g, int x, int y, int w, int h, int accent) {
         if (w < 6 || h < 6) return;
         g.fill(x, y, x + w, y + h, SURFACE);
-        frame(g, x, y, w, h, 0xFF424044);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFF666166);
-        g.fill(x + 2, y + 2, x + w - 2, y + 3, 0x185F5B5F);
-        g.fill(x + 1, y + h - 3, x + w - 1, y + h - 2, 0x26000000);
-        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0xFF0B0B0C);
-        g.fill(x + 1, y + 3, x + 2, y + h - 3, 0x205F5B5F);
-        g.fill(x + w - 2, y + 3, x + w - 1, y + h - 3, 0x24000000);
-        int corner = Math.min(18, Math.min(w, h) / 4);
-        g.fill(x, y, x + corner, y + 2, accent);
-        g.fill(x + w - corner, y + h - 2, x + w, y + h, accent);
+        frame(g, x, y, w, h, 0xFF35434A);
+        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFF53636A);
+        g.fill(x + 2, y + 2, x + w - 2, y + 3, 0x183F555D);
+        g.fill(x + 1, y + h - 3, x + w - 1, y + h - 2, 0x28000000);
+        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0xFF080D10);
+        g.fill(x + 1, y + 3, x + 2, y + h - 3, 0x204F6972);
+        g.fill(x + w - 2, y + 3, x + w - 1, y + h - 3, 0x26000000);
+        int rail = Math.min(w - 1, Math.min(24, Math.max(8, w / 12)));
+        g.fill(x + 1, y + 1, x + rail, y + 3, accent);
+        g.fill(x + w - Math.min(10, w / 4), y + h - 3, x + w - 1, y + h - 2, 0xFF53636A);
+        // Small registration ticks signal a technical surface without adding a
+        // texture, noisy grid or per-pixel work to every frame.
+        if (w >= 72 && h >= 28) {
+            g.fill(x + w - 15, y + 1, x + w - 14, y + 4, accent);
+            g.fill(x + w - 11, y + 1, x + w - 10, y + 3, 0xFF53636A);
+            g.fill(x + 1, y + h - 7, x + 4, y + h - 6, 0xFF53636A);
+        }
     }
 
     public static void focusCorners(GuiGraphics g, int x, int y, int w, int h, int color) {

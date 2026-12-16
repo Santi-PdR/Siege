@@ -220,15 +220,18 @@ public final class SiegeEvidenceReelScreen extends Screen {
                     panelY + panelH / 2, SiegeTheme.MUTED);
         } else {
             int footer = 25;
-            var box = SiegeGuideLayout.fit(new SiegeGuideLayout.Rect(panelX + 8, panelY + 8,
-                    Math.max(1, panelW - 16), Math.max(1, panelH - footer - 10)), sourceWidth(), sourceHeight());
+            var imageArea = new SiegeGuideLayout.Rect(panelX + 8, panelY + 8,
+                    Math.max(1, panelW - 16), Math.max(1, panelH - footer - 10));
+            var box = fullVideo()
+                    ? SiegeGuideLayout.fitNative(imageArea, sourceWidth(), sourceHeight())
+                    : SiegeGuideLayout.fit(imageArea, sourceWidth(), sourceHeight());
             g.blit(textureFor(index), box.x(), box.y(), box.w(), box.h(), 0, 0,
                     sourceWidth(), sourceHeight(), sourceWidth(), sourceHeight());
             SiegeTheme.frame(g, box.x(), box.y(), box.w(), box.h(), SiegeTheme.CYAN);
 
             long duration = fullVideo() ? video.durationMs() : Math.max(frameMs(), count * frameMs());
             String status = fullVideo()
-                    ? clock(currentTimeMs()) + " / " + clock(duration)
+                    ? clock(currentTimeMs()) + " / " + clock(duration) + " · " + sourceWidth() + "×" + sourceHeight()
                     : label("REGISTRO ", "FRAME ") + (index + 1) + "/" + count;
             g.drawString(font, status, panelX + 9, panelY + panelH - 17, SiegeTheme.CYAN, false);
 

@@ -72,7 +72,7 @@ print("SIEGE 5.70 la ayuda se cambia desde Controles y esta traducida")
 SCREENS = [
     "SiegeAtlasScreen", "SiegeThreatBoardScreen", "SiegeRaceAtlasScreen", "SiegeRaceVariantsScreen",
     "SiegeBriefingScreen", "SiegeProgressionMapScreen", "SiegeKnowledgeScreen", "SiegeOperationsHubScreen",
-    "SiegeCommandPaletteScreen", "SiegeMediaRoomScreen", "SiegeDiagnosticsScreen", "SiegeKnowledgeFileScreen",
+    "SiegeMediaRoomScreen", "SiegeDiagnosticsScreen", "SiegeKnowledgeFileScreen",
     "SiegeGuideScreen", "SiegePersonalMusicScreen", "SiegeSceneScreen", "SiegeSystemScreen",
     "SiegeSettingsScreen", "IntelScreenV3", "SiegeCopyPasteScreen", "SiegeEvidenceReelScreen",
     "IntelPortraitScreen", "SiegeArchiveScreen", "SiegeGuideImageScreen", "SiegeTitleScreen",

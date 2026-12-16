@@ -116,10 +116,10 @@ public class SiegeButton extends Button {
         }
 
         boolean pressed = pressAmount > 0.03F;
-        int idleBody = selected ? 0xF02F2528 : blend(0xF01B1B1D, 0xFA302A2C, hoverAmount);
-        int body = !active ? 0xE0151516 : blend(idleBody, 0xFF221D20, pressAmount);
-        int edge = !active ? 0xFF41464C : focused ? SiegeTheme.FOCUS
-                : selected || fullHoverFrame && hot ? accent : hot ? accent : 0xFF4C555E;
+        int idleBody = selected ? 0xF01A272C : blend(0xF010171B, 0xFA1D2A30, hoverAmount);
+        int body = !active ? 0xE00D1215 : blend(idleBody, 0xFF0A1114, pressAmount);
+        int edge = !active ? 0xFF354047 : focused ? SiegeTheme.FOCUS
+                : selected || fullHoverFrame && hot ? accent : hot ? accent : 0xFF39464D;
 
         // Depth never escapes the widget bounds: compact/high-scale button rows
         // can sit directly beside each other without one control painting over another.
@@ -219,14 +219,14 @@ public class SiegeButton extends Button {
     private void renderMainMenuWidget(GuiGraphics g, Font font, int x, int y, int w, int h,
                                       boolean hot, boolean focused, boolean effects, long nowMs) {
         boolean pressed = pressAmount > 0.03F;
-        int baseFace = selected ? 0xFF686367 : blend(0xFF555357, 0xFF70696D, hoverAmount);
-        int face = !active ? 0xFF49484A : blend(baseFace, 0xFF403B3E, pressAmount);
-        int baseInset = selected ? 0xFF757074 : blend(0xFF5E5B60, 0xFF777174, hoverAmount);
-        int inset = !active ? 0xFF504D50 : blend(baseInset, 0xFF494246, pressAmount);
-        int rim = focused && active ? SiegeTheme.FOCUS : pressed ? accent : hot || selected ? 0xFFF0F0EC : 0xFF9A9C9E;
+        int baseFace = selected ? 0xFF17252B : blend(0xFF11191D, 0xFF202D33, hoverAmount);
+        int face = !active ? 0xFF101518 : blend(baseFace, 0xFF0B1215, pressAmount);
+        int baseInset = selected ? 0xFF1D3036 : blend(0xFF141E22, 0xFF25353B, hoverAmount);
+        int inset = !active ? 0xFF12181B : blend(baseInset, 0xFF0B1215, pressAmount);
+        int rim = focused && active ? SiegeTheme.FOCUS : pressed ? accent : hot || selected ? accent : 0xFF39464D;
 
-        // Solid grey plate with depth contained inside the allocated hit box.
-        g.fill(x, y, x + w, y + h, 0xFF26282A);
+        // Dark tactical plate with restrained depth contained inside its hit box.
+        g.fill(x, y, x + w, y + h, 0xFF090E11);
         if (w >= 4 && h >= 4) {
             g.fill(x + w - 2, y + 2, x + w, y + h, 0x70000000);
             g.fill(x + 2, y + h - 2, x + w, y + h, 0x70000000);
@@ -236,9 +236,9 @@ public class SiegeButton extends Button {
         if (w > 4 && h > 4) {
             g.fill(x + 2, y + 2, x + w - 2, y + 3, rim);
             g.fill(x + 2, y + h - 3, x + w - 2, y + h - 2,
-                    blend(0xFF4A4C4E, 0xFF393638, pressAmount));
+                    blend(0xFF26343A, 0xFF182126, pressAmount));
             g.fill(x + 2, y + 2, x + 3, y + h - 2,
-                    blend(0xFF8B8D8F, 0xFFA5A1A3, hoverAmount * 0.25F));
+                    blend(0xFF56666D, 0xFF75858A, hoverAmount * 0.25F));
         }
 
         if (focused && active) SiegeTheme.focusCorners(g, x, y, w, h, SiegeTheme.FOCUS);
@@ -271,7 +271,7 @@ public class SiegeButton extends Button {
         String text = fit(font, label, (int)(labelWidth / labelScale));
         int textX = x + (w - Math.round(font.width(text) * labelScale)) / 2;
         int textY = y + Math.max(1, (h - Math.round(font.lineHeight * labelScale)) / 2);
-        int textColor = !active ? 0xFFAAAAA7 : hot || selected ? 0xFFFFFFFF : 0xFFF0F0ED;
+        int textColor = !active ? 0xFF829096 : hot || selected ? 0xFFFFFFFF : 0xFFE0E8E9;
 
         g.pose().pushPose();
         g.pose().translate(textX + pressOffset, textY + pressOffset, 0);

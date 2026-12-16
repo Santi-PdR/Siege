@@ -18,6 +18,7 @@ PREP_TJ = read("scripts/prepare-third-justice-media.py")
 REEL = read("src/main/java/uy/santipdr/siege/client/SiegeEvidenceReelScreen.java")
 VIDEO = read("src/main/java/uy/santipdr/siege/client/SiegeThirdJusticeVideo.java")
 GUIDE = read("src/main/java/uy/santipdr/siege/client/SiegeGuideSupplemental.java")
+GUIDE_SCREEN = read("src/main/java/uy/santipdr/siege/client/SiegeGuideScreen.java")
 MANIFEST = read("src/main/resources/assets/siege/third_justice_video.properties")
 EMBEDDED_VIDEO = ROOT / "assets-source/third-justice/third_justice_full.b64"
 STATIC_SOURCE = ROOT / "assets-source/third-justice/static-correct"
@@ -135,7 +136,17 @@ frames = int(manifest.get("frames", "0"))
 assert frames >= 300, f"Third Justice release reel is incomplete: only {frames} frames"
 assert frames != 3, "Release build must not fall back to the old 3-frame reel"
 assert int(manifest.get("duration_ms", "0")) >= 30_000
-assert manifest.get("width") == "640" and manifest.get("height") == "360"
+width = int(manifest.get("width", "0"))
+height = int(manifest.get("height", "0"))
+source_width = int(manifest.get("source_width", "0"))
+source_height = int(manifest.get("source_height", "0"))
+assert 0 < width <= source_width and 0 < height <= source_height, \
+    "Third Justice frame extraction must never upscale its source"
+assert width <= 1024 and height <= 1024, "Third Justice frame texture exceeds the safety bound"
+assert '"width"' in GUIDE and "videoDimension" in GUIDE, \
+    "Third Justice guide art metadata must follow the generated reel dimensions"
+assert 'startsWith("third_justice_reel_")' in GUIDE_SCREEN and "fitNative" in GUIDE_SCREEN, \
+    "Low-resolution Third Justice stills must not be enlarged inline"
 
 assert '"third-justice"' in GUIDE
 assert "third_justice_tooltip.png" in GUIDE and "third_justice_field.png" in GUIDE

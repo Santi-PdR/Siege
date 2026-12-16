@@ -520,34 +520,6 @@ assert "No further records are currently available." in file_screen
 
 print("SIEGE 5.67 el expediente abierto cierra con su formula")
 
-# ---------------- paleta Ctrl+K: acciones, filtro y Enter
-pal = (CLIENT / "SiegeCommandPalette.java").read_text(encoding="utf-8")
-scr = (CLIENT / "SiegeCommandPaletteScreen.java").read_text(encoding="utf-8")
-lay = (CLIENT / "SiegePaletteLayout.java").read_text(encoding="utf-8")
-theme = (CLIENT / "SiegeMenuThemeEvents.java").read_text(encoding="utf-8")
-assert "public static List<Command> search(" in pal
-assert "SiegeOperationsIndex.normalize" in pal, "la paleta debe usar el mismo normalizador"
-assert "byId(" in pal and "Kind.TOGGLE" in pal
-for route in ("deployment", "intel", "threats", "library", "atlas", "races", "progression",
-              "manual", "media", "references", "copypaste", "settings", "diagnostics", "command"):
-    assert f'c("{route}"' in pal, f"la paleta no ofrece {route}"
-assert "GLFW_KEY_K" in scr and "GLFW_MOD_CONTROL" in scr, "Ctrl+K no abre la paleta"
-assert "setInitialFocus(search)" in scr, "el buscador no toma el foco"
-# 5.70: la confirmacion paso a SiegeListKeys.confirm(), compartida por todas
-# las fichas; lo que importa es que la paleta ejecute la accion con Enter.
-assert "GFLW_KEY_ENTER" not in scr and "SiegeListKeys.confirm(keyCode)" in scr, \
-    "Enter no ejecuta la accion"
-assert "SiegeListKeys.reveal(" in scr, "las flechas no acompanan a la seleccion"
-assert "paletteShortcut" in theme, "el atajo no esta conectado al cliente"
-assert "SiegeKeyCapture.isCapturing()" in theme, "el atajo pisa la captura de teclas de CopyPasteMod"
-assert "visibleRows" in lay and "fits(" in lay, "la geometria de la paleta no se puede medir"
-assert "Math.min(source.size(), limit)" in pal, "el tope de la paleta no acompana al catalogo"
-assert "auto-contrast-toggle" in pal and "flashes-toggle" in pal and \
-    'case "auto-contrast-toggle"' in scr, "la paleta no conmuta contraste y destellos"
-assert "PALETA DE ACCIONES" in scr
-
-print("SIEGE 5.67 paleta Ctrl+K desde cualquier pantalla")
-
 # ---------------- Crear mundo conserva todas las opciones de Minecraft
 chrome = (CLIENT / "SiegeVanillaChrome.java").read_text(encoding="utf-8")
 assert "foreignRenderable" in chrome, \
@@ -574,7 +546,7 @@ assert "SiegeArchiveData.entries(manualCategory, query, spanish())" in guide
 assert "SiegeGuideData.Category.values().length + 1" in guide, "las pestanas no cuentan el manual"
 assert "BIBLIOTECA SIEGE // MANUAL DE CAMPO" in guide
 assert "GLFW_KEY_M" in guide, "el manual no se recorre con el teclado"
-for screen in ("SiegeOperationsHubScreen.java", "SiegeCommandPaletteScreen.java"):
+for screen in ("SiegeOperationsHubScreen.java",):
     source = (CLIENT / screen).read_text(encoding="utf-8")
     assert "new SiegeArchiveScreen(" not in source, f"{screen} sigue abriendo la ventana vieja"
 assert "new SiegeGuideScreen(this, true)" in (CLIENT / "SiegeOperationsHubScreen.java").read_text(encoding="utf-8")

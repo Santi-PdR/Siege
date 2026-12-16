@@ -1,7 +1,5 @@
 package uy.santipdr.siege.client;
 
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -11,32 +9,9 @@ import net.minecraft.client.gui.screens.Screen;
  * authoritative while navigation remains focused on the current screen.
  */
 public final class SiegeScreenChrome {
-    private static final long ENTRANCE_NS = 180_000_000L;
-    private static final int ENTRANCE_ALPHA = 34;
-    private static final Map<Screen, Long> ENTRANCE_STARTS = new WeakHashMap<>();
-
     private SiegeScreenChrome() { }
 
-    /** Shared, low-opacity entrance transition for every custom SIEGE surface. */
-    private static void renderEntrance(Screen screen, GuiGraphics g) {
-        if (screen == null || SiegeConfig.reducedMotion || !SiegeConfig.menuEffects) {
-            ENTRANCE_STARTS.remove(screen);
-            return;
-        }
-        long now = System.nanoTime();
-        long start = ENTRANCE_STARTS.computeIfAbsent(screen, ignored -> now);
-        float progress = Math.max(0.0F, Math.min(1.0F, (now - start) / (float)ENTRANCE_NS));
-        if (progress >= 1.0F) {
-            ENTRANCE_STARTS.remove(screen);
-            return;
-        }
-        float eased = progress * progress * (3.0F - 2.0F * progress);
-        int alpha = Math.round(ENTRANCE_ALPHA * (1.0F - eased));
-        if (alpha > 0) g.fill(0, 0, screen.width, screen.height, (alpha << 24));
-    }
-
     public static void renderOverlay(Screen screen, GuiGraphics g) {
-        renderEntrance(screen, g);
         if (screen instanceof SiegeTitleScreen && screen.width >= 520 && screen.height >= 300)
             renderSceneTag(screen, g, spanish());
     }
@@ -65,10 +40,8 @@ public final class SiegeScreenChrome {
         int reserved = actionWidth <= 0 ? 8 : Math.min(width / 2, actionWidth + 8);
         int usable = Math.max(1, width - reserved);
         int ink = SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK;
-        int panel = SiegeConfig.highContrast ? 0xF708090B : 0xE70B0D10;
-        g.fill(x, y, x + width, y + 18, panel);
-        g.fill(x, y, x + Math.min(3, width), y + 18, accent);
-        g.fill(x + 7, y + 16, x + width - 5, y + 17, 0xFF30373C);
+        SiegeTheme.panel(g, x, y, width, 18, accent);
+        g.fill(x + 4, y + 5, x + 6, y + 13, accent);
         // Alcance a la izquierda del detalle: el titulo se recorta ahi y nunca
         // se dibuja debajo de el, tenga el largo que tenga.
         int leftRoom = usable;

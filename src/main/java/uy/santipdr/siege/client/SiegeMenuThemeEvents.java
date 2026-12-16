@@ -187,25 +187,6 @@ public final class SiegeMenuThemeEvents {
         }
     }
 
-    /**
-     * Ctrl+K abre la paleta de acciones sobre la pantalla actual.
-     *
-     * Vive aqui y no en cada pantalla porque el acceso tiene que ser el mismo en
-     * todo el cliente. Se descarta mientras la ficha de CopyPasteMod esta
-     * esperando una tecla: ahi el Ctrl+K es una tecla candidata, no una orden.
-     */
-    @SubscribeEvent
-    public static void paletteShortcut(ScreenEvent.KeyPressed.Pre event) {
-        Screen screen = event.getScreen();
-        if (!themed(screen) || screen instanceof SiegeCommandPaletteScreen) return;
-        // Durante una captura de tecla el Ctrl+K es un candidato mas.
-        if (SiegeKeyCapture.isCapturing()) return;
-        if (!SiegeCommandPaletteScreen.opensPalette(event.getKeyCode(), event.getModifiers())) return;
-        event.setCanceled(true);
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft != null) minecraft.setScreen(new SiegeCommandPaletteScreen(screen));
-    }
-
     private static String version() { return SiegeRuntimeStatus.version(); }
 
     @SubscribeEvent

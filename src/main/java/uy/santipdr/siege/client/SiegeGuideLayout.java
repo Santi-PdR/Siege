@@ -53,4 +53,14 @@ public record SiegeGuideLayout(int width, int height, int columns, int tabWidth,
         int h = Math.max(1, Math.min(area.h(), (int)Math.floor(sourceHeight * scale)));
         return new Rect(area.x() + (area.w() - w) / 2, area.y() + (area.h() - h) / 2, w, h);
     }
+
+    /** Aspect-correct fit capped at 1:1; never enlarges beyond the supplied pixels. */
+    public static Rect fitNative(Rect area, int sourceWidth, int sourceHeight) {
+        if (sourceWidth <= 0 || sourceHeight <= 0) throw new IllegalArgumentException("Image dimensions");
+        if (area.w() <= 0 || area.h() <= 0) return new Rect(area.x(), area.y(), 1, 1);
+        double scale = Math.min(1.0, Math.min(area.w() / (double)sourceWidth, area.h() / (double)sourceHeight));
+        int w = Math.max(1, Math.min(area.w(), (int)Math.floor(sourceWidth * scale)));
+        int h = Math.max(1, Math.min(area.h(), (int)Math.floor(sourceHeight * scale)));
+        return new Rect(area.x() + (area.w() - w) / 2, area.y() + (area.h() - h) / 2, w, h);
+    }
 }

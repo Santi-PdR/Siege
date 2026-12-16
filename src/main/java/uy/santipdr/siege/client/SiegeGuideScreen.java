@@ -574,7 +574,11 @@ public final class SiegeGuideScreen extends Screen {
 
     private SiegeGuideLayout.Rect imageBox(Block block) {
         var a = layout.article();
-        return SiegeGuideLayout.fit(new SiegeGuideLayout.Rect(a.x() + 8, a.y() + 8 + block.y() - scroll, a.w() - 26, block.h()), block.art().width(), block.art().height());
+        var art = block.art();
+        var area = new SiegeGuideLayout.Rect(a.x() + 8, a.y() + 8 + block.y() - scroll, a.w() - 26, block.h());
+        if (art.file().startsWith("third_justice_reel_"))
+            return SiegeGuideLayout.fitNative(area, art.width(), art.height());
+        return SiegeGuideLayout.fit(area, art.width(), art.height());
     }
 
     private void openImage(int index) {

@@ -64,7 +64,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
         // 5.70: desde el diagnostico se puede seguir a la pantalla que arregla lo
         // que se acaba de leer, sin volver a Ajustes y buscar la puerta.
         int quickY = panelY + (compact ? 52 : 58);
-        int quickW = Math.max(72, (innerW - gap * 2) / 3);
+        int quickW = Math.max(1, (innerW - gap) / 2);
         SiegeButton quickStatus = addRenderableWidget(new SiegeButton(innerX, quickY, quickW, compact ? 16 : 18,
                 Component.literal(label("ESTADO DEL CLIENTE", "CLIENT STATUS")),
                 b -> { SiegeUiSounds.confirm(); minecraft.setScreen(
@@ -73,15 +73,8 @@ public final class SiegeDiagnosticsScreen extends Screen {
         quickStatus.setTooltip(Tooltip.create(Component.literal(label(
                 "Salta a los controles de recuperación y estado operativo.",
                 "Jump to recovery controls and operational status."))));
-        SiegeButton quickPalette = addRenderableWidget(new SiegeButton(innerX + quickW + gap, quickY, quickW, compact ? 16 : 18,
-                Component.literal(label("PALETA DE COMANDOS", "COMMAND PALETTE")),
-                b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeCommandPaletteScreen(this)); },
-                SiegeTheme.GOLD).withIcon("search").setCompactCenter(true));
-        quickPalette.setTooltip(Tooltip.create(Component.literal(label(
-                "Busca y abre pantallas o acciones disponibles.",
-                "Find and open available screens or actions."))));
-        SiegeButton quickSettings = addRenderableWidget(new SiegeButton(innerX + (quickW + gap) * 2, quickY,
-                innerW - (quickW + gap) * 2, compact ? 16 : 18,
+        SiegeButton quickSettings = addRenderableWidget(new SiegeButton(innerX + quickW + gap, quickY,
+                innerW - quickW - gap, compact ? 16 : 18,
                 Component.literal(label("AJUSTES", "SETTINGS")),
                 b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeSettingsScreen(this)); },
                 SiegeTheme.RED).withIcon("settings").setCompactCenter(true));
