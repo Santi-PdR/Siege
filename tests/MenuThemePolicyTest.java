@@ -104,6 +104,10 @@ public class MenuThemePolicyTest {
             check(SiegeMenuPolicy.entryShade(t, false, false) == 0, "Disabled-effects fade");
             if (t >= 180) check(alpha == 0, "Fade outlived 180ms");
         }
+        check(SiegeMenuPolicy.entryShade(45, true, false) > 31,
+                "Fade should ease gently into the new screen");
+        check(SiegeMenuPolicy.entryShade(135, true, false) < 11,
+                "Fade should ease gently to a clear screen");
         System.out.println("Vanilla profiles, Mouse root mapping, title masking, dead-button removal, Embeddium exclusion and layout bounds passed");
     }
 }

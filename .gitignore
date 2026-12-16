@@ -1,4 +1,5 @@
 .gradle/
+.venv/
 build/
 run/
 out/
@@ -9,3 +10,4 @@ out/
 src/main/resources/assets/siege/sounds/music/*.ogg
 src/main/resources/assets/siege/music_durations.properties
 ci-logs/
+artifacts/

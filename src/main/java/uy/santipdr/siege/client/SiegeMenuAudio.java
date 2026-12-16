@@ -153,7 +153,26 @@ public final class SiegeMenuAudio {
 
     public static void setMode(SiegeConfig.MusicSource mode) {
         if (mode == null || mode == SiegeConfig.musicSource) return;
+
+        // selectedTrack indexes the *filtered* audible playlist. Preserve the
+        // selected song by identity when the filter changes, not by its old row
+        // number (which can point at a different song in PERSONAL_ONLY/MIX).
+        String pinnedKey = null;
+        int selected = SiegeConfig.selectedTrack;
+        List<Entry> before = audibleEntries();
+        if (selected >= 0 && selected < before.size()) pinnedKey = before.get(selected).key();
+
         SiegeConfig.musicSource = mode;
+        List<Entry> after = audibleEntries();
+        SiegeConfig.selectedTrack = -1;
+        if (pinnedKey != null) {
+            for (int i = 0; i < after.size(); i++) {
+                if (pinnedKey.equals(after.get(i).key())) {
+                    SiegeConfig.selectedTrack = i;
+                    break;
+                }
+            }
+        }
         SiegeConfig.save();
         restartSelection();
         notifyListeners();

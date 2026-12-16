@@ -25,6 +25,8 @@ public class ConfigRegressionTest {
             SiegeConfig.backgroundMotionIntensity = 73;
             SiegeConfig.backgroundSceneSeconds = 41;
             SiegeConfig.backgroundCrossfadeSeconds = 7;
+            check(SiegeConfig.toggleGuideBookmark("lore:fragments-2044"), "Bookmark should persist from library UI");
+            check(SiegeConfig.toggleGuideBookmark("manual:missions:first-contact"), "A second bookmark should persist");
             SiegeConfig.save();
             SiegeConfig.load();
             check(!SiegeConfig.autoRotateIntel, "New settings must not rerun the legacy auto-rotate migration");
@@ -38,6 +40,9 @@ public class ConfigRegressionTest {
             check(SiegeConfig.backgroundMotionIntensity == 73 && SiegeConfig.backgroundSceneSeconds == 41
                             && SiegeConfig.backgroundCrossfadeSeconds == 7,
                     "5.60 background motion and timing round trip");
+            check(SiegeConfig.isGuideBookmarked("lore:fragments-2044")
+                            && SiegeConfig.isGuideBookmarked("manual:missions:first-contact"),
+                    "Guide bookmarks survive config save and reload");
 
             SiegeConfig.resetDefaults();
             SiegeConfig.load();
@@ -46,27 +51,14 @@ public class ConfigRegressionTest {
             check(SiegeConfig.backgroundMotionIntensity == 55 && SiegeConfig.backgroundSceneSeconds == 24
                             && SiegeConfig.backgroundCrossfadeSeconds == 5,
                     "5.60 adaptive-background defaults");
-            SiegeConfig.applyCalmPreset();
-            check(SiegeConfig.reducedMotion && SiegeConfig.reduceFlashes && SiegeConfig.highContrast
-                    && !SiegeConfig.scanlines && SiegeConfig.scanlineIntensity == 0
-                    && !SiegeConfig.titleInterference && SiegeConfig.interferenceIntensity == 0
-                    && !SiegeConfig.hoverSounds && SiegeConfig.autoContrast
-                    && SiegeConfig.backgroundMotionIntensity == 0 && SiegeConfig.backgroundCrossfadeSeconds == 0,
-                    "Calm preset");
-
+            check(SiegeConfig.isGuideBookmarked("lore:fragments-2044"),
+                    "Resetting preferences must preserve personal guide bookmarks");
             SiegeConfig.resetDefaults();
             for (int scene = 0; scene < SiegeSceneCatalog.count(); scene++) {
                 SiegeConfig.selectedScene = scene; SiegeConfig.save();
                 SiegeConfig.selectedScene = -1; SiegeConfig.load();
                 check(SiegeConfig.selectedScene == scene, "Gallery scene survives save/reload: " + scene);
             }
-            SiegeConfig.applyReadingPreset();
-            check(SiegeConfig.intelReadingMode && SiegeConfig.comfortableReading && SiegeConfig.darkIntelPaper
-                    && SiegeConfig.highContrast && SiegeConfig.reducedMotion && SiegeConfig.reduceFlashes
-                    && !SiegeConfig.scanlines && !SiegeConfig.titleInterference && SiegeConfig.autoContrast
-                    && SiegeConfig.backgroundMotionIntensity == 0 && SiegeConfig.backgroundCrossfadeSeconds == 0,
-                    "Reading preset");
-
             Files.writeString(folder.resolve("siege-client.properties"), "settingsRevision=801\nindexOrder=99\ninspectorBackground=-9\nautoRotateIntel=false\n");
             SiegeConfig.load();
             check(!SiegeConfig.autoRotateIntel, "Existing rotation preference retained");
@@ -77,6 +69,7 @@ public class ConfigRegressionTest {
             check(SiegeConfig.backgroundMotionIntensity == 55 && SiegeConfig.backgroundSceneSeconds == 24
                             && SiegeConfig.backgroundCrossfadeSeconds == 5,
                     "Adaptive-background options load independent defaults without migration");
+            check(SiegeConfig.guideBookmarks().isEmpty(), "Missing bookmark property means an empty saved list");
 
             Path config = folder.resolve("siege-client.properties");
             Files.writeString(config, "settingsRevision=801\nuiVolume= 44 \nmusic= false \ngraphics= balanced \nhighContrast= true \nreduceFlashes= true \ntitleInterference=true\nscanlineIntensity=250\ninterferenceIntensity=-9\nbackgroundMotionIntensity=250\nbackgroundSceneSeconds=4\nbackgroundCrossfadeSeconds=99\n");

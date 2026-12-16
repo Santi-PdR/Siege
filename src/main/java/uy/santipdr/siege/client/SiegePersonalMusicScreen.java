@@ -42,7 +42,6 @@ public final class SiegePersonalMusicScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         SiegePersonalMusic.ensureLoaded();
         compact = width < 640 || height < 380;
         int margin = compact ? 7 : Math.max(12, width / 60);
@@ -51,9 +50,12 @@ public final class SiegePersonalMusicScreen extends Screen {
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 12 : 18));
 
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Vuelve a la Sala Multimedia; las descargas en cola continúan.",
+                "Return to the Media Room; queued downloads keep running."))));
 
         int modeW = compact ? 118 : 150;
         SiegeButton modeButton = addRenderableWidget(new SiegeButton(width - modeW - 8, 7, modeW, 19,
@@ -77,14 +79,20 @@ public final class SiegePersonalMusicScreen extends Screen {
         linkField.setResponder(value -> refreshStatus());
 
         int actionX = panelX + 10 + fieldW + 6;
-        addRenderableWidget(new SiegeButton(actionX, fieldY, actionsW, 20,
+        SiegeButton addLink = addRenderableWidget(new SiegeButton(actionX, fieldY, actionsW, 20,
                 Component.literal(label("AGREGAR Y DESCARGAR", "ADD & DOWNLOAD")), b -> submitLink(), GOLD)
                 .withIcon("music").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(actionX, fieldY + 23, actionsW, 20,
+        addLink.setTooltip(Tooltip.create(Component.literal(label(
+                "Valida y encola un enlace compatible de YouTube o SoundCloud.",
+                "Validate and queue a supported YouTube or SoundCloud link."))));
+        SiegeButton openFolder = addRenderableWidget(new SiegeButton(actionX, fieldY + 23, actionsW, 20,
                 Component.literal(label("ABRIR CARPETA", "OPEN FOLDER")), b -> {
                     SiegeUiSounds.click();
                     openFolder();
                 }, SiegeTheme.BLUE).withIcon("package").setCompactCenter(true));
+        openFolder.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre la carpeta local de música para copiar archivos compatibles.",
+                "Open the local music folder to copy in supported audio files."))));
 
         // Los fallos de descarga se reintentan desde aca, sin volver a pegar el
         // link. El boton solo aparece cuando hay algo que reintentar.
@@ -93,6 +101,9 @@ public final class SiegePersonalMusicScreen extends Screen {
                 Component.literal(label("REINTENTAR FALLIDOS", "RETRY FAILED")), b -> retryImports(),
                 SiegeTheme.ORANGE).withIcon("warning").setCompactCenter(true);
         retryButton.visible = hasFailures;
+        retryButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Reintenta los enlaces fallidos guardados sin tener que pegarlos otra vez.",
+                "Retry saved failed links without pasting them again."))));
         addRenderableWidget(retryButton);
 
         // Un .ogg suelto en la carpeta se reproduce recien despues de convertirlo.
@@ -102,6 +113,9 @@ public final class SiegePersonalMusicScreen extends Screen {
                 Component.literal(label("CONVERTIR TODO", "CONVERT ALL")), b -> convertAll(),
                 SiegeTheme.CYAN).withIcon("overview").setCompactCenter(true);
         convertButton.visible = hasConversions && !hasFailures;
+        convertButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Convierte de una vez todos los archivos pendientes a un formato reproducible.",
+                "Convert all pending files to a playable format in one step."))));
         addRenderableWidget(convertButton);
 
         listX = panelX + 10;
@@ -115,9 +129,15 @@ public final class SiegePersonalMusicScreen extends Screen {
                 footerButtonW, 19, Component.literal(toolsButtonLabel()), b -> onToolsButton(), SiegeTheme.GREEN)
                 .withIcon("package").setCompactCenter(true);
         this.toolsButton = addRenderableWidget(toolsButton);
-        addRenderableWidget(new SiegeButton(listX, panelY + panelH - 26, footerButtonW, 19,
+        toolsButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Instala o actualiza las herramientas de descarga; si ya están listas, vuelve a leer la carpeta.",
+                "Install or update download tools; when ready, reload the music folder."))));
+        SiegeButton clearList = addRenderableWidget(new SiegeButton(listX, panelY + panelH - 26, footerButtonW, 19,
                 Component.literal(label("VACIAR LISTA", "CLEAR LIST")), b -> confirmClear(), SiegeTheme.RED)
                 .withIcon("warning").setCompactCenter(true));
+        clearList.setTooltip(Tooltip.create(Component.literal(label(
+                "Quita de la biblioteca las pistas personales; pide confirmación antes de borrar.",
+                "Remove personal tracks from the library; confirmation is required first."))));
         setInitialFocus(linkField);
     }
 
@@ -355,17 +375,14 @@ public final class SiegePersonalMusicScreen extends Screen {
      * escriben en el campo de enlace, y solo cuando el foco no esta en el.
      */
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("recorrer pistas", "move through tracks"))
-                .add("Enter", label("reproducir la pista", "play the track"))
-                .add("E · R", label("editar · quitar", "edit · remove"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         boolean typing = linkField != null && linkField.isFocused();
+        if (typing && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            setFocused(null);
+            return true;
+        }
         List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
         if (!typing) {
             SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
@@ -477,7 +494,7 @@ public final class SiegePersonalMusicScreen extends Screen {
         renderList(g, mouseX, mouseY);
         renderFooter(g);
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         SiegeUiSounds.updateHover(children());
     }
 

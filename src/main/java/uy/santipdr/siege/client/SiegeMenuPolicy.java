@@ -152,6 +152,10 @@ public final class SiegeMenuPolicy {
 
     public static int entryShade(long age, boolean effects, boolean reducedMotion) {
         if (!effects || reducedMotion || age < 0 || age >= 180) return 0;
-        return (int)(42 * (180 - age) / 180);
+        // Smoothstep removes the abrupt speed change of a linear veil at both
+        // ends, while keeping the same short duration and low maximum opacity.
+        double progress = age / 180.0;
+        double eased = progress * progress * (3.0 - 2.0 * progress);
+        return (int)Math.round(42.0 * (1.0 - eased));
     }
 }

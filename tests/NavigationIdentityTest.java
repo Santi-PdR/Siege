@@ -8,7 +8,6 @@ public final class NavigationIdentityTest {
 
     public static void main(String[] args) {
         expect("uy.santipdr.siege.client.SiegeTitleScreen", SiegeNavigationModel.Section.HOME, "HOME", "HOME");
-        expect("uy.santipdr.siege.client.SiegeOperationsHubScreen", SiegeNavigationModel.Section.OPERATIONS, "OPS", "WAR ROOM");
         expect("uy.santipdr.siege.client.SiegeBriefingScreen", SiegeNavigationModel.Section.BRIEFING, "BRF", "ENTRY BRIEFING");
         expect("uy.santipdr.siege.client.SiegeAtlasScreen", SiegeNavigationModel.Section.ATLAS, "ATL", "TACTICAL ATLAS");
         expect("uy.santipdr.siege.client.SiegeRaceAtlasScreen", SiegeNavigationModel.Section.RACES, "RAC", "RACE ATLAS");
@@ -47,7 +46,9 @@ public final class NavigationIdentityTest {
         check(SiegeMainMenu.controlCount() >= SiegeMainMenu.rowCount(), "Every row has at least one control");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.COPYPE), "CopyPasteMod is reachable from home");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.SETTINGS), "Settings keeps its door");
-        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.OPERATIONS), "Operations entry missing");
+        check(java.util.Arrays.stream(SiegeMainMenu.Action.values()).noneMatch(action -> action.name().equals("OPERATIONS")),
+                "Operations entry should be retired");
+        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.MINECRAFT_SETTINGS), "Native Minecraft settings entry missing");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.INTEL), "Intel entry missing");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.LIBRARY), "Library entry missing");
         for (int width : new int[]{320, 480, 640, 960, 1280, 1920}) {
@@ -63,7 +64,7 @@ public final class NavigationIdentityTest {
             }
         }
         check(SiegeUiLayout.density(1280, 720) == SiegeUiLayout.Density.WIDE, "Wide identity");
-        System.out.println("SIEGE 5.63 uniform home menu, War Room, Reference Library and native identities passed");
+        System.out.println("SIEGE home menu, native Minecraft options, Reference Library and navigation identities passed");
     }
 
     private static void expect(String className, SiegeNavigationModel.Section section, String code, String english) {

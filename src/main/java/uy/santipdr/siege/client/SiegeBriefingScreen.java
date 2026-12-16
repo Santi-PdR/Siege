@@ -44,7 +44,6 @@ public final class SiegeBriefingScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         cards.clear();
         compact = width < 620 || height < 360;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -53,16 +52,22 @@ public final class SiegeBriefingScreen extends Screen {
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 17 : 23));
 
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Vuelve al menú anterior; el recorrido conserva el paso visible.",
+                "Return to the previous menu; the briefing keeps its visible step."))));
 
         int atlasW = compact ? 84 : 118;
-        addRenderableWidget(new SiegeButton(panelX + panelW - atlasW - 10, panelY + 8, atlasW, 18,
+        SiegeButton atlas = addRenderableWidget(new SiegeButton(panelX + panelW - atlasW - 10, panelY + 8, atlasW, 18,
                 Component.literal(compact ? "ATLAS" : label("ABRIR ATLAS", "OPEN ATLAS")), b -> {
             SiegeUiSounds.confirm();
             minecraft.setScreen(new SiegeAtlasScreen(this, SiegeAtlasIndex.View.RACES));
         }, SiegeTheme.CYAN).withIcon("overview").setCompactCenter(true));
+        atlas.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre la enciclopedia completa; el recorrido inicial sigue disponible al volver.",
+                "Open the full encyclopedia; the newcomer path remains available when you return."))));
 
         startY = panelY + (compact ? 58 : 66);
         gap = compact ? 4 : 6;
@@ -133,16 +138,10 @@ public final class SiegeBriefingScreen extends Screen {
      * pantalla (una columna compacta, dos en el resto).
      */
     /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("recorrer el briefing", "move through the briefing"))
-                .add("Re Pág / Av Pág", label("saltar de a un paso", "jump between steps"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
         List<SiegeKnowledgeData.Entry> entries = availableSteps();
@@ -195,7 +194,7 @@ public final class SiegeBriefingScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
-        SiegeKeyHints.renderScreen(this, g, keys(), true);
+
     }
 
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }

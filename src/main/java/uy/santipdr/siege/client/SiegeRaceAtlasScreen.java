@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -19,6 +20,8 @@ public final class SiegeRaceAtlasScreen extends Screen {
     private int detailOffset;
     private int panelX, panelY, panelW, panelH, listX, listY, listW, detailX, detailY, detailW, detailH;
     private int rarityY, rarityRows, searchY;
+    private int totalRaces;
+    private SiegeButton clearSearchButton;
     private boolean compact;
 
     public SiegeRaceAtlasScreen(Screen parent) {
@@ -29,7 +32,6 @@ public final class SiegeRaceAtlasScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         rows.clear();
         compact = width < 660 || height < 390;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -38,23 +40,41 @@ public final class SiegeRaceAtlasScreen extends Screen {
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 18 : 24));
 
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Regresa al Atlas de Razas anterior.", "Return to the previous Race Atlas screen."))));
         int progressionW = compact ? 88 : 126;
-        addRenderableWidget(new SiegeButton(Math.max(8, width - progressionW - 8), 7,
+        SiegeButton progression = addRenderableWidget(new SiegeButton(Math.max(8, width - progressionW - 8), 7,
                 progressionW, 19, Component.literal(compact ? label("PROGRES.", "PROGRESS") : label("PROGRESIÓN", "PROGRESSION")),
                 b -> minecraft.setScreen(new SiegeProgressionMapScreen(this)), SiegeTheme.GOLD)
                 .withIcon("overview").setCompactCenter(true));
+        progression.setTooltip(Tooltip.create(Component.literal(label(
+                "Compara etapas de desarrollo y requisitos conocidos.",
+                "Compare development stages and known requirements."))));
 
         rarityY = panelY + 34;
         rarityRows = rarityRows(panelW - 24);
         searchY = rarityY + rarityRows * 11 + 6;
-        search = new EditBox(font, panelX + 10, searchY, panelW - 20, 20,
+        search = new EditBox(font, panelX + 10, searchY, panelW - 50, 20,
                 Component.literal(label("Buscar raza", "Search race")));
         search.setHint(Component.literal(label("Human, Hacker, Saiyan, Obsainan, Cyborg…",
                 "Human, Hacker, Saiyan, Obsainan, Cyborg…")));
-        search.setResponder(v -> { offset = 0; detailOffset = 0; refresh(); });
+        search.setTooltip(Tooltip.create(Component.literal(label(
+                "Filtra por nombre, descripción y atributos de las razas.",
+                "Filter races by name, description and traits."))));
+        clearSearchButton = addRenderableWidget(new SiegeButton(panelX + panelW - 32, searchY, 22, 20,
+                Component.literal("×"), b -> { search.setValue(""); setFocused(search); SiegeUiSounds.click(); },
+                SiegeTheme.RED).setCompactCenter(true));
+        clearSearchButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Borra el filtro para recuperar todas las razas.", "Clear the filter to restore all races."))));
+        clearSearchButton.visible = clearSearchButton.active = !search.getValue().isBlank();
+        search.setResponder(v -> {
+            offset = 0; detailOffset = 0;
+            if (clearSearchButton != null) clearSearchButton.visible = clearSearchButton.active = !v.isBlank();
+            refresh();
+        });
         addRenderableWidget(search);
 
         int bodyTop = searchY + 27;
@@ -105,6 +125,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
 
     private void refresh() {
         String q = search == null ? "" : search.getValue();
+        totalRaces = SiegeRaceAtlasData.all().size();
         visible = SiegeRaceAtlasData.search(q, 64);
         int max = Math.max(0, visible.size() - rows.size());
         offset = Math.max(0, Math.min(max, offset));
@@ -122,6 +143,9 @@ public final class SiegeRaceAtlasScreen extends Screen {
             SiegeRaceAtlasData.Race race = visible.get(index);
             String text = race.name() + "  //  " + race.rarity().label(spanish());
             button.setMessage(Component.literal(fit(text, Math.max(20, listW - 28))));
+            button.setTooltip(Tooltip.create(Component.literal(race.name() + " · "
+                    + race.rarity().label(spanish()) + " · " + race.progression().label(spanish())
+                    + "\n\n" + race.summary(spanish()))));
             button.setSelected(selected != null && selected.id().equals(race.id()));
             // La marca dice si la busqueda pego en el nombre, en el resumen o en
             // las etiquetas de la raza: son tres formas distintas de encontrarla.
@@ -190,12 +214,13 @@ public final class SiegeRaceAtlasScreen extends Screen {
         SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
         g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xC8000000 : 0xA6000000);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, SiegeTheme.GOLD);
-        g.drawString(font, fit(label("ATLAS DE RAZAS", "RACE ATLAS") + " // " + SiegeRuntimeStatus.version(), panelW - 24),
+        g.drawString(font, fit(label("ATLAS DE RAZAS", "RACE ATLAS"), panelW - 24),
                 panelX + 12, panelY + 9, SiegeTheme.INK, false);
-        g.drawString(font, fit(label(
+        String resultSummary = label(
                 "Seleccione una raza para consultar rareza, progresión y los datos esenciales de su ficha.",
-                "Choose a race to see its rarity, progression and the important things to know."), panelW - 24),
-                panelX + 12, panelY + 21, SiegeTheme.MUTED, false);
+                "Choose a race to see its rarity, progression and the important things to know.")
+                + " · " + visible.size() + "/" + totalRaces + " " + label("RAZAS", "RACES");
+        g.drawString(font, fit(resultSummary, panelW - 24), panelX + 12, panelY + 21, SiegeTheme.MUTED, false);
         renderRarityStrip(g);
 
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, rows.size() * 22 + 6, SiegeTheme.CYAN);
@@ -205,8 +230,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
-        SiegeKeyHints.markActive("Enter");
-        SiegeKeyHints.renderScreen(this, g, keys(), true);
+
     }
 
     private void renderRarityStrip(GuiGraphics g) {
@@ -310,18 +334,22 @@ public final class SiegeRaceAtlasScreen extends Screen {
      * todas las pantallas de lista.
      */
     /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("recorrer razas", "move through races"))
-                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
-                .add("Inicio / Fin", label("primera y última raza", "first and last race"))
-                .add("Enter", label("abrir la ficha de la raza", "open the race dossier"))
-                .add("F1", label("ver esta ayuda", "show this help"));
+
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (SiegeTypeAhead.typed(this, search, character)) return true;
+        return super.charTyped(character, modifiers);
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+        if (search != null && search.isFocused()) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
         if (SiegeListKeys.confirm(keyCode)) {
             openSelectedKnowledge();
             return true;

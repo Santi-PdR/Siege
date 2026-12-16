@@ -83,16 +83,6 @@ public final class SiegeCopyPaste {
                 importedFrom = "copyl-messages.json";
             } catch (Exception ignored) { SiegeFaults.record("CPS", ignored); }
         }
-        for (String legacy : new String[]{"copyl.json", "lclient.json"}) {
-            Path file = config.resolve(legacy);
-            if (!Files.isRegularFile(file)) continue;
-            try {
-                String json = Files.readString(file, StandardCharsets.UTF_8);
-                Integer open = firstInt(json, "openKey", "wheelKey");
-                if (open != null && LIBRARY.setOpenKey(open)) imported = true;
-                break;
-            } catch (Exception ignored) { SiegeFaults.record("CPS", ignored); }
-        }
         if (imported) save();
     }
 
@@ -131,20 +121,6 @@ public final class SiegeCopyPaste {
             return out;
         }
         return List.of();
-    }
-
-    private static Integer firstInt(String json, String... fields) {
-        for (String field : fields) {
-            Matcher matcher = Pattern.compile("\"" + field + "\"\\s*:\\s*(-?\\d+)").matcher(json);
-            if (matcher.find()) {
-                try {
-                    return Integer.parseInt(matcher.group(1));
-                } catch (NumberFormatException invalid) {
-                    return null;
-                }
-            }
-        }
-        return null;
     }
 
     private static String unescape(String value) {

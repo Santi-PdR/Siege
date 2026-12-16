@@ -8,6 +8,12 @@ on:
       - 'dist/**'
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Also publish a GitHub release (leave false for a build artifact only)'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: siege-build-${{ github.ref }}
@@ -48,8 +54,9 @@ jobs:
           fi
           python3 scripts/prepare-backgrounds-hd.py
           python3 scripts/audit-backgrounds-530.py
+          python3 scripts/prepare-third-justice-media.py
 
-      - name: Verify responsive layouts, knowledge and Operations search
+      - name: Verify responsive layouts, knowledge and command search
         shell: bash
         run: |
           mkdir -p build/layout-tests build/guide-tests build/guide-media-tests build/archive-tests build/config-tests build/scene-tests build/knowledge-tests build/atlas-tests build/race-atlas-tests build/progression-tests build/media-tests build/ops-tests
@@ -57,6 +64,8 @@ jobs:
           java -cp build/layout-tests UiRegressionTest
           javac -d build/layout-tests src/main/java/uy/santipdr/siege/client/SiegeMultiplayerLayout.java tests/MultiplayerLayoutTest.java
           java -cp build/layout-tests MultiplayerLayoutTest
+          javac -d build/layout-tests src/main/java/uy/santipdr/siege/client/SiegeUiLayout.java src/main/java/uy/santipdr/siege/client/SiegeSettingsLayout.java tests/SettingsLayoutTest.java
+          java -cp build/layout-tests SettingsLayoutTest
           javac -d build/guide-tests src/main/java/uy/santipdr/siege/client/IntelSearch.java src/main/java/uy/santipdr/siege/client/SiegeGuideLayout.java src/main/java/uy/santipdr/siege/client/SiegeGuideData.java tests/GuideRegressionTest.java
           java -cp build/guide-tests GuideRegressionTest
           javac -d build/guide-media-tests src/main/java/uy/santipdr/siege/client/IntelSearch.java src/main/java/uy/santipdr/siege/client/SiegeGuideData.java src/main/java/uy/santipdr/siege/client/SiegeGuideSupplemental.java tests/GuideMediaRegressionTest.java
@@ -81,22 +90,13 @@ jobs:
           java -cp build/ops-tests OperationsIndexTest
           java -cp build/ops-tests CommandPaletteTest
           python3 tests/test_installer.py
-          python3 tests/test_release_040.py
-          python3 tests/test_release_050.py
           python3 tests/test_release_510.py
           python3 tests/test_release_530.py
           python3 tests/test_release_540.py
           python3 tests/test_release_550.py
           python3 tests/test_release_560.py
           python3 tests/test_release_561.py
-          python3 tests/test_release_562.py
-          python3 tests/test_release_564.py
-          python3 tests/test_release_565.py
-          python3 tests/test_release_566.py
-          python3 tests/test_release_567.py
-          python3 tests/test_release_568.py
-          python3 tests/test_release_569.py
-          python3 tests/test_release_570.py
+          python3 tests/test_ui_simplification.py
 
       - name: Check Java syntax of every source file
         run: |
@@ -114,7 +114,7 @@ jobs:
           # audio device). Two separate bundles keep the compile set honest:
           #   1. the engines and the CopyPasteMod core: no screens at all;
           #   2. the navigation model plus its geometry, its button and the UI
-          #      helpers that draw with the theme (key help, status line).
+          #      helpers that draw with the theme (status line and type-ahead).
           # Screens are compiled by the real Forge build below, where every
           # Minecraft class is available.
           stub_sources="$(find tests/stubs -name '*.java' -print | sort | tr '\n' ' ')"
@@ -147,7 +147,6 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegeCopyPasteLibrary.java \
             src/main/java/uy/santipdr/siege/client/SiegeCopyPasteTrigger.java \
             src/main/java/uy/santipdr/siege/client/SiegeCopyPaste.java \
-            src/main/java/uy/santipdr/siege/client/SiegeCopyPasteKeys.java \
             src/main/java/uy/santipdr/siege/client/SiegeCopyPasteHotkeys.java \
             src/main/java/uy/santipdr/siege/client/SiegeKeyCapture.java \
             src/main/java/uy/santipdr/siege/client/SiegeUiText.java \
@@ -158,7 +157,6 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegeButton.java \
             src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java \
             src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java \
-            src/main/java/uy/santipdr/siege/client/SiegeKeyHints.java \
             src/main/java/uy/santipdr/siege/client/SiegeStatusLine.java \
             src/main/java/uy/santipdr/siege/client/SiegeTypeAhead.java"
 
@@ -188,10 +186,7 @@ jobs:
           mkdir -p build/fault-tests
           $report faults javac -Xlint:-options -d build/fault-tests $stub_sources $core_sources tests/FaultsTest.java
           $report faults-run java -cp build/fault-tests FaultsTest
-          mkdir -p build/hints-tests
-          # La ayuda y el estado dibujan con SiegeTheme, que vive con la navegacion.
-          $report keyhints javac -Xlint:-options -d build/hints-tests $stub_sources $core_sources $navigation_sources tests/KeyHintsTest.java
-          $report keyhints-run java -cp build/hints-tests KeyHintsTest
+
 
       - name: Upload compile-check logs on failure
         if: failure()
@@ -214,6 +209,13 @@ jobs:
           java -cp build/theme-tests ScreenRouterTest
           javac -d build/theme-drawing tests/theme-stubs/net/minecraft/client/gui/GuiGraphics.java src/main/java/uy/santipdr/siege/client/SiegeTheme.java tests/MenuThemeDrawingTest.java
           java -cp build/theme-drawing MenuThemeDrawingTest
+          python3 tests/test_release_571.py
+          python3 tests/test_palette_visibility.py
+          python3 tests/test_settings_help.py
+          python3 tests/test_surface_tooltips.py
+          python3 tests/test_media_search.py
+          python3 tests/test_guide_bookmarks.py
+          python3 tests/test_screen_quality.py
 
       - name: Verify SIEGE 5.61 player-facing contracts
         shell: bash
@@ -224,7 +226,7 @@ jobs:
           import re, pathlib
           gradle = pathlib.Path("build.gradle").read_text()
           version = re.search(r"^version = '([^']+)'", gradle, re.M).group(1)
-          assert version == "5.70.0", f"version inesperada: {version}"
+          assert version == "5.71.0", f"version inesperada: {version}"
           PY_VERSION
           grep -q 'class SiegeKnowledgeExpansion50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java
           grep -q 'class SiegeKnowledgeCorpus50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java
@@ -382,7 +384,7 @@ jobs:
           if-no-files-found: error
 
       - name: Read release version
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
         id: release-version
         shell: bash
         run: |
@@ -391,7 +393,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub Release
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.release-version.outputs.version }}

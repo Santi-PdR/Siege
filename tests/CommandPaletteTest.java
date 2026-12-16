@@ -77,6 +77,12 @@ public final class CommandPaletteTest {
                     check(layout.visibleRows >= 1 || results == 0,
                             "la paleta quedo sin filas en " + width + "x" + height);
                     check(layout.visibleRows <= results, "la paleta promete mas filas que resultados");
+                    check(layout.rowsBottom() <= layout.y + layout.height - 14,
+                            "las filas deben dejar libre el pie de teclas");
+                    int metaBottom = layout.searchY + SiegePaletteLayout.SEARCH_HEIGHT + 11;
+                    int detailTop = layout.rowsTop - 11;
+                    check(metaBottom <= detailTop && detailTop + 9 <= layout.rowsTop,
+                            "rótulo, detalle y resultados deben tener carriles separados");
                     for (int slot = 0; slot < layout.visibleRows; slot++) {
                         int y = layout.rowY(slot);
                         check(y >= layout.rowsTop && y + SiegePaletteLayout.ROW_HEIGHT <= layout.y + layout.height,

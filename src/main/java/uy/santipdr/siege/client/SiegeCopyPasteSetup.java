@@ -25,7 +25,6 @@ public final class SiegeCopyPasteSetup {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        SiegeClientWiring.install();
         attachAudioLibrary();
     }
 

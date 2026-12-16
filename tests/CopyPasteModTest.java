@@ -1,16 +1,11 @@
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraftforge.client.settings.KeyConflictContext;
-import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
 import uy.santipdr.siege.client.SiegeCopyPaste;
-import uy.santipdr.siege.client.SiegeCopyPasteKeys;
 import uy.santipdr.siege.client.SiegeCopyPasteLibrary;
 import uy.santipdr.siege.client.SiegeCopyPasteTrigger;
 import uy.santipdr.siege.client.SiegeKeyCapture;
-import uy.santipdr.siege.client.SiegeCopyPasteHotkeys;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -21,8 +16,7 @@ import java.util.List;
  * SIEGE 5.64 — CopyPasteMod: textos en una tecla.
  *
  * Ejercita el modelo puro (validacion, colisiones, persistencia) y el envio real
- * contra el doble del cliente, sin abrir Minecraft. El sistema es el mismo que
- * el parte de CEDA de GripeVerde: una tecla por mensaje, AltGr abre la ficha.
+ * contra el doble del cliente, sin abrir Minecraft. El sistema conserva los textos y asignaciones de teclas de cada ranura.
  */
 public final class CopyPasteModTest {
     private static void check(boolean value, String message) {
@@ -39,12 +33,10 @@ public final class CopyPasteModTest {
             persistence(root);
             legacyImport(root);
             sending();
-            keysAndControls();
             keyEdges();
             captureRegistry();
-            openerIsDecoupled();
             System.out.println("SIEGE 5.64 CopyPasteMod: ranuras, teclas, import de CopyL, "
-                    + "persistencia, envio y registro en Controles pasaron");
+                    + "persistencia, envio y captura de teclas pasaron");
         } finally {
             System.setProperty("siege.test.config", "");
         }
@@ -53,7 +45,6 @@ public final class CopyPasteModTest {
     private static void defaults() {
         SiegeCopyPasteLibrary library = new SiegeCopyPasteLibrary();
         check(SiegeCopyPasteLibrary.SLOT_COUNT == 20, "20 ranuras como CopyL");
-        check(library.openKey() == GLFW.GLFW_KEY_RIGHT_ALT, "AltGr abre la ficha de fabrica");
         check(library.countWithText() == 0, "sin textos no hay nada que enviar");
         check(library.boundCount() == 0, "ninguna ranura atada de fabrica");
         for (int i = 0; i < SiegeCopyPasteLibrary.SLOT_COUNT; i++) {
@@ -111,9 +102,8 @@ public final class CopyPasteModTest {
         }
         library.setKey(0, GLFW.GLFW_KEY_A);
 
-        // La tecla de apertura esta reservada.
-        check(library.setKey(1, library.openKey()) == SiegeCopyPasteLibrary.UNBOUND && !library.isBound(1),
-                "AltGr no se puede atar a un mensaje");
+        library.setKey(1, GLFW.GLFW_KEY_RIGHT_ALT);
+        check(library.key(1) == GLFW.GLFW_KEY_RIGHT_ALT, "cualquier tecla puede asignarse a un texto");
         library.setKey(0, GLFW.GLFW_KEY_B);
 
         // Una tecla pertenece a una sola ranura: la segunda se la queda y la
@@ -135,13 +125,6 @@ public final class CopyPasteModTest {
         check(SiegeCopyPasteLibrary.isModifierKey(GLFW.GLFW_KEY_LEFT_SHIFT), "shift es modificador");
         check(SiegeCopyPasteLibrary.isModifierKey(GLFW.GLFW_KEY_RIGHT_ALT), "AltGr es modificador");
         check(!SiegeCopyPasteLibrary.isModifierKey(GLFW.GLFW_KEY_A), "una letra no es modificador");
-
-        // Cambiar la apertura libera a la ranura que tuviera esa tecla.
-        SiegeCopyPasteLibrary other = new SiegeCopyPasteLibrary();
-        other.setKey(6, GLFW.GLFW_KEY_F9);
-        other.setOpenKey(GLFW.GLFW_KEY_F9);
-        check(other.openKey() == GLFW.GLFW_KEY_F9, "la apertura se cambia");
-        check(!other.isBound(6), "la ranura que tenia esa tecla queda libre");
 
         // Y las invariantes se recuperan al cargar un archivo a mano.
         SiegeCopyPasteLibrary dirty = new SiegeCopyPasteLibrary();
@@ -187,11 +170,9 @@ public final class CopyPasteModTest {
         library.setKey(0, GLFW.GLFW_KEY_F1);
         library.setMessage(7, "gg");
         library.setKey(7, GLFW.GLFW_KEY_G);
-        library.setOpenKey(GLFW.GLFW_KEY_F10);
 
         String encoded = library.encode();
         check(encoded.startsWith(SiegeCopyPasteLibrary.HEADER), "encabezado propio");
-        check(encoded.contains("open=" + GLFW.GLFW_KEY_F10), "la tecla de apertura se guarda");
 
         SiegeCopyPasteLibrary reloaded = new SiegeCopyPasteLibrary();
         reloaded.decode(encoded);
@@ -199,7 +180,6 @@ public final class CopyPasteModTest {
         check(reloaded.name(0).equals("Aviso"), "nombre sobrevive");
         check(reloaded.key(0) == GLFW.GLFW_KEY_F1, "tecla sobrevive");
         check(reloaded.message(7).equals("gg") && reloaded.key(7) == GLFW.GLFW_KEY_G, "segunda ranura sobrevive");
-        check(reloaded.openKey() == GLFW.GLFW_KEY_F10, "apertura sobrevive");
 
         // Un encabezado ajeno no se interpreta como archivo valido.
         SiegeCopyPasteLibrary foreign = new SiegeCopyPasteLibrary();
@@ -245,8 +225,6 @@ public final class CopyPasteModTest {
                   "keyCodes": [66, 67]
                 }
                 """, StandardCharsets.UTF_8);
-        // 298 = F9: distinto de AltGr para probar que la apertura se importa de verdad.
-        Files.writeString(config.resolve("copyl.json"), "{\"openKey\": 298}", StandardCharsets.UTF_8);
 
         SiegeCopyPaste.reload();
         SiegeCopyPasteLibrary imported = SiegeCopyPaste.library();
@@ -257,8 +235,6 @@ public final class CopyPasteModTest {
         // sirven como atajo y se descartan a proposito.
         check(imported.key(0) == GLFW.GLFW_KEY_B && imported.key(1) == GLFW.GLFW_KEY_C,
                 "teclas importadas de CopyL");
-        check(imported.openKey() == GLFW.GLFW_KEY_F9,
-                "la tecla de apertura se importa de copyl.json");
         check(SiegeCopyPaste.importedFrom().equals("copyl-messages.json"), "se recuerda de donde vino");
         check(Files.isRegularFile(SiegeCopyPaste.file()), "la copia propia se escribe sola");
         check(Files.isRegularFile(config.resolve("copyl-messages.json")), "el archivo de CopyL no se toca");
@@ -336,23 +312,9 @@ public final class CopyPasteModTest {
         check(!unbound.rising(0, SiegeCopyPasteLibrary.UNBOUND, true), "sin tecla no hay disparo");
         check(!unbound.rising(99, key, true), "ranura inexistente no dispara");
 
-        // La tecla de apertura usa el mismo criterio.
-        SiegeCopyPasteTrigger opener = new SiegeCopyPasteTrigger();
-        check(!opener.risingOpen(GLFW.GLFW_KEY_RIGHT_ALT, true), "apertura: siembra");
-        check(!opener.risingOpen(GLFW.GLFW_KEY_RIGHT_ALT, true), "apertura: sostener no reabre");
-        check(!opener.risingOpen(GLFW.GLFW_KEY_RIGHT_ALT, false), "apertura: soltar no abre");
-        check(opener.risingOpen(GLFW.GLFW_KEY_RIGHT_ALT, true), "apertura: segunda pulsacion abre");
-
         trigger.reset();
         check(!trigger.isDown(0), "reset deja todo suelto");
 
-        // 5.65: la tecla de silencio de la musica usa el mismo pestillo, asi que
-        // mantenerla apretada no alterna entre silencio y sonido a 20 Hz.
-        SiegeCopyPasteTrigger silence = new SiegeCopyPasteTrigger();
-        check(!silence.risingOpen(GLFW.GLFW_KEY_F8, true), "silencio: siembra");
-        check(!silence.risingOpen(GLFW.GLFW_KEY_F8, true), "silencio: sostener no alterna");
-        check(!silence.risingOpen(GLFW.GLFW_KEY_F8, false), "silencio: soltar no hace nada");
-        check(silence.risingOpen(GLFW.GLFW_KEY_F8, true), "silencio: segunda pulsacion alterna");
     }
 
     /** La ficha se registra para quedarse con la proxima tecla, y la suelta. */
@@ -382,42 +344,5 @@ public final class CopyPasteModTest {
         SiegeKeyCapture.resetForTests();
     }
 
-    /** El lector de teclas no conoce las pantallas: se abre por registro. */
-    private static void openerIsDecoupled() {
-        final String[] opened = {null};
-        SiegeCopyPasteHotkeys.setOpener(parent -> opened[0] = "ficha");
-        Minecraft minecraft = Minecraft.getInstance();
-        minecraft.screen = null;
-        SiegeCopyPasteHotkeys.open(minecraft);
-        check("ficha".equals(opened[0]), "el atajo abre la ficha por el registro");
 
-        SiegeCopyPasteHotkeys.setOpener(null);
-        opened[0] = null;
-        SiegeCopyPasteHotkeys.open(minecraft);
-        check(opened[0] == null, "sin registro no se abre nada ni se rompe");
-    }
-
-    private static void keysAndControls() {
-        // La tecla de apertura entra en Controles como cualquier KeyMapping.
-        KeyMapping mapping = SiegeCopyPasteKeys.ensureRegistered();
-        check(mapping != null, "hay una entrada de Controles");
-        check(mapping.getCategory().equals("key.categories.siege"), "vive en la categoria SIEGE");
-        check(mapping.getKeyConflictContext() == KeyConflictContext.UNIVERSAL,
-                "funciona en menus y en partida");
-        check(SiegeCopyPasteKeys.isRegistered(), "queda registrada");
-
-        // La ficha y Controles escriben el mismo valor.
-        SiegeCopyPasteKeys.applyOpenKey(GLFW.GLFW_KEY_F8);
-        check(SiegeCopyPasteKeys.openKeyBinding() == GLFW.GLFW_KEY_F8, "la ficha escribe la tecla de Controles");
-        SiegeCopyPasteKeys.applyOpenKey(SiegeCopyPasteLibrary.encodeMouse(3));
-        check(SiegeCopyPasteKeys.openKeyBinding() == SiegeCopyPasteLibrary.encodeMouse(3),
-                "un boton del raton tambien se refleja en Controles");
-
-        // Y si el jugador la cambia en Controles, el atajo la respeta.
-        mapping.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_GRAVE_ACCENT));
-        check(SiegeCopyPasteKeys.openKeyBinding() == GLFW.GLFW_KEY_GRAVE_ACCENT,
-                "cambiar en Controles cambia la tecla real");
-        check(KeyMapping.all().size() >= 1, "el mapeo quedo en la lista de Controles");
-        check(List.of(GLFW.GLFW_KEY_RIGHT_ALT, GLFW.GLFW_KEY_F8).size() == 2, "sin estado global sucio");
-    }
 }

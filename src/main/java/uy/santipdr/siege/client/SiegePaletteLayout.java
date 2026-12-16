@@ -53,11 +53,15 @@ public final class SiegePaletteLayout {
         int count = Math.max(0, results);
         int desiredRows = Math.max(2, Math.min(8, count));
         int rowsHeight = desiredRows * ROW_HEIGHT + (desiredRows - 1) * ROW_GAP;
-        int wanted = 26 + SEARCH_HEIGHT + 6 + rowsHeight + 8;
+        // Reserva carriles para el rótulo de resultados, el detalle seleccionado
+        // y el pie de teclas; ninguno debe quedar debajo de una fila.
+        int rowsTopOffset = SEARCH_HEIGHT + 23;
+        int footerReserve = 14;
+        int wanted = 26 + rowsTopOffset + rowsHeight + footerReserve;
         int available = Math.max(0, h - top - 12);
         int boxHeight = Math.max(Math.min(wanted, available), Math.min(available, 78));
-        int rowsTop = searchY + SEARCH_HEIGHT + 6;
-        int usable = Math.max(0, top + boxHeight - 8 - rowsTop);
+        int rowsTop = searchY + rowsTopOffset;
+        int usable = Math.max(0, top + boxHeight - footerReserve - rowsTop);
         int visible = usable <= 0 ? 0 : Math.max(1, (usable + ROW_GAP) / (ROW_HEIGHT + ROW_GAP));
         return new SiegePaletteLayout(x, top, boxWidth, boxHeight, searchY, rowsTop,
                 count, Math.min(count, visible));
@@ -69,9 +73,11 @@ public final class SiegePaletteLayout {
         return rowsTop + slot * (ROW_HEIGHT + ROW_GAP);
     }
 
-    /** Altura util de las filas, para el recorte del dibujo. */
+    /** Borde inferior real de la última fila visible, sin sumar un hueco final inexistente. */
     public int rowsBottom() {
-        return rowsTop + Math.max(0, visibleRows) * (ROW_HEIGHT + ROW_GAP);
+        int count = Math.max(0, visibleRows);
+        if (count == 0) return rowsTop;
+        return rowsTop + count * ROW_HEIGHT + (count - 1) * ROW_GAP;
     }
 
     /** La caja cabe entera en la ventana. */

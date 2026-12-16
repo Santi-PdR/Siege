@@ -29,7 +29,6 @@ public final class SiegeDiagnosticReport {
         RESTORE_UI_VOLUME,
         DISABLE_INTERFERENCE,
         PERFORMANCE_SAFE,
-        ALIGN_NEAREST_PROFILE,
         ENABLE_AUTO_CONTRAST,
         INSTALL_MUSIC_TOOLS,
         RETRY_MUSIC_IMPORTS
@@ -143,10 +142,10 @@ public final class SiegeDiagnosticReport {
                 && (SiegeConfig.animatedBackgrounds || SiegeConfig.animatedIntel || SiegeConfig.menuEffects
                 || SiegeConfig.scanlines || SiegeConfig.titleInterference);
         if (heavyPerformance) out.add(e("GPU", spanish, "RENDER", "RENDER",
-                "El perfil de render es Rendimiento, pero siguen activos efectos costosos.",
-                "Render profile is Performance while expensive effects remain enabled.",
-                "El perfil pierde parte de su objetivo de reducir trabajo visual por frame.",
-                "The profile loses part of its goal of reducing per-frame visual work.",
+                "El modo gráfico está en Rendimiento, pero siguen activos efectos costosos.",
+                "Graphics mode is Performance while expensive effects remain enabled.",
+                "El modo pierde parte de su objetivo de reducir trabajo visual por frame.",
+                "The mode loses part of its goal of reducing per-frame visual work.",
                 "Aplicá la reparación de rendimiento para apagar únicamente los efectos ambientales.",
                 "Apply the performance repair to disable ambient effects only.",
                 Severity.WARNING, Recovery.PERFORMANCE_SAFE));
@@ -154,25 +153,6 @@ public final class SiegeDiagnosticReport {
                 SiegeRuntimeStatus.renderBackend(), SiegeRuntimeStatus.renderBackend(),
                 "Backend detectado: " + SiegeRuntimeStatus.renderBackend(),
                 "Detected backend: " + SiegeRuntimeStatus.renderBackend(),
-                "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
-
-        SiegeClientProfile.Profile active = SiegeClientProfile.detect();
-        if (active == SiegeClientProfile.Profile.CUSTOM) {
-            SiegeClientProfile.Profile nearest = SiegeProfileMetrics.nearest();
-            int fit = SiegeProfileMetrics.fitPercent(nearest);
-            int distance = SiegeProfileMetrics.distance(nearest);
-            int fields = SiegeProfileMetrics.fieldCount();
-            out.add(e("PRF", spanish, "PERFIL", "PROFILE",
-                    "PERSONALIZADO · MÁS CERCANO: " + SiegeClientProfile.label(nearest, true) + " " + fit + "%",
-                    "CUSTOM · NEAREST: " + SiegeClientProfile.label(nearest, false) + " " + fit + "%",
-                    "La mezcla manual difiere en " + distance + " de " + fields + " campos.",
-                    "The manual mix differs in " + distance + " of " + fields + " fields.",
-                    "Se puede conservar o alinear explícitamente al perfil más cercano.",
-                    "Keep it or explicitly align to the nearest complete profile.",
-                    Severity.NOTICE, Recovery.ALIGN_NEAREST_PROFILE));
-        } else out.add(e("PRF", spanish, "PERFIL", "PROFILE",
-                SiegeClientProfile.label(active, true) + " · 100%", SiegeClientProfile.label(active, false) + " · 100%",
-                "Todos los campos del perfil coinciden con su contrato.", "Every profile field matches its contract.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
 
         if (!SiegeConfig.autoContrast && !SiegeConfig.highContrast) out.add(e("CON", spanish,
@@ -263,8 +243,8 @@ public final class SiegeDiagnosticReport {
                 SiegeRuntimeStatus.backgroundLabel(true), SiegeRuntimeStatus.backgroundLabel(false),
                 "La anomalía está fijada manualmente; los modos de confort solo la excluyen de la rotación automática.",
                 "The anomaly is manually pinned; comfort modes only exclude it from automatic rotation.",
-                "Seleccione otra escena o reanude la rotación para que el perfil de confort la excluya.",
-                "Select another scene or resume rotation so the comfort profile excludes it.",
+                "Seleccione otra escena o reanude la rotación para que el ajustes de confort la excluyan.",
+                "Select another scene or resume rotation so the comfort settings exclude it.",
                 Severity.NOTICE, Recovery.NONE));
         else out.add(e("BG", spanish, "FONDOS", "BACKGROUNDS", SiegeRuntimeStatus.backgroundLabel(true), SiegeRuntimeStatus.backgroundLabel(false),
                 "Oscuridad efectiva: " + SiegeBackgrounds.effectiveBackgroundDarkness(sceneIndex) + "% · panel " + SiegeBackgrounds.effectivePanelDarkness() + "%",
@@ -324,7 +304,6 @@ public final class SiegeDiagnosticReport {
                 SiegeConfig.reducedMotion = true;
                 SiegeConfig.reduceFlashes = true;
             }
-            case ALIGN_NEAREST_PROFILE -> SiegeProfileSpec.apply(SiegeProfileMetrics.nearest());
             case ENABLE_AUTO_CONTRAST -> SiegeConfig.autoContrast = true;
             case INSTALL_MUSIC_TOOLS -> {
                 // La instalacion pide confirmacion en la pantalla de musica; aca
@@ -348,17 +327,6 @@ public final class SiegeDiagnosticReport {
     public static int warnings(boolean spanish) { return count(entries(spanish), Severity.WARNING); }
     public static int notices(boolean spanish) { return count(entries(spanish), Severity.NOTICE); }
     public static int operational(boolean spanish) { return count(entries(spanish), Severity.OK); }
-
-    public static int readiness() {
-        int penalty = 0;
-        for (Entry entry : entries(false)) penalty += switch (entry.severity()) {
-            case ERROR -> 24;
-            case WARNING -> 10;
-            case NOTICE -> 3;
-            case OK -> 0;
-        };
-        return Math.max(0, Math.min(100, 100 - penalty));
-    }
 
     public static int accent(Severity severity) {
         return switch (severity) {

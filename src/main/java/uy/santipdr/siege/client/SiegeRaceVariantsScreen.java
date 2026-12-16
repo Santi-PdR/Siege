@@ -3,6 +3,7 @@ package uy.santipdr.siege.client;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -26,15 +27,17 @@ public final class SiegeRaceVariantsScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         int margin = width < 520 ? 8 : Math.max(14, width / 70);
         panelX = margin;
         panelY = 36;
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - 24);
 
-        addRenderableWidget(new SiegeButton(8, 7, 82, 19, Component.literal(label("VOLVER", "BACK")),
-                b -> onClose(), SiegeTheme.RED).withIcon("back").setCompactCenter(true));
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, 82, 19, Component.literal(label("VOLVER", "BACK")),
+                b -> onClose(), SiegeTheme.RED).withShortcut("Esc").withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Vuelve al Atlas de Razas sin alterar tu personaje.",
+                "Return to the Race Atlas; this does not change your character."))));
 
         paths.clear();
         buttons.clear();
@@ -87,6 +90,8 @@ public final class SiegeRaceVariantsScreen extends Screen {
             if (!present) continue;
             SiegeKnowledgeData.Entry entry = paths.get(index);
             button.setMessage(Component.literal(SiegeTextFit.cut(entry.title(spanish()), Math.max(24, panelW - 60))));
+            button.setTooltip(Tooltip.create(Component.literal(entry.title(spanish()) + "\n\n"
+                    + entry.summary(spanish()))));
             button.setSelected(button.isFocused());
         }
     }
@@ -99,17 +104,10 @@ public final class SiegeRaceVariantsScreen extends Screen {
      * AvPag/RePag, Inicio/Fin y Enter cubren lo mismo que la rueda.
      */
     /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("recorrer variantes", "move through variants"))
-                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
-                .add("Enter", label("abrir la variante", "open the variant"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         if (SiegeListKeys.confirm(keyCode)) {
             int slot = Math.max(0, focusedSlot());
@@ -185,7 +183,7 @@ public final class SiegeRaceVariantsScreen extends Screen {
         SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
         g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xC7000000 : 0x9B000000);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, SiegeTheme.GOLD);
-        g.drawString(font, fit(title() + " // " + SiegeRuntimeStatus.version(), panelW - 24),
+        g.drawString(font, fit(title(), panelW - 24),
                 panelX + 12, panelY + 10, SiegeTheme.INK, false);
         g.drawString(font, fit(description(), panelW - 24), panelX + 12, panelY + 25, SiegeTheme.MUTED, false);
         SiegeTheme.divider(g, panelX + 10, panelY + 46, panelW - 20, SiegeTheme.GOLD);
@@ -200,8 +198,7 @@ public final class SiegeRaceVariantsScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
-        SiegeKeyHints.markActive("Enter");
-        SiegeKeyHints.renderScreen(this, g, keys(), true);
+
     }
 
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }

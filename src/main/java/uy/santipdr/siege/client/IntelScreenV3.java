@@ -87,7 +87,6 @@ public final class IntelScreenV3 extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         bodyCacheKey = summaryCacheKey = null;
         draggingScroll = draggingSummary = false;
         portraitW = summaryMax = maxDetailScroll = 0;
@@ -470,18 +469,9 @@ public final class IntelScreenV3 extends Screen {
     }
 
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("← →", label("categoría anterior y siguiente", "previous and next category"))
-                .add("↑ ↓ / J K", label("recorrer las fichas", "move through the dossiers"))
-                .add("Re Pág / Av Pág", label("recorrer el texto de la ficha", "scroll the dossier text"))
-                .add("Tab", label("pasar de la lista al texto", "switch from list to text"))
-                .add("Esc", label("cerrar el buscador o volver", "leave search or go back"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
 
     /**
-     * Escribir para buscar (5.70).
+     * Type-ahead search.
      *
      * El primer caracter imprimible se lleva el buscador: apuntar al campo y
      * hacer clic antes de escribir era un paso de mas en todas las listas.
@@ -494,7 +484,7 @@ public final class IntelScreenV3 extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         if (search != null && search.isFocused()) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 setFocused(null);
@@ -569,7 +559,7 @@ public final class IntelScreenV3 extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         if (contextualHint != null) g.renderTooltip(font, contextualHint, mouseX, mouseY);
         SiegeUiSounds.updateHover(children());
     }

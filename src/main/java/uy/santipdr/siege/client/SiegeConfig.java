@@ -11,6 +11,9 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.AtomicMoveNotSupportedException;
 import com.mojang.logging.LogUtils;
 import java.util.Properties;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.TreeSet;
 
 public final class SiegeConfig {
     // Keep the historical migration revision stable. Raising 801 would rerun an
@@ -56,7 +59,6 @@ public final class SiegeConfig {
     public static boolean pauseIntelOnHover = true;
     public static boolean showIntelProgress = true;
     public static boolean showIntelState = true;
-    public static boolean showBuildLabel = true;
     public static boolean confirmQuit = true;
     public static boolean autoContrast = true;
     public static int scanlineIntensity = 55;
@@ -71,10 +73,8 @@ public final class SiegeConfig {
     public static MusicSource musicSource = MusicSource.MIX;
     /** CopyPasteMod: las teclas de los mensajes guardados solo disparan si esto esta encendido. */
     public static boolean copyPasteEnabled = true;
-    /** 5.70: escribir en una lista sin apuntar al buscador toma el campo solo. */
-    public static boolean typeToSearch = true;
-    /** 5.70: la linea de ayuda de teclas al pie de cada ficha. */
-    public static boolean keyHints = true;
+    /** Bookmarked entries are personal data, so resetting visual preferences preserves them. */
+    private static final Set<String> guideBookmarks = new LinkedHashSet<>();
 
     private static Properties lastSaved;
     private static boolean loadedSuccessfully = true;
@@ -121,12 +121,10 @@ public final class SiegeConfig {
         pauseIntelOnHover = bool(p, "pauseIntelOnHover", true);
         showIntelProgress = bool(p, "showIntelProgress", true);
         showIntelState = bool(p, "showIntelState", true);
-        showBuildLabel = bool(p, "showBuildLabel", true);
         confirmQuit = bool(p, "confirmQuit", true);
         autoContrast = bool(p, "autoContrast", true);
         copyPasteEnabled = bool(p, "copyPasteEnabled", true);
-        typeToSearch = bool(p, "typeToSearch", true);
-        keyHints = bool(p, "keyHints", true);
+        loadGuideBookmarks(p.getProperty("guideBookmarks", ""));
         scanlineIntensity = integer(p, "scanlineIntensity", 55, 0, 100);
         interferenceIntensity = integer(p, "interferenceIntensity", 55, 0, 100);
         backgroundDarkness = integer(p, "backgroundDarkness", 23, 0, 70);
@@ -176,12 +174,10 @@ public final class SiegeConfig {
         p.setProperty("pauseIntelOnHover", Boolean.toString(pauseIntelOnHover));
         p.setProperty("showIntelProgress", Boolean.toString(showIntelProgress));
         p.setProperty("showIntelState", Boolean.toString(showIntelState));
-        p.setProperty("showBuildLabel", Boolean.toString(showBuildLabel));
         p.setProperty("confirmQuit", Boolean.toString(confirmQuit));
         p.setProperty("autoContrast", Boolean.toString(autoContrast));
         p.setProperty("copyPasteEnabled", Boolean.toString(copyPasteEnabled));
-        p.setProperty("typeToSearch", Boolean.toString(typeToSearch));
-        p.setProperty("keyHints", Boolean.toString(keyHints));
+        p.setProperty("guideBookmarks", String.join("|", new TreeSet<>(guideBookmarks)));
         p.setProperty("scanlineIntensity", Integer.toString(scanlineIntensity));
         p.setProperty("interferenceIntensity", Integer.toString(interferenceIntensity));
         p.setProperty("backgroundDarkness", Integer.toString(backgroundDarkness));
@@ -270,6 +266,35 @@ public final class SiegeConfig {
         }
     }
 
+    private static void loadGuideBookmarks(String stored) {
+        guideBookmarks.clear();
+        if (stored == null || stored.isBlank()) return;
+        for (String rawId : stored.split("\\|")) {
+            if (guideBookmarks.size() >= 512) break;
+            String id = rawId.trim();
+            if (!id.isEmpty() && id.length() <= 160 && id.indexOf('|') < 0) guideBookmarks.add(id);
+        }
+    }
+
+    public static synchronized boolean isGuideBookmarked(String id) {
+        return id != null && guideBookmarks.contains(id);
+    }
+
+    /** Toggles a personal reference and reports whether the change was saved. */
+    public static synchronized boolean toggleGuideBookmark(String id) {
+        if (id == null || id.isBlank() || id.length() > 160 || id.indexOf('|') >= 0) return false;
+        boolean wasBookmarked = guideBookmarks.contains(id);
+        if (!wasBookmarked && guideBookmarks.size() >= 512) return false;
+        guideBookmarks.remove(id);
+        if (!wasBookmarked) guideBookmarks.add(id);
+        save();
+        if (lastSaveSucceeded) return true;
+        if (wasBookmarked) guideBookmarks.add(id); else guideBookmarks.remove(id);
+        return false;
+    }
+
+    public static synchronized Set<String> guideBookmarks() { return Set.copyOf(guideBookmarks); }
+
     public static void resetDefaults() {
         // Un archivo ilegible ya no es el unico caso que merece copia: cualquier
         // restablecimiento deja el anterior a mano. El nombre conserva el prefijo
@@ -304,7 +329,6 @@ public final class SiegeConfig {
         pauseIntelOnHover = true;
         showIntelProgress = true;
         showIntelState = true;
-        showBuildLabel = true;
         confirmQuit = true;
         autoContrast = true;
         scanlineIntensity = 55;
@@ -318,72 +342,6 @@ public final class SiegeConfig {
         graphics = Graphics.CINEMATIC;
         musicSource = MusicSource.MIX;
         copyPasteEnabled = true;
-        typeToSearch = true;
-        keyHints = true;
-        save();
-    }
-
-    /** Full calm profile kept local so config regression remains standalone. */
-    public static void applyCalmPreset() {
-        intelReadingMode = false;
-        comfortableReading = false;
-        darkIntelPaper = false;
-        graphics = Graphics.BALANCED;
-        reducedMotion = true;
-        reduceFlashes = true;
-        highContrast = true;
-        menuEffects = false;
-        animatedBackgrounds = false;
-        animatedIntel = false;
-        scanlines = false;
-        titleInterference = false;
-        hoverSounds = false;
-        mainMenuIntel = true;
-        autoRotateIntel = false;
-        pauseIntelOnHover = true;
-        showIntelProgress = false;
-        showIntelState = true;
-        trackAnnouncements = false;
-        autoContrast = true;
-        scanlineIntensity = 0;
-        interferenceIntensity = 0;
-        backgroundDarkness = 42;
-        panelDarkness = 84;
-        backgroundMotionIntensity = 0;
-        backgroundSceneSeconds = 36;
-        backgroundCrossfadeSeconds = 0;
-        save();
-    }
-
-    /** Full reading profile kept local so config regression remains standalone. */
-    public static void applyReadingPreset() {
-        intelReadingMode = true;
-        comfortableReading = true;
-        darkIntelPaper = true;
-        graphics = Graphics.BALANCED;
-        reducedMotion = true;
-        reduceFlashes = true;
-        highContrast = true;
-        menuEffects = false;
-        animatedBackgrounds = false;
-        animatedIntel = false;
-        scanlines = false;
-        titleInterference = false;
-        hoverSounds = false;
-        mainMenuIntel = false;
-        autoRotateIntel = false;
-        pauseIntelOnHover = true;
-        showIntelProgress = false;
-        showIntelState = true;
-        trackAnnouncements = false;
-        autoContrast = true;
-        scanlineIntensity = 0;
-        interferenceIntensity = 0;
-        backgroundDarkness = 48;
-        panelDarkness = 88;
-        backgroundMotionIntensity = 0;
-        backgroundSceneSeconds = 36;
-        backgroundCrossfadeSeconds = 0;
         save();
     }
 

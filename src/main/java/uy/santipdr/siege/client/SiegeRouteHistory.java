@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-/** Small in-memory session trail used by the 2.50 Operations Hub. */
+/** Small in-memory session trail used by the previous 2.50 navigation hub. */
 public final class SiegeRouteHistory {
     private static final int LIMIT = 6;
     private static final Deque<SiegeOperationsIndex.Route> RECENT = new ArrayDeque<>();

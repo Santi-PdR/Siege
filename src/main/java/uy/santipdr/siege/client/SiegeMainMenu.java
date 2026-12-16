@@ -14,12 +14,12 @@ import java.util.List;
  *
  * Six rows, max two controls per row, one entry point per destination. Since
  * 5.67 archive, armory and briefing collapse into a single library row, and the
- * operations hub moves up next to the library it feeds.
+ * The former operations hub is removed; its information is distributed among existing sections.
  */
 public final class SiegeMainMenu {
     /** What a slot opens. Kept free of Minecraft types so it stays testable. */
     public enum Action {
-        BRIEFING, DEPLOYMENT, OPERATIONS, INTEL, LIBRARY, COPYPE, SETTINGS, QUIT
+        BRIEFING, DEPLOYMENT, MINECRAFT_SETTINGS, INTEL, LIBRARY, COPYPE, SETTINGS, QUIT
     }
 
     public record Item(Action action, String labelEs, String labelEn,
@@ -46,13 +46,13 @@ public final class SiegeMainMenu {
                     // 5.67: el subtitulo de esta fila lo escribe la portada con el
                     // destino real; aqui queda solo el destino de la accion.
                     new Item(Action.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DEP", "DEP", "connect", SiegeTheme.RED))),
-            // The library holds entry, archive, operations, difficulty, chronicles,
+            // The library holds entry, archive, operational procedures, difficulty, chronicles,
             // inspiration and items: the three former doors are one now.
             new Row(List.of(
                     new Item(Action.LIBRARY, "BIBLIOTECA", "LIBRARY", "BIBL.", "LIB.", "package", SiegeTheme.GOLD))),
-            // Operations is the hub for everything tactical: atlas, races, threats, media.
+            // Native game options are directly available from the title screen.
             new Row(List.of(
-                    new Item(Action.OPERATIONS, "OPERACIONES", "OPERATIONS", "OPS", "OPS", "overview", SiegeTheme.CYAN))),
+                    new Item(Action.MINECRAFT_SETTINGS, "CONFIG. MINECRAFT", "MINECRAFT OPTIONS", "MC CFG", "MC CFG", "settings", SiegeTheme.CYAN))),
             // Unit dossiers keep their own door: one card per threat, not an article.
             new Row(List.of(
                     new Item(Action.INTEL, "INTEL", "INTEL", "INTEL", "INTEL", "intel", SiegeTheme.GOLD))),

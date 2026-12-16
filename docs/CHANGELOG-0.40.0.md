@@ -176,7 +176,7 @@ The standard Defibrillator itself is documented with two charges per wave. This 
 
 These are retained as possible SIEGE casualty/result labels, but 0.40 does **not** misrepresent them as part of the verified three-state DvN revive model or assign invented revive costs/timings.
 
-Research rationale is stored in `docs/DVN-DEATH-STATES-REFERENCE.md`.
+Research rationale is stored in [DVN-DEATH-STATES-REFERENCE.md](DVN-DEATH-STATES-REFERENCE.md).
 
 ## 10. System Center upgraded to 0.40
 

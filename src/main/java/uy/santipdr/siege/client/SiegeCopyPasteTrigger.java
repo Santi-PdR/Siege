@@ -17,8 +17,6 @@ package uy.santipdr.siege.client;
 public final class SiegeCopyPasteTrigger {
     private final boolean[] down = new boolean[SiegeCopyPasteLibrary.SLOT_COUNT];
     private final int[] seenKeys = new int[SiegeCopyPasteLibrary.SLOT_COUNT];
-    private boolean openDown;
-    private int seenOpenKey = Integer.MIN_VALUE;
 
     public SiegeCopyPasteTrigger() {
         reset();
@@ -27,8 +25,6 @@ public final class SiegeCopyPasteTrigger {
     public void reset() {
         java.util.Arrays.fill(down, false);
         java.util.Arrays.fill(seenKeys, Integer.MIN_VALUE);
-        openDown = false;
-        seenOpenKey = Integer.MIN_VALUE;
     }
 
     /**
@@ -45,19 +41,6 @@ public final class SiegeCopyPasteTrigger {
         }
         boolean rising = pressed && !down[slot];
         down[slot] = pressed;
-        return rising;
-    }
-
-    /** Lo mismo para la tecla que abre la ficha. */
-    public boolean risingOpen(int binding, boolean physicallyDown) {
-        boolean pressed = binding != SiegeCopyPasteLibrary.UNBOUND && physicallyDown;
-        if (seenOpenKey != binding) {
-            seenOpenKey = binding;
-            openDown = pressed;
-            return false;
-        }
-        boolean rising = pressed && !openDown;
-        openDown = pressed;
         return rising;
     }
 

@@ -25,7 +25,6 @@ public final class SiegeProgressionMapScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         nodeButtons.clear();
         compact = width < 680 || height < 390;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -34,13 +33,19 @@ public final class SiegeProgressionMapScreen extends Screen {
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 18 : 24));
 
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(Math.max(8, width - (compact ? 82 : 114) - 8), 7,
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Vuelve a la pantalla anterior sin alterar la progresión del servidor.",
+                "Return to the previous screen; server progression is not changed."))));
+        SiegeButton races = addRenderableWidget(new SiegeButton(Math.max(8, width - (compact ? 82 : 114) - 8), 7,
                 compact ? 82 : 114, 19, Component.literal(label("RAZAS", "RACES")),
                 b -> minecraft.setScreen(new SiegeRaceAtlasScreen(this)), SiegeTheme.CYAN)
                 .withIcon("intel").setCompactCenter(true));
+        races.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre el atlas de razas para consultar rarezas y variantes.",
+                "Open the Race Atlas to browse rarities and variants."))));
 
         int tabY = panelY + 42;
         int gap = 3;
@@ -100,6 +105,8 @@ public final class SiegeProgressionMapScreen extends Screen {
                         Component.literal((i + 1) + " // " + fit(node.title(spanish()), Math.max(20, mapW - 70))),
                         b -> choose(node), node.status().accent()).withIcon("overview");
                 button.withBadge(node.status().label(spanish()));
+                button.setTooltip(Tooltip.create(Component.literal(node.summary(spanish()) + " · "
+                        + node.status().label(spanish()))));
                 nodeButtons.add(addRenderableWidget(button));
             }
         } else {
@@ -115,6 +122,8 @@ public final class SiegeProgressionMapScreen extends Screen {
                         Component.literal((i + 1) + " // " + fit(node.title(spanish()), Math.max(20, w - 38))),
                         b -> choose(node), node.status().accent()).withIcon("overview").setCompactCenter(true);
                 button.withBadge(node.status().label(spanish()));
+                button.setTooltip(Tooltip.create(Component.literal(node.summary(spanish()) + " · "
+                        + node.status().label(spanish()))));
                 nodeButtons.add(addRenderableWidget(button));
             }
         }
@@ -128,18 +137,10 @@ public final class SiegeProgressionMapScreen extends Screen {
      * nodos por via, recorrerlos a mano era el camino normal.
      */
     /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ ← → / J K", label("recorrer el mapa", "move through the map"))
-                .add("Re Pág / Av Pág", label("saltar de a un tramo", "jump a section"))
-                .add("Inicio / Fin", label("primer y último nodo", "first and last node"))
-                .add("Enter", label("abrir la ficha del nodo", "open the node dossier"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         List<SiegeProgressionData.Node> nodes = track.nodes();
         if (action != SiegeListKeys.Action.NONE && !nodes.isEmpty()) {
@@ -191,7 +192,7 @@ public final class SiegeProgressionMapScreen extends Screen {
         SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
         g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xC9000000 : 0xA3000000);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, SiegeTheme.GOLD);
-        g.drawString(font, fit(label("MAPA DE PROGRESIÓN", "PROGRESSION MAP") + " // " + SiegeRuntimeStatus.version(), panelW - 24),
+        g.drawString(font, fit(label("MAPA DE PROGRESIÓN", "PROGRESSION MAP"), panelW - 24),
                 panelX + 12, panelY + 9, SiegeTheme.INK, false);
         g.drawString(font, fit(track.description(spanish()), panelW - 24), panelX + 12, panelY + 22,
                 SiegeTheme.MUTED, false);
@@ -206,8 +207,7 @@ public final class SiegeProgressionMapScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
-        SiegeKeyHints.markActive("Enter");
-        SiegeKeyHints.renderScreen(this, g, keys(), true);
+
     }
 
     private void renderConnectors(GuiGraphics g) {

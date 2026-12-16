@@ -25,6 +25,7 @@ public final class SiegeArchiveScreen extends Screen {
     private EditBox search;
     private SiegeButton prevPage, nextPage, up, down;
     private int page, scroll, maxScroll, contentHeight, thumbY, thumbHeight, grab;
+    private int totalEntries;
     private boolean dragging;
     private double wheelRemainder;
     private String query = "";
@@ -44,14 +45,15 @@ public final class SiegeArchiveScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         rows.clear();
         tabs.clear();
         dragging = false;
         layout = SiegeGuideLayout.of(width, height);
 
-        addRenderableWidget(new SiegeButton(8, 7, 64, 19, text("VOLVER", "BACK"), b -> onClose(), SiegeTheme.RED)
-                .setCompactCenter(true));
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, 64, 19,
+                text("VOLVER", "BACK"), b -> onClose(), SiegeTheme.RED)
+                .withShortcut("Esc").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(text("Vuelve a la biblioteca principal.", "Return to the main library.")));
 
         int i = 0;
         for (var value : SiegeArchiveData.Category.values()) {
@@ -71,12 +73,12 @@ public final class SiegeArchiveScreen extends Screen {
                         category = value;
                         entry = null;
                         page = scroll = 0;
-                        query = "";
-                        search.setValue("");
+                        // Keep the query while switching categories: the search
+                        // field is global to this manual, not a per-tab draft.
                         refresh();
                         SiegeUiSounds.click();
                     }, color).setSelected(value == category);
-            tab.setTooltip(Tooltip.create(Component.literal(value.title(spanish()))));
+            tab.setTooltip(Tooltip.create(Component.literal(value.title(spanish()) + " · Ctrl+" + (slot + 1))));
             tabs.add(addRenderableWidget(tab));
         }
 
@@ -119,6 +121,7 @@ public final class SiegeArchiveScreen extends Screen {
     }
 
     private void refresh() {
+        totalEntries = SiegeArchiveData.entries(category, "", spanish()).size();
         entries = SiegeArchiveData.entries(category, query, spanish());
         if (entry == null || !entries.contains(entry)) entry = entries.isEmpty() ? null : entries.get(0);
         if (entry != null) page = Math.max(0, entries.indexOf(entry)) / layout.capacity();
@@ -240,13 +243,18 @@ public final class SiegeArchiveScreen extends Screen {
         String title = SiegeTextFit.cutPlain(rawTitle, titleSpace);
         g.drawCenteredString(font, title, titleLeft + titleSpace / 2, 12,
                 SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK);
+        String count = category.title(spanish()) + " · " + entries.size() + "/" + totalEntries
+                + " " + label("resultados", "results");
+        g.drawCenteredString(font, SiegeTextFit.cutPlain(count, width - 24), width / 2, 23,
+                SiegeTheme.MUTED);
 
         var article = layout.article();
         int accent = entry == null ? SiegeTheme.GOLD : sourceColor(entry.source());
         SiegeTheme.panel(g, article.x(), article.y(), article.w(), article.h(), accent);
         g.enableScissor(article.x() + 2, article.y() + 2, article.right() - 2, article.bottom() - 2);
         if (entry == null) {
-            String empty = label("SIN RESULTADOS · OTRA PALABRA", "NO RESULTS · ANOTHER WORD");
+            String empty = label("SIN COINCIDENCIAS · Pruebe otra palabra o categoría",
+                    "NO MATCHES · Try another word or category");
             g.drawString(font, SiegeTextFit.cutPlain(empty, article.w() - 16),
                     article.x() + 8, article.y() + 8, SiegeTheme.MUTED, false);
         } else {
@@ -269,7 +277,7 @@ public final class SiegeArchiveScreen extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         SiegeUiSounds.updateHover(children());
     }
 
@@ -281,17 +289,9 @@ public final class SiegeArchiveScreen extends Screen {
      * primero que prueba cualquiera que lee un texto largo.
      */
     /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("desplazar el artículo", "scroll the article"))
-                .add("Re Pág / Av Pág", label("cambiar de página", "change page"))
-                .add("Inicio / Fin", label("principio y final", "start and end"))
-                .add("Esc", label("volver al manual", "back to the manual"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
 
     /**
-     * Escribir para buscar (5.70).
+     * Type-ahead search.
      *
      * El primer caracter imprimible se lleva el buscador: apuntar al campo y
      * hacer clic antes de escribir era un paso de mas en todas las listas.
@@ -304,13 +304,27 @@ public final class SiegeArchiveScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         if (search != null && search.isFocused()) {
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
                 setFocused(null);
                 return true;
             }
             return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        if ((modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL) != 0
+                && keyCode >= org.lwjgl.glfw.GLFW.GLFW_KEY_1
+                && keyCode < org.lwjgl.glfw.GLFW.GLFW_KEY_1 + SiegeArchiveData.Category.values().length) {
+            SiegeArchiveData.Category next = SiegeArchiveData.Category.values()[keyCode - org.lwjgl.glfw.GLFW.GLFW_KEY_1];
+            if (next != category) {
+                remember();
+                category = next;
+                entry = null;
+                page = scroll = 0;
+                refresh();
+                SiegeUiSounds.category();
+            }
+            return true;
         }
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);

@@ -33,6 +33,7 @@ public final class SiegeTitleScreen extends Screen {
     private boolean previewReading;
     private long previewCycleStartedAt;
     private SiegeButton musicButton;
+    private String musicTooltipState;
 
     public SiegeTitleScreen() {
         super(Component.literal("Eternal Craft: SIEGE"));
@@ -41,7 +42,6 @@ public final class SiegeTitleScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         boolean compact = SiegeUiLayout.compactTitle(width, height);
         int margin = compact ? 9 : Math.max(14, width / 55);
         // One geometry source for every row: no post-hoc listener surgery.
@@ -62,6 +62,8 @@ public final class SiegeTitleScreen extends Screen {
         int musicY = SiegeUiLayout.musicButtonY(height, compact);
         musicButton = addRenderableWidget(new SiegeButton(width - trackWidth - 9, musicY, trackWidth, compact ? 18 : 20,
                 Component.literal(musicButtonLabel()), b -> changeTrack(), 0xFFD64B4B).setCompactCenter(true).withIcon("music"));
+        musicTooltipState = null;
+        refreshMusicTooltip();
     }
 
     /** Builds one home button from the shared menu table. */
@@ -85,7 +87,7 @@ public final class SiegeTitleScreen extends Screen {
         switch (action) {
             case BRIEFING -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideData.Category.BRIEFING));
             case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
-            case OPERATIONS -> minecraft.setScreen(new SiegeOperationsHubScreen(this));
+            case MINECRAFT_SETTINGS -> minecraft.setScreen(new net.minecraft.client.gui.screens.OptionsScreen(this, minecraft.options));
             case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
             case LIBRARY -> minecraft.setScreen(new SiegeGuideScreen(this));
             case COPYPE -> minecraft.setScreen(new SiegeCopyPasteScreen(this));
@@ -117,18 +119,19 @@ public final class SiegeTitleScreen extends Screen {
             case BRIEFING -> label("Entrada al frente: lo esencial antes de sistemas peligrosos.",
                     "Front entry: the essentials before dangerous systems.");
             case DEPLOYMENT -> deploymentHint();
-            case OPERATIONS -> label("Atlas, razas, progresión, amenazas, multimedia y búsqueda.",
-                    "Atlas, races, progression, threats, media and search.");
+            case MINECRAFT_SETTINGS -> label("Configuración original de Minecraft.",
+                    "Minecraft settings.");
             case INTEL -> label("Dossiers de unidades, avanzados, tanques, jefes, élites y super-unidades.",
                     "Dossiers for units, advanced, tanks, bosses, elites and super-units.");
-            case LIBRARY -> label("Entrada, archivo, operaciones, dificultad, crónicas, inspiración y objetos.",
-                    "Entry, archive, operations, difficulty, chronicles, inspiration and items.");
+            case LIBRARY -> label("Entrada, archivo, dificultad, crónicas, inspiración y objetos.",
+                    "Entry, archive, difficulty, chronicles, inspiration and items.");
             case COPYPE -> label("CopyPasteMod: textos guardados y atados a cualquier tecla.",
                     "CopyPasteMod: save text and bind it to any key.");
             case SETTINGS -> compact
-                    ? label("Apariencia, audio, Intel y accesibilidad.", "Appearance, audio, Intel and accessibility.")
-                    : label("Un único centro: apariencia, movimiento, audio, Intel, accesibilidad, fondos, atajos, sistema y tu música.",
-                            "One center: appearance, motion, audio, Intel, accessibility, backgrounds, hotkeys, system and your music.");
+                    ? label("Apariencia, audio, lectura, atajos y sistema.",
+                            "Appearance, audio, reading, hotkeys and system.")
+                    : label("Un único centro: presentación y fondos, audio, lectura y accesibilidad, atajos y sistema.",
+                            "One center: presentation and scenes, audio, reading and accessibility, hotkeys and system.");
             case QUIT -> label("Cierra Minecraft.", "Closes Minecraft.");
         };
     }
@@ -159,14 +162,16 @@ public final class SiegeTitleScreen extends Screen {
         // el arte del fondo.
         renderAlertChip(graphics, compact);
         String musicLabel = musicButtonLabel();
-        if (musicButton != null && !musicButton.getMessage().getString().equals(musicLabel))
+        if (musicButton != null && !musicButton.getMessage().getString().equals(musicLabel)) {
             musicButton.setMessage(Component.literal(musicLabel));
+            refreshMusicTooltip();
+        }
 
         // The shared menu chrome owns the single, live build label.
 
         super.render(graphics, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
-        SiegeKeyHints.renderScreen(this, graphics, keys(), false);
+
     }
 
     private void renderTitle(GuiGraphics g, boolean compact, int panelRight) {
@@ -251,7 +256,6 @@ public final class SiegeTitleScreen extends Screen {
 
     private void renderTrackAnnouncement(GuiGraphics g, boolean compact) {
         if (!SiegeConfig.trackAnnouncements) return;
-        if (compact) return;
         long age = SiegeMusic.trackAnnouncementAgeMs();
         if (age < 0L) return;
 
@@ -259,7 +263,7 @@ public final class SiegeTitleScreen extends Screen {
         long fadeStart = Math.max(0L, noticeDuration - 1_700L);
         int alpha = age <= fadeStart ? 255 : Math.max(0, 255 - (int) ((age - fadeStart) * 255L / Math.max(1L, noticeDuration - fadeStart)));
         int boxWidth = menuWidth;
-        int boxHeight = 34;
+        int boxHeight = compact ? 30 : 34;
         int x = menuX;
         int y = menuBottom + 8;
         // Keep music clear of the centered title, right-hand dossiers and footer.
@@ -479,6 +483,23 @@ public final class SiegeTitleScreen extends Screen {
         SiegeUiSounds.nextTrack();
         SiegeMusic.nextTrack();
         if (musicButton != null) musicButton.setMessage(Component.literal(musicButtonLabel()));
+        refreshMusicTooltip();
+    }
+
+    private void refreshMusicTooltip() {
+        if (musicButton == null) return;
+        String tooltip = musicButtonTooltip();
+        if (tooltip.equals(musicTooltipState)) return;
+        musicTooltipState = tooltip;
+        musicButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tooltip)));
+    }
+
+    private String musicButtonTooltip() {
+        String current = SiegeMusic.currentTrackName();
+        return label("Avanza a la siguiente pista de la música de menú.",
+                "Advance to the next menu music track.")
+                + "\n" + label("Reproduciendo: ", "Now playing: ")
+                + (current == null || current.isBlank() ? label("Sin pista", "No track") : current);
     }
 
     private String musicButtonLabel() {
@@ -623,19 +644,10 @@ public final class SiegeTitleScreen extends Screen {
      * pero nadie lo sabia, y cambiar la ficha de Intel obligaba a apuntar a las
      * flechitas de la esquina.
      */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("Tab / Mayús+Tab", label("recorrer las puertas", "move through the doors"))
-                .add("Enter", label("abrir la puerta elegida", "open the chosen door"))
-                .add("← →", label("cambiar la ficha de Intel", "change the Intel dossier"))
-                .add("1–6", label("abrir una puerta por número", "open a door by number"))
-                .add("Ctrl+S", label("abrir los mundos guardados", "open saved worlds"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         if (previewX >= 0 && keyCode == GLFW.GLFW_KEY_LEFT) {
             stepIntelPreview(-1);
             return true;

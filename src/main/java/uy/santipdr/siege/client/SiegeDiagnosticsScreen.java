@@ -2,6 +2,7 @@ package uy.santipdr.siege.client;
 
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -13,7 +14,9 @@ public final class SiegeDiagnosticsScreen extends Screen {
     private int viewportTop, viewportBottom, listX, listW, detailX, detailW;
     private int scrollOffset, scrollMax, selectedIndex;
     private boolean compact, split;
-    private SiegeButton repairButton, alignButton;
+    private SiegeButton repairButton;
+    private SiegeButton copyReportButton;
+    private long copyFeedbackUntil;
 
     public SiegeDiagnosticsScreen(Screen parent) {
         super(Component.literal("SIEGE // DIAGNOSTICS"));
@@ -23,7 +26,6 @@ public final class SiegeDiagnosticsScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         compact = SiegeUiLayout.density(width, height) == SiegeUiLayout.Density.ULTRA_COMPACT
                 || SiegeUiLayout.density(width, height) == SiegeUiLayout.Density.COMPACT;
         split = width >= 760 && height >= 390;
@@ -34,49 +36,58 @@ public final class SiegeDiagnosticsScreen extends Screen {
         panelBottom = height - (compact ? 8 : 16);
 
         int backW = Math.min(88, Math.max(58, width / 7));
-        addRenderableWidget(new SiegeButton(8, 7, backW, 19, Component.literal(label("VOLVER", "BACK")),
-                b -> onClose(), SiegeTheme.RED).withIcon("back").setCompactCenter(true));
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, backW, 19, Component.literal(label("VOLVER", "BACK")),
+                b -> onClose(), SiegeTheme.RED).withShortcut("Esc").withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Regresa a Ajustes; el informe no modifica nada por sí solo.",
+                "Return to Settings; the report makes no changes by itself."))));
 
         int innerX = panelX + 10;
         int innerW = panelW - 20;
         int buttonH = compact ? 18 : 20;
         int gap = 5;
         int bottomY = panelBottom - buttonH - 8;
-        int third = Math.max(68, (innerW - gap * 2) / 3);
-
-        repairButton = addRenderableWidget(new SiegeButton(innerX, bottomY, third, buttonH,
+        int half = (innerW - gap) / 2;
+        repairButton = addRenderableWidget(new SiegeButton(innerX, bottomY, half, buttonH,
                 Component.literal(label("REPARAR SELECCIÓN", "REPAIR SELECTED")), b -> repairSelected(), SiegeTheme.GOLD)
                 .withIcon("settings").setCompactCenter(true));
-        alignButton = addRenderableWidget(new SiegeButton(innerX + third + gap, bottomY, third, buttonH,
-                Component.literal(label("ALINEAR PERFIL", "ALIGN PROFILE")), b -> alignNearest(), SiegeTheme.CYAN)
-                .withIcon("shield").setCompactCenter(true));
-        // 5.70: el boton decia "CENTRO DE COMANDO" pero cerraba la ficha; ahora
-        // abre de verdad el centro de comando, en su bloque de perfiles.
-        addRenderableWidget(new SiegeButton(innerX + (third + gap) * 2, bottomY,
-                innerW - (third + gap) * 2, buttonH,
-                Component.literal(label("CENTRO DE COMANDO", "COMMAND CENTER")),
-                b -> { SiegeUiSounds.confirm(); minecraft.setScreen(
-                        new SiegeSystemScreen(this, SiegeSystemScreen.Area.PROFILES)); },
-                SiegeTheme.RED).withIcon("overview").setCompactCenter(true));
+        repairButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Aplica solo la recuperación segura del hallazgo seleccionado; puede estar desactivada.",
+                "Apply only the selected finding's safe recovery; this can be unavailable."))));
+        copyReportButton = addRenderableWidget(new SiegeButton(innerX + half + gap, bottomY, innerW - half - gap, buttonH,
+                Component.literal(label("COPIAR INFORME", "COPY REPORT")), b -> copyReport(), SiegeTheme.CYAN)
+                .withIcon("copy").setCompactCenter(true));
+        copyReportButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Copia prioridades, hallazgos, impacto y recomendaciones. Atajo: Ctrl+C.",
+                "Copy priorities, findings, impact and recommendations. Shortcut: Ctrl+C."))));
 
         // 5.70: desde el diagnostico se puede seguir a la pantalla que arregla lo
         // que se acaba de leer, sin volver a Ajustes y buscar la puerta.
         int quickY = panelY + (compact ? 52 : 58);
         int quickW = Math.max(72, (innerW - gap * 2) / 3);
-        addRenderableWidget(new SiegeButton(innerX, quickY, quickW, compact ? 16 : 18,
+        SiegeButton quickStatus = addRenderableWidget(new SiegeButton(innerX, quickY, quickW, compact ? 16 : 18,
                 Component.literal(label("ESTADO DEL CLIENTE", "CLIENT STATUS")),
                 b -> { SiegeUiSounds.confirm(); minecraft.setScreen(
                         new SiegeSystemScreen(this, SiegeSystemScreen.Area.ACTIONS)); },
                 SiegeTheme.CYAN).withIcon("overview").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(innerX + quickW + gap, quickY, quickW, compact ? 16 : 18,
+        quickStatus.setTooltip(Tooltip.create(Component.literal(label(
+                "Salta a los controles de recuperación y estado operativo.",
+                "Jump to recovery controls and operational status."))));
+        SiegeButton quickPalette = addRenderableWidget(new SiegeButton(innerX + quickW + gap, quickY, quickW, compact ? 16 : 18,
                 Component.literal(label("PALETA DE COMANDOS", "COMMAND PALETTE")),
                 b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeCommandPaletteScreen(this)); },
                 SiegeTheme.GOLD).withIcon("search").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(innerX + (quickW + gap) * 2, quickY,
+        quickPalette.setTooltip(Tooltip.create(Component.literal(label(
+                "Busca y abre pantallas o acciones disponibles.",
+                "Find and open available screens or actions."))));
+        SiegeButton quickSettings = addRenderableWidget(new SiegeButton(innerX + (quickW + gap) * 2, quickY,
                 innerW - (quickW + gap) * 2, compact ? 16 : 18,
                 Component.literal(label("AJUSTES", "SETTINGS")),
                 b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeSettingsScreen(this)); },
                 SiegeTheme.RED).withIcon("settings").setCompactCenter(true));
+        quickSettings.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre las preferencias de interfaz, accesibilidad, música y fondos.",
+                "Open interface, accessibility, music and background preferences."))));
 
         viewportTop = quickY + (compact ? 22 : 24);
         viewportBottom = bottomY - 8;
@@ -98,22 +109,32 @@ public final class SiegeDiagnosticsScreen extends Screen {
         refreshButtons();
     }
 
+    /** Copies the current report as plain text so players can share support details. */
+    private void copyReport() {
+        List<SiegeDiagnosticReport.Entry> entries = report();
+        StringBuilder text = new StringBuilder(label("SIEGE · INFORME DEL CLIENTE", "SIEGE · CLIENT REPORT"));
+        text.append('\n').append(label("Prioridad: ", "Priority: "))
+                .append(SiegeDiagnosticReport.priorityLabel(highestSeverity(), spanish()));
+        for (SiegeDiagnosticReport.Entry entry : entries) {
+            text.append("\n\n[").append(SiegeDiagnosticReport.priorityLabel(entry.severity(), spanish()))
+                    .append("] ").append(entry.title()).append(" · ").append(entry.code())
+                    .append('\n').append(entry.detail())
+                    .append('\n').append(label("Impacto: ", "Impact: ")).append(entry.impact())
+                    .append('\n').append(label("Recomendación: ", "Recommendation: ")).append(entry.recommendation());
+        }
+        minecraft.keyboardHandler.setClipboard(text.toString());
+        copyFeedbackUntil = System.currentTimeMillis() + 1800L;
+        if (copyReportButton != null)
+            copyReportButton.setMessage(Component.literal(label("COPIADO", "COPIED")));
+        SiegeUiSounds.confirm();
+    }
+
     private void repairSelected() {
         SiegeDiagnosticReport.Entry entry = selectedEntry();
         if (entry == null || !SiegeDiagnosticReport.repair(entry)) {
             SiegeUiSounds.warning();
             return;
         }
-        SiegeUiSounds.confirm();
-        minecraft.setScreen(new SiegeDiagnosticsScreen(parent));
-    }
-
-    private void alignNearest() {
-        if (SiegeClientProfile.detect() != SiegeClientProfile.Profile.CUSTOM) {
-            SiegeUiSounds.warning();
-            return;
-        }
-        SiegeClientProfile.apply(SiegeProfileMetrics.nearest());
         SiegeUiSounds.confirm();
         minecraft.setScreen(new SiegeDiagnosticsScreen(parent));
     }
@@ -138,6 +159,12 @@ public final class SiegeDiagnosticsScreen extends Screen {
     }
 
     private void refreshButtons() {
+        if (copyReportButton != null) {
+            String label = System.currentTimeMillis() < copyFeedbackUntil
+                    ? label("COPIADO", "COPIED") : label("COPIAR INFORME", "COPY REPORT");
+            if (!copyReportButton.getMessage().getString().equals(label))
+                copyReportButton.setMessage(Component.literal(label));
+        }
         SiegeDiagnosticReport.Entry entry = selectedEntry();
         boolean canRepair = entry != null && entry.recovery() != SiegeDiagnosticReport.Recovery.NONE;
         if (repairButton != null) {
@@ -146,13 +173,6 @@ public final class SiegeDiagnosticsScreen extends Screen {
             repairButton.withBadge(canRepair ? label("LISTO", "READY") : label("N/A", "N/A"));
             repairButton.setMessage(Component.literal(canRepair ? recoveryLabel(entry.recovery())
                     : label("SIN REPARACIÓN SEGURA", "NO SAFE REPAIR")));
-        }
-        if (alignButton != null) {
-            boolean custom = SiegeClientProfile.detect() == SiegeClientProfile.Profile.CUSTOM;
-            alignButton.active = custom;
-            alignButton.setSelected(custom);
-            alignButton.withBadge(custom ? SiegeProfileMetrics.fitPercent(SiegeProfileMetrics.nearest()) + "%"
-                    : label("EXACTO", "EXACT"));
         }
     }
 
@@ -168,8 +188,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
         if (split) renderSelectedDetail(g);
 
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.markActive("Enter");
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         SiegeUiSounds.updateHover(children());
         refreshButtons();
     }
@@ -177,46 +196,19 @@ public final class SiegeDiagnosticsScreen extends Screen {
     private void renderHeader(GuiGraphics g) {
         int x = panelX + 11;
         int w = panelW - 22;
-        String detail = SiegeDiagnosticReport.priorityLabel(highestSeverity(), spanish()) + " · "
-                + SiegeDiagnosticReport.readiness() + "%";
-        // El encabezado dice que hace Enter con el hallazgo elegido: la tecla
-        // existe desde 5.67 y sin esta linea nadie se entera.
+        String detail = SiegeDiagnosticReport.priorityLabel(highestSeverity(), spanish());
         SiegeDiagnosticReport.Entry chosen = selectedEntry();
-        if (chosen != null && chosen.recovery() != SiegeDiagnosticReport.Recovery.NONE) {
-            detail += " · " + label("ENTER: ", "ENTER: ") + recoveryLabel(chosen.recovery());
-        }
-        // La linea puede crecer con la tecla de reparacion: se corta al ancho del
-        // encabezado en vez de desbordar sobre el boton de la derecha.
-        SiegeScreenChrome.renderHeader(g, this, x, panelY + 7, w, SiegeTextFit.cutPlain(detail, Math.max(40, w - 8)));
-
-        // 5.70: la segunda linea suma los estados que se olvidan (silencio,
-        // movimiento reducido, fallos) en vez de repetir solo los conteos.
-        var segments = SiegeStatusLine.fit(
-                SiegeStatusLine.segments(spanish(), SiegeCommandStrip.fields()),
-                Math.max(60, w), font::width);
-        if (!segments.isEmpty()) {
-            g.drawString(font, fit(SiegeStatusLine.join(segments), w), x, panelY + (compact ? 30 : 32),
-                    SiegeTheme.CYAN, false);
-        }
-
+        if (chosen != null && chosen.recovery() != SiegeDiagnosticReport.Recovery.NONE)
+            detail += " · " + recoveryLabel(chosen.recovery());
+        SiegeScreenChrome.renderHeader(g, this, x, panelY + 7, w,
+                SiegeTextFit.cutPlain(detail, Math.max(40, w - 8)));
         int critical = SiegeDiagnosticReport.errors(spanish());
         int attention = SiegeDiagnosticReport.warnings(spanish()) + SiegeDiagnosticReport.notices(spanish());
         int operational = SiegeDiagnosticReport.operational(spanish());
         String summary = label("CRÍTICO ", "CRITICAL ") + critical
                 + "  ·  " + label("ATENCIÓN ", "ATTENTION ") + attention
                 + "  ·  " + label("OPERATIVO ", "OPERATIONAL ") + operational;
-        g.drawString(font, fit(summary, w), x, panelY + (compact ? 40 : 43), SiegeTheme.MUTED, false);
-
-        int barY = panelY + 46;
-        g.fill(x, barY, x + w, barY + 4, 0xFF252A2E);
-        int readyW = Math.round(w * SiegeDiagnosticReport.readiness() / 100.0F);
-        if (readyW > 0) g.fill(x, barY, x + readyW, barY + 4, SiegeRuntimeStatus.healthAccent());
-        SiegeClientProfile.Profile profile = SiegeClientProfile.detect();
-        String profileText = profile == SiegeClientProfile.Profile.CUSTOM
-                ? "CUSTOM → " + SiegeClientProfile.label(SiegeProfileMetrics.nearest(), spanish())
-                    + " " + SiegeProfileMetrics.fitPercent(SiegeProfileMetrics.nearest()) + "%"
-                : SiegeClientProfile.label(profile, spanish()) + " · 100%";
-        g.drawString(font, fit(profileText, w), x, barY + 9, SiegeClientProfile.accent(profile), false);
+        g.drawString(font, fit(summary, w), x, panelY + (compact ? 30 : 32), SiegeTheme.MUTED, false);
     }
 
     private SiegeDiagnosticReport.Severity highestSeverity() {
@@ -315,22 +307,19 @@ public final class SiegeDiagnosticsScreen extends Screen {
     }
 
     /**
-     * Teclado: flechas para recorrer el informe, AvPag/RePag para mover la lista
-     * y Enter para ejecutar la reparacion del hallazgo elegido.
+     * Teclado: flechas para recorrer el informe, AvPag/RePag para mover la lista,
+     * Enter para reparar el hallazgo elegido y Ctrl+C para copiar el informe.
      *
      * El informe se recorre con el mouse pero no habia forma de reparar sin
      * apuntar al boton; ahora el hallazgo elegido se atiende desde el teclado.
      */
-        /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("recorrer hallazgos", "move through findings"))
-                .add("Enter", label("aplicar la reparación del hallazgo", "apply the finding repair"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_C && Screen.hasControlDown()) {
+            copyReport();
+            return true;
+        }
         if (SiegeListKeys.confirm(keyCode)) {
             repairSelected();
             return true;
@@ -386,7 +375,6 @@ public final class SiegeDiagnosticsScreen extends Screen {
             case RESTORE_UI_VOLUME -> label("RESTAURAR EFECTOS", "RESTORE EFFECTS");
             case DISABLE_INTERFERENCE -> label("PROTEGER DESTELLOS", "PROTECT FLASHES");
             case PERFORMANCE_SAFE -> label("OPTIMIZAR RENDIMIENTO", "OPTIMIZE PERFORMANCE");
-            case ALIGN_NEAREST_PROFILE -> label("ALINEAR PERFIL", "ALIGN PROFILE");
             case ENABLE_AUTO_CONTRAST -> label("ACTIVAR CONTRASTE AUTO", "ENABLE AUTO CONTRAST");
             // Reparaciones de la música personal (5.66).
             case INSTALL_MUSIC_TOOLS -> label("INSTALAR HERRAMIENTAS", "INSTALL TOOLS");

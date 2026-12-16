@@ -41,7 +41,6 @@ public final class SiegeEvidenceReelScreen extends Screen {
 
     @Override
     protected void init() {
-        SiegeKeyHints.reset();
         changedAt = System.currentTimeMillis();
         // Reduced Motion starts paused. A deliberate PLAY click is an explicit opt-in.
         playing = !SiegeConfig.reducedMotion && frameCount() > 1;
@@ -49,8 +48,11 @@ public final class SiegeEvidenceReelScreen extends Screen {
         int w = Math.min(96, Math.max(62, (width - 34) / 4));
         int total = w * 4 + 12;
         int x = Math.max(8, (width - total) / 2);
-        addRenderableWidget(new SiegeButton(x, y, w, 19, Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
+        SiegeButton back = addRenderableWidget(new SiegeButton(x, y, w, 19, Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .setCompactCenter(true).withIcon("back"));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Cierra el visor y vuelve a la pantalla anterior.",
+                "Close the viewer and return to the previous screen."))));
         SiegeButton prev = addRenderableWidget(new SiegeButton(x + w + 4, y, w, 19, Component.literal("←"), b -> step(-1), SiegeTheme.GOLD)
                 .setCompactCenter(true));
         play = addRenderableWidget(new SiegeButton(x + (w + 4) * 2, y, w, 19, Component.literal(playLabel()), b -> toggle(), SiegeTheme.CYAN)
@@ -85,17 +87,9 @@ public final class SiegeEvidenceReelScreen extends Screen {
      * con el mouse obliga a apuntar a un boton cada vez.
      */
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("← →", label("captura anterior y siguiente", "previous and next still"))
-                .add("Re Pág / Av Pág", label("saltar de a cinco", "jump five at a time"))
-                .add("Inicio / Fin", label("primera y última captura", "first and last still"))
-                .add("Espacio", label("reproducir o pausar", "play or pause"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         int count = frameCount();
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE) {
             toggle();
@@ -247,7 +241,7 @@ public final class SiegeEvidenceReelScreen extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         SiegeUiSounds.updateHover(children());
     }
 

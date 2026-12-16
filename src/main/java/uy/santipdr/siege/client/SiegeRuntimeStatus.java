@@ -28,15 +28,11 @@ public final class SiegeRuntimeStatus {
         return "Minecraft";
     }
 
-    public static SiegeClientProfile.Profile profile() { return SiegeClientProfile.detect(); }
-
     public static Health health() {
         if (SiegeDiagnosticReport.errors(false) > 0) return Health.ERROR;
         if (SiegeDiagnosticReport.warnings(false) > 0 || SiegeDiagnosticReport.notices(false) > 0) return Health.ATTENTION;
         return Health.READY;
     }
-
-    public static int readiness() { return SiegeDiagnosticReport.readiness(); }
 
     public static List<String> warnings(boolean spanish) {
         List<String> warnings = new ArrayList<>();
@@ -60,15 +56,6 @@ public final class SiegeRuntimeStatus {
             case ATTENTION -> SiegeTheme.GOLD;
             case ERROR -> SiegeTheme.RED;
         };
-    }
-
-    public static String profileFitLabel(boolean spanish) {
-        SiegeClientProfile.Profile active = profile();
-        if (active != SiegeClientProfile.Profile.CUSTOM)
-            return SiegeClientProfile.label(active, spanish) + " · 100%";
-        SiegeClientProfile.Profile nearest = SiegeProfileMetrics.nearest();
-        return "CUSTOM → " + SiegeClientProfile.label(nearest, spanish)
-                + " · " + SiegeProfileMetrics.fitPercent(nearest) + "%";
     }
 
     public static String audioLabel(boolean spanish) {

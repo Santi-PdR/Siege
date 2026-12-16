@@ -1,31 +1,44 @@
 package uy.santipdr.siege.client;
 
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Shared operational chrome for SIEGE surfaces. Screen content remains
- * authoritative while section, build, profile, scene and health share one grammar.
+ * authoritative while navigation remains focused on the current screen.
  */
 public final class SiegeScreenChrome {
+    private static final long ENTRANCE_NS = 180_000_000L;
+    private static final int ENTRANCE_ALPHA = 34;
+    private static final Map<Screen, Long> ENTRANCE_STARTS = new WeakHashMap<>();
+
     private SiegeScreenChrome() { }
 
+    /** Shared, low-opacity entrance transition for every custom SIEGE surface. */
+    private static void renderEntrance(Screen screen, GuiGraphics g) {
+        if (screen == null || SiegeConfig.reducedMotion || !SiegeConfig.menuEffects) {
+            ENTRANCE_STARTS.remove(screen);
+            return;
+        }
+        long now = System.nanoTime();
+        long start = ENTRANCE_STARTS.computeIfAbsent(screen, ignored -> now);
+        float progress = Math.max(0.0F, Math.min(1.0F, (now - start) / (float)ENTRANCE_NS));
+        if (progress >= 1.0F) {
+            ENTRANCE_STARTS.remove(screen);
+            return;
+        }
+        float eased = progress * progress * (3.0F - 2.0F * progress);
+        int alpha = Math.round(ENTRANCE_ALPHA * (1.0F - eased));
+        if (alpha > 0) g.fill(0, 0, screen.width, screen.height, (alpha << 24));
+    }
+
     public static void renderOverlay(Screen screen, GuiGraphics g) {
-        if (screen == null) return;
-        SiegeNavigationModel.Descriptor descriptor = SiegeNavigationModel.forClassName(screen.getClass().getName());
-        boolean spanish = spanish();
-        if (screen instanceof SiegeTitleScreen) {
-            renderHomeTag(screen, g, descriptor, spanish);
-            renderSceneTag(screen, g, spanish);
-            SiegeCommandStrip.render(screen, g);
-            return;
-        }
-        if (screen instanceof SiegeMultiplayerScreen) {
-            renderDeploymentHeader(screen, g, descriptor, spanish);
-            return;
-        }
-        renderSectionTag(screen, g, descriptor, spanish);
+        renderEntrance(screen, g);
+        if (screen instanceof SiegeTitleScreen && screen.width >= 520 && screen.height >= 300)
+            renderSceneTag(screen, g, spanish());
     }
 
     public static void renderHeader(GuiGraphics g, Screen screen, int x, int y, int width, String detail) {
@@ -78,25 +91,6 @@ public final class SiegeScreenChrome {
         g.drawString(font, fit(title, leftRoom), x + 9, y + 4, ink, false);
     }
 
-    private static void renderHomeTag(Screen screen, GuiGraphics g, SiegeNavigationModel.Descriptor descriptor, boolean spanish) {
-        if (!SiegeConfig.showBuildLabel || screen.width < 250) return;
-        var font = Minecraft.getInstance().font;
-        SiegeClientProfile.Profile profile = SiegeRuntimeStatus.profile();
-        String build = "BUILD " + SiegeRuntimeStatus.version() + " // " + SiegeClientProfile.shortLabel(profile, spanish);
-        String state = SiegeRuntimeStatus.healthLabel(spanish);
-        int accent = SiegeClientProfile.accent(profile);
-        int w = Math.min(screen.width - 12, Math.max(152, font.width(build) + font.width(state) + 29));
-        int h = 15;
-        int x = 6;
-        int y = screen.height - h - 3;
-        g.fill(x, y, x + w, y + h, SiegeConfig.highContrast ? 0xFA08090A : 0xF00B0D10);
-        g.fill(x, y, x + 3, y + h, accent);
-        g.fill(x + 6, y + h - 2, x + w - 4, y + h - 1, 0xFF30373C);
-        g.drawString(font, fit(build, Math.max(24, w - font.width(state) - 22)), x + 8, y + 3,
-                SiegeConfig.highContrast ? 0xFFFFFFFF : 0xFFC3C9CD, false);
-        g.drawString(font, state, x + w - 7 - font.width(state), y + 3, SiegeRuntimeStatus.healthAccent(), false);
-    }
-
     private static void renderSceneTag(Screen screen, GuiGraphics g, boolean spanish) {
         if (screen.width < 520 || screen.height < 300) return;
         long now = System.currentTimeMillis();
@@ -116,60 +110,6 @@ public final class SiegeScreenChrome {
         g.fill(x, y, x + 2, y + 13, accent);
         g.drawString(font, fit(text, w - 10), x + 6, y + 2,
                 SiegeBackgrounds.isAnomaly(index) ? SiegeTheme.GOLD : SiegeTheme.MUTED, false);
-    }
-
-    private static void renderDeploymentHeader(Screen screen, GuiGraphics g, SiegeNavigationModel.Descriptor descriptor, boolean spanish) {
-        if (screen.width < 180 || screen.height < 80) return;
-        var font = Minecraft.getInstance().font;
-        int x = Math.max(6, (screen.width - Math.min(620, screen.width - 12)) / 2);
-        int w = Math.min(620, screen.width - x * 2);
-        int y = 8;
-        g.fill(x, y, x + w, y + 18, 0xF20B0D10);
-        g.fill(x, y, x + 3, y + 18, descriptor.accent());
-        String title = "SIEGE // " + descriptor.label(spanish) + " " + SiegeRuntimeStatus.version();
-        String profile = SiegeClientProfile.shortLabel(SiegeRuntimeStatus.profile(), spanish);
-        g.drawString(font, fit(title, Math.max(40, w - font.width(profile) - 30)), x + 10, y + 5, SiegeTheme.INK, false);
-        g.drawString(font, profile, x + w - 9 - font.width(profile), y + 5,
-                SiegeClientProfile.accent(SiegeRuntimeStatus.profile()), false);
-    }
-
-    /**
-     * Ayuda de teclas de la ficha, al pie y a la izquierda.
-     *
-     * La etiqueta de seccion dice donde se esta; esta linea dice que se puede
-     * hacer. Se dibuja en la misma banda para no quitarle alto al contenido, y
-     * se recorta antes de la etiqueta para que las dos nunca se toquen.
-     */
-    public static void renderKeyHint(Screen screen, GuiGraphics g, String hint) {
-        if (screen == null || g == null || hint == null || hint.isBlank()) return;
-        if (screen.width < 320 || screen.height < 200) return;
-        var font = Minecraft.getInstance().font;
-        if (font == null) return;
-        int reserve = screen.width / 3 + 12;
-        int room = Math.max(1, screen.width - reserve - 10);
-        String text = fit(hint, room);
-        int w = font.width(text) + 12;
-        int x = 5;
-        int y = screen.height - 15;
-        g.fill(x, y, x + w, y + 12, 0xD80B0D10);
-        g.fill(x, y, x + 2, y + 12, SiegeTheme.MUTED);
-        g.drawString(font, text, x + 6, y + 2, SiegeTheme.MUTED, false);
-    }
-
-    private static void renderSectionTag(Screen screen, GuiGraphics g, SiegeNavigationModel.Descriptor descriptor, boolean spanish) {
-        if (screen.width < 360 || screen.height < 250) return;
-        if (screen instanceof IntelScreenV3 || screen instanceof IntelPortraitScreen) return;
-        var font = Minecraft.getInstance().font;
-        String text = descriptor.code() + " // " + SiegeRuntimeStatus.version();
-        String health = SiegeRuntimeStatus.healthLabel(spanish);
-        int w = Math.min(screen.width / 3, Math.max(122, font.width(text) + font.width(health) + 21));
-        int h = 12;
-        int x = screen.width - w - 5;
-        int y = screen.height - h - 3;
-        g.fill(x, y, x + w, y + h, 0xD80B0D10);
-        g.fill(x, y, x + 2, y + h, descriptor.accent());
-        g.drawString(font, fit(text, Math.max(30, w - font.width(health) - 16)), x + 6, y + 2, SiegeTheme.MUTED, false);
-        g.drawString(font, health, x + w - 5 - font.width(health), y + 2, SiegeRuntimeStatus.healthAccent(), false);
     }
 
     private static String fit(String value, int width) { return SiegeTextFit.cut(value, width); }

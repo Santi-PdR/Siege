@@ -21,7 +21,8 @@ public final class SiegeThreatBoardScreen extends Screen {
     private List<ThreatRef> visible = List.of();
     private ThreatRef selected;
     private EditBox search;
-    private SiegeButton openButton;
+    private SiegeButton openButton, clearSearchButton;
+    private int totalEntries;
     private Mode mode = Mode.DOSSIERS;
     private int panelX, panelY, panelW, panelH;
     private int listX, listY, listW, detailX, detailY, detailW, detailH;
@@ -36,7 +37,6 @@ public final class SiegeThreatBoardScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         rows.clear();
         compact = width < 690 || height < 390;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -44,9 +44,12 @@ public final class SiegeThreatBoardScreen extends Screen {
         panelY = compact ? 31 : 36;
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 17 : 23));
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Regresa a la pantalla anterior; el tablero es solo de consulta.",
+                "Return to the previous screen; this board is read-only."))));
 
         int tabX = panelX + 10, tabY = panelY + 40, gap = 4;
         int tabW = Math.max(44, (panelW - 20 - gap * 3) / 4);
@@ -62,12 +65,26 @@ public final class SiegeThreatBoardScreen extends Screen {
             addRenderableWidget(button);
         }
 
-        search = new EditBox(font, panelX + 10, tabY + 25, panelW - 20, 20,
+        search = new EditBox(font, panelX + 10, tabY + 25, panelW - 50, 20,
                 Component.literal(label("Buscar amenaza", "Search threat")));
         search.setHint(Component.literal(label(
                 "Unidad, código, Executor, boss, raid o evento…",
                 "Unit, code, Executor, boss, raid or event…")));
-        search.setResponder(value -> { listOffset = 0; detailOffset = 0; refresh(); });
+        search.setTooltip(Tooltip.create(Component.literal(label(
+                "Busca en nombres, códigos, subtítulos y contenido de la amenaza.",
+                "Search threat names, codes, subtitles and article text."))));
+        clearSearchButton = addRenderableWidget(new SiegeButton(panelX + panelW - 32, tabY + 25, 22, 20,
+                Component.literal("×"), b -> { search.setValue(""); setFocused(search); SiegeUiSounds.click(); },
+                SiegeTheme.RED).setCompactCenter(true));
+        clearSearchButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Borra el filtro y recupera todas las amenazas de esta pestaña.",
+                "Clear the filter and restore all threats in this tab."))));
+        clearSearchButton.visible = clearSearchButton.active = !search.getValue().isBlank();
+        search.setResponder(value -> {
+            listOffset = 0; detailOffset = 0;
+            if (clearSearchButton != null) clearSearchButton.visible = clearSearchButton.active = !value.isBlank();
+            refresh();
+        });
         addRenderableWidget(search);
 
         int bodyTop = tabY + 52;
@@ -97,6 +114,9 @@ public final class SiegeThreatBoardScreen extends Screen {
                 Component.literal(label("VER INFORMACIÓN", "OPEN INFO")), b -> openSelected(), SiegeTheme.RED)
                 .withIcon("intel").setCompactCenter(true);
         openButton.visible = false;
+        openButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre la ficha completa seleccionada en su biblioteca de origen.",
+                "Open the selected full entry in its source library."))));
         addRenderableWidget(openButton);
         refresh();
     }
@@ -110,6 +130,7 @@ public final class SiegeThreatBoardScreen extends Screen {
     private void refresh() {
         String q = search == null ? "" : SiegeOperationsIndex.normalize(search.getValue());
         List<ThreatRef> all = buildRefs();
+        totalEntries = all.size();
         if (!q.isBlank()) {
             all = all.stream().filter(ref -> SiegeOperationsIndex.normalize(
                     ref.id() + " " + ref.title() + " " + ref.subtitle() + " " + ref.body()).contains(q)).toList();
@@ -162,12 +183,20 @@ public final class SiegeThreatBoardScreen extends Screen {
             if (!present) continue;
             ThreatRef ref = visible.get(index);
             button.setMessage(Component.literal(fit(ref.title() + "  //  " + ref.subtitle(), Math.max(20, listW - 28))));
+            button.setTooltip(Tooltip.create(Component.literal(ref.title() + "\n" + ref.subtitle()
+                    + "\n\n" + tooltipPreview(ref.body()))));
             button.setSelected(selected != null && selected.id().equals(ref.id()));
             // Igual que en el resto de los indices: la fila dice si el texto
             // buscado nombra la amenaza o solo aparece en su descripcion.
             button.withBadge(matchBadge(ref));
         }
         if (openButton != null) { openButton.visible = selected != null; openButton.active = selected != null; }
+    }
+
+    /** A short, readable preview so a hover never expands into a full article. */
+    private String tooltipPreview(String body) {
+        String preview = body.replace('\n', ' ').replaceAll("\\s+", " ").strip();
+        return preview.length() <= 200 ? preview : preview.substring(0, 197) + "...";
     }
 
     /** Campo donde coincide la busqueda dentro de una amenaza. */
@@ -202,18 +231,9 @@ public final class SiegeThreatBoardScreen extends Screen {
      * mouse; ahora el tablero se recorre entero desde el teclado.
      */
     /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("recorrer amenazas", "move through threats"))
-                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
-                .add("Inicio / Fin", label("primera y última", "first and last"))
-                .add("Enter", label("abrir la ficha de la amenaza", "open the threat dossier"))
-                .add("Esc", label("volver al listado o cerrar el buscador", "back to the list or leave search"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
 
     /**
-     * Escribir para buscar (5.70).
+     * Type-ahead search.
      *
      * El primer caracter imprimible se lleva el buscador: apuntar al campo y
      * hacer clic antes de escribir era un paso de mas en todas las listas.
@@ -226,7 +246,7 @@ public final class SiegeThreatBoardScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         if (search != null && search.isFocused()) {
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
                 setFocused(null);
@@ -286,12 +306,13 @@ public final class SiegeThreatBoardScreen extends Screen {
         g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xC8000000 : 0x99000000);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, modeAccent(mode));
         int x = panelX + 12;
-        g.drawString(font, fit(label("TABLERO DE AMENAZAS", "THREAT BOARD") + " // " + SiegeRuntimeStatus.version(), panelW - 24),
+        g.drawString(font, fit(label("TABLERO DE AMENAZAS", "THREAT BOARD"), panelW - 24),
                 x, panelY + 9, SiegeTheme.INK, false);
         g.drawString(font, fit(label("Unidades, Executores, bosses y eventos separados por categoría.",
                 "Units, Executors, bosses and events separated by category."), panelW - 24),
                 x, panelY + 21, SiegeTheme.MUTED, false);
-        g.drawString(font, fit(modeDescription(mode) + " · " + visible.size(), panelW - 24), x, panelY + 32, modeAccent(mode), false);
+        g.drawString(font, fit(modeDescription(mode) + " · " + visible.size() + "/" + totalEntries
+                + " " + label("resultados", "results"), panelW - 24), x, panelY + 32, modeAccent(mode), false);
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, rows.size() * 22 + 6, SiegeTheme.RED);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, modeAccent(mode));
         if (visible.isEmpty()) g.drawString(font, label("Sin coincidencias en este tablero.", "No matches on this board."),
@@ -301,8 +322,7 @@ public final class SiegeThreatBoardScreen extends Screen {
                 search.getWidth() + 2, search.getHeight() + 2, search.isFocused() ? SiegeTheme.FOCUS : modeAccent(mode));
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children()); SiegeScreenChrome.renderOverlay(this, g);
-        SiegeKeyHints.markActive("Enter");
-        SiegeKeyHints.renderScreen(this, g, keys(), true);
+
     }
 
     private void renderDetail(GuiGraphics g) {

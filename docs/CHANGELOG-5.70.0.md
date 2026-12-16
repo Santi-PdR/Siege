@@ -109,8 +109,4 @@ recordarlo.
 
 ## Instalación
 
-Para probar una rama antes de publicarla:
-
-```
-bash scripts/fetch-branch-jar.sh arena/20949bf6-siege ~/Descargas
-```
+La línea 5.70 quedó superada por 5.71.0. Para descargar e instalar la versión vigente, consulta el [README principal](../README.md). Para probar un build verde de una rama de desarrollo, usa `scripts/fetch-branch-jar.sh [rama] [carpeta-destino]`.

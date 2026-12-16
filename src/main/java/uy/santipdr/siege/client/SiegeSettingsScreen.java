@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** SIEGE 5.60 settings: seven clear domains and one responsive control language. */
+/** SIEGE settings: five clear sections with one responsive control language. */
 public final class SiegeSettingsScreen extends Screen {
     private static final int ACCENT = 0xFFE54852;
     private static final int GOLD = 0xFFD6AE65;
@@ -51,11 +51,10 @@ public final class SiegeSettingsScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         controlSlots.clear(); navButtons.clear(); musicTracks.clear();
         compact = width < 680 || height < 350;
         int margin = SiegeUiLayout.safeMargin(width, height);
-        panelWidth = Math.max(278, Math.min(980, width - margin * 2));
+        panelWidth = SiegeSettingsLayout.panelWidth(width, margin);
         panelX = (width - panelWidth) / 2;
         panelY = compact ? 34 : 42;
         panelBottom = height - (compact ? 8 : 16);
@@ -73,17 +72,18 @@ public final class SiegeSettingsScreen extends Screen {
     private void initCompactNavigation() {
         navX = panelX + 8;
         navWidth = panelWidth - 16;
-        int columns = SiegeUiLayout.settingsSectionColumns(navWidth);
-        int gap = 3;
-        int h = 17;
-        int cellW = Math.max(54, (navWidth - gap * (columns - 1)) / columns);
+        int gap = SiegeSettingsLayout.NAV_GAP;
+        int columns = SiegeSettingsLayout.navigationColumns(navWidth);
+        int h = SiegeSettingsLayout.NAV_BUTTON_HEIGHT;
+        int cellW = SiegeSettingsLayout.navigationCellWidth(navWidth, columns);
         Section[] values = Section.values();
         for (int i = 0; i < values.length; i++) {
             Section value = values[i];
             int row = i / columns, col = i % columns;
             int x = navX + col * (cellW + gap);
             int w = col == columns - 1 ? navX + navWidth - x : cellW;
-            SiegeButton button = new SiegeButton(x, panelY + 7 + row * (h + gap), w, h,
+            int navTop = SiegeSettingsLayout.compactNavigationTop(panelY);
+            SiegeButton button = new SiegeButton(x, navTop + row * (h + gap), w, h,
                     Component.literal(sectionLabel(value)), b -> switchSection(value), sectionAccent(value))
                     .setCompactCenter(true).setSelected(value == section);
             button.setTooltip(Tooltip.create(Component.literal(sectionDescription(value))));
@@ -92,7 +92,7 @@ public final class SiegeSettingsScreen extends Screen {
         int rows = (values.length + columns - 1) / columns;
         contentX = panelX + 9;
         contentWidth = panelWidth - 18;
-        viewportTop = panelY + 13 + rows * (h + gap) + 28;
+        viewportTop = SiegeSettingsLayout.compactIntroTop(panelY, rows);
         viewportBottom = panelBottom - 9;
         controlStart = viewportTop + 34;
     }
@@ -130,11 +130,8 @@ public final class SiegeSettingsScreen extends Screen {
         int y = 0;
         switch (section) {
             case VISUALS -> {
-                add(profileRow(gap), y); y += h + gap;
                 add(graphicsButton(h), y); y += h + gap;
                 add(group(label("PANEL", "PANEL")), y); y += GROUP_H;
-                add(toggle(label("MOSTRAR BUILD", "SHOW BUILD LABEL"), () -> SiegeConfig.showBuildLabel,
-                        () -> SiegeConfig.showBuildLabel = !SiegeConfig.showBuildLabel, SiegeTheme.RED, h), y); y += h + gap;
                 add(new SiegeSlider(0, 0, 100, sliderH,
                         Component.literal(label("OSCURIDAD DEL PANEL", "PANEL DARKNESS")),
                         Math.round((SiegeConfig.panelDarkness - 20) * 100.0F / 70.0F),
@@ -178,20 +175,36 @@ public final class SiegeSettingsScreen extends Screen {
                         Component.literal(label("INTENSIDAD DE INTERFERENCIA", "INTERFERENCE INTENSITY")),
                         SiegeConfig.interferenceIntensity, p -> SiegeConfig.interferenceIntensity = p)
                         .withValueText(p -> p + "%"), y); y += sliderH + gap;
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("GALERÍA DE FONDOS", "BACKGROUND GALLERY")),
-                        b -> { SECTION_SCROLL.put(section, scrollOffset); SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeSceneScreen(this)); }, SiegeTheme.BLUE)
-                        .withIcon("image"), y); y += h + gap;
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("REACTIVAR ROTACIÓN", "RESUME ROTATION")),
-                        b -> { SiegeConfig.selectedScene = -1; SiegeConfig.animatedBackgrounds = true; SiegeConfig.save(); SiegeUiSounds.confirm(); }, SiegeTheme.BLUE)
-                        .withIcon("play"), y); y += h + gap;
+                SiegeButton gallery = new SiegeButton(0, 0, contentWidth, h,
+                        Component.literal(label("GALERÍA DE FONDOS", "BACKGROUND GALLERY")),
+                        b -> { SECTION_SCROLL.put(section, scrollOffset); SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeSceneScreen(this)); },
+                        SiegeTheme.BLUE).withIcon("image");
+                gallery.setTooltip(Tooltip.create(Component.literal(label(
+                        "Elige una escena, fíjala o vuelve a la rotación automática.",
+                        "Choose a scene, pin it, or return to automatic rotation."))));
+                add(gallery, y); y += h + gap;
+                SiegeButton resume = new SiegeButton(0, 0, contentWidth, h,
+                        Component.literal(label("REACTIVAR ROTACIÓN", "RESUME ROTATION")),
+                        b -> { SiegeConfig.selectedScene = -1; SiegeConfig.animatedBackgrounds = true; SiegeConfig.save(); SiegeUiSounds.confirm(); },
+                        SiegeTheme.BLUE).withIcon("play");
+                resume.setTooltip(Tooltip.create(Component.literal(label(
+                        "Quita la escena fijada y retoma el cambio automático de fondos.",
+                        "Unpins the current scene and resumes automatic background rotation."))));
+                add(resume, y); y += h + gap;
             }
             case AUDIO -> {
                 add(toggle(label("MÚSICA", "MUSIC"), () -> SiegeConfig.music,
                         () -> SiegeConfig.music = !SiegeConfig.music, GOLD, h), y); y += h + gap;
                 // 5.63: which families of tracks may play, then the personal library.
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(sourceModeText()),
-                        b -> { SiegeMenuAudio.cycleMode(); b.setMessage(Component.literal(sourceModeText())); SiegeUiSounds.selection(); }, SiegeTheme.CYAN)
-                        .withIcon("music").withFaceLabel(sourceModeText()), y); y += h + gap;
+                SiegeButton sourceMode = new SiegeButton(0, 0, contentWidth, h, Component.literal(sourceModeText()), b -> {
+                    SiegeMenuAudio.cycleMode();
+                    String updated = sourceModeText();
+                    b.setMessage(Component.literal(updated));
+                    if (b instanceof SiegeButton siegeButton) siegeButton.withFaceLabel(updated);
+                    SiegeUiSounds.selection();
+                }, SiegeTheme.CYAN).withIcon("music").withFaceLabel(sourceModeText());
+                sourceMode.setTooltip(Tooltip.create(Component.literal(help(sourceModeText()))));
+                add(sourceMode, y); y += h + gap;
                 SiegeButton personal = new SiegeButton(0, 0, contentWidth, h,
                         Component.literal(label("MIS MÚSICAS · AGREGAR POR ENLACE", "MY MUSIC · ADD BY LINK")),
                         b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegePersonalMusicScreen(SiegeSettingsScreen.this)); },
@@ -207,6 +220,9 @@ public final class SiegeSettingsScreen extends Screen {
                 SiegeButton prev = new SiegeButton(0, 0, third, h, Component.literal("← " + label("ANT.", "PREV")), b -> { SiegeMusic.previousTrack(); SiegeUiSounds.nextTrack(); }, GOLD).setCompactCenter(true);
                 SiegeButton restart = new SiegeButton(0, 0, third, h, Component.literal(label("REINICIAR", "RESTART")), b -> { SiegeMusic.restartTrack(); SiegeUiSounds.confirm(); }, GOLD).setCompactCenter(true);
                 SiegeButton next = new SiegeButton(0, 0, third, h, Component.literal(label("SIG. →", "NEXT →")), b -> { SiegeMusic.nextTrack(); SiegeUiSounds.nextTrack(); }, GOLD).setCompactCenter(true);
+                prev.setTooltip(Tooltip.create(Component.literal(label("Reproduce la pista anterior.", "Play the previous track."))));
+                restart.setTooltip(Tooltip.create(Component.literal(label("Vuelve al inicio de la pista actual.", "Restart the current track from the beginning."))));
+                next.setTooltip(Tooltip.create(Component.literal(label("Avanza a la pista siguiente.", "Skip to the next track."))));
                 addRow(List.of(prev, restart, next), y, gap); y += h + gap;
                 add(toggle(label("AVISO DE NUEVA PISTA", "NEW TRACK NOTICE"), () -> SiegeConfig.trackAnnouncements,
                         () -> SiegeConfig.trackAnnouncements = !SiegeConfig.trackAnnouncements, GOLD, h), y); y += h + gap;
@@ -217,6 +233,9 @@ public final class SiegeSettingsScreen extends Screen {
                         .withAccent(GOLD).withValueText(p -> (3 + Math.round(p * 12.0F / 100.0F)) + "s"), y); y += sliderH + gap;
                 shuffleButton = new SiegeButton(0, 0, contentWidth, h, Component.literal(label("ORDEN ALEATORIO SIN REPETIR", "SHUFFLE WITHOUT REPEATS")),
                         b -> { SiegeMusic.selectTrack(-1); SiegeUiSounds.confirm(); refreshMusicStates(); }, GOLD).withIcon("music");
+                shuffleButton.setTooltip(Tooltip.create(Component.literal(label(
+                        "Elige pistas al azar sin repetir hasta completar el ciclo.",
+                        "Picks tracks at random without repeating until the cycle completes."))));
                 add(shuffleButton, y); y += h + gap;
                 // 5.63: only the packaged soundtrack is listed inline. Personal tracks
                 // are managed in "MIS MÚSICAS"; a player with 64 of them must not turn
@@ -287,42 +306,9 @@ public final class SiegeSettingsScreen extends Screen {
                 add(toggle(label("ATAJOS EN PARTIDA", "HOTKEYS IN GAME"), () -> SiegeConfig.copyPasteEnabled,
                         () -> { SiegeConfig.copyPasteEnabled = !SiegeConfig.copyPasteEnabled; SiegeConfig.save(); },
                         SiegeTheme.CYAN, h), y); y += h + gap;
-                // Un solo boton para la tecla de apertura: antes habia dos que
-                // hacian exactamente lo mismo y una frase larga que se cortaba.
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
-                        "ABRIR: ", "OPEN: ") + SiegeCopyPasteLibrary.keyLabel(
-                        SiegeCopyPasteKeys.openKeyBinding(), spanish()) + label(" · CAMBIAR", " · CHANGE")),
-                        b -> captureCopyPasteOpenKey(b), SiegeTheme.GOLD).withIcon("settings"), y);
-                y += h + gap;
-                add(toggle(label("AYUDA DE TECLAS EN PANTALLA", "ON-SCREEN KEY HINTS"), () -> SiegeConfig.keyHints,
-                        () -> { SiegeConfig.keyHints = !SiegeConfig.keyHints; SiegeConfig.save(); },
-                        SiegeTheme.CYAN, h), y); y += h + gap;
-                add(toggle(label("ESCRIBIR PARA BUSCAR", "TYPE TO SEARCH"), () -> SiegeConfig.typeToSearch,
-                        () -> { SiegeConfig.typeToSearch = !SiegeConfig.typeToSearch; SiegeConfig.save(); },
-                        SiegeTheme.CYAN, h), y); y += h + gap;
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
-                        "CONTROLES NATIVOS DE MINECRAFT", "MINECRAFT CONTROLS")),
-                        b -> { SiegeUiSounds.click(); minecraft.setScreen(new net.minecraft.client.gui.screens.controls.ControlsScreen(this, minecraft.options)); },
-                        SiegeTheme.ORANGE).withIcon("settings"), y);
-                y += h + gap;
             }
             case SYSTEM -> {
-                // 5.63: the Command Center added a second door to profiles, diagnostics and
-                // native options. Its priority toggles now live here, so only diagnostics
-                // keeps a dedicated entry.
-                // El centro de comando deja de ser una ventana: sus dos bloques se
-                // abren desde aqui y Tab pasa de uno a otro.
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
-                        "PERFILES DEL CLIENTE  ·  " + SiegeClientProfile.label(SiegeClientProfile.detect(), spanish()),
-                        "CLIENT PROFILES  ·  " + SiegeClientProfile.label(SiegeClientProfile.detect(), false))),
-                        b -> { SiegeUiSounds.confirm(); minecraft.setScreen(
-                                new SiegeSystemScreen(this, SiegeSystemScreen.Area.PROFILES)); },
-                        SiegeClientProfile.accent(SiegeClientProfile.detect())).withIcon("shield"), y); y += h + gap;
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label(
-                        "ESTADO Y ACCIONES DEL CLIENTE", "CLIENT STATUS AND ACTIONS")),
-                        b -> { SiegeUiSounds.confirm(); minecraft.setScreen(
-                                new SiegeSystemScreen(this, SiegeSystemScreen.Area.ACTIONS)); },
-                        SiegeRuntimeStatus.healthAccent()).withIcon("overview"), y); y += h + gap;
+                // Diagnóstico conserva las acciones de recuperación; ya no hay perfiles.
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("DIAGNÓSTICO Y RECUPERACIÓN", "DIAGNOSTICS & RECOVERY")),
                         b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeDiagnosticsScreen(this)); }, SiegeRuntimeStatus.healthAccent()).withIcon("overview"), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("AJUSTES NATIVOS DE MINECRAFT", "MINECRAFT OPTIONS")),
@@ -358,43 +344,9 @@ public final class SiegeSettingsScreen extends Screen {
         return marker;
     }
 
-    /**
-     * Los seis perfiles en una sola fila.
-     *
-     * Antes cada perfil era un boton de ancho completo repartido en tres
-     * secciones (Apariencia y Accesibilidad): ocupaban seis filas para una sola
-     * decision. Ahora se eligen en una fila y se aplican ahi mismo.
-     */
-    private SiegeButton profileRow(int gap) {
-        SiegeButton row = new SiegeButton(0, 0, contentWidth, compact ? 20 : 22,
-                Component.literal(profileRowText()), b -> cycleProfile(), GOLD).withIcon("shield");
-        row.setTooltip(Tooltip.create(Component.literal(label(
-                "Perfil completo activo. Clic para pasar al siguiente; cada perfil fija contraste, movimiento, audio y lectura de una vez.",
-                "Active complete profile. Click to move to the next; each profile sets contrast, motion, audio and reading at once."))));
-        return row;
-    }
-
-    private String profileRowText() {
-        SiegeClientProfile.Profile active = SiegeClientProfile.detect();
-        String name = active == SiegeClientProfile.Profile.CUSTOM
-                ? label("PERSONALIZADO", "CUSTOM")
-                : SiegeClientProfile.label(active, spanish());
-        return label("PERFIL: ", "PROFILE: ") + name + label("  ·  CAMBIAR", "  ·  CHANGE");
-    }
-
-    private void cycleProfile() {
-        SiegeClientProfile.Profile[] all = SiegeProfileSpec.presets();
-        SiegeClientProfile.Profile active = SiegeClientProfile.detect();
-        int index = 0;
-        for (int i = 0; i < all.length; i++) if (all[i] == active) index = i;
-        SiegeClientProfile.Profile next = all[(index + 1) % all.length];
-        SiegeClientProfile.apply(next);
-        SiegeUiSounds.confirm();
-        SECTION_SCROLL.put(section, scrollOffset);
-        minecraft.setScreen(new SiegeSettingsScreen(parent, section));
-    }
-
     private void add(AbstractWidget widget, int baseY) {
+        if (widget instanceof SiegeSlider)
+            widget.setTooltip(Tooltip.create(Component.literal(help(widget.getMessage().getString()))));
         widget.setX(contentX);
         widget.setWidth(contentWidth);
         addRenderableWidget(widget);
@@ -498,7 +450,7 @@ public final class SiegeSettingsScreen extends Screen {
         g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xD008090B : 0xB008090B);
         SiegeTheme.panel(g, panelX, panelY, panelWidth, panelBottom - panelY, sectionAccent(section));
 
-        String detail = sectionLabel(section) + " · " + SiegeClientProfile.shortLabel(SiegeClientProfile.detect(), spanish());
+        String detail = sectionLabel(section);
         SiegeScreenChrome.renderHeader(g, this, panelX + 10, panelY + 7, panelWidth - 20, detail);
         if (!compact) {
             g.drawString(font, label("// SECCIONES", "// SECTIONS"), navX, panelY + 20, SiegeTheme.MUTED, false);
@@ -514,7 +466,7 @@ public final class SiegeSettingsScreen extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         SiegeUiSounds.updateHover(children());
         refreshMusicStates();
     }
@@ -522,14 +474,19 @@ public final class SiegeSettingsScreen extends Screen {
     private void renderSectionIntro(GuiGraphics g) {
         int y = viewportTop;
         String kicker = sectionKicker(section);
-        g.drawString(font, kicker, contentX, y, sectionAccent(section), false);
+        String profile = sectionDescription(section);
+        SiegeSettingsLayout.Intro intro = SiegeSettingsLayout.intro(contentWidth, font.width(profile));
+        String fittedKicker = fit(kicker, intro.kickerWidth());
+        String fittedDescription = fit(profile, intro.profileWidth());
+        int descriptionX = intro.centerProfile()
+                ? contentX + Math.max(0, (contentWidth - font.width(fittedDescription)) / 2)
+                : contentX + Math.max(0, contentWidth - font.width(fittedDescription));
+
+        g.drawString(font, fittedKicker, contentX, y, sectionAccent(section), false);
         g.drawString(font, fit(sectionTitle(section), contentWidth), contentX, y + 12,
                 SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK, false);
-        String profile = SiegeClientProfile.detect() == SiegeClientProfile.Profile.CUSTOM
-                ? "CUSTOM → " + SiegeClientProfile.shortLabel(SiegeProfileMetrics.nearest(), spanish()) + " " + SiegeProfileMetrics.fitPercent(SiegeProfileMetrics.nearest()) + "%"
-                : SiegeClientProfile.label(SiegeClientProfile.detect(), spanish());
-        g.drawString(font, fit(profile, Math.max(50, contentWidth / 2)), contentX + contentWidth - font.width(fit(profile, Math.max(50, contentWidth / 2))), y,
-                SiegeClientProfile.accent(SiegeClientProfile.detect()), false);
+        g.drawString(font, fittedDescription, descriptionX, y + intro.profileY(),
+                SiegeConfig.highContrast ? 0xFFD5D7D8 : SiegeTheme.MUTED, false);
     }
 
     private void renderScrollBar(GuiGraphics g, int mouseX, int mouseY) {
@@ -553,16 +510,9 @@ public final class SiegeSettingsScreen extends Screen {
      * Las flechas quedan libres para los sliders y los campos que tengan foco.
      */
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("Re Pág / Av Pág", label("recorrer los ajustes", "scroll the settings"))
-                .add("Inicio / Fin", label("arriba y abajo del todo", "top and bottom"))
-                .add("Tab", label("pasar de un control al siguiente", "go to the next control"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
         // 5.70: arriba/abajo mueven de a un control. Antes solo respondian las
@@ -635,13 +585,16 @@ public final class SiegeSettingsScreen extends Screen {
             case BALANCED -> label("EQUILIBRADO", "BALANCED");
             case CINEMATIC -> label("CINEMÁTICO", "CINEMATIC");
         };
-        return label("PERFIL DE RENDER: ", "RENDER PROFILE: ") + value;
+        return label("MODO GRÁFICO: ", "GRAPHICS MODE: ") + value;
     }
 
     private String help(String text) {
-        if (text.contains("INTERFERENCIA") || text.contains("INTERFERENCE")) return label(
-                "Controla el efecto de señal del título. Reducir destellos tiene prioridad.",
-                "Controls the title signal effect. Reduce Flashes takes priority.");
+        if (text.contains("OSCURIDAD DEL PANEL") || text.contains("PANEL DARKNESS")) return label(
+                "Regula la opacidad de las placas bajo texto y controles; no oscurece toda la escena.",
+                "Changes the darkness of text and control panels, not the whole background.");
+        if (text.contains("FONDOS ANIMADOS") || text.contains("ANIMATED BACKGROUNDS")) return label(
+                "Activa la rotación de escenas. Al apagarla, la escena actual queda fija.",
+                "Enables scene rotation. Turning it off keeps the current scene in place.");
         if (text.contains("MOVIMIENTO DEL FONDO") || text.contains("BACKGROUND MOTION")) return label(
                 "Define cuánto se desplazan lentamente las escenas. Movimiento reducido y Rendimiento lo anulan.",
                 "Sets how much scenes drift slowly. Reduced Motion and Performance override it.");
@@ -651,14 +604,99 @@ public final class SiegeSettingsScreen extends Screen {
         if (text.contains("FUNDIDO") || text.contains("CROSSFADE")) return label(
                 "Duración de la transición entre fondos. En 0 s el cambio es inmediato.",
                 "Duration of the transition between scenes. At 0 s the change is immediate.");
+        if (text.contains("OSCURIDAD DEL FONDO") || text.contains("BACKGROUND DARKNESS")) return label(
+                "Ajusta la sombra sobre la escena completa para separar mejor el menú del fondo.",
+                "Adjusts the shade over the full scene to separate the menu from the background.");
         if (text.contains("SCAN") || text.contains("ESCANEO")) return label(
-                "Líneas discretas sobre el fondo; Rendimiento las desactiva.", "Subtle lines over the background; Performance disables them.");
+                "Líneas discretas sobre el fondo; Rendimiento las desactiva.",
+                "Subtle lines over the background; Performance disables them.");
+        if (text.contains("EFECTOS TÁCTICOS") || text.contains("TACTICAL EFFECTS")) return label(
+                "Activa barridos y respuestas animadas del menú. Movimiento reducido los desactiva.",
+                "Enables menu sweeps and animated feedback. Reduced Motion disables them.");
+        if (text.contains("INTENSIDAD DE INTERFERENCIA") || text.contains("INTERFERENCE INTENSITY")) return label(
+                "Ajusta la fuerza del barrido de señal en el título; 0 % lo deja sin efecto.",
+                "Sets the title signal-sweep strength; 0% removes the effect.");
+        if (text.contains("INTERFERENCIA") || text.contains("INTERFERENCE")) return label(
+                "Controla el efecto de señal del título. Reducir destellos tiene prioridad.",
+                "Controls the title signal effect. Reduce Flashes takes priority.");
+        if (text.contains("VOLUMEN DE MÚSICA") || text.contains("MUSIC VOLUME")) return label(
+                "Ajusta solo la banda sonora SIEGE; los sonidos de interfaz y Minecraft tienen volumen aparte.",
+                "Adjusts only the SIEGE soundtrack; interface and Minecraft sounds have separate volume controls.");
+        if (text.contains("FUENTE DE MÚSICA") || text.contains("MUSIC SOURCE")) return label(
+                "Alterna entre banda sonora SIEGE, pistas propias o ambas. No borra tu biblioteca.",
+                "Switches between SIEGE tracks, your own tracks or both. Your library is never deleted.");
+        if (text.contains("AVISO DE NUEVA PISTA") || text.contains("NEW TRACK NOTICE")) return label(
+                "Muestra en la portada una tarjeta temporal con el nombre cuando empieza otra pista.",
+                "Shows a temporary title-screen card when another track starts.");
+        if (text.contains("DURACIÓN DEL AVISO") || text.contains("NOTICE DURATION")) return label(
+                "Cuánto tiempo permanece en pantalla la tarjeta de pista nueva.",
+                "How long the new-track card stays on screen.");
+        if (text.contains("VOLUMEN UI") || text.contains("UI VOLUME")) return label(
+                "Ajusta clics y confirmaciones de SIEGE sin cambiar la música ni el volumen general.",
+                "Adjusts SIEGE clicks and confirmations without changing music or master volume.");
+        if (text.contains("SONIDO AL SEÑALAR") || text.contains("HOVER SOUND")) return label(
+                "Reproduce un sonido breve al entrar con el puntero en un control interactivo.",
+                "Plays a short sound when the pointer enters an interactive control.");
+        if (text.contains("SONIDOS DE INTERFAZ") || text.contains("UI SOUNDS")) return label(
+                "Activa o silencia clics, confirmaciones y sonidos de navegación de SIEGE.",
+                "Enables or mutes SIEGE clicks, confirmations and navigation sounds.");
+        if (text.equals("MÚSICA") || text.equals("MUSIC")) return label(
+                "Enciende o apaga la banda sonora del menú; no afecta los sonidos del mundo.",
+                "Turns menu music on or off; it does not change in-world sounds.");
+        if (text.contains("MODO LECTURA AL ABRIR") || text.contains("OPEN IN READING MODE")) return label(
+                "Abre los dossiers en su vista de lectura en lugar de mostrar primero la imagen.",
+                "Opens dossiers in their reading view instead of showing the image first.");
+        if (text.contains("LECTURA CÓMODA") || text.contains("COMFORTABLE READING")) return label(
+                "Aumenta el interlineado para que los párrafos largos sean más fáciles de seguir.",
+                "Increases line spacing to make long paragraphs easier to follow.");
+        if (text.contains("PAPEL OSCURO") || text.contains("DARK PAPER")) return label(
+                "Usa papel oscuro en los dossiers Intel; no cambia las escenas ni otros paneles.",
+                "Uses dark paper for Intel dossiers; it does not change scenes or other panels.");
+        if (text.contains("INTEL EN PORTADA") || text.contains("HOME INTEL")) return label(
+                "Muestra tarjetas de dossiers en el menú principal. Puedes abrir una para ver su ficha.",
+                "Shows dossier cards on the title screen. Open one to view its full record.");
+        if (text.contains("ANIMACIONES DE INTEL") || text.contains("INTEL ANIMATIONS")) return label(
+                "Permite el efecto animado de las fichas de jefes. Movimiento reducido o Reducir destellos prevalecen.",
+                "Allows the animated boss-card effect. Reduced Motion and Reduce Flashes take priority.");
+        if (text.contains("ROTACIÓN AUTOMÁTICA") || text.contains("AUTO ROTATE")) return label(
+                "Avanza sola entre las tarjetas Intel de portada. Las flechas siguen cambiando la ficha manualmente.",
+                "Automatically advances the title-screen Intel cards. Arrows still change them manually.");
+        if (text.contains("PAUSA AL LEER") || text.contains("PAUSE WHILE READING")) return label(
+                "Detiene la rotación mientras el puntero está sobre una tarjeta Intel.",
+                "Pauses rotation while the pointer is over an Intel card.");
+        if (text.contains("PROGRESO DE ROTACIÓN") || text.contains("ROTATION PROGRESS")) return label(
+                "Muestra cuánto falta para el siguiente cambio cuando la rotación automática está activa.",
+                "Shows time to the next change while automatic rotation is enabled.");
+        if (text.contains("ESTADO DEL DOSSIER") || text.contains("DOSSIER STATE")) return label(
+                "Muestra el estado de la ficha en la tarjeta Intel de portada.",
+                "Shows the dossier state on its title-screen Intel card.");
+        if (text.contains("CONTRASTE AUTOMÁTICO") || text.contains("AUTO CONTRAST")) return label(
+                "Aumenta la sombra detrás del texto cuando hace falta para conservar su legibilidad.",
+                "Strengthens the shade behind text when needed to preserve readability.");
+        if (text.contains("ALTO CONTRASTE") || text.contains("HIGH CONTRAST")) return label(
+                "Refuerza contraste y bordes de la interfaz. No modifica la imagen original de los dossiers.",
+                "Strengthens interface contrast and borders. It does not alter dossier artwork.");
+        if (text.contains("REDUCIR DESTELLOS") || text.contains("REDUCE FLASHES")) return label(
+                "Da prioridad a reducir destellos y cambios bruscos de luminancia sobre otros efectos.",
+                "Prioritizes fewer flashes and abrupt luminance changes over other effects.");
+        if (text.contains("MOVIMIENTO REDUCIDO") || text.contains("REDUCED MOTION")) return label(
+                "Reduce movimiento y transiciones animadas en las pantallas de SIEGE.",
+                "Reduces motion and animated transitions across SIEGE screens.");
+        if (text.contains("ATAJOS EN PARTIDA") || text.contains("HOTKEYS IN GAME")) return label(
+                "Permite enviar tus mensajes guardados con sus teclas durante la partida. No borra los textos.",
+                "Allows your assigned keys to send saved messages in-game. It does not delete them.");
+        if (text.contains("CONFIRMAR AL SALIR") || text.contains("CONFIRM BEFORE QUIT")) return label(
+                "Pide confirmación antes de cerrar Minecraft desde el menú de SIEGE.",
+                "Asks before closing Minecraft from the SIEGE menu.");
         if (text.contains("CONTRASTE") || text.contains("CONTRAST")) return label(
-                "Asegura legibilidad mínima sin reemplazar la escena seleccionada.", "Ensures minimum readability without replacing the selected scene.");
+                "Asegura legibilidad mínima sin reemplazar la escena seleccionada.",
+                "Ensures minimum readability without replacing the selected scene.");
         if (text.contains("MÚSICA") || text.contains("MUSIC")) return label(
-                "La banda sonora solo pertenece a los menús, nunca al mundo cargado.", "The soundtrack belongs to menus only, never a loaded world.");
+                "La banda sonora solo pertenece a los menús, nunca al mundo cargado.",
+                "The soundtrack belongs to menus only, never a loaded world.");
         if (text.contains("ROTACIÓN") || text.contains("ROTATE")) return label(
-                "Controla el cambio automático; las flechas manuales siguen disponibles.", "Controls automatic changes; manual arrows remain available.");
+                "Controla el cambio automático; las flechas manuales siguen disponibles.",
+                "Controls automatic changes; manual arrows remain available.");
         return label("Preferencia de presentación del cliente SIEGE. Se guarda al modificarla.",
                 "SIEGE client presentation preference. It is saved when changed.");
     }
@@ -687,8 +725,8 @@ public final class SiegeSettingsScreen extends Screen {
 
     private String sectionDescription(Section value) {
         return switch (value) {
-            case VISUALS -> label("Perfiles, render, panel, escena, movimiento y galería.",
-                    "Profiles, render, panel, scene, motion and gallery.");
+            case VISUALS -> label("Modo gráfico, panel, escena, movimiento y galería.",
+                    "Graphics mode, panel, scene, motion and gallery.");
             case AUDIO -> label("Música, transiciones, avisos y sonidos UI.", "Music, transitions, notices and UI sounds.");
             case READING -> label("Expedientes, contraste, destellos y confort de lectura.",
                     "Dossiers, contrast, flashes and reading comfort.");
@@ -719,44 +757,8 @@ public final class SiegeSettingsScreen extends Screen {
 
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
-    // CopyPasteMod: desde Ajustes se puede reasignar la tecla de apertura sin
-    // pasar por el archivo ni reiniciar. La captura vive aqui y no en el widget
-    // para que tambien funcione cuando el foco esta en un campo de texto.
-    private boolean awaitingOpenKey;
-
-    /** Avisa si Ajustes esta esperando una tecla, para que el listener la entregue. */
-    public boolean captureOpenKey(int keyCode, int modifiers) {
-        if (!awaitingOpenKey) return false;
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
-            awaitingOpenKey = false;
-            SiegeKeyCapture.end(captureListener);
-            return true;
-        }
-        if (SiegeCopyPasteLibrary.isModifierKey(keyCode)) return true;
-        SiegeCopyPaste.library().setOpenKey(keyCode);
-        SiegeCopyPasteKeys.applyOpenKey(keyCode);
-        SiegeCopyPaste.save();
-        awaitingOpenKey = false;
-        SiegeKeyCapture.end(captureListener);
-        SiegeUiSounds.confirm();
-        rebuildWidgets();
-        return true;
-    }
-
-    private final SiegeKeyCapture.Listener captureListener = this::captureOpenKey;
-
-    private void captureCopyPasteOpenKey(AbstractWidget button) {
-        awaitingOpenKey = true;
-        SiegeKeyCapture.begin(captureListener);
-        // El primer botón avisa en su propio texto; el segundo solo reusa el
-        // gesto y no debe quedar mudo.
-        if (button != null) {
-            button.setMessage(Component.literal(label("TECLA A ASIGNAR…", "KEY TO ASSIGN…")));
-        }
-    }
-
     @Override
-    public void removed() { SiegeKeyCapture.end(captureListener); SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); super.removed(); }
+    public void removed() { SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); super.removed(); }
     @Override
     public void onClose() { SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }

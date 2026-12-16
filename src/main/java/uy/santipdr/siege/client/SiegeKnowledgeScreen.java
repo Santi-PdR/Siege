@@ -22,6 +22,8 @@ public final class SiegeKnowledgeScreen extends Screen {
     private List<SiegeKnowledgeData.Entry> visibleEntries = List.of();
     private SiegeKnowledgeData.Entry selected;
     private EditBox search;
+    private SiegeButton clearSearchButton;
+    private int totalEntries;
     private Mode mode = Mode.START;
     private int listOffset;
     private int detailOffset;
@@ -41,7 +43,6 @@ public final class SiegeKnowledgeScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         entryButtons.clear();
         compact = width < 650 || height < 380;
         int margin = compact ? 7 : Math.max(12, width / 80);
@@ -50,9 +51,12 @@ public final class SiegeKnowledgeScreen extends Screen {
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 17 : 23));
 
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Vuelve al menú anterior; no cambia información del servidor.",
+                "Return to the previous menu; no server information is changed."))));
 
         int modeX = panelX + 10;
         int modeY = panelY + 35;
@@ -69,12 +73,26 @@ public final class SiegeKnowledgeScreen extends Screen {
             addRenderableWidget(button);
         }
 
-        search = new EditBox(font, panelX + 10, modeY + 25, panelW - 20, 20,
+        search = new EditBox(font, panelX + 10, modeY + 25, panelW - 50, 20,
                 Component.literal(label("Buscar", "Search")));
         search.setHint(Component.literal(label(
                 "Raza, Trial, Executor, reliquia, desfibrilador, Geography Table…",
                 "Race, Trial, Executor, relic, defibrillator, Geography Table…")));
-        search.setResponder(value -> { listOffset = 0; detailOffset = 0; refresh(); });
+        search.setTooltip(Tooltip.create(Component.literal(label(
+                "Filtra por título, resumen y contenido dentro de la sección actual.",
+                "Filter titles, summaries and article text in the current section."))));
+        clearSearchButton = addRenderableWidget(new SiegeButton(panelX + panelW - 32, modeY + 25, 22, 20,
+                Component.literal("×"), b -> { search.setValue(""); setFocused(search); SiegeUiSounds.click(); },
+                SiegeTheme.RED).setCompactCenter(true));
+        clearSearchButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Borra el filtro y recupera los temas de esta sección.",
+                "Clear the filter and restore topics in this section."))));
+        clearSearchButton.visible = clearSearchButton.active = !search.getValue().isBlank();
+        search.setResponder(value -> {
+            listOffset = 0; detailOffset = 0;
+            if (clearSearchButton != null) clearSearchButton.visible = clearSearchButton.active = !value.isBlank();
+            refresh();
+        });
         addRenderableWidget(search);
 
         int bodyTop = modeY + 51;
@@ -127,6 +145,7 @@ public final class SiegeKnowledgeScreen extends Screen {
 
     private void refresh() {
         String query = search == null ? "" : search.getValue();
+        totalEntries = (int)SiegeKnowledgeRegistry.entries().stream().filter(this::belongsToMode).count();
         List<SiegeKnowledgeData.Entry> searched = SiegeKnowledgeRegistry.search(query, spanish(), 128);
         visibleEntries = searched.stream().filter(this::belongsToMode).toList();
 
@@ -199,6 +218,8 @@ public final class SiegeKnowledgeScreen extends Screen {
             if (!present) continue;
             SiegeKnowledgeData.Entry entry = visibleEntries.get(index);
             button.setMessage(Component.literal(fit(entry.title(spanish()), Math.max(20, listW - 28))));
+            button.setTooltip(Tooltip.create(Component.literal(entry.title(spanish()) + " · "
+                    + entry.domain().label(spanish()) + "\n\n" + entry.summary(spanish()))));
             button.setSelected(selected != null && selected.id().equals(entry.id()));
             // La marca dice en que campo pego la busqueda: abrir fichas para
             // descubrir que solo nombraban el tema de pasada costaba tiempo.
@@ -252,17 +273,9 @@ public final class SiegeKnowledgeScreen extends Screen {
      * Con el buscador escribiendo, las teclas siguen siendo del texto.
      */
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("recorrer la lista", "move through the list"))
-                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
-                .add("Enter", label("abrir el tema", "open the topic"))
-                .add("Esc", label("cerrar el buscador o la ficha", "leave search or the screen"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
 
     /**
-     * Escribir para buscar (5.70).
+     * Type-ahead search.
      *
      * El primer caracter imprimible se lleva el buscador: apuntar al campo y
      * hacer clic antes de escribir era un paso de mas en todas las listas.
@@ -275,7 +288,7 @@ public final class SiegeKnowledgeScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         if (search != null && search.isFocused()) {
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
                 setFocused(null);
@@ -339,12 +352,13 @@ public final class SiegeKnowledgeScreen extends Screen {
         g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xC2000000 : 0x96000000);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, modeAccent(mode));
 
-        String title = label("ENCICLOPEDIA", "ENCYCLOPEDIA") + " // " + SiegeRuntimeStatus.version();
+        String title = label("ENCICLOPEDIA", "ENCYCLOPEDIA");
         g.drawString(font, fit(title, panelW - 24), panelX + 12, panelY + 9, SiegeTheme.INK, false);
-        g.drawString(font, fit(label(
+        String summary = label(
                 "Información actual del servidor, separada por tema y escrita para entenderla jugando.",
-                "Current server information, separated by topic and written to make sense while playing."), panelW - 24),
-                panelX + 12, panelY + 21, SiegeTheme.MUTED, false);
+                "Current server information, separated by topic and written to make sense while playing.")
+                + " · " + visibleEntries.size() + "/" + totalEntries + " " + label("TEMAS", "TOPICS");
+        g.drawString(font, fit(summary, panelW - 24), panelX + 12, panelY + 21, SiegeTheme.MUTED, false);
 
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, entryButtons.size() * 22 + 6, SiegeTheme.GOLD);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, modeAccent(mode));
@@ -356,8 +370,7 @@ public final class SiegeKnowledgeScreen extends Screen {
 
         renderDetail(g);
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.markActive("Enter");
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
     }

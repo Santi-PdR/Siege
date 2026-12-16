@@ -27,7 +27,6 @@ public final class IntelPortraitScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         draggingImage = draggingMap = false;
         bottom = Math.max(top + 1, height - 35);
         camera.resize(width - 16, bottom - top);
@@ -37,8 +36,10 @@ public final class IntelPortraitScreen extends Screen {
         plus = addRenderableWidget(new SiegeButton(x + w + 4, height - 27, w, 19, Component.literal("+"), b -> changeZoom(camera.zoom() * 1.25, width / 2.0, (top + bottom) / 2.0), SiegeTheme.RED));
         fitButton = addRenderableWidget(new SiegeButton(x + (w + 4) * 2, height - 27, w, 19,
                 text("AJUSTAR", "FIT"), b -> { camera.reset(); refresh(); SiegeUiSounds.click(); }, SiegeTheme.GOLD));
-        addRenderableWidget(new SiegeButton(x + (w + 4) * 3, height - 27, w, 19,
+        SiegeButton back = addRenderableWidget(new SiegeButton(x + (w + 4) * 3, height - 27, w, 19,
                 text("VOLVER", "BACK"), b -> onClose(), 0xFFD65A4B));
+        back.setTooltip(Tooltip.create(text("Cierra el visor y vuelve a la ficha.",
+                "Close the viewer and return to the dossier.")));
         int optionW = (width - 28) / 4;
         backgroundButton = addRenderableWidget(new SiegeButton(8, 39, optionW, 18, text(backgroundLabelEs(), backgroundLabelEn()), b -> {
             SiegeConfig.inspectorBackground = (SiegeConfig.inspectorBackground + 1) % 3; SiegeConfig.save(); SiegeUiSounds.click(); refresh();
@@ -97,15 +98,6 @@ public final class IntelPortraitScreen extends Screen {
                 || Math.abs(camera.visibleTop() + camera.visibleBottom() - 1) > 0.001);
     }
     /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("+ / −", label("ampliar y alejar", "zoom in and out"))
-                .add("0", label("ajustar la imagen completa", "fit the whole image"))
-                .add("Flechas", label("mover por la imagen ampliada", "pan the zoomed image"))
-                .add("B", label("alternar el fondo", "cycle the background"))
-                .add("Esc", label("volver al expediente", "back to the dossier"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
 
     /**
      * Inspector con teclado (5.70).
@@ -117,7 +109,7 @@ public final class IntelPortraitScreen extends Screen {
      */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         switch (keyCode) {
             case org.lwjgl.glfw.GLFW.GLFW_KEY_EQUAL, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ADD -> {
                 changeZoom(camera.zoom() * 1.25, width / 2.0, (top + bottom) / 2.0);
@@ -163,9 +155,11 @@ public final class IntelPortraitScreen extends Screen {
         g.fill(0, 0, width, height, 0xFF0B0D10);
         int accent = IntelPresentation.accent(entry.category());
         g.drawCenteredString(font, SiegeTextFit.cutPlain(entry.code() + " · " + entry.name(), width - 16), width / 2, 7, 0xFFE7DFC9);
-        String hint = camera.zoom() <= 1.001 ? label("IMAGEN COMPLETA · Rueda para ampliar", "FULL IMAGE · Scroll to zoom")
-                : draggingImage || draggingMap ? label("MOVIENDO IMAGEN", "PANNING IMAGE")
-                : label("ARRASTRÁ PARA EXPLORAR · Rueda para ampliar", "DRAG TO EXPLORE · Scroll to zoom");
+        String hint = draggingImage || draggingMap ? label("MOVIENDO IMAGEN · Flechas también exploran", "PANNING IMAGE · Arrow keys also pan")
+                : camera.zoom() <= 1.001 ? label("IMAGEN COMPLETA · Rueda o +/- amplía · 0 ajusta",
+                        "FULL IMAGE · Wheel or +/- zooms · 0 fits")
+                : label("+/- zoom · Flechas exploran · Mayús acelera · 0 ajusta",
+                        "+/- zoom · Arrows pan · Shift speeds up · 0 fits");
         String amount = Math.round(camera.zoom() * 100) + "%";
         g.drawString(font, SiegeTextFit.cutPlain(hint, width - font.width(amount) - 34), 8, 23, 0xFF9CA7AE, false);
         g.drawString(font, amount, width - font.width(amount) - 8, 23, 0xFFF0CE74, false);
@@ -214,9 +208,12 @@ public final class IntelPortraitScreen extends Screen {
             g.fill(mx, bottom + 1, mx + 1, bottom + 4, SiegeTheme.MUTED);
         }
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         if (mouseY >= 5 && mouseY < 19 && font.width(entry.code() + " · " + entry.name()) > width - 16)
             g.renderTooltip(font, Component.literal(entry.code() + " · " + entry.name()), mouseX, mouseY);
+        else if (mouseY >= 20 && mouseY < 34 && mouseX < width - font.width(amount) - 20
+                && font.width(hint) > width - font.width(amount) - 34)
+            g.renderTooltip(font, Component.literal(hint), mouseX, mouseY);
         else if (mouseY >= 20 && mouseY < 34 && mouseX >= width - font.width(amount) - 12)
             g.renderTooltip(font, text("Ampliación respecto del ajuste completo (100–400%)", "Magnification relative to full fit (100–400%)"), mouseX, mouseY);
         SiegeUiSounds.updateHover(children());

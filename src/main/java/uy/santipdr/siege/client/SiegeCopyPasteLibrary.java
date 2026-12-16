@@ -14,12 +14,10 @@ import java.util.Locale;
  * Copia fiel del parte de CEDA que vive en GripeVerde (CopyL / Dispatch): cada
  * ranura guarda un nombre corto, un mensaje de una linea y una tecla. Apretar la
  * tecla en partida manda el mensaje al chat; si empieza con "/" sale como
- * comando. La ficha se abre con AltGr (o la tecla que el jugador configure).
+ * comando. La ficha se abre desde el menú de SIEGE.
  *
  * Decisiones que vienen heredadas de aquel mod y se conservan a proposito:
  *
- *  - La tecla que abre la ficha queda reservada: no puede ser tambien la tecla
- *    de una ranura, o abririas la ficha cada vez que quieras enviar.
  *  - Una tecla pertenece a una sola ranura. Asignarla a otra la libera de la
  *    anterior en lugar de dejar dos mensajes peleando por el mismo golpe.
  *  - El mensaje se limpia a una linea y se corta en 256 caracteres: es lo que
@@ -51,18 +49,11 @@ public final class SiegeCopyPasteLibrary {
     private static final int MOUSE_FIRST = 0;
     private static final int MOUSE_LAST = 7;
 
-    /**
-     * Tecla que abre la ficha de fabrica: AltGr = Alt derecho (GLFW 346), como en
-     * CopyL. 345 es Control derecho en GLFW y abriria la ficha con Ctrl.
-     */
-    public static final int DEFAULT_OPEN_KEY = 346;
-
     private static final String SEPARATOR = "|";
 
     private final String[] names = new String[SLOT_COUNT];
     private final String[] messages = new String[SLOT_COUNT];
     private final int[] keys = new int[SLOT_COUNT];
-    private int openKey = DEFAULT_OPEN_KEY;
     private long revision;
 
     public SiegeCopyPasteLibrary() {
@@ -87,7 +78,6 @@ public final class SiegeCopyPasteLibrary {
 
     public int key(int slot) { return valid(slot) ? keys[slot] : UNBOUND; }
 
-    public int openKey() { return openKey; }
 
     public boolean isBound(int slot) { return key(slot) != UNBOUND; }
 
@@ -150,18 +140,6 @@ public final class SiegeCopyPasteLibrary {
         return true;
     }
 
-    public boolean setOpenKey(int binding) {
-        int next = sanitize(binding, UNBOUND);
-        if (next == openKey) return false;
-        openKey = next;
-        if (openKey != UNBOUND) {
-            // La tecla de apertura queda reservada: libera a la ranura que la tenia.
-            for (int i = 0; i < SLOT_COUNT; i++) if (keys[i] == openKey) keys[i] = UNBOUND;
-        }
-        bump();
-        return true;
-    }
-
     /**
      * Ata una tecla a una ranura. Devuelve la ranura que perdio la tecla (o
      * {@link #UNBOUND} cuando no hubo colision) para que la ficha pueda avisar
@@ -170,7 +148,6 @@ public final class SiegeCopyPasteLibrary {
     public int setKey(int slot, int binding) {
         if (!valid(slot)) return UNBOUND;
         int next = sanitize(binding, UNBOUND);
-        if (next == openKey) return UNBOUND;
         int previousOwner = UNBOUND;
         if (next != UNBOUND) {
             for (int i = 0; i < SLOT_COUNT; i++) {
@@ -205,19 +182,14 @@ public final class SiegeCopyPasteLibrary {
 
     /**
      * Resuelve las invariantes otra vez despues de cargar: un archivo editado a
-     * mano o una version anterior puede traer duplicados o traer la tecla de
-     * apertura repetida en una ranura.
+     * mano o una version anterior puede traer teclas duplicadas.
      */
     public boolean normalize() {
         boolean changed = false;
-        if (openKey != UNBOUND && !isValidBinding(openKey)) {
-            openKey = DEFAULT_OPEN_KEY;
-            changed = true;
-        }
         for (int i = 0; i < SLOT_COUNT; i++) {
             int binding = keys[i];
             if (binding == UNBOUND) continue;
-            if (!isValidBinding(binding) || binding == openKey) {
+            if (!isValidBinding(binding)) {
                 keys[i] = UNBOUND;
                 changed = true;
                 continue;
@@ -237,13 +209,12 @@ public final class SiegeCopyPasteLibrary {
 
     /**
      * Formato de una linea por ranura, todo URL-encoded:
-     * {@code siege-copypaste/1}, luego {@code open=<tecla>} y por cada ranura
-     * {@code slot|nombre|mensaje|tecla}. Codificar el texto es lo que permite
+     * {@code siege-copypaste/1}, seguido de {@code slot|nombre|mensaje|tecla}.
+     * Codificar el texto es lo que permite
      * guardar acentos y tuberias sin que el formato se rompa.
      */
     public String encode() {
         StringBuilder out = new StringBuilder(HEADER).append('\n');
-        out.append("open=").append(openKey).append('\n');
         for (int i = 0; i < SLOT_COUNT; i++) {
             out.append(i).append(SEPARATOR)
                     .append(encodeText(names[i])).append(SEPARATOR)
@@ -260,10 +231,6 @@ public final class SiegeCopyPasteLibrary {
         for (int line = 1; line < lines.length; line++) {
             String row = lines[line].trim();
             if (row.isEmpty()) continue;
-            if (row.startsWith("open=")) {
-                openKey = sanitize(parseInt(row.substring(5), DEFAULT_OPEN_KEY), DEFAULT_OPEN_KEY);
-                continue;
-            }
             String[] parts = row.split("\\" + SEPARATOR, 4);
             if (parts.length != 4) continue;
             int slot = parseInt(parts[0], UNBOUND);
@@ -340,8 +307,8 @@ public final class SiegeCopyPasteLibrary {
     }
 
     /**
-     * Los modificadores sueltos no sirven como atajo: AltGr se aprieta siempre
-     * antes de cualquier combinacion y robaria el golpe.
+     * Los modificadores sueltos no sirven como tecla de ranura: deben formar
+     * parte de una asignacion completa.
      */
     public static boolean isModifierKey(int keyCode) {
         return keyCode == 340 || keyCode == 344   // shift izq/der
@@ -532,7 +499,7 @@ public final class SiegeCopyPasteLibrary {
 
     /** Solo para pruebas y para el detalle de diagnostico. */
     public String debugLine() {
-        return String.format(Locale.ROOT, "open=%d bound=%d text=%d", openKey, boundCount(), countWithText());
+        return String.format(Locale.ROOT, "bound=%d text=%d", boundCount(), countWithText());
     }
 
     public int boundCount() {

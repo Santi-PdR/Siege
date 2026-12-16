@@ -97,8 +97,8 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
                 case 2 -> label("Agregar un destino a la lista guardada.", "Add a destination to the saved list.");
                 case 3 -> label("Editar el servidor seleccionado.", "Edit the selected server.");
                 case 4 -> label("Eliminar el servidor seleccionado.", "Delete the selected server.");
-                case 5 -> label("Volver a consultar los servidores manteniendo selección y desplazamiento.",
-                        "Query servers again while preserving selection and scroll.");
+                case 5 -> label("Volver a consultar los servidores manteniendo selección y desplazamiento. Atajo: F5.",
+                        "Query servers again while preserving selection and scroll. Shortcut: F5.");
                 default -> message.getString();
             })));
             removeWidget(original);
@@ -237,7 +237,7 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
         // Preserve vanilla F5 without adding SIEGE-specific keyboard shortcuts.
-        if (key == 294) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_F5) {
             SiegeUiSounds.click();
             refresh();
             return true;
@@ -264,7 +264,7 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         g.fill(x, 8, right, layout.top() - 5, 0xEB101113);
         g.fill(x, 8, x + 3, layout.top() - 5, RED);
         String consoleTitle = "SIEGE / " + label("CONTROL DE DESPLIEGUE", "DEPLOYMENT CONTROL")
-                + " // " + SiegeRuntimeStatus.version();
+               ;
         g.drawString(font, fit(consoleTitle, layout.width() - 24), x + 12, 15, 0xFFF0EDEA, false);
 
         int saved = getServers().size();

@@ -22,10 +22,7 @@ import java.util.List;
  * - Clic en la tecla: se escucha la proxima; Esc cancela, Supr la borra y el
  *   clic derecho tambien. Los botones laterales 4 y 5 valen como tecla.
  * - Autoguardado medio segundo despues de la ultima tecla y al cerrar.
- * - La tecla de apertura esta reservada: atarla a un mensaje abriria la ficha
- *   en vez de mandar el texto.
- * - Solo se muestra ayuda accionable. Si no hay nada que decir, se muestra una
- *   linea corta; el pie no repite lo que ya dice la pantalla.
+ * - Los avisos se limitan al estado de guardado y a la captura de una tecla.
  */
 public final class SiegeCopyPasteScreen extends Screen {
     private static final int PANEL_MAX_W = 720;
@@ -39,7 +36,6 @@ public final class SiegeCopyPasteScreen extends Screen {
     private static final long AUTOSAVE_MS = 600L;
     private static final long SAVE_RETRY_MS = 3_000L;
     private static final long STATUS_MS = 1_800L;
-    private static final int OPEN_BUTTON_W = 150;
 
     private final Screen parent;
     private final List<EditBox> fields = new ArrayList<>();
@@ -59,12 +55,6 @@ public final class SiegeCopyPasteScreen extends Screen {
     private int[] keyBindings;
     private int footerY;
 
-    /** Quien abre la ficha: el atajo pasa por aca sin conocer la clase. */
-    public static final SiegeCopyPasteHotkeys.ScreenOpener OPENER = from -> {
-        net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
-        if (minecraft != null) minecraft.setScreen(new SiegeCopyPasteScreen(from));
-    };
-
     private final SiegeKeyCapture.Listener captureListener = this::captureKey;
 
     public SiegeCopyPasteScreen(Screen parent) {
@@ -77,7 +67,6 @@ public final class SiegeCopyPasteScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         SiegeCopyPaste.ensureLoaded();
         boolean compact = height < 320;
         panelW = Math.min(PANEL_MAX_W, Math.max(300, width - 24));
@@ -86,7 +75,6 @@ public final class SiegeCopyPasteScreen extends Screen {
         panelY = (height - panelH) / 2;
 
         // 4 px arriba del encabezado: ahi no hay texto y no se pisa el detalle.
-        int openY = panelY + 2;
         // 12 px mas abajo que antes: ahi va la cabecera N.o / MENSAJE / TECLA.
         rowsTop = panelY + (compact ? 50 : 56);
         footerY = panelY + panelH - (compact ? 46 : 48);
@@ -128,32 +116,24 @@ public final class SiegeCopyPasteScreen extends Screen {
         }
 
         int backW = Math.min(150, panelW / 3);
-        addRenderableWidget(new SiegeButton(panelX + (panelW - backW) / 2, panelY + panelH - 26, backW, 20,
+        SiegeButton back = addRenderableWidget(new SiegeButton(panelX + (panelW - backW) / 2, panelY + panelH - 26, backW, 20,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Guarda los cambios pendientes y vuelve a la pantalla anterior.",
+                "Saves pending edits and returns to the previous screen."))));
 
         if (pageCount > 1) {
-            addRenderableWidget(new SiegeButton(panelX + 12, panelY + panelH - 26, 28, 20,
+            SiegeButton previousPage = addRenderableWidget(new SiegeButton(panelX + 12, panelY + panelH - 26, 28, 20,
                     Component.literal("◀"), b -> turnPage(-1), SiegeTheme.CYAN).setCompactCenter(true));
-            addRenderableWidget(new SiegeButton(panelX + panelW - 40, panelY + panelH - 26, 28, 20,
+            previousPage.setTooltip(Tooltip.create(Component.literal(label(
+                    "Muestra las ranuras de mensajes anteriores.", "Show the previous message slots."))));
+            SiegeButton nextPage = addRenderableWidget(new SiegeButton(panelX + panelW - 40, panelY + panelH - 26, 28, 20,
                     Component.literal("▶"), b -> turnPage(1), SiegeTheme.CYAN).setCompactCenter(true));
+            nextPage.setTooltip(Tooltip.create(Component.literal(label(
+                    "Muestra las ranuras de mensajes siguientes.", "Show the next message slots."))));
         }
 
-        SiegeButton openKeyButton = new SiegeButton(panelX + panelW - 12 - OPEN_BUTTON_W, openY, OPEN_BUTTON_W, 18,
-                Component.literal("ALT GR"), b -> captureOpenKey(), SiegeTheme.GOLD)
-                .withIcon("settings").setCompactCenter(true);
-        refreshOpenButtonLabel(openKeyButton);
-        openKeyButton.setTooltip(Tooltip.create(Component.literal(label(
-                "Tecla que abre esta ficha. También se cambia en Opciones → Controles → SIEGE.",
-                "Key that opens this sheet. It can also be changed in Options → Controls → SIEGE."))));
-        addRenderableWidget(openKeyButton);
-    }
-
-    /** El boton del encabezado muestra solo la tecla, no una frase. */
-    private void refreshOpenButtonLabel(SiegeButton button) {
-        if (button == null) return;
-        String key = SiegeCopyPasteLibrary.keyLabel(SiegeCopyPaste.library().openKey(), spanish());
-        button.setMessage(Component.literal(localizedKey(key)));
     }
 
     /**
@@ -232,14 +212,6 @@ public final class SiegeCopyPasteScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** Clic en la tecla del encabezado: la proxima tecla abre la ficha. */
-    private void captureOpenKey() {
-        awaitingSlot = -2;
-        SiegeKeyCapture.begin(captureListener);
-        setStatus(label("Registro de tecla de apertura · Esc cancela", "Recording open key · Esc cancels"));
-        SiegeUiSounds.selection();
-    }
-
     /**
      * La ficha recibe la tecla desde el listener de eventos para que funcione
      * igual con el foco dentro de un EditBox. Devuelve true cuando la consumio.
@@ -248,38 +220,13 @@ public final class SiegeCopyPasteScreen extends Screen {
         if (awaitingSlot == SiegeCopyPasteLibrary.UNBOUND) return false;
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             stopCapture();
+            setFocused(null);
             setStatus("");
             return true;
         }
         boolean deleting = keyCode == GLFW.GLFW_KEY_DELETE;
         if (SiegeCopyPasteLibrary.isModifierKey(keyCode) && !deleting) {
             // Shift, Ctrl o Alt solos no son atajo: se sigue escuchando.
-            return true;
-        }
-        if (awaitingSlot == -2) {
-            if (deleting) {
-                stopCapture();
-                return true;
-            }
-            SiegeCopyPaste.library().setOpenKey(keyCode);
-            // La tecla es la misma que usa Controles: se escribe en el archivo
-            // de SIEGE y en la configuracion de teclas, para que el jugador la
-            // vea actualizada en los dos lados.
-            SiegeCopyPasteKeys.applyOpenKey(keyCode);
-            SiegeCopyPaste.save();
-            stopCapture();
-            setStatus(label("Tecla de apertura guardada", "Open key saved"));
-            SiegeUiSounds.confirm();
-            rebuildWidgets();
-            return true;
-        }
-        if (!deleting && keyCode == SiegeCopyPaste.library().openKey()) {
-            // La tecla de apertura no puede atarse: abriria la ficha en vez de
-            // mandar el texto. Se avisa y se sigue escuchando, para que el
-            // jugador pueda corregir sin volver a hacer clic en la tecla.
-            setStatus(label("Esa tecla abre esta ficha · se elige otra",
-                    "That key opens this sheet · pick another"));
-            SiegeUiSounds.back();
             return true;
         }
         int previousOwner = SiegeCopyPaste.library().setKey(awaitingSlot, deleting
@@ -309,10 +256,6 @@ public final class SiegeCopyPasteScreen extends Screen {
     private void bindMouse(int slot, int button) {
         int binding = SiegeCopyPasteLibrary.encodeMouse(button);
         if (binding == SiegeCopyPasteLibrary.UNBOUND) return;
-        if (binding == SiegeCopyPaste.library().openKey()) {
-            setStatus(label("Esa tecla abre esta ficha", "That key opens this sheet"));
-            return;
-        }
         SiegeCopyPaste.library().setKey(slot, binding);
         SiegeCopyPaste.save();
         setStatus("");
@@ -334,10 +277,7 @@ public final class SiegeCopyPasteScreen extends Screen {
         String detail = SiegeCopyPaste.hasPendingSave()
                 ? label("SIN GUARDAR", "UNSAVED")
                 : label("TEXTO GUARDADO", "SAVED TEXT");
-        // El hueco de la derecha lo ocupa solo la tecla de apertura: el titulo se
-        // recorta antes de ella para no quedar debajo.
-        SiegeScreenChrome.renderHeaderWithAction(g, this, panelX + 10, panelY + 7, panelW - 20, detail,
-                OPEN_BUTTON_W + 10);
+        SiegeScreenChrome.renderHeader(g, this, panelX + 10, panelY + 7, panelW - 20, detail);
 
         renderRowGuide(g);
         renderRows(g, mouseX, mouseY);
@@ -345,7 +285,7 @@ public final class SiegeCopyPasteScreen extends Screen {
         renderFooter(g);
 
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         SiegeUiSounds.updateHover(children());
     }
 
@@ -471,10 +411,7 @@ public final class SiegeCopyPasteScreen extends Screen {
         String hint;
         int color = SiegeTheme.MUTED;
         long now = System.currentTimeMillis();
-        if (awaitingSlot == -2) {
-            hint = label("Registro de tecla de apertura · Esc cancela", "Recording open key · Esc cancels");
-            color = SiegeTheme.FOCUS;
-        } else if (now < statusUntil && !status.isEmpty()) {
+        if (now < statusUntil && !status.isEmpty()) {
             // Un aviso puntual manda sobre la ayuda: si el jugador acaba de
             // elegir una tecla reservada, quiere leer eso, no el instructivo.
             hint = status;
@@ -535,20 +472,14 @@ public final class SiegeCopyPasteScreen extends Screen {
     }
 
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("Tab / Mayús+Tab", label("pasar de ranura", "move between slots"))
-                .add("Ctrl+Inicio / Ctrl+Fin", label("primera y última ranura", "first and last slot"))
-                .add("Intro", label("escuchar la tecla de la ranura", "listen for the slot key"))
-                .add("Ctrl+Supr", label("vaciar la ranura", "clear the slot"))
-                .add("Mayús+Supr", label("soltar la tecla", "release the key"))
-                .add("Re Pág / Av Pág", label("cambiar de página", "change page"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         if (captureKey(keyCode, modifiers)) return true;
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE && getFocused() instanceof EditBox) {
+            setFocused(null);
+            return true;
+        }
         if ((keyCode == GLFW.GLFW_KEY_PAGE_UP || keyCode == GLFW.GLFW_KEY_PAGE_DOWN) && pageCount > 1) {
             turnPage(keyCode == GLFW.GLFW_KEY_PAGE_UP ? -1 : 1);
             return true;

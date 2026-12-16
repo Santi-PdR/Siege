@@ -17,7 +17,7 @@ import java.util.List;
  * muestren exactamente los mismos datos en el mismo orden. La prioridad decide
  * que se descarta cuando el ancho alcanza para tres de siete tramos: primero
  * los estados que el jugador olvida (silencio, movimiento reducido, fallos),
- * despues los numeros.
+ * despues los estados de contenido.
  *
  * Es independiente de Minecraft: se prueba sin ventana ni GPU.
  */
@@ -28,12 +28,10 @@ public final class SiegeStatusLine {
     /**
      * Datos de entrada.
      *
-     * @param version version del mod ("5.70.0" o "DEV")
-     * @param faults fallos registrados en la sesion
-     * @param readiness porcentaje del diagnostico (0-100)
+         * @param faults fallos registrados en la sesion
      * @param audible el audio esta sonando ahora
      * @param volume volumen de musica en uso
-     * @param silenced silencio temporal (F8) activo
+     * @param silenced silencio temporal del audio
      * @param silenceLeft segundos que quedan de silencio
      * @param muted el audio esta apagado en ajustes
      * @param reducedMotion movimiento reducido activo
@@ -41,9 +39,9 @@ public final class SiegeStatusLine {
      * @param intel cantidad de expedientes
      * @param texts ranuras con texto en la libreta
      */
-    public record Fields(String version, int faults, int readiness, boolean audible,
-                         int volume, boolean silenced, long silenceLeft, boolean muted,
-                         boolean reducedMotion, boolean highContrast, boolean intel, int texts) { }
+    public record Fields(int faults, boolean audible, int volume, boolean silenced,
+                         long silenceLeft, boolean muted, boolean reducedMotion,
+                         boolean highContrast, boolean intel, int texts) { }
 
     private SiegeStatusLine() { }
 
@@ -56,8 +54,6 @@ public final class SiegeStatusLine {
     public static List<Segment> segments(boolean spanish, Fields f) {
         List<Segment> out = new ArrayList<>();
         if (f == null) return out;
-        String version = f.version() == null || f.version().isBlank() ? "DEV" : f.version();
-
         // 1. Estados que no se ven en ningun otro lado.
         if (f.muted()) {
             out.add(new Segment(spanish ? "AUDIO APAGADO" : "AUDIO OFF", SiegeTheme.RED));
@@ -67,7 +63,7 @@ public final class SiegeStatusLine {
                     ? (spanish ? "SILENCIO " + left + "s" : "MUTED " + left + "s")
                     : (spanish ? "SILENCIO" : "MUTED"), SiegeTheme.ORANGE));
         } else if (f.audible()) {
-            out.add(new Segment((spanish ? "MÚSICA " : "MUSIC ") + clamp(f.volume()) + "%", SiegeTheme.GOLD));
+            out.add(new Segment(spanish ? "MÚSICA" : "MUSIC", SiegeTheme.GOLD));
         }
         if (f.reducedMotion()) {
             out.add(new Segment(spanish ? "MOVIMIENTO REDUCIDO" : "REDUCED MOTION", SiegeTheme.BLUE));
@@ -76,19 +72,14 @@ public final class SiegeStatusLine {
             out.add(new Segment(spanish ? "ALTO CONTRASTE" : "HIGH CONTRAST", SiegeTheme.BLUE));
         }
 
-        // 2. Salud: fallos propios antes que el porcentaje, que sin fallos es 100.
-        if (f.faults() > 0) {
+        // Profile-fit and readiness percentages were removed from the interface.
+        if (f.faults() > 0)
             out.add(new Segment((spanish ? "FALLOS " : "FAULTS ") + f.faults(), SiegeTheme.RED));
-        }
-        out.add(new Segment((spanish ? "PREPARACIÓN " : "READINESS ") + clamp(f.readiness()) + "%",
-                f.readiness() >= 90 ? SiegeTheme.GREEN
-                        : f.readiness() >= 60 ? SiegeTheme.GOLD : SiegeTheme.RED));
 
         // 3. Numeros de contenido: informan, no urgen.
         out.add(new Segment("INTEL " + (f.intel() ? (spanish ? "DISPONIBLE" : "READY")
                 : (spanish ? "VACÍO" : "EMPTY")), SiegeTheme.CYAN));
         out.add(new Segment((spanish ? "TEXTOS " : "TEXTS ") + Math.max(0, f.texts()), SiegeTheme.CYAN));
-        out.add(new Segment("v" + version, SiegeTheme.MUTED));
         return out;
     }
 
@@ -128,7 +119,6 @@ public final class SiegeStatusLine {
     public static String alert(boolean spanish, Fields f) {
         if (f == null) return "";
         if (f.muted()) return spanish ? "Audio apagado en ajustes" : "Audio off in settings";
-        if (f.silenced()) return spanish ? "Silencio temporal activo (F8)" : "Temporary silence on (F8)";
         if (f.faults() > 0) return spanish
                 ? "Hay fallos registrados en la sesión"
                 : "Faults were recorded this session";

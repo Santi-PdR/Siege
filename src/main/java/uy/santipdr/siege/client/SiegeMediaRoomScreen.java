@@ -1,6 +1,8 @@
 package uy.santipdr.siege.client;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -14,6 +16,9 @@ public final class SiegeMediaRoomScreen extends Screen {
     private int listOffset;
     private boolean compact;
     private SiegeButton playbackModeButton;
+    private EditBox referenceSearch;
+    private SiegeButton clearSearchButton;
+    private String moodQuery = "", audioQuery = "", visualQuery = "";
 
     public SiegeMediaRoomScreen(Screen parent) {
         super(Component.literal("SIEGE // MEDIA ROOM"));
@@ -23,8 +28,9 @@ public final class SiegeMediaRoomScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         playbackModeButton = null;
+        referenceSearch = null;
+        clearSearchButton = null;
         compact = width < 640 || height < 370;
         int margin = compact ? 7 : Math.max(12, width / 80);
         panelX = margin;
@@ -32,13 +38,19 @@ public final class SiegeMediaRoomScreen extends Screen {
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 18 : 24));
 
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(Math.max(8, width - (compact ? 78 : 112) - 8), 7,
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Regresa al menú anterior; la reproducción sigue bajo tu control.",
+                "Return to the previous screen; playback remains under your control."))));
+        SiegeButton gallery = addRenderableWidget(new SiegeButton(Math.max(8, width - (compact ? 78 : 112) - 8), 7,
                 compact ? 78 : 112, 19, Component.literal(label("GALERÍA", "GALLERY")),
                 b -> minecraft.setScreen(new SiegeSceneScreen(this)), SiegeTheme.BLUE)
                 .withIcon("image").setCompactCenter(true));
+        gallery.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre la galería para fijar una escena o volver a la rotación automática.",
+                "Open the gallery to pin a scene or resume automatic rotation."))));
 
         int tabY = panelY + 41;
         int tabX = panelX + 10;
@@ -50,17 +62,99 @@ public final class SiegeMediaRoomScreen extends Screen {
             Mode value = Mode.values()[i];
             int x = tabX + i * (cell + gap);
             int w = i == count - 1 ? panelX + panelW - 10 - x : cell;
-            addRenderableWidget(new SiegeButton(x, tabY, w, 19,
+            SiegeButton tab = addRenderableWidget(new SiegeButton(x, tabY, w, 19,
                     Component.literal(tabLabel(value, w)), b -> switchMode(value), modeAccent(value))
                     .setCompactCenter(true).setSelected(value == mode));
+            tab.setTooltip(Tooltip.create(Component.literal(modeDescription(value))));
         }
 
         contentX = panelX + 10;
         contentY = tabY + 28;
         contentW = panelW - 20;
         contentH = Math.max(80, panelY + panelH - contentY - 10);
+        if (mode != Mode.BUNDLED) initReferenceSearch();
         if (mode == Mode.BUNDLED) initBundledControls();
         else if (mode == Mode.MOODS) initMoodControls();
+    }
+
+    private void initReferenceSearch() {
+        String hint = switch (mode) {
+            case MOODS -> label("Buscar ambiente o pista…", "Search mood or track…");
+            case DVN_AUDIO -> label("Buscar título, tipo o referencia…", "Search title, type or reference…");
+            case VISUALS -> label("Buscar escena o descripción…", "Search scene or description…");
+            case BUNDLED -> "";
+        };
+        referenceSearch = new EditBox(font, contentX + 9, contentY + 4,
+                Math.max(40, contentW - 46), 18, Component.literal(label("Filtrar referencias", "Filter references")));
+        referenceSearch.setMaxLength(80);
+        referenceSearch.setHint(Component.literal(hint));
+        referenceSearch.setValue(queryForMode());
+        referenceSearch.setTooltip(Tooltip.create(Component.literal(label(
+                "Filtra por nombre y descripción; borra el texto para ver todo.",
+                "Filter by name and description; clear the text to show everything."))));
+        clearSearchButton = addRenderableWidget(new SiegeButton(contentX + contentW - 29, contentY + 4, 20, 18,
+                Component.literal("×"), b -> {
+                    referenceSearch.setValue("");
+                    setFocused(referenceSearch);
+                    SiegeUiSounds.click();
+                }, SiegeTheme.RED).setCompactCenter(true));
+        clearSearchButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Borra el filtro de esta pestaña.", "Clear this tab's filter."))));
+        clearSearchButton.visible = clearSearchButton.active = !queryForMode().isBlank();
+        referenceSearch.setResponder(value -> {
+            saveQueryForMode(value);
+            listOffset = 0;
+            if (clearSearchButton != null) clearSearchButton.visible = clearSearchButton.active = !value.isBlank();
+        });
+        addRenderableWidget(referenceSearch);
+        setInitialFocus(referenceSearch);
+    }
+
+    private String queryForMode() {
+        return switch (mode) {
+            case MOODS -> moodQuery;
+            case DVN_AUDIO -> audioQuery;
+            case VISUALS -> visualQuery;
+            case BUNDLED -> "";
+        };
+    }
+
+    private void saveQueryForMode(String value) {
+        switch (mode) {
+            case MOODS -> moodQuery = value;
+            case DVN_AUDIO -> audioQuery = value;
+            case VISUALS -> visualQuery = value;
+            case BUNDLED -> { }
+        }
+    }
+
+    private boolean matchesReference(String query, String... fields) {
+        String normalizedQuery = SiegeOperationsIndex.normalize(query);
+        if (normalizedQuery.isBlank()) return true;
+        StringBuilder haystack = new StringBuilder();
+        for (String field : fields) {
+            if (field != null) haystack.append(' ').append(field);
+        }
+        return SiegeOperationsIndex.normalize(haystack.toString()).contains(normalizedQuery);
+    }
+
+    private java.util.List<SiegeMediaReferenceData.Mood> filteredMoods() {
+        return SiegeMediaReferenceData.moods().stream()
+                .filter(mood -> matchesReference(moodQuery, mood.title(spanish()), mood.purpose(spanish()),
+                        mood.bundledTrack(), String.join(" ", mood.referenceTracks())))
+                .toList();
+    }
+
+    private java.util.List<SiegeMediaReferenceData.Track> filteredTracks() {
+        return SiegeMediaReferenceData.dvnTracks().stream()
+                .filter(track -> matchesReference(audioQuery, track.title(), track.use().label(spanish()), track.note(spanish())))
+                .toList();
+    }
+
+    private java.util.List<SiegeMediaReferenceData.Visual> filteredVisuals() {
+        return SiegeMediaReferenceData.visualReferences().stream()
+                .filter(visual -> matchesReference(visualQuery, visual.title(spanish()), visual.note(spanish()), visual.id()))
+                .toList();
     }
 
     private void switchMode(Mode next) {
@@ -75,39 +169,56 @@ public final class SiegeMediaRoomScreen extends Screen {
         int gap = 4;
         int y = contentY + 52;
         int w = Math.max(46, (contentW - gap * 2) / 3);
-        addRenderableWidget(new SiegeButton(contentX, y, w, 19, Component.literal(label("ANTERIOR", "PREVIOUS")),
+        SiegeButton previous = addRenderableWidget(new SiegeButton(contentX, y, w, 19, Component.literal(label("ANTERIOR", "PREVIOUS")),
                 b -> { SiegeMusic.previousTrack(); SiegeUiSounds.click(); }, SiegeTheme.CYAN)
                 .withIcon("back").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(contentX + w + gap, y, w, 19, Component.literal(label("REINICIAR", "RESTART")),
+        previous.setTooltip(Tooltip.create(Component.literal(label("Reproduce la pista anterior.", "Play the previous track."))));
+        SiegeButton restart = addRenderableWidget(new SiegeButton(contentX + w + gap, y, w, 19, Component.literal(label("REINICIAR", "RESTART")),
                 b -> { SiegeMusic.restartTrack(); SiegeUiSounds.click(); }, SiegeTheme.GOLD)
                 .withIcon("music").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(contentX + (w + gap) * 2, y,
+        restart.setTooltip(Tooltip.create(Component.literal(label("Vuelve al inicio de la pista actual.", "Restart the current track from the beginning."))));
+        SiegeButton next = addRenderableWidget(new SiegeButton(contentX + (w + gap) * 2, y,
                 contentX + contentW - (contentX + (w + gap) * 2), 19,
                 Component.literal(label("SIGUIENTE", "NEXT")),
                 b -> { SiegeMusic.nextTrack(); SiegeUiSounds.click(); }, SiegeTheme.CYAN)
                 .withIcon("music").setCompactCenter(true));
+        next.setTooltip(Tooltip.create(Component.literal(label("Avanza a la pista siguiente.", "Skip to the next track."))));
 
         int half = (contentW - gap) / 2;
         playbackModeButton = addRenderableWidget(new SiegeButton(contentX, y + 25, half, 19,
                 Component.literal(playbackModeLabel()), b -> togglePlaybackMode(), SiegeTheme.GOLD)
                 .withIcon("music").setCompactCenter(true));
+        playbackModeButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Fija la pista actual o vuelve al orden aleatorio sin repeticiones.",
+                "Pin the current track or return to shuffle without repeats."))));
         // 5.63: your own music is one click away from where music is managed.
-        addRenderableWidget(new SiegeButton(contentX + half + gap, y + 25, contentX + contentW - (contentX + half + gap), 19,
+        SiegeButton personalMusic = addRenderableWidget(new SiegeButton(contentX + half + gap, y + 25, contentX + contentW - (contentX + half + gap), 19,
                 Component.literal(label("MIS MÚSICAS", "MY MUSIC")),
                 b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegePersonalMusicScreen(this)); },
                 SiegeTheme.GREEN).withIcon("music").setCompactCenter(true));
+        personalMusic.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre tu biblioteca local para agregar, escuchar o retirar pistas propias.",
+                "Open your local library to add, preview or remove your own tracks."))));
 
         int sceneY = y + 72;
-        addRenderableWidget(new SiegeButton(contentX, sceneY, w, 19, Component.literal(label("◀ FONDO", "◀ SCENE")),
-                b -> shiftScene(-1), SiegeTheme.BLUE).withIcon("image").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(contentX + w + gap, sceneY, w, 19,
+        SiegeButton previousScene = addRenderableWidget(new SiegeButton(contentX, sceneY, w, 19,
+                Component.literal(label("◀ FONDO", "◀ SCENE")), b -> shiftScene(-1), SiegeTheme.BLUE)
+                .withIcon("image").setCompactCenter(true));
+        previousScene.setTooltip(Tooltip.create(Component.literal(label(
+                "Fija la escena anterior de la galería.", "Pin the previous gallery scene."))));
+        SiegeButton autoScene = addRenderableWidget(new SiegeButton(contentX + w + gap, sceneY, w, 19,
                 Component.literal(compact ? label("AUTO", "AUTO") : label("ROTACIÓN AUTO", "AUTO ROTATE")),
                 b -> { SiegeConfig.selectedScene = -1; SiegeConfig.animatedBackgrounds = true; SiegeConfig.save(); SiegeUiSounds.confirm(); },
                 SiegeTheme.GREEN).withIcon("image").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(contentX + (w + gap) * 2, sceneY,
+        autoScene.setTooltip(Tooltip.create(Component.literal(label(
+                "Quita el fondo fijado y reanuda la rotación automática.",
+                "Unpins the current scene and resumes automatic rotation."))));
+        SiegeButton nextScene = addRenderableWidget(new SiegeButton(contentX + (w + gap) * 2, sceneY,
                 contentX + contentW - (contentX + (w + gap) * 2), 19,
                 Component.literal(label("FONDO ▶", "SCENE ▶")), b -> shiftScene(1), SiegeTheme.BLUE)
                 .withIcon("image").setCompactCenter(true));
+        nextScene.setTooltip(Tooltip.create(Component.literal(label(
+                "Fija la escena siguiente de la galería.", "Pin the next gallery scene."))));
     }
 
     private void togglePlaybackMode() {
@@ -141,12 +252,15 @@ public final class SiegeMediaRoomScreen extends Screen {
             var preset = presets.get(i);
             int x = contentX + i * (cell + gap);
             int w = i == presets.size() - 1 ? contentX + contentW - x : cell;
-            addRenderableWidget(new SiegeButton(x, y, w, 19,
+            SiegeButton presetButton = addRenderableWidget(new SiegeButton(x, y, w, 19,
                     Component.literal(preset.title(spanish())), b -> {
                         if (SiegeMediaPresets.apply(preset.id())) SiegeUiSounds.confirm();
                         else SiegeUiSounds.back();
                     }, i == 1 ? SiegeTheme.CYAN : (i == 2 ? SiegeTheme.BLUE : SiegeTheme.RED))
                     .withIcon("image").setCompactCenter(true));
+            presetButton.setTooltip(Tooltip.create(Component.literal(label(
+                    "Fija la escena " + preset.title(true) + "; no cambia tu selección de música.",
+                    "Pins the " + preset.title(false) + " scene; your music selection stays unchanged."))));
         }
     }
 
@@ -179,7 +293,7 @@ public final class SiegeMediaRoomScreen extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         if (playbackModeButton != null) playbackModeButton.setMessage(Component.literal(playbackModeLabel()));
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
@@ -227,19 +341,26 @@ public final class SiegeMediaRoomScreen extends Screen {
     }
 
     private void renderMoods(GuiGraphics g) {
+        var moods = filteredMoods();
         int x = contentX + 9;
-        int y = contentY + 8;
+        int y = contentY + 29;
         int w = contentW - 18;
-        g.drawString(font, fit(label("AMBIENTES OPERACIONALES", "OPERATIONAL MOODS"), w), x, y, SiegeTheme.GOLD, false);
+        String heading = label("AMBIENTES OPERACIONALES", "OPERATIONAL MOODS")
+                + resultCount(moods.size(), SiegeMediaReferenceData.moods().size());
+        g.drawString(font, fit(heading, w), x, y, SiegeTheme.GOLD, false);
         y += 14;
         g.drawString(font, fit(label(
                 "Los presets inferiores cambian sólo el fondo; la música siempre queda bajo tu control.",
                 "The presets below change only the scene; music always remains under your control."), w),
                 x, y, SiegeTheme.MUTED, false);
         y += 20;
-        var moods = SiegeMediaReferenceData.moods();
         int bottomInset = 31;
-        int visible = Math.max(1, (contentY + contentH - bottomInset - y - 12) / 39);
+        if (moods.isEmpty()) {
+            renderNoReferenceMatches(g);
+            renderScrollState(g, 0, 0, bottomInset);
+            return;
+        }
+        int visible = visibleReferences();
         int start = Math.min(listOffset, Math.max(0, moods.size() - visible));
         for (int i = start; i < moods.size() && i < start + visible; i++) {
             var mood = moods.get(i);
@@ -255,19 +376,25 @@ public final class SiegeMediaRoomScreen extends Screen {
     }
 
     private void renderDvnAudio(GuiGraphics g) {
+        var tracks = filteredTracks();
         int x = contentX + 9;
-        int y = contentY + 8;
+        int y = contentY + 29;
         int w = contentW - 18;
-        g.drawString(font, fit(label("MÚSICA / REFERENCIAS QUE ENCAJAN CON SIEGE", "MUSIC / REFERENCES THAT FIT SIEGE"), w),
-                x, y, SiegeTheme.GOLD, false);
+        String heading = label("MÚSICA / REFERENCIAS QUE ENCAJAN CON SIEGE", "MUSIC / REFERENCES THAT FIT SIEGE")
+                + resultCount(tracks.size(), SiegeMediaReferenceData.dvnTracks().size());
+        g.drawString(font, fit(heading, w), x, y, SiegeTheme.GOLD, false);
         y += 14;
         g.drawString(font, fit(label(
                 "Separa las pistas instaladas, las incorporaciones aprobadas y otras referencias. Las opcionales sólo aparecen cuando existe su master preparado.",
                 "Separates installed tracks, approved additions and other references. Optional additions appear only when a prepared master exists."), w),
                 x, y, SiegeTheme.MUTED, false);
         y += 18;
-        var tracks = SiegeMediaReferenceData.dvnTracks();
-        int visible = Math.max(1, (contentY + contentH - y - 12) / 25);
+        int visible = visibleReferences();
+        if (tracks.isEmpty()) {
+            renderNoReferenceMatches(g);
+            renderScrollState(g, 0, 0, 0);
+            return;
+        }
         int start = Math.min(listOffset, Math.max(0, tracks.size() - visible));
         for (int i = start; i < tracks.size() && i < start + visible; i++) {
             var track = tracks.get(i);
@@ -280,18 +407,25 @@ public final class SiegeMediaRoomScreen extends Screen {
     }
 
     private void renderVisuals(GuiGraphics g) {
+        var visuals = filteredVisuals();
         int x = contentX + 9;
-        int y = contentY + 8;
+        int y = contentY + 29;
         int w = contentW - 18;
-        g.drawString(font, fit(label("DIRECCIÓN DE FONDOS DVN / SIEGE", "DVN / SIEGE BACKGROUND DIRECTION"), w), x, y, SiegeTheme.BLUE, false);
+        String heading = label("DIRECCIÓN DE FONDOS DVN / SIEGE", "DVN / SIEGE BACKGROUND DIRECTION")
+                + resultCount(visuals.size(), SiegeMediaReferenceData.visualReferences().size());
+        g.drawString(font, fit(heading, w), x, y, SiegeTheme.BLUE, false);
         y += 15;
         g.drawString(font, fit(label(
                 "Se distinguen las capturas oficiales, tratamientos SIEGE y escenas de archivo.",
                 "Official captures, SIEGE treatments and archive scenes stay explicitly distinct."), w),
                 x, y, SiegeTheme.MUTED, false);
         y += 20;
-        var visuals = SiegeMediaReferenceData.visualReferences();
-        int visible = Math.max(1, (contentY + contentH - y - 12) / 27);
+        int visible = visibleReferences();
+        if (visuals.isEmpty()) {
+            renderNoReferenceMatches(g);
+            renderScrollState(g, 0, 0, 0);
+            return;
+        }
         int start = Math.min(listOffset, Math.max(0, visuals.size() - visible));
         for (int i = start; i < visuals.size() && i < start + visible; i++) {
             var visual = visuals.get(i);
@@ -301,6 +435,19 @@ public final class SiegeMediaRoomScreen extends Screen {
             y += 16;
         }
         renderScrollState(g, visuals.size(), visible, 0);
+    }
+
+    private String resultCount(int matches, int total) {
+        return label(" · " + matches + "/" + total + " resultados",
+                " · " + matches + "/" + total + " results");
+    }
+
+    private void renderNoReferenceMatches(GuiGraphics g) {
+        String title = label("SIN COINCIDENCIAS", "NO MATCHES");
+        String detail = label("Borra o cambia el filtro para volver a ver todas las referencias.",
+                "Clear or change the filter to see all references again.");
+        g.drawString(font, title, contentX + 9, contentY + 54, SiegeTheme.GOLD, false);
+        g.drawString(font, fit(detail, contentW - 18), contentX + 9, contentY + 67, SiegeTheme.MUTED, false);
     }
 
     private void renderScrollState(GuiGraphics g, int total, int visible, int bottomInset) {
@@ -326,30 +473,39 @@ public final class SiegeMediaRoomScreen extends Screen {
      * elegida, que es lo que se mira al comparar musica con SIEGE.
      */
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("recorrer la referencia", "move through the reference"))
-                .add("Re Pág / Av Pág", label("saltar de a una página", "jump a page at a time"))
-                .add("F1", label("ver esta ayuda", "show this help"));
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (SiegeTypeAhead.typed(this, referenceSearch, character)) return true;
+        return super.charTyped(character, modifiers);
     }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+        // Mientras se escribe, las flechas y Home/End editan el filtro; Escape
+        // devuelve el foco a la lista sin cerrar la Sala Multimedia.
+        if (referenceSearch != null && referenceSearch.isFocused()) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
         int total = referenceCount();
         if (total <= 0) return true;
-        listOffset = SiegeListKeys.apply(listOffset, Math.max(0, total - 1), action,
-                Math.max(1, Math.min(total, visibleReferences())));
+        int visible = Math.max(1, Math.min(total, visibleReferences()));
+        int maxOffset = Math.max(0, total - visible);
+        listOffset = SiegeListKeys.apply(listOffset, maxOffset, action, visible);
         return true;
     }
 
     /** Cuantas referencias tiene la pestaña abierta. */
     private int referenceCount() {
         return switch (mode) {
-            case MOODS -> SiegeMediaReferenceData.moods().size();
-            case DVN_AUDIO -> SiegeMediaReferenceData.dvnTracks().size();
-            case VISUALS -> SiegeMediaReferenceData.visualReferences().size();
+            case MOODS -> filteredMoods().size();
+            case DVN_AUDIO -> filteredTracks().size();
+            case VISUALS -> filteredVisuals().size();
             case BUNDLED -> 0;
         };
     }
@@ -357,11 +513,11 @@ public final class SiegeMediaRoomScreen extends Screen {
     /** Cuantas filas entran en la pestaña abierta, con el mismo calculo del dibujo. */
     private int visibleReferences() {
         return switch (mode) {
-            // Mismo paso y mismo margen que cada dibujo: fila de 39 en moods,
-            // 25 en la musica y 27 en las referencias visuales.
-            case MOODS -> Math.max(1, (contentH - 44 - 12) / 39);
-            case DVN_AUDIO -> Math.max(1, (contentH - 8 - 12) / 25);
-            case VISUALS -> Math.max(1, (contentH - 8 - 12) / 27);
+            // Mismos carriles de cabecera, pie y alto de fila que cada render;
+            // el offset debe terminar en la ultima pagina completa visible.
+            case MOODS -> Math.max(1, (contentH - 105) / 39);
+            case DVN_AUDIO -> Math.max(1, (contentH - 72) / 25);
+            case VISUALS -> Math.max(1, (contentH - 75) / 27);
             case BUNDLED -> 1;
         };
     }
@@ -370,13 +526,25 @@ public final class SiegeMediaRoomScreen extends Screen {
     private String currentReferenceTitle() {
         if (listOffset < 0) return "";
         return switch (mode) {
-            case MOODS -> listOffset < SiegeMediaReferenceData.moods().size()
-                    ? SiegeMediaReferenceData.moods().get(listOffset).title(spanish()) : "";
+            case MOODS -> {
+                var matches = filteredMoods();
+                int maximum = Math.max(0, matches.size() - Math.max(1, Math.min(matches.size(), visibleReferences())));
+                int start = Math.min(listOffset, maximum);
+                yield start < matches.size() ? matches.get(start).title(spanish()) : "";
+            }
             // Track.title() no lleva idioma: el nombre de la obra es el mismo.
-            case DVN_AUDIO -> listOffset < SiegeMediaReferenceData.dvnTracks().size()
-                    ? SiegeMediaReferenceData.dvnTracks().get(listOffset).title() : "";
-            case VISUALS -> listOffset < SiegeMediaReferenceData.visualReferences().size()
-                    ? SiegeMediaReferenceData.visualReferences().get(listOffset).title(spanish()) : "";
+            case DVN_AUDIO -> {
+                var matches = filteredTracks();
+                int maximum = Math.max(0, matches.size() - Math.max(1, Math.min(matches.size(), visibleReferences())));
+                int start = Math.min(listOffset, maximum);
+                yield start < matches.size() ? matches.get(start).title() : "";
+            }
+            case VISUALS -> {
+                var matches = filteredVisuals();
+                int maximum = Math.max(0, matches.size() - Math.max(1, Math.min(matches.size(), visibleReferences())));
+                int start = Math.min(listOffset, maximum);
+                yield start < matches.size() ? matches.get(start).title(spanish()) : "";
+            }
             case BUNDLED -> "";
         };
     }
@@ -384,16 +552,13 @@ public final class SiegeMediaRoomScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mode == Mode.BUNDLED || mouseX < contentX || mouseX > contentX + contentW
-                || mouseY < contentY || mouseY > contentY + contentH) {
+                || mouseY < contentY + 58 || mouseY > contentY + contentH) {
             return super.mouseScrolled(mouseX, mouseY, delta);
         }
-        int total = switch (mode) {
-            case MOODS -> SiegeMediaReferenceData.moods().size();
-            case DVN_AUDIO -> SiegeMediaReferenceData.dvnTracks().size();
-            case VISUALS -> SiegeMediaReferenceData.visualReferences().size();
-            default -> 0;
-        };
-        listOffset = Math.max(0, Math.min(Math.max(0, total - 1), listOffset + (delta < 0 ? 1 : -1)));
+        int total = referenceCount();
+        if (total <= 0) return true;
+        int maxOffset = Math.max(0, total - Math.max(1, Math.min(total, visibleReferences())));
+        listOffset = Math.max(0, Math.min(maxOffset, listOffset + (delta < 0 ? 1 : -1)));
         return true;
     }
 
@@ -405,6 +570,19 @@ public final class SiegeMediaRoomScreen extends Screen {
             case MOODS -> label("AMBI.", "MOODS");
             case DVN_AUDIO -> label("MÚSICA", "MUSIC");
             case VISUALS -> "BG";
+        };
+    }
+
+    private String modeDescription(Mode value) {
+        return switch (value) {
+            case BUNDLED -> label("Pista actual, progreso y escena activa del menú.",
+                    "Current track, playback progress and active menu scene.");
+            case MOODS -> label("Ambientes y referencias; los presets cambian solo el fondo.",
+                    "Moods and references; presets change only the background.");
+            case DVN_AUDIO -> label("Referencias musicales DVN y su disponibilidad en este build.",
+                    "DVN music references and their availability in this build.");
+            case VISUALS -> label("Origen y tipo de cada referencia visual, sin mezclar archivo y material oficial.",
+                    "Source and type of each visual reference, keeping archive and official material distinct.");
         };
     }
 

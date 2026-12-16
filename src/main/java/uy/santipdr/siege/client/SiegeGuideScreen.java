@@ -22,7 +22,7 @@ import uy.santipdr.siege.SiegeMod;
  * tres navegaciones distintas para el mismo tipo de material: texto del mundo,
  * equipo y el recorrido de entrada. En 5.67 se juntan en una sola pantalla con
  * seis secciones arriba: ENTRADA (el antiguo briefing, ahora resuelto contra el
- * conocimiento actual), ARCHIVO, OPERACIONES, DIFICULTAD, CRÓNICAS e
+ * conocimiento actual), ARCHIVO, DIFICULTAD, CRÓNICAS e
  * INSPIRACIÓN, más OBJETOS para el antiguo arsenal. Los expedientes de unidades
  * siguen en IntelScreenV3: ahí el material es una ficha por amenaza y no un
  * artículo de referencia. El Manual de Campo (misiones, estados y protocolos)
@@ -53,7 +53,11 @@ public final class SiegeGuideScreen extends Screen {
     private EditBox search;
     private String query = "";
     private SiegeGuideLayout layout;
-    private SiegeButton prevPage, nextPage, up, down, pictures, reel, reveal;
+    private SiegeButton prevPage, nextPage, up, down, pictures, reel, reveal, bookmarkEntryButton, favoritesOnlyButton;
+    private boolean favoritesOnly;
+    private boolean previousManual;
+    private SiegeGuideData.Category previousCategory = SiegeGuideData.Category.BRIEFING;
+    private SiegeArchiveData.Category previousManualCategory = SiegeArchiveData.Category.MISSIONS;
     private int page, scroll, maxScroll, contentHeight, thumbY, thumbHeight, grab;
     private boolean dragging;
     private double wheelRemainder;
@@ -87,9 +91,27 @@ public final class SiegeGuideScreen extends Screen {
      */
     private List<SiegeGuideData.Category> categories() {
         return List.of(SiegeGuideData.Category.BRIEFING, SiegeGuideData.Category.LORE,
-                SiegeGuideData.Category.OPERATIONS, SiegeGuideData.Category.DIFFICULTY,
+                SiegeGuideData.Category.DIFFICULTY,
                 SiegeGuideData.Category.CHRONICLES, SiegeGuideData.Category.INSPIRATIONS,
                 SiegeGuideData.Category.ITEMS);
+    }
+
+    /** Ayuda breve de cada familia del catálogo, bilingüe y distinta del rótulo. */
+    private String categoryDescription(SiegeGuideData.Category value) {
+        return switch (value) {
+            case BRIEFING -> label("Recorrido recomendado y conceptos de entrada.",
+                    "Recommended route and introductory concepts.");
+            case LORE -> label("Mundo, facciones y contexto de SIEGE.",
+                    "SIEGE world, factions and background.");
+            case DIFFICULTY -> label("Reglas, modificadores y lectura de dificultad.",
+                    "Rules, modifiers and difficulty guidance.");
+            case CHRONICLES -> label("Desenlaces históricos registrados por campaña.",
+                    "Historical outcomes recorded by campaign.");
+            case INSPIRATIONS -> label("Referencias declaradas y su influencia visual o narrativa.",
+                    "Declared references and their visual or narrative influence.");
+            case ITEMS -> label("Armas, objetos y funciones conocidas.",
+                    "Known weapons, items and their functions.");
+        };
     }
 
     /**
@@ -142,12 +164,15 @@ public final class SiegeGuideScreen extends Screen {
 
     @Override protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         entryButtons.clear(); tabButtons.clear(); dragging = false;
-        // Ocho pestanas: las siete familias de datos mas el Manual de Campo, que
+        bookmarkEntryButton = null; favoritesOnlyButton = null;
+        // Siete pestanas: las seis familias de datos mas el Manual de Campo, que
         // era una ventana aparte hasta 5.67.
         layout = SiegeGuideLayout.of(width, height, sections());
-        addRenderableWidget(new SiegeButton(8, 7, 64, 19, text("VOLVER", "BACK"), b -> onClose(), SiegeTheme.RED).setCompactCenter(true));
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, 64, 19, text("VOLVER", "BACK"), b -> onClose(), SiegeTheme.RED)
+                .withShortcut("Esc").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(text("Vuelve a la pantalla anterior; conserva la lectura de esta sesión.",
+                "Return to the previous screen; this session's reading position is preserved.")));
 
         int i = 0;
         List<SiegeGuideData.Category> available = categories();
@@ -155,11 +180,11 @@ public final class SiegeGuideScreen extends Screen {
             int slot = i++;
             SiegeButton tab = new SiegeButton(8 + slot % layout.columns() * (layout.tabWidth() + 4),
                     layout.tabY(slot), layout.tabWidth(), layout.tabHeight(), Component.literal(value.title(spanish())), b -> {
-                if (value == category && !manual) return;
-                remember(); manual = false; category = value; entry = null; page = scroll = 0; query = "";
+                if (value == category && !manual && !favoritesOnly) return;
+                remember(); favoritesOnly = false; manual = false; category = value; entry = null; page = scroll = 0; query = "";
                 search.setValue(""); refreshEntries(); SiegeUiSounds.category();
             }, value == SiegeGuideData.Category.CHRONICLES ? SiegeTheme.GOLD : SiegeTheme.RED).setSelected(value == category && !manual);
-            tab.setTooltip(Tooltip.create(Component.literal(value.title(spanish()))));
+            tab.setTooltip(Tooltip.create(Component.literal(value.title(spanish()) + " · " + categoryDescription(value))));
             tabButtons.add(addRenderableWidget(tab));
         }
         {
@@ -167,8 +192,8 @@ public final class SiegeGuideScreen extends Screen {
             SiegeButton tab = new SiegeButton(8 + slot % layout.columns() * (layout.tabWidth() + 4),
                     layout.tabY(slot), layout.tabWidth(), layout.tabHeight(),
                     Component.literal(manualTitle()), b -> {
-                if (manual) return;
-                remember(); manual = true; entry = null; page = scroll = 0; query = "";
+                if (manual && !favoritesOnly) return;
+                remember(); favoritesOnly = false; manual = true; entry = null; page = scroll = 0; query = "";
                 search.setValue(""); refreshEntries(); SiegeUiSounds.category();
             }, SiegeTheme.GOLD).setSelected(manual);
             tab.setTooltip(Tooltip.create(text(
@@ -177,12 +202,36 @@ public final class SiegeGuideScreen extends Screen {
             tabButtons.add(addRenderableWidget(tab));
         }
 
-        search = new EditBox(font, 8, layout.searchY(), width - 48, 18,
+        search = new EditBox(font, 8, layout.searchY(), width - 80, 18,
                 text("Buscar en la biblioteca", "Search the library"));
         search.setHint(text("Buscar en esta sección…", "Search this section…"));
         search.setMaxLength(80); search.setValue(query);
+        search.setTooltip(Tooltip.create(text(
+                "Filtra esta sección; la búsqueda incluye títulos y contenido.",
+                "Filter this section; search includes titles and article text.")));
         search.setResponder(value -> { remember(); query = value; page = 0; refreshEntries(); });
         addRenderableWidget(search);
+        favoritesOnlyButton = addRenderableWidget(new SiegeButton(width - 64, layout.searchY(), 24, 18,
+                Component.literal("★"), b -> {
+                    if (!favoritesOnly) {
+                        previousManual = manual;
+                        previousCategory = category;
+                        previousManualCategory = manualCategory;
+                        favoritesOnly = true;
+                        manual = false;
+                    } else {
+                        favoritesOnly = false;
+                        manual = previousManual;
+                        category = previousCategory;
+                        manualCategory = previousManualCategory;
+                    }
+                    entry = null; page = scroll = 0;
+                    refreshEntries();
+                    SiegeUiSounds.category();
+                }, SiegeTheme.GOLD).setCompactCenter(true).setSelected(favoritesOnly));
+        favoritesOnlyButton.setTooltip(Tooltip.create(text(
+                "Muestra los guardados de toda la biblioteca. Vuelve a pulsar para regresar a la sección anterior.",
+                "Show bookmarks from the entire library. Toggle again to return to the previous section.")));
         addRenderableWidget(new SiegeButton(width - 34, layout.searchY(), 26, 18, Component.literal("×"), b -> {
             search.setValue(""); setFocused(search); SiegeUiSounds.click();
         }, SiegeTheme.RED).setCompactCenter(true)).setTooltip(Tooltip.create(text("Limpiar búsqueda", "Clear search")));
@@ -199,35 +248,98 @@ public final class SiegeGuideScreen extends Screen {
         up.setTooltip(Tooltip.create(text("Subir lectura · flechas o Re Pág", "Scroll reading up · arrows or Page Up")));
         down.setTooltip(Tooltip.create(text("Bajar lectura · flechas o Av Pág", "Scroll reading down · arrows or Page Down")));
 
+        int bookmarkW = 24;
+        int bookmarkX = a.x() + a.w() - bookmarkW;
         int mediaX = a.x() + 56;
-        int availableMedia = Math.max(1, a.w() - 56);
-        int imageW = Math.min(82, Math.max(48, availableMedia / 2 - 2));
+        int availableMedia = Math.max(1, bookmarkX - mediaX - 8);
+        int imageW = Math.min(82, Math.max(32, availableMedia / 2 - 2));
         pictures = addRenderableWidget(new SiegeButton(mediaX, layout.footerY(), imageW, 18,
                 text("IMÁGENES", "IMAGES"), b -> openImage(0), SiegeTheme.GOLD).setCompactCenter(true));
         pictures.setTooltip(Tooltip.create(text("Abrir evidencia visual a tamaño completo", "Open visual evidence at full size")));
 
         int reelX = mediaX + imageW + 4;
-        int reelW = Math.max(1, Math.min(74, a.x() + a.w() - reelX));
+        int reelW = Math.max(1, Math.min(74, bookmarkX - reelX - 4));
         reel = addRenderableWidget(new SiegeButton(reelX, layout.footerY(), reelW, 18,
                 text("REEL", "REEL"), b -> openReel(), SiegeTheme.CYAN).withIcon("image").setCompactCenter(true));
         reel.setTooltip(Tooltip.create(text(
                 "Reproducir la secuencia de evidencia recuperada del video.",
                 "Play the evidence sequence recovered from the supplied video.")));
+        bookmarkEntryButton = addRenderableWidget(new SiegeButton(bookmarkX, layout.footerY(), bookmarkW, 18,
+                Component.literal("★"), b -> toggleBookmark(), SiegeTheme.GOLD).withShortcut("B")
+                .setCompactCenter(true));
+        refreshBookmarkButton();
 
         reveal = addRenderableWidget(new SiegeButton(a.x() + 6, a.y() + Math.min(21, a.h() - 20), Math.max(1, a.w() - 20), 18,
                 text("MOSTRAR SPOILERS", "SHOW SPOILERS"), b -> {
             if (entry == null) return;
             revealed.add(entry.id()); scroll = 0; buildArticle(); SiegeUiSounds.confirm();
         }, SiegeTheme.GOLD).setCompactCenter(true));
+        reveal.setTooltip(Tooltip.create(text(
+                "Muestra el contenido oculto de esta entrada; se revela solo para esta sesión.",
+                "Show this entry's hidden content; it is revealed for this session only.")));
         refreshEntries();
+    }
+
+    private void toggleBookmark() {
+        if (entry == null) return;
+        String id = entry.id();
+        if (!SiegeConfig.toggleGuideBookmark(id)) {
+            SiegeUiSounds.warning();
+            return;
+        }
+        SiegeUiSounds.confirm();
+        refreshEntries();
+    }
+
+    private void refreshBookmarkButton() {
+        if (bookmarkEntryButton == null) return;
+        boolean available = entry != null;
+        boolean bookmarked = available && SiegeConfig.isGuideBookmarked(entry.id());
+        bookmarkEntryButton.visible = available;
+        bookmarkEntryButton.active = available;
+        bookmarkEntryButton.setSelected(bookmarked);
+        bookmarkEntryButton.setTooltip(Tooltip.create(text(
+                bookmarked ? "Quitar de guardados · B" : "Guardar esta entrada para encontrarla luego · B",
+                bookmarked ? "Remove from bookmarks · B" : "Bookmark this entry for later · B")));
+    }
+
+    private String entryRowTitle(SiegeGuideData.Entry item) {
+        String source = "";
+        if (favoritesOnly) source = (item.id().startsWith("archive:")
+                ? label("MANUAL", "MANUAL") : item.category().title(spanish())) + " · ";
+        return (SiegeConfig.isGuideBookmarked(item.id()) ? "★ " : "") + source + item.title(spanish());
     }
 
     private boolean locked() { return entry != null && entry.spoiler() && !revealed.contains(entry.id()); }
     private void remember() { if (entry != null) positions.put(entry.id(), scroll); }
 
+    /** Full reference index used by the saved-items view. */
+    private List<SiegeGuideData.Entry> allGuideEntries() {
+        List<SiegeGuideData.Entry> all = new ArrayList<>(briefingEntries());
+        for (SiegeGuideData.Category value : categories()) {
+            if (value == SiegeGuideData.Category.BRIEFING) continue;
+            all.addAll(SiegeGuideSupplemental.entries(value, "", spanish()));
+            all.addAll(SiegeGuideData.entries(value, "", spanish()));
+        }
+        for (SiegeArchiveData.Category value : SiegeArchiveData.Category.values()) {
+            for (SiegeArchiveData.Entry item : SiegeArchiveData.entries(value, "", spanish())) {
+                all.add(new SiegeGuideData.Entry("archive:" + item.id(), SiegeGuideData.Category.ITEMS,
+                        item.title(spanish()), item.title(false),
+                        item.source().label(spanish()) + "\n\n" + item.body(spanish()),
+                        item.source().label(false) + "\n\n" + item.body(false), List.of(), false));
+            }
+        }
+        return all;
+    }
+
     private void refreshEntries() {
         List<SiegeGuideData.Entry> merged;
-        if (manual) {
+        if (favoritesOnly) {
+            merged = allGuideEntries();
+            String normalizedQuery = SiegeOperationsIndex.normalize(query);
+            if (!normalizedQuery.isBlank()) merged.removeIf(item -> !SiegeOperationsIndex.normalize(
+                    item.title(spanish()) + " " + item.body(spanish())).contains(normalizedQuery));
+        } else if (manual) {
             merged = new ArrayList<>();
             for (SiegeArchiveData.Entry item : SiegeArchiveData.entries(manualCategory, query, spanish())) {
                 merged.add(new SiegeGuideData.Entry("archive:" + item.id(), SiegeGuideData.Category.ITEMS,
@@ -246,6 +358,8 @@ public final class SiegeGuideScreen extends Screen {
             merged = new ArrayList<>(SiegeGuideSupplemental.entries(category, query, spanish()));
             merged.addAll(SiegeGuideData.entries(category, query, spanish()));
         }
+        if (favoritesOnly) merged.removeIf(item -> !SiegeConfig.isGuideBookmarked(item.id()));
+        if (favoritesOnlyButton != null) favoritesOnlyButton.setSelected(favoritesOnly);
         entries = List.copyOf(merged);
         if (entry == null || !entries.contains(entry)) entry = entries.isEmpty() ? null : entries.get(0);
         if (entry != null) page = entries.indexOf(entry) / layout.capacity();
@@ -253,8 +367,8 @@ public final class SiegeGuideScreen extends Screen {
         List<SiegeGuideData.Category> available = categories();
         for (int i = 0; i < tabButtons.size(); i++) {
             boolean last = i == tabButtons.size() - 1;
-            tabButtons.get(i).setSelected(last ? manual
-                    : !manual && i < available.size() && available.get(i) == category);
+            tabButtons.get(i).setSelected(!favoritesOnly && (last ? manual
+                    : !manual && i < available.size() && available.get(i) == category));
         }
         if (manual) tabButtons.get(tabButtons.size() - 1).setMessage(Component.literal(manualTitle()));
         if (manual) pictures.active = false;
@@ -294,18 +408,21 @@ public final class SiegeGuideScreen extends Screen {
             // Con una busqueda activa, cada fila dice donde coincide: un
             // expediente puede aparecer por su titulo o solo por su texto, y sin
             // la marca el jugador abre fichas a ciegas.
-            String rowLabel = item.title(spanish());
+            String rowLabel = entryRowTitle(item);
             SiegeButton button = new SiegeButton(layout.list().x(), layout.list().y() + (i % layout.capacity()) * 24,
                     layout.list().w(), 20, Component.literal(rowLabel), b -> {
                 remember(); entry = item; scroll = positions.getOrDefault(item.id(), 0); buildArticle();
-                for (SiegeButton row : entryButtons) row.setSelected(row.getMessage().getString().equals(item.title(spanish())));
+                for (SiegeButton row : entryButtons) row.setSelected(row.getMessage().getString().equals(entryRowTitle(item)));
                 SiegeUiSounds.selection();
-            }, category == SiegeGuideData.Category.ITEMS ? SiegeTheme.GOLD : SiegeTheme.RED)
+            }, item.category() == SiegeGuideData.Category.ITEMS ? SiegeTheme.GOLD : SiegeTheme.RED)
                     .setSelected(item == entry)
                     // La marca de coincidencia comparte la fila: se aparta a la
                     // derecha para que el titulo no se corte a mitad de palabra.
                     .withBadge(query.isBlank() ? "" : matchBadge(item));
-            button.setTooltip(Tooltip.create(Component.literal(item.title(spanish()))));
+            button.setTooltip(Tooltip.create(Component.literal(item.title(spanish()) + " · "
+                    + (SiegeConfig.isGuideBookmarked(item.id())
+                            ? label("Guardado · B para quitar", "Bookmarked · B to remove")
+                            : label("B para guardar", "B to bookmark")))));
             entryButtons.add(addRenderableWidget(button));
         }
         prevPage.active = page > 0;
@@ -325,13 +442,20 @@ public final class SiegeGuideScreen extends Screen {
         // apagado en vez de mostrar un boton que no hace nada.
         pictures.visible = !manual && entry != null && !entry.images().isEmpty();
         reel.visible = isReelEntry() && layout.article().w() >= 170;
+        refreshBookmarkButton();
         if (entry == null) {
             // Sin resultados el articulo no queda en blanco: dice que se busco y
             // a donde volver. Antes solo se apagaba la lista y el resto parecia
             // un fallo de dibujo.
             maxScroll = scroll = 0;
             String q = query.isBlank() ? "" : query.strip();
-            if (!q.isEmpty()) {
+            if (favoritesOnly) {
+                lines(label(q.isEmpty() ? "No hay entradas guardadas en la biblioteca."
+                                : "No hay entradas guardadas que coincidan con esta búsqueda.",
+                        q.isEmpty() ? "No bookmarked entries in the library."
+                                : "No bookmarked entries match this search."), SiegeTheme.MUTED);
+                contentHeight += 10;
+            } else if (!q.isEmpty()) {
                 lines(label("Sin coincidencias en esta sección.", "No matches in this section."), SiegeTheme.MUTED);
                 contentHeight += 10;
                 lines(label("Consulta: " + q, "Query: " + q), SiegeTheme.INK);
@@ -511,7 +635,7 @@ public final class SiegeGuideScreen extends Screen {
             g.fill(a.right() - 7, thumbY, a.right() - 3, thumbY + thumbHeight, SiegeTheme.GOLD);
         }
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         SiegeUiSounds.updateHover(children());
     }
 
@@ -543,19 +667,26 @@ public final class SiegeGuideScreen extends Screen {
      * en el pie: la tecla no se adivina.
      */
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("recorrer y desplazar", "move and scroll"))
-                .add("1–9", label("saltar de párrafo", "jump between paragraphs"))
-                .add("M", label("marcar como leído", "mark as read"))
-                .add("Esc", label("volver al índice", "back to the index"))
-                .add("F1", label("ver esta ayuda", "show this help"));
+
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (SiegeTypeAhead.typed(this, search, character)) return true;
+        return super.charTyped(character, modifiers);
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
-        if (search != null && search.isFocused()) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (search != null && search.isFocused()) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_B && entry != null) {
+            toggleBookmark();
+            return true;
+        }
         // El expediente se recorre con el teclado como cualquier otra lista: sin
         // esto, leer un articulo largo obligaba a volver al raton. El indice se
         // mueve fila a fila y el texto, una pagina por vez.

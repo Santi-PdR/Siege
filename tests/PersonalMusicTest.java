@@ -171,18 +171,107 @@ public final class PersonalMusicTest {
      */
     private static void toolchain() throws Exception {
         SiegeAudioToolchain.resetForTests();
-        java.util.List<SiegeAudioToolchain.Download> plan = SiegeAudioToolchain.plan();
-        check(plan.size() <= 2, "plan acotado a dos descargas");
-        for (SiegeAudioToolchain.Download download : plan) {
-            check(download.url().startsWith("https://"), "solo https: " + download.url());
-            check(!download.fileName().isBlank(), "nombre de archivo");
-            if (download.tool() == SiegeAudioToolchain.Tool.FFMPEG) {
-                check(download.gzip(), "ffmpeg se publica comprimido");
-                check(download.url().contains("/ffmpeg-"), "url de ffmpeg-static: " + download.url());
-            } else {
-                check(download.url().contains("/yt-dlp"), "url de yt-dlp: " + download.url());
+        String oldOs = System.getProperty("os.name");
+        String oldArch = System.getProperty("os.arch");
+        java.util.Map<String, String> approvedDigests = java.util.Map.ofEntries(
+                java.util.Map.entry("yt-dlp.exe", "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5"),
+                java.util.Map.entry("yt-dlp_arm64.exe", "c573b573e0a12d6889ab9c39a96377026cfb31b50503499f9793cca69c0f6c82"),
+                java.util.Map.entry("yt-dlp_macos", "4cc85940e10e5d7f8705d1461dba87fda6d9f703fc3ea3de978349c4492c1417"),
+                java.util.Map.entry("yt-dlp_linux", "babeaad74de6d6457ea026b3934fff8de57e0d65a353d93895957af07c427046"),
+                java.util.Map.entry("yt-dlp_linux_aarch64", "08f4e51c5b8ed97db1a9ee4b0a30d4865472223f8ebb8684dc343f726e2cac31"),
+                java.util.Map.entry("ffmpeg-win32-x64.gz", "8883a3dffbd0a16cf4ef95206ea05283f78908dbfb118f73c83f4951dcc06d77"),
+                java.util.Map.entry("ffmpeg-darwin-x64.gz", "929b375c1182d956c51f7ac25e0b2b0411fb01f6f407aa15c9758efeb4242106"),
+                java.util.Map.entry("ffmpeg-darwin-arm64.gz", "8923876afa8db5585022d7860ec7e589af192f441c56793971276d450ed3bbfa"),
+                java.util.Map.entry("ffmpeg-linux-x64.gz", "bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa"),
+                java.util.Map.entry("ffmpeg-linux-arm64.gz", "754a678672298bc68156adff58aa7385a592c2b30b1d0ae8750c45c915c4bac0"));
+        java.util.Map<String, Long> approvedSizes = java.util.Map.ofEntries(
+                java.util.Map.entry("yt-dlp.exe", 23_634_477L),
+                java.util.Map.entry("yt-dlp_arm64.exe", 22_827_788L),
+                java.util.Map.entry("yt-dlp_macos", 37_491_008L),
+                java.util.Map.entry("yt-dlp_linux", 41_146_552L),
+                java.util.Map.entry("yt-dlp_linux_aarch64", 40_762_104L),
+                java.util.Map.entry("ffmpeg-win32-x64.gz", 29_581_307L),
+                java.util.Map.entry("ffmpeg-darwin-x64.gz", 25_296_431L),
+                java.util.Map.entry("ffmpeg-darwin-arm64.gz", 19_246_198L),
+                java.util.Map.entry("ffmpeg-linux-x64.gz", 29_354_986L),
+                java.util.Map.entry("ffmpeg-linux-arm64.gz", 25_568_691L));
+        try {
+            String[][] platforms = {
+                    {"Linux", "x86_64", "yt-dlp", "yt-dlp_linux", "ffmpeg-linux-x64"},
+                    {"Linux", "aarch64", "yt-dlp", "yt-dlp_linux_aarch64", "ffmpeg-linux-arm64"},
+                    {"Windows 11", "amd64", "yt-dlp.exe", "yt-dlp.exe", "ffmpeg-win32-x64"},
+                    {"Windows 11", "aarch64", "yt-dlp.exe", "yt-dlp_arm64.exe", "ffmpeg-win32-x64"},
+                    {"Mac OS X", "x86_64", "yt-dlp", "yt-dlp_macos", "ffmpeg-darwin-x64"},
+                    {"Mac OS X", "aarch64", "yt-dlp", "yt-dlp_macos", "ffmpeg-darwin-arm64"}
+            };
+            for (String[] platform : platforms) {
+                System.setProperty("os.name", platform[0]);
+                System.setProperty("os.arch", platform[1]);
+                java.util.List<SiegeAudioToolchain.Download> plan = SiegeAudioToolchain.plan();
+                check(plan.size() == 2, "plan has both tools on " + platform[0] + "/" + platform[1]);
+                SiegeAudioToolchain.Download ytdlp = plan.stream()
+                        .filter(d -> d.tool() == SiegeAudioToolchain.Tool.YT_DLP).findFirst().orElseThrow();
+                SiegeAudioToolchain.Download ffmpeg = plan.stream()
+                        .filter(d -> d.tool() == SiegeAudioToolchain.Tool.FFMPEG).findFirst().orElseThrow();
+                check(ytdlp.fileName().equals(platform[2]), "yt-dlp install name " + platform[0] + "/" + platform[1]);
+                check(ytdlp.url().endsWith("/" + platform[3]), "yt-dlp release asset " + platform[0] + "/" + platform[1]);
+                check(ffmpeg.url().contains(platform[4]), "ffmpeg platform asset " + platform[0] + "/" + platform[1]);
+                check(ytdlp.url().startsWith("https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/"),
+                        "yt-dlp uses pinned release URL");
+                if (platform[0].startsWith("Windows") && platform[1].equals("aarch64"))
+                    check(ytdlp.url().endsWith("yt-dlp_arm64.exe"), "Windows ARM uses its native yt-dlp release");
+                check(ffmpeg.url().startsWith("https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/"),
+                        "ffmpeg uses pinned release URL");
+                String ytdlpAsset = ytdlp.url().substring(ytdlp.url().lastIndexOf('/') + 1);
+                String ffmpegAsset = ffmpeg.url().substring(ffmpeg.url().lastIndexOf('/') + 1);
+                check(ytdlp.sha256().equals(approvedDigests.get(ytdlpAsset)),
+                        "yt-dlp checksum matches its platform release asset");
+                check(ffmpeg.sha256().equals(approvedDigests.get(ffmpegAsset)),
+                        "ffmpeg checksum matches its platform release asset");
+                check(ytdlp.sizeBytes() == approvedSizes.get(ytdlpAsset),
+                        "yt-dlp size matches its platform release asset");
+                check(ffmpeg.sizeBytes() == approvedSizes.get(ffmpegAsset),
+                        "ffmpeg size matches its platform release asset");
+                check(ffmpeg.gzip(), "ffmpeg release asset is gzip compressed");
             }
+            System.setProperty("os.name", "Linux");
+            System.setProperty("os.arch", "i686");
+            check(SiegeAudioToolchain.plan().isEmpty(), "unsupported 32-bit Linux is not given x64 binaries");
+        } finally {
+            if (oldOs == null) System.clearProperty("os.name"); else System.setProperty("os.name", oldOs);
+            if (oldArch == null) System.clearProperty("os.arch"); else System.setProperty("os.arch", oldArch);
         }
+        java.nio.file.Path checksumProbe = Files.createTempFile("siege-sha256-", ".txt");
+        try {
+            Files.writeString(checksumProbe, "abc");
+            check(SiegeAudioToolchain.sha256Matches(checksumProbe,
+                    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+                    "SHA-256 matches known vector");
+            check(!SiegeAudioToolchain.sha256Matches(checksumProbe, "0".repeat(64)),
+                    "SHA-256 rejects a wrong digest");
+            check(!SiegeAudioToolchain.sha256Matches(checksumProbe, "not-a-digest"),
+                    "SHA-256 rejects malformed expected values");
+        } finally { Files.deleteIfExists(checksumProbe); }
+        boolean traversalRejected = false;
+        try {
+            new SiegeAudioToolchain.Download(SiegeAudioToolchain.Tool.FFMPEG,
+                    "https://github.com/example/ffmpeg", "../outside", true, "0".repeat(64), 10_000L);
+        } catch (IllegalArgumentException expected) { traversalRejected = true; }
+        check(traversalRejected, "managed executable names cannot escape the tools folder");
+        boolean httpRejected = false;
+        try {
+            new SiegeAudioToolchain.Download(SiegeAudioToolchain.Tool.FFMPEG,
+                    "http://github.com/example/ffmpeg", "ffmpeg", true, "0".repeat(64), 10_000L);
+        } catch (IllegalArgumentException expected) { httpRejected = true; }
+        check(httpRejected, "tool download descriptors require HTTPS");
+        var forged = new SiegeAudioToolchain.Download(SiegeAudioToolchain.Tool.FFMPEG,
+                "https://github.com/example/ffmpeg", "ffmpeg", true, "0".repeat(64), 10_000L);
+        check(!SiegeAudioToolchain.install(java.util.List.of(forged), line -> { }),
+                "installer refuses a caller-supplied URL or checksum");
+        check(SiegeAudioToolchain.status().state() == SiegeAudioToolchain.State.FAILED,
+                "rejected plans surface an installation error");
+        SiegeAudioToolchain.resetForTests();
+
         // Firmas de ejecutables: lo que baja GitHub tiene que ser un binario.
         check(SiegeAudioToolchain.looksExecutable(
                 new byte[]{0x7F, 'E', 'L', 'F', 2, 1}, false), "ELF aceptado");
@@ -197,17 +286,19 @@ public final class PersonalMusicTest {
                 "una pagina de error no es un ejecutable");
         check(!SiegeAudioToolchain.looksExecutable(new byte[0], false), "archivo vacio rechazado");
 
-        // Con un binario administrado presente, el comando lo usa a el.
+        // Un archivo con nombre y cabecera plausibles no se ejecuta si no coincide
+        // con el digest del release aprobado.
         java.nio.file.Path tools = SiegeAudioToolchain.toolsDir();
         java.nio.file.Files.createDirectories(tools);
         String name = SiegeAudioToolchain.executableNames(SiegeAudioToolchain.Tool.FFMPEG).get(0);
         java.nio.file.Path fake = tools.resolve(name);
         java.nio.file.Files.write(fake, new byte[]{0x7F, 'E', 'L', 'F'});
         try {
-            check(SiegeAudioToolchain.managed(SiegeAudioToolchain.Tool.FFMPEG).equals(fake),
-                    "el binario instalado se detecta");
+            check(SiegeAudioToolchain.managed(SiegeAudioToolchain.Tool.FFMPEG) == null,
+                    "un binario alterado no se considera administrado");
             check(SiegeAudioImporter.fileCommand(Path.of("/tmp/i.ogg"), Path.of("/tmp/o.wav")).get(0)
-                    .equals(fake.toAbsolutePath().toString()), "el comando sale de la carpeta administrada");
+                    .equals(SiegeAudioToolchain.executableNames(SiegeAudioToolchain.Tool.FFMPEG).get(0)),
+                    "un binario no verificado no se ejecuta desde la carpeta administrada");
         } finally {
             java.nio.file.Files.deleteIfExists(fake);
         }

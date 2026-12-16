@@ -213,7 +213,7 @@ public final class SiegeMenuThemeEvents {
         if (!themed(Minecraft.getInstance().screen)) return;
         int accent = nativeDialog(Minecraft.getInstance().screen)
                 ? SiegeVanillaChrome.accent(Minecraft.getInstance().screen)
-                : SiegeClientProfile.accent(SiegeRuntimeStatus.profile());
+                : SiegeTheme.CYAN;
         event.setBackgroundStart(SiegeConfig.highContrast ? 0xFF08090A : 0xFA191719);
         event.setBackgroundEnd(SiegeConfig.highContrast ? 0xFF08090A : 0xFA0F1011);
         event.setBorderStart(accent);

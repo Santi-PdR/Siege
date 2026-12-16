@@ -3,7 +3,7 @@ package uy.santipdr.siege.client;
 /** Minecraft-independent identity map for completed SIEGE 4.00 surfaces. */
 public final class SiegeNavigationModel {
     public enum Section {
-        HOME, OPERATIONS, BRIEFING, ATLAS, RACES, PROGRESSION, THREATS, KNOWLEDGE, DEPLOYMENT, INTEL,
+        HOME, BRIEFING, ATLAS, RACES, PROGRESSION, THREATS, KNOWLEDGE, DEPLOYMENT, INTEL,
         REFERENCE, FIELD_MANUAL, SETTINGS, COMMAND, DIAGNOSTICS, BACKGROUNDS, INSPECTOR, MEDIA, NATIVE, COPYPASTE
     }
 
@@ -32,7 +32,6 @@ public final class SiegeNavigationModel {
         String simple = className == null ? "" : className.substring(className.lastIndexOf('.') + 1);
         return switch (simple) {
             case "SiegeTitleScreen" -> d(Section.HOME, "PORTADA", "HOME", "HOME", 0xFFE54852);
-            case "SiegeOperationsHubScreen" -> d(Section.OPERATIONS, "SALA DE OPERACIONES", "WAR ROOM", "OPS", 0xFF68C6D8);
             case "SiegeBriefingScreen" -> d(Section.BRIEFING, "BRIEFING DE INGRESO", "ENTRY BRIEFING", "BRF", 0xFFE89B59);
             case "SiegeAtlasScreen" -> d(Section.ATLAS, "ATLAS TÁCTICO", "TACTICAL ATLAS", "ATL", 0xFF72C98B);
             case "SiegeRaceAtlasScreen" -> d(Section.RACES, "ATLAS DE RAZAS", "RACE ATLAS", "RAC", 0xFFD6AE65);

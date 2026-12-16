@@ -46,11 +46,10 @@ public final class GuideRegressionTest {
         var ids = new HashSet<String>();
         var files = new HashSet<String>();
         check(SiegeGuideData.ENTRIES.size() == 30, "30 reference entries");
-        // ENTRADA no vive en SiegeGuideData: se arma con el recorrido de briefing.
+        // The route itself is assembled in Briefing; these three records are its reference-library detail.
         var expected = java.util.Map.of(
-                SiegeGuideData.Category.BRIEFING, 0,
+                SiegeGuideData.Category.BRIEFING, 3,
                 SiegeGuideData.Category.LORE, 4,
-                SiegeGuideData.Category.OPERATIONS, 3,
                 SiegeGuideData.Category.DIFFICULTY, 2,
                 SiegeGuideData.Category.CHRONICLES, 13,
                 SiegeGuideData.Category.INSPIRATIONS, 7,
@@ -72,16 +71,16 @@ public final class GuideRegressionTest {
         check(SiegeGuideData.entries(SiegeGuideData.Category.CHRONICLES, "Luna", true).isEmpty(), "spoiler body hidden from search");
         check(SiegeGuideData.entries(SiegeGuideData.Category.CHRONICLES, "AURELIONIS", true).size() == 1, "search chronicle title");
         check(SiegeGuideData.entries(SiegeGuideData.Category.ITEMS, "Shadow", true).size() == 1, "search item body");
-        check(SiegeGuideData.entries(SiegeGuideData.Category.OPERATIONS, "Núcleo", true).size() == 1, "search reactive AI briefing");
-        check(SiegeGuideData.entries(SiegeGuideData.Category.OPERATIONS, "interdimensional", true).size() == 1, "search Rift briefing");
-        check(SiegeGuideData.entries(SiegeGuideData.Category.OPERATIONS, "3.000 HP", true).size() == 1, "search Agreement briefing");
+        check(SiegeGuideData.entries(SiegeGuideData.Category.BRIEFING, "Núcleo", true).size() == 1, "search reactive AI briefing");
+        check(SiegeGuideData.entries(SiegeGuideData.Category.BRIEFING, "interdimensional", true).size() == 1, "search Rift briefing");
+        check(SiegeGuideData.entries(SiegeGuideData.Category.BRIEFING, "3.000 HP", true).size() == 1, "search Agreement briefing");
 
         // 0.30 source boundary: unverified Agreement/Gate/Rift material must stay
-        // in Operations, where it can keep provenance without entering Intel.
+        // in Briefing, where it can keep provenance without entering Intel.
         var agreementReport = SiegeGuideData.ENTRIES.stream().filter(e -> e.id().equals("agreement-field-report")).findFirst().orElseThrow();
         var gatesRifts = SiegeGuideData.ENTRIES.stream().filter(e -> e.id().equals("gates-rifts")).findFirst().orElseThrow();
-        check(agreementReport.category() == SiegeGuideData.Category.OPERATIONS && gatesRifts.category() == SiegeGuideData.Category.OPERATIONS,
-                "Agreement field intelligence moved out of Operations");
+        check(agreementReport.category() == SiegeGuideData.Category.BRIEFING && gatesRifts.category() == SiegeGuideData.Category.BRIEFING,
+                "Agreement field intelligence moved within Briefing");
         check(agreementReport.body(true).contains("REPORTE SIN VERIFICAR") && agreementReport.body(false).contains("UNVERIFIED REPORT"),
                 "Agreement field report lost provenance");
         check(agreementReport.body(true).contains("Rick Sanchez") && agreementReport.body(true).contains("3.000 HP"),

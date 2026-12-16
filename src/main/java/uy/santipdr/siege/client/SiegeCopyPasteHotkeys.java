@@ -2,7 +2,6 @@ package uy.santipdr.siege.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
@@ -13,11 +12,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * CopyPasteMod — los atajos, que es el sistema de CopyL en su parte viva.
  *
- * Dos trabajos:
- *
- *  1. En partida, una tecla de ranura manda su mensaje al chat.
- *  2. AltGr (o la tecla elegida en Controles) abre la ficha, tambien en partida,
- *     y desde el propio juego sin abrir nada.
+ * Cada tecla asignada a una ranura envía su texto al chat durante la partida.
  *
  * POR QUE SE SONDEA EL TECLADO FISICO
  *
@@ -25,8 +20,7 @@ import org.lwjgl.glfw.GLFW;
  * teclado mientras hay una pantalla abierta. Ademas, para veinte teclas
  * cambiables no tiene sentido ensuciar Controles. Se lee el estado del teclado
  * con {@link InputConstants} / GLFW, igual que hace CopyL, y se guarda el estado
- * anterior para que mantener la tecla apretada no dispare una tanda de mensajes
- * ni abra la ficha treinta veces por segundo.
+ * anterior para que mantener la tecla apretada no dispare una tanda de mensajes.
  *
  * DONDE NO SE DISPARA
  *
@@ -42,13 +36,6 @@ public final class SiegeCopyPasteHotkeys {
 
     private SiegeCopyPasteHotkeys() { }
 
-    // --------------------------------------------------------------- registro
-
-    @SubscribeEvent
-    public static void registerKeys(net.minecraftforge.client.event.RegisterKeyMappingsEvent event) {
-        SiegeCopyPasteKeys.register(event);
-    }
-
     // ------------------------------------------------------------------ tick
 
     @SubscribeEvent
@@ -56,64 +43,8 @@ public final class SiegeCopyPasteHotkeys {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.getWindow() == null) return;
-        pollOpen(minecraft);
-        pollSilence(minecraft);
         // El interruptor de Ajustes manda: apagado no dispara ninguna ranura.
         if (SiegeConfig.copyPasteEnabled) pollSlots(minecraft);
-    }
-
-    /**
-     * F8 (cambiable en Controles) silencia la musica del menu por un rato.
-     *
-     * Se sondea igual que las teclas de mensaje porque el jugador puede estar
-     * en el chat o en el inventario cuando quiere callar la musica, y ahi un
-     * KeyMapping normal no llega.
-     */
-    private static void pollSilence(Minecraft minecraft) {
-        int binding = SiegeCopyPasteKeys.silenceBinding();
-        if (binding == SiegeCopyPasteLibrary.UNBOUND) return;
-        if (SILENCE_TRIGGER.risingOpen(binding, isDown(minecraft, binding))) {
-            SiegeMenuAudio.toggleSilence();
-        }
-    }
-
-    private static final SiegeCopyPasteTrigger SILENCE_TRIGGER = new SiegeCopyPasteTrigger();
-
-    private static void pollOpen(Minecraft minecraft) {
-        int binding = SiegeCopyPasteKeys.openKeyBinding();
-        if (TRIGGER.risingOpen(binding, isDown(minecraft, binding)) && canOpen(minecraft)) {
-            open(minecraft);
-        }
-    }
-
-    /** La ficha se abre en partida o desde el titulo, nunca encima de otra. */
-    private static boolean canOpen(Minecraft minecraft) {
-        Screen screen = minecraft.screen;
-        return screen == null || screen instanceof net.minecraft.client.gui.screens.TitleScreen;
-    }
-
-    /**
-     * Quien abre la ficha se registra aca. Asi este archivo no necesita conocer
-     * la pantalla y se puede compilar y probar solo con el teclado.
-     */
-    public interface ScreenOpener {
-        void open(Screen parent);
-    }
-
-    private static ScreenOpener opener;
-
-    public static synchronized void setOpener(ScreenOpener screenOpener) {
-        opener = screenOpener;
-    }
-
-    public static void open(Minecraft minecraft) {
-        ScreenOpener current;
-        synchronized (SiegeCopyPasteHotkeys.class) {
-            current = opener;
-        }
-        if (minecraft == null || current == null) return;
-        SiegeUiSounds.confirm();
-        current.open(minecraft.screen);
     }
 
     private static void pollSlots(Minecraft minecraft) {
@@ -168,7 +99,6 @@ public final class SiegeCopyPasteHotkeys {
 
     static void reset() {
         TRIGGER.reset();
-        SILENCE_TRIGGER.reset();
         antiRepeatSlot = SiegeCopyPasteLibrary.UNBOUND;
     }
 

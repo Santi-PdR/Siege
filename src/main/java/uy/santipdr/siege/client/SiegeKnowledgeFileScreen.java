@@ -3,6 +3,7 @@ package uy.santipdr.siege.client;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -33,7 +34,6 @@ public final class SiegeKnowledgeFileScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         compact = width < 620 || height < 360;
         int margin = compact ? 7 : Math.max(12, width / 80);
         panelX = margin;
@@ -47,14 +47,20 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         contentH = Math.max(60, panelY + panelH - contentY - 10 - footer);
 
         indexParagraphs();
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Vuelve al índice anterior; la posición de lectura se conserva mientras la biblioteca siga abierta.",
+                "Return to the previous index; reading position is kept while the library stays open."))));
 
         if (hasNextStep()) {
-            addRenderableWidget(new SiegeButton(contentX, panelY + panelH - 24, contentW, 19,
+            SiegeButton nextStep = addRenderableWidget(new SiegeButton(contentX, panelY + panelH - 24, contentW, 19,
                     Component.literal(nextStepLabel()), b -> openNextStep(), SiegeTheme.CYAN)
                     .withIcon(nextStepIcon()).setCompactCenter(true));
+            nextStep.setTooltip(Tooltip.create(Component.literal(label(
+                    "Continúa con el tema relacionado; no cambia la partida.",
+                    "Continue to the related topic; this does not change the game."))));
         }
     }
 
@@ -115,15 +121,9 @@ public final class SiegeKnowledgeFileScreen extends Screen {
      * unicamente de la rueda. Ahora el teclado hace lo mismo y el pie lo dice.
      */
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("1–9", label("saltar al apartado", "jump to a section"))
-                .add("Esc", label("volver a la lista", "back to the list"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         // 1-9 saltan al parrafo numerado: una ficha de diez pantallas no se
         // recorre a flechazos cuando lo que se busca es el final del texto.
         int digit = keyCode - org.lwjgl.glfw.GLFW.GLFW_KEY_1;
@@ -216,7 +216,7 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         SiegeTheme.panel(g, contentX - 3, contentY - 3, contentW + 6, contentH + 6, accent);
         renderContent(g, accent);
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
     }
@@ -224,7 +224,7 @@ public final class SiegeKnowledgeFileScreen extends Screen {
     /** Indice en una linea: `1 Primera frase · 2 Segunda frase · …`. */
     private String indexLine() {
         if (sectionNames.size() < 2) return entry.summary(spanish());
-        StringBuilder out = new StringBuilder();
+        StringBuilder out = new StringBuilder(label("1–9 SALTAR: ", "1–9 JUMP: "));
         for (int i = 0; i < sectionNames.size(); i++) {
             if (out.length() > 0) out.append(" · ");
             out.append(i + 1).append(' ').append(sectionNames.get(i));

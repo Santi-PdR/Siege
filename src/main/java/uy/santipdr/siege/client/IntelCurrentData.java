@@ -163,7 +163,7 @@ final class IntelCurrentData {
                         "Secure Contain Protect Corporation", "No official information confirmed", "No official information confirmed",
                         "OFFICIAL DOSSIER // PARTIAL",
                         "The official dossier confirms only the Agreement designation, 3,000 HP, 100 DEF and its link to Secure Contain Protect. No official data is confirmed for armament, capabilities, variants or tactical pattern.",
-                        "No official tactical protocol has been confirmed. See SIEGE Guide > Operations for separate field archives."));
+                        "No official tactical protocol has been confirmed. See SIEGE Library > Briefing for operational records."));
     }
 
     private static IntelEntry fusilier(IntelEntry entry) {

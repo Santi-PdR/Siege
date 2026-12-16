@@ -24,26 +24,34 @@ public final class SiegeGuideImageScreen extends Screen {
     private void updateTexture() { texture = new ResourceLocation(SiegeMod.MOD_ID, "textures/gui/guide/" + images.get(index).file()); }
     @Override protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         int buttonW = Math.min(100, (width - 32) / 3);
-        addRenderableWidget(new SiegeButton(8, height - 27, buttonW, 19, Component.literal(spanish() ? "VOLVER" : "BACK"), b -> onClose(), SiegeTheme.RED).setCompactCenter(true));
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, height - 27, buttonW, 19,
+                Component.literal(spanish() ? "VOLVER" : "BACK"), b -> onClose(), SiegeTheme.RED)
+                .withShortcut("Esc").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(spanish()
+                ? "Vuelve al artículo que contiene estas imágenes."
+                : "Return to the article that contains these images.")));
         for (int direction : new int[] {-1, 1}) {
             SiegeButton button = addRenderableWidget(new SiegeButton(width - 8 - (direction < 0 ? buttonW * 2 + 4 : buttonW), height - 27, buttonW, 19,
                     Component.literal(direction < 0 ? "←" : "→"), b -> step(direction), SiegeTheme.GOLD).setCompactCenter(true));
             button.active = images.size() > 1;
-            button.setTooltip(Tooltip.create(Component.literal(spanish() ? "Cambiar imagen del artículo · flechas" : "Change article image · arrows")));
+            button.setTooltip(Tooltip.create(Component.literal(spanish()
+                    ? (direction < 0 ? "Ver la imagen anterior del artículo."
+                            : "Ver la imagen siguiente del artículo.")
+                    : (direction < 0 ? "View the previous article image."
+                            : "View the next article image."))));
         }
     }
     @Override public void render(GuiGraphics g, int mx, int my, float partialTick) {
         SiegeMusic.ensurePlaying(); g.fill(0, 0, width, height, 0xFF111012);
         var art = images.get(index);
         String title = (index + 1) + "/" + images.size() + " · " + art.caption(spanish())
-                + (images.size() > 1 ? "  ·  ←→" : "");
+                + (images.size() > 1 ? (spanish() ? "  ·  ←→ · Inicio/Fin" : "  ·  ←→ · Home/End") : "");
         g.drawCenteredString(font, SiegeTextFit.cutPlain(title, width - 16), width / 2, 8, SiegeTheme.INK);
         var box = SiegeGuideLayout.fit(new SiegeGuideLayout.Rect(8, 26, Math.max(1, width - 16), Math.max(1, height - 62)), art.width(), art.height());
         g.blit(texture, box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
         super.render(g, mx, my, partialTick); SiegeUiSounds.updateHover(children());
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         if (my >= 5 && my < 21 && font.width(title) > width - 16) g.renderTooltip(font, Component.literal(title), mx, my);
     }
     /**
@@ -53,16 +61,9 @@ public final class SiegeGuideImageScreen extends Screen {
      * botones de 100 px en cada cambio hacia que la comparacion se abandonara.
      */
     /** Teclas del visor, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("← → / A D", spanish() ? "captura anterior y siguiente" : "previous and next still")
-                .add("Inicio / Fin", spanish() ? "primera y última captura" : "first and last still")
-                .add("Esc", spanish() ? "volver al artículo" : "back to the article")
-                .add("F1", spanish() ? "ver esta ayuda" : "show this help");
-    }
 
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         // Inicio/Fin llevan directo a la primera y a la ultima captura: con cinco
         // imagenes, cuatro pulsaciones de flecha para llegar al final sobraban.
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_HOME) { jump(0); return true; }

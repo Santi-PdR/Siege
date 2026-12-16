@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -24,7 +25,6 @@ public final class SiegeCommandPaletteScreen extends Screen {
     private SiegePaletteLayout layout;
     private SiegeCommandPalette.Command selected;
     private int offset;
-    private boolean compact;
 
     public SiegeCommandPaletteScreen(Screen parent) {
         super(Component.literal("SIEGE // PALETA"));
@@ -40,9 +40,7 @@ public final class SiegeCommandPaletteScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
-        SiegeKeyHints.reset();
         rows.clear();
-        compact = width < 480 || height < 260;
         layout = SiegePaletteLayout.of(width, height, SiegeCommandPalette.all().size());
 
         search = new EditBox(font, layout.x + 10, layout.searchY, layout.width - 20,
@@ -52,14 +50,20 @@ public final class SiegeCommandPaletteScreen extends Screen {
                 "Escriba una acción o un destino…", "Type an action or destination…")));
         search.setResponder(value -> {
             offset = 0;
+            // Cada consulta empieza por su mejor coincidencia, nunca por una
+            // selección heredada y quizá fuera de la ventana visible.
+            selected = null;
             refresh();
         });
         addRenderableWidget(search);
         setInitialFocus(search);
 
-        addRenderableWidget(new SiegeButton(layout.x + layout.width - 62, 7, 54, 18,
+        SiegeButton close = addRenderableWidget(new SiegeButton(layout.x + layout.width - 62, 7, 54, 18,
                 Component.literal(label("CERRAR", "CLOSE")), b -> onClose(), SiegeTheme.RED)
                 .withIcon("back").setCompactCenter(true).withShortcut("Esc"));
+        close.setTooltip(Tooltip.create(Component.literal(label(
+                "Cierra la paleta sin ejecutar la acción seleccionada.",
+                "Close the palette without running the selected action."))));
 
         for (int i = 0; i < ROWS; i++) {
             int slot = i;
@@ -75,7 +79,9 @@ public final class SiegeCommandPaletteScreen extends Screen {
 
     private void refresh() {
         if (search == null) return;
-        int cap = Math.min(ROWS + 4, Math.max(ROWS, layout == null ? ROWS : layout.visibleRows + 4));
+        // Conserva todas las coincidencias: el desplazamiento y el teclado
+        // ya gestionan la lista completa; recortar aquí ocultaba acciones sin aviso.
+        int cap = SiegeCommandPalette.all().size();
         visible.clear();
         visible.addAll(SiegeCommandPalette.search(search.getValue(), spanish(), cap));
         if (selected == null || visible.stream().noneMatch(c -> c.id().equals(selected.id()))) {
@@ -102,10 +108,26 @@ public final class SiegeCommandPaletteScreen extends Screen {
                     command.title(spanish()) + "  ·  " + command.group().label(spanish()),
                     layout.width - 34)));
             row.setSelected(selected != null && selected.id().equals(command.id()));
+            row.withBadge(command.kind() == SiegeCommandPalette.Kind.TOGGLE
+                    ? toggleBadge(command.id()) : "");
+            // El detalle sigue visible para la selección; el tooltip permite
+            // inspeccionar otras coincidencias sin cambiar el foco ni ejecutar.
+            row.setTooltip(Tooltip.create(Component.literal(command.detail(spanish()))));
         }
         rows.stream().filter(row -> row.visible).findFirst().ifPresent(row -> {
             if (children().contains(search)) setInitialFocus(search);
         });
+    }
+
+    private String toggleBadge(String id) {
+        boolean enabled = switch (id) {
+            case "music-toggle" -> SiegeConfig.music;
+            case "contrast-toggle" -> SiegeConfig.highContrast;
+            case "auto-contrast-toggle" -> SiegeConfig.autoContrast;
+            case "flashes-toggle" -> SiegeConfig.reduceFlashes;
+            default -> false;
+        };
+        return label(enabled ? "SÍ" : "NO", enabled ? "ON" : "OFF");
     }
 
     private void select(int slot) {
@@ -143,14 +165,6 @@ public final class SiegeCommandPaletteScreen extends Screen {
                     SiegeConfig.reduceFlashes = !SiegeConfig.reduceFlashes;
                     SiegeConfig.save();
                 }
-                case "keys-toggle" -> {
-                    SiegeConfig.keyHints = !SiegeConfig.keyHints;
-                    SiegeConfig.save();
-                }
-                case "typesearch-toggle" -> {
-                    SiegeConfig.typeToSearch = !SiegeConfig.typeToSearch;
-                    SiegeConfig.save();
-                }
                 default -> { }
             }
             // Un interruptor no cambia de pantalla: la paleta se queda abierta
@@ -178,7 +192,7 @@ public final class SiegeCommandPaletteScreen extends Screen {
             case "copypaste" -> new SiegeCopyPasteScreen(parent);
             case "settings" -> new SiegeSettingsScreen(parent);
             case "diagnostics" -> new SiegeDiagnosticsScreen(parent);
-            case "command" -> new SiegeSystemScreen(parent, SiegeSystemScreen.Area.PROFILES);
+            case "command" -> new SiegeSystemScreen(parent, SiegeSystemScreen.Area.ACTIONS);
             default -> null;
         };
         if (target != null) minecraft.setScreen(target);
@@ -198,7 +212,11 @@ public final class SiegeCommandPaletteScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        int slots = layout == null ? ROWS : Math.max(1, layout.visibleRows);
+        if (layout == null || mouseX < layout.x || mouseX >= layout.x + layout.width
+                || mouseY < layout.y || mouseY >= layout.y + layout.height) {
+            return super.mouseScrolled(mouseX, mouseY, delta);
+        }
+        int slots = Math.max(1, layout.visibleRows);
         int max = Math.max(0, visible.size() - slots);
         offset = Math.max(0, Math.min(max, offset - (int) Math.signum(delta)));
         refreshRows();
@@ -210,16 +228,9 @@ public final class SiegeCommandPaletteScreen extends Screen {
      * y Esc cierra. Con el buscador enfocado las letras siguen siendo del texto.
      */
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
-    private SiegeKeyHints.Keys keys() {
-        return new SiegeKeyHints.Keys()
-                .add("↑ ↓ / J K", label("recorrer comandos", "move through commands"))
-                .add("Enter", label("ejecutar el comando", "run the command"))
-                .add("Esc", label("cerrar la paleta", "close the palette"))
-                .add("F1", label("ver esta ayuda", "show this help"));
-    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (SiegeKeyHints.handle(keyCode)) return true;
+
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
             onClose();
             return true;
@@ -265,24 +276,30 @@ public final class SiegeCommandPaletteScreen extends Screen {
         g.drawString(font, hint, layout.x + layout.width - font.width(hint) - 10, layout.y + 8,
                 SiegeTheme.CYAN, false);
 
-        g.drawString(font, label("ACCIÓN", "ACTION"), layout.x + 10,
-                layout.searchY + SiegePaletteLayout.SEARCH_HEIGHT + 1, SiegeTheme.MUTED, false);
+        int metaY = layout.searchY + SiegePaletteLayout.SEARCH_HEIGHT + 1;
+        String resultRange = visible.isEmpty() ? "0 / 0"
+                : (offset + 1) + "–" + Math.min(visible.size(), offset + layout.visibleRows)
+                        + " / " + visible.size();
+        int rangeX = layout.x + layout.width - 10 - font.width(resultRange);
+        String sectionLabel = label("ACCIONES", "ACTIONS");
+        g.drawString(font, fit(sectionLabel, Math.max(1, rangeX - (layout.x + 10) - 8)),
+                layout.x + 10, metaY, SiegeTheme.MUTED, false);
+        g.drawString(font, resultRange, rangeX, metaY, SiegeTheme.CYAN, false);
+        if (!visible.isEmpty() && selected != null) {
+            g.drawString(font, fit(selected.detail(spanish()), layout.width - 20),
+                    layout.x + 10, layout.rowsTop - 11, SiegeTheme.CYAN, false);
+        }
         if (visible.isEmpty()) {
             g.drawString(font, fit(label("Sin acciones que coincidan. Ajuste el término.",
                             "No matching actions. Adjust the term."), layout.width - 20),
                     layout.x + 10, layout.rowsTop + 2, SiegeTheme.MUTED, false);
         }
         super.render(g, mouseX, mouseY, partialTick);
-        SiegeKeyHints.markActive("Enter");
-        SiegeKeyHints.renderScreen(this, g, keys(), false);
+
         g.drawString(font, fit(label(
-                        "↑↓ elegir · Enter ejecutar · Esc cerrar",
-                        "↑↓ select · Enter run · Esc close"), layout.width - 20),
+                        "↑↓ elegir · Re/Av Pág o rueda mover · Enter ejecutar · Esc cerrar",
+                        "↑↓ select · PgUp/PgDn or wheel scroll · Enter run · Esc close"), layout.width - 20),
                 layout.x + 10, layout.y + layout.height - 12, SiegeTheme.MUTED, false);
-        if (!compact && selected != null) {
-            g.drawString(font, fit(selected.detail(spanish()), layout.width - 20),
-                    layout.x + 10, layout.y + layout.height - 24, SiegeTheme.CYAN, false);
-        }
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
     }

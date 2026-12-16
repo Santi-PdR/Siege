@@ -113,6 +113,17 @@ public final class MenuAudioEngineTest {
 
         SiegeConfig.musicSource = SiegeConfig.MusicSource.MIX;
         check(SiegeMenuAudio.audibleNames().size() == SiegeMenuAudio.entries().size(), "Names follow audible entries");
+        // A pinned personal track must keep its identity as the filtered list
+        // changes, rather than pinning whichever track happens to reuse its row.
+        SiegeConfig.selectedTrack = bundled;
+        SiegeMenuAudio.setMode(SiegeConfig.MusicSource.PERSONAL_ONLY);
+        check(SiegeConfig.selectedTrack == 0, "Pinned personal song remaps to its personal-only index");
+        SiegeMenuAudio.setMode(SiegeConfig.MusicSource.MIX);
+        check(SiegeConfig.selectedTrack == bundled, "Pinned personal song remaps back to its mixed-playlist index");
+        SiegeConfig.selectedTrack = 0;
+        SiegeMenuAudio.setMode(SiegeConfig.MusicSource.PERSONAL_ONLY);
+        check(SiegeConfig.selectedTrack == -1, "A pin excluded by the new mode falls back to shuffle");
+        SiegeMenuAudio.setMode(SiegeConfig.MusicSource.MIX);
         SiegeMenuAudio.cycleMode();
         check(SiegeConfig.musicSource == SiegeConfig.MusicSource.PERSONAL_ONLY, "Mode cycle is deterministic");
         SiegeMenuAudio.setMode(SiegeConfig.MusicSource.MIX);
