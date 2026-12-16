@@ -67,9 +67,11 @@ assert "public static void render(Screen screen, GuiGraphics graphics) { }" in r
 assert "READINESS" not in status and "PREPARACIÓN" not in status
 assert "Mod Menu" not in "\n".join(p.read_text(encoding="utf-8") for p in CLIENT.glob("*.java"))
 readme = read("README.md")
-assert "La puerta **Operations** se retiró" in readme
-assert "ayuda emergente de **F1**" in readme
-assert "SHA-256 quedan fijados" in readme
+assert "**SIEGE 5.71.0**" in readme
+assert "Ajustes reorganizados" in readme
+assert "SHA-256:" in readme
+assert "La puerta **Operations** se retiró" not in readme
+assert "ayuda emergente de **F1**" not in readme
 assert "que aporta el jugador** (no se incluyen)" not in readme
 
 # The default soundtrack uses SIEGE's bundled Minecraft audio path, independent of optional imports.
