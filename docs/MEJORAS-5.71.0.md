@@ -1,5 +1,7 @@
 # SIEGE 5.71.0 — 27 mejoras concretas de información en Ajustes
 
+**Publicada:** `v5.71.0` · [Descargar el JAR](https://github.com/Santi-PdR/Siege/releases/download/v5.71.0/siege-menu-5.71.0.jar) · [Índice de documentación](README.md)
+
 Esta tanda responde a una pregunta práctica: **¿qué cambia si activo esto?** No cuenta refactorizaciones, seguridad, pruebas ni cambios internos. Cada punto es una explicación bilingüe nueva o sustancialmente más precisa en el control que describe.
 
 ## 27 ayudas contextuales nuevas o precisadas

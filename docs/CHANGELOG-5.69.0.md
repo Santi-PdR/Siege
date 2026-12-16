@@ -1,6 +1,6 @@
 # SIEGE 5.69.0 — respiro en las interfaces
 
-**Estado:** en curso (rama `arena/20949bf6-siege`, pendiente de publicación).
+**Estado:** publicada como parte de la línea 5.71.0. Esta versión se conserva como registro histórico de cambios.
 
 Esta tanda no agrega contenido: corrige el cierre inesperado de la Biblioteca y
 reordena el espacio de las pantallas que quedaban apretadas, empezando por la
@@ -84,14 +84,4 @@ retrato y la franja táctica entren completos a cualquier escala de GUI.
 
 ## Instalación
 
-Pendiente de publicación. Cuando se publique la versión:
-
-```
-bash <(gh api repos/Santi-PdR/Siege/contents/scripts/install-latest.sh --jq .content | base64 -d)
-```
-
-Para probar la rama antes de publicar:
-
-```
-bash scripts/fetch-branch-jar.sh arena/20949bf6-siege ~/Descargas
-```
+Esta revisión quedó incluida en la línea publicada. Para instalar la versión vigente, consulta el enlace y las instrucciones del [README principal](../README.md). Las descargas de ramas de desarrollo se hacen con `scripts/fetch-branch-jar.sh`; requieren una ejecución verde de GitHub Actions.
