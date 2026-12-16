@@ -60,10 +60,16 @@ public final class SiegeUiLayout {
         return panelWidth < 360 ? 2 : 3;
     }
 
-    /** 1.25 settings navigation may use four columns when labels have room. */
+    /**
+     * Columnas de la navegacion de Ajustes.
+     *
+     * 5.67 junta ocho secciones en cinco; con menos etiquetas la rejilla puede
+     * usar cuatro columnas antes sin apretar los textos, y en paneles angostos
+     * tres alcanzan para que no queden dos filas casi vacias.
+     */
     public static int settingsSectionColumns(int panelWidth) {
-        if (panelWidth < 360) return 2;
-        if (panelWidth < 620) return 3;
+        if (panelWidth < 320) return 2;
+        if (panelWidth < 470) return 3;
         return 4;
     }
 

@@ -24,6 +24,8 @@ public final class SiegeAtlasScreen extends Screen {
     private int listX, listY, listW, detailX, detailY, detailW, detailH;
     private int listOffset;
     private int detailOffset;
+    private int totalEntries;
+    private SiegeButton clearSearchButton;
     private boolean compact;
 
     public SiegeAtlasScreen(Screen parent) { this(parent, SiegeAtlasIndex.View.RACES); }
@@ -45,9 +47,11 @@ public final class SiegeAtlasScreen extends Screen {
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 17 : 23));
 
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Vuelve a la biblioteca de referencia.", "Return to the reference library."))));
 
         int tabX = panelX + 10;
         int tabY = panelY + 41;
@@ -65,12 +69,26 @@ public final class SiegeAtlasScreen extends Screen {
             addRenderableWidget(button);
         }
 
-        search = new EditBox(font, panelX + 10, tabY + 25, panelW - 20, 20,
+        search = new EditBox(font, panelX + 10, tabY + 25, panelW - 50, 20,
                 Component.literal(label("Buscar en Atlas", "Search Atlas")));
         search.setHint(Component.literal(label(
                 "Raza, Trial, Executor, reliquia, desfibrilador, Geography Table…",
                 "Race, Trial, Executor, relic, defibrillator, Geography Table…")));
-        search.setResponder(value -> { listOffset = 0; detailOffset = 0; refresh(); });
+        search.setTooltip(Tooltip.create(Component.literal(label(
+                "Busca en títulos, resúmenes y contenido de las cuatro áreas del Atlas.",
+                "Search titles, summaries and article text across all four Atlas areas."))));
+        clearSearchButton = addRenderableWidget(new SiegeButton(panelX + panelW - 32, tabY + 25, 22, 20,
+                Component.literal("×"), b -> { search.setValue(""); setFocused(search); SiegeUiSounds.click(); },
+                SiegeTheme.RED).setCompactCenter(true));
+        clearSearchButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Borra la búsqueda y recupera todos los temas de esta vista.",
+                "Clear the search and restore all topics in this view."))));
+        clearSearchButton.visible = clearSearchButton.active = !search.getValue().isBlank();
+        search.setResponder(value -> {
+            listOffset = 0; detailOffset = 0;
+            if (clearSearchButton != null) clearSearchButton.visible = clearSearchButton.active = !value.isBlank();
+            refresh();
+        });
         addRenderableWidget(search);
 
         int bodyTop = tabY + 52;
@@ -107,6 +125,9 @@ public final class SiegeAtlasScreen extends Screen {
                 Component.literal(label("ABRIR TEMA", "OPEN TOPIC")), b -> openSelected(), SiegeTheme.CYAN)
                 .withIcon("search").setCompactCenter(true);
         openButton.visible = false;
+        openButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre la ficha completa del tema seleccionado.",
+                "Open the selected topic's full entry."))));
         addRenderableWidget(openButton);
         refresh();
     }
@@ -123,6 +144,7 @@ public final class SiegeAtlasScreen extends Screen {
 
     private void refresh() {
         String query = search == null ? "" : search.getValue();
+        totalEntries = SiegeAtlasIndex.entries(view, "", spanish(), 128).size();
         visible = SiegeAtlasIndex.entries(view, query, spanish(), 128);
         int max = Math.max(0, visible.size() - rows.size());
         listOffset = Math.max(0, Math.min(max, listOffset));
@@ -143,6 +165,8 @@ public final class SiegeAtlasScreen extends Screen {
             if (!present) continue;
             SiegeKnowledgeData.Entry entry = visible.get(index);
             button.setMessage(Component.literal(fit(entry.title(spanish()), Math.max(20, listW - 28))));
+            button.setTooltip(Tooltip.create(Component.literal(entry.title(spanish()) + " · "
+                    + entry.domain().label(spanish()) + "\n\n" + entry.summary(spanish()))));
             button.setSelected(selected != null && selected.id().equals(entry.id()));
         }
         if (openButton != null) {
@@ -164,6 +188,100 @@ public final class SiegeAtlasScreen extends Screen {
         if (selected == null) return;
         SiegeUiSounds.confirm();
         minecraft.setScreen(new SiegeKnowledgeFileScreen(this, selected));
+    }
+
+    /**
+     * Teclado: flechas para elegir tema, AvPág/RePág para leer, Enter para abrir.
+     *
+     * La rueda ya movia lista y detalle, pero con el teclado no pasaba nada. Las
+     * flechas cambian de tema (es lo que el jugador espera al ver la lista a la
+     * izquierda) y el desplazamiento del texto largo queda en las teclas de
+     * pagina. Con el buscador enfocado las teclas siguen siendo del texto.
+     */
+    /**
+     * Teclas de la ficha, declaradas una sola vez (5.70).
+     *
+     * El Atlas tenia atajos utiles pero ninguno anunciado: la ayuda los muestra
+     * sin abrir otra ventana y sin depender de tooltips que solo aparecen con el
+     * puntero encima de la zona exacta.
+     */
+
+    /**
+     * Type-ahead search.
+     *
+     * El primer caracter imprimible se lleva el buscador: apuntar al campo y
+     * hacer clic antes de escribir era un paso de mas en todas las listas.
+     */
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (SiegeTypeAhead.typed(this, search, character)) return true;
+        return super.charTyped(character, modifiers);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+
+        if (search != null && search.isFocused()) {
+            // Esc con el buscador en uso devuelve el teclado a la lista sin
+            // borrar lo escrito: el jugador sigue viendo lo que filtro.
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        if (SiegeListKeys.confirm(keyCode)) {
+            openSelected();
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            stepSelection(action == SiegeListKeys.Action.NEXT ? 1 : -1);
+            return true;
+        }
+        if (action == SiegeListKeys.Action.FIRST || action == SiegeListKeys.Action.LAST) {
+            // 5.70: Inicio/Fin llevan a la primera y a la ultima entrada; antes
+            // saltaban de a una pantalla de lista y nunca llegaban al extremo.
+            // Inicio y Fin van al primer y al ultimo tema: antes saltaban de a una
+            // pantalla de lista y en un indice largo nunca llegaban al extremo.
+            selectAt(action == SiegeListKeys.Action.FIRST ? 0 : visible.size() - 1);
+            return true;
+        }
+        int maxY = detailY + detailH - (openButton != null && openButton.visible ? 28 : 8);
+        int visibleLines = Math.max(1, (maxY - (detailY + 38)) / (font.lineHeight + 2));
+        detailOffset = SiegeListKeys.applyLines(detailOffset, detailLines() - visibleLines, action, visibleLines);
+        return true;
+    }
+
+    /** Cuantas lineas ocupa el detalle elegido, con el mismo corte que el dibujo. */
+    private int detailLines() {
+        if (selected == null) return 0;
+        int textW = Math.max(40, detailW - 16);
+        String text = selected.summary(spanish()) + "\n\n" + selected.body(spanish());
+        int total = 0;
+        for (String paragraph : text.split("\\n", -1)) {
+            total += paragraph.isEmpty() ? 1 : Math.max(1, font.split(Component.literal(paragraph), textW).size());
+        }
+        return total;
+    }
+
+    /** Mueve la seleccion y mantiene la fila elegida a la vista. */
+    /** Selecciona la entrada en la posicion dada y la deja a la vista. */
+    private void selectAt(int index) {
+        if (visible.isEmpty()) return;
+        int target = Math.max(0, Math.min(visible.size() - 1, index));
+        listOffset = SiegeListKeys.reveal(listOffset, target, rows.size());
+        select(target - listOffset);
+    }
+
+    private void stepSelection(int delta) {
+        if (visible.isEmpty()) return;
+        int current = Math.max(0, visible.indexOf(selected));
+        int next = Math.max(0, Math.min(visible.size() - 1, current + delta));
+        if (next == current && selected != null) return;
+        listOffset = SiegeListKeys.reveal(listOffset, next, rows.size());
+        select(next - listOffset);
     }
 
     @Override
@@ -193,12 +311,15 @@ public final class SiegeAtlasScreen extends Screen {
         g.drawString(font, fit(title, panelW - 24), x, panelY + 9, SiegeTheme.INK, false);
         g.drawString(font, fit(SiegeAtlasIndex.description(view, spanish()), panelW - 24),
                 x, panelY + 21, SiegeTheme.MUTED, false);
-        g.drawString(font, SiegeAtlasIndex.label(view, spanish()), x, panelY + 32, tabAccent(view), false);
+        String count = visible.size() + "/" + totalEntries + " " + label("TEMAS", "TOPICS");
+        String scope = SiegeAtlasIndex.label(view, spanish()) + " · " + count;
+        g.drawString(font, fit(scope, panelW - 24), x, panelY + 32, tabAccent(view), false);
 
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, rows.size() * 22 + 6, SiegeTheme.GOLD);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, tabAccent(view));
         if (visible.isEmpty()) {
-            g.drawString(font, label("No hay información que coincida.", "No matching information."),
+            g.drawString(font, fit(label("Sin coincidencias en este índice. Ajuste el término de búsqueda.",
+                            "No matches in this index. Adjust the search term."), Math.max(20, listW - 14)),
                     listX + 7, listY + 7, SiegeTheme.MUTED, false);
         }
         renderDetail(g);
@@ -211,11 +332,12 @@ public final class SiegeAtlasScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
+
     }
 
     private void renderDetail(GuiGraphics g) {
         if (selected == null) {
-            g.drawString(font, label("Elegí un tema del Atlas.", "Choose an Atlas topic."),
+            g.drawString(font, label("Ningún tema del Atlas seleccionado.", "No Atlas topic selected."),
                     detailX + 8, detailY + 8, SiegeTheme.MUTED, false);
             return;
         }
@@ -267,13 +389,10 @@ public final class SiegeAtlasScreen extends Screen {
         };
     }
 
-    private String fit(String value, int pixels) {
-        if (value == null || pixels <= 0) return "";
-        if (font.width(value) <= pixels) return value;
-        if (pixels <= font.width("…")) return font.plainSubstrByWidth(value, pixels);
-        return font.plainSubstrByWidth(value, pixels - font.width("…")) + "…";
-    }
-    private boolean spanish() { return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_"); }
-    private String label(String es, String en) { return spanish() ? es : en; }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
     @Override public void onClose() { minecraft.setScreen(parent); }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

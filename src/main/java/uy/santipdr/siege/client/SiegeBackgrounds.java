@@ -24,10 +24,24 @@ public final class SiegeBackgrounds {
         return Math.min(requested, sceneMs() / 2L);
     }
 
+    // Slots are stable for the whole scene duration, but several callers ask per
+    // frame (renderer, chrome, labels). One-slot memo per query removes the
+    // repeated shuffle math without ever showing a stale scene.
+    private static long memoSlot = Long.MIN_VALUE;
+    private static long memoDuration = -1L;
+    private static int memoIndex = -1;
+
     public static int currentIndex(long now) {
         if (SiegeConfig.selectedScene >= 0) return Math.floorMod(SiegeConfig.selectedScene, SCENES.size());
-        long sceneMs = sceneMs();
-        return SiegeConfig.animatedBackgrounds ? rotationIndex(Math.floorDiv(now, sceneMs)) : 0;
+        long duration = sceneMs();
+        if (!SiegeConfig.animatedBackgrounds) return 0;
+        long slot = Math.floorDiv(now, duration);
+        if (memoIndex >= 0 && slot == memoSlot && duration == memoDuration) return memoIndex;
+        int index = rotationIndex(slot);
+        memoSlot = slot;
+        memoDuration = duration;
+        memoIndex = index;
+        return index;
     }
 
     public static int nextIndex(long now) {

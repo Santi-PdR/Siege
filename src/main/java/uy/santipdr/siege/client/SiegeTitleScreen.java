@@ -1,8 +1,6 @@
 package uy.santipdr.siege.client;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
@@ -35,6 +33,7 @@ public final class SiegeTitleScreen extends Screen {
     private boolean previewReading;
     private long previewCycleStartedAt;
     private SiegeButton musicButton;
+    private String musicTooltipState;
 
     public SiegeTitleScreen() {
         super(Component.literal("Eternal Craft: SIEGE"));
@@ -44,53 +43,97 @@ public final class SiegeTitleScreen extends Screen {
     protected void init() {
         SiegeUiSounds.resetHover();
         boolean compact = SiegeUiLayout.compactTitle(width, height);
-        double guiScale = minecraft.getWindow().getGuiScale();
-        boolean scaleThree = guiScale >= 2.75D && guiScale < 3.75D && !compact;
         int margin = compact ? 9 : Math.max(14, width / 55);
-        menuWidth = scaleThree
-                ? Math.min(218, Math.max(198, width / 5))
-                : Math.min(compact ? 176 : 212, Math.max(138, width / (compact ? 2 : 5)));
-        menuWidth = Math.min(menuWidth, width - margin * 2);
-        int buttonHeight = compact ? 18 : scaleThree ? 23 : 22;
-        int gap = compact ? 3 : scaleThree ? 5 : 5;
-        int totalHeight = buttonHeight * 5 + gap * 4;
-        menuX = margin;
+        // One geometry source for every row: no post-hoc listener surgery.
+        SiegeMainMenu.Layout layout = SiegeMainMenu.layout(width, height, margin, compact);
+        menuX = layout.x();
+        menuWidth = layout.width();
+        menuTop = layout.top();
+        menuBottom = layout.bottom();
 
-        int desiredTop = compact ? 72 : 112;
-        menuTop = desiredTop;
-        menuTop = Math.min(menuTop, Math.max(50, height - totalHeight - 14));
-        menuBottom = menuTop + totalHeight;
-
-        int y = menuTop;
-        SiegeButton deployment = addRenderableWidget(command(menuX, y, menuWidth, buttonHeight, "siege.menu.deployment",
-                b -> minecraft.setScreen(new SiegeMultiplayerScreen(this))));
-        setInitialFocus(deployment);
-        addRenderableWidget(command(menuX, y += buttonHeight + gap, menuWidth, buttonHeight, "siege.menu.intel",
-                b -> minecraft.setScreen(new IntelScreenV3(this))));
-        addRenderableWidget(command(menuX, y += buttonHeight + gap, menuWidth, buttonHeight, "siege.menu.armory",
-                b -> minecraft.setScreen(new OptionsScreen(this, minecraft.options))));
-        addRenderableWidget(command(menuX, y += buttonHeight + gap, menuWidth, buttonHeight, "siege.menu.settings",
-                b -> minecraft.setScreen(new SiegeSettingsScreen(this))));
-        addRenderableWidget(command(menuX, y += buttonHeight + gap, menuWidth, buttonHeight, "siege.menu.quit",
-                b -> requestQuit()));
+        SiegeButton first = null;
+        for (SiegeMainMenu.Slot slot : layout.slots()) {
+            SiegeButton button = addRenderableWidget(menuButton(slot, compact));
+            if (first == null) first = button;
+        }
+        if (first != null) setInitialFocus(first);
 
         int trackWidth = compact ? 88 : 100;
         int musicY = SiegeUiLayout.musicButtonY(height, compact);
         musicButton = addRenderableWidget(new SiegeButton(width - trackWidth - 9, musicY, trackWidth, compact ? 18 : 20,
                 Component.literal(musicButtonLabel()), b -> changeTrack(), 0xFFD64B4B).setCompactCenter(true).withIcon("music"));
-
+        musicTooltipState = null;
+        refreshMusicTooltip();
     }
 
-    private SiegeButton command(int x, int y, int width, int height, String key, Button.OnPress press) {
-        return new SiegeButton(x, y, width, height, Component.translatable(key), button -> {
-            SiegeUiSounds.click();
-            press.onPress(button);
-        }, 0xFFE54852).setMainMenuStyle(true).withIcon(switch (key) {
-            case "siege.menu.deployment" -> "connect";
-            case "siege.menu.intel" -> "intel";
-            case "siege.menu.settings", "siege.menu.armory" -> "settings";
-            default -> "";
-        });
+    /** Builds one home button from the shared menu table. */
+    private SiegeButton menuButton(SiegeMainMenu.Slot slot, boolean compact) {
+        SiegeMainMenu.Item item = slot.item();
+        String text = SiegeMainMenu.labelFor(item, slot.width(), spanish(), value -> font.width(value));
+        SiegeButton button = new SiegeButton(slot.x(), slot.y(), slot.width(), slot.height(),
+                Component.literal(text), b -> {
+                    SiegeUiSounds.click();
+                    openMenuAction(item.action());
+                }, item.accent()).setMainMenuStyle(true).setCompactCenter(true).withIcon(item.icon())
+                // El numero de la fila se ve en el boton: es la tecla que la abre.
+                .withShortcut(compact ? "" : SiegeMainMenu.rowNumber(item));
+        button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.literal(menuHint(item.action(), compact))));
+        return button;
+    }
+
+    /** The only place where a home action turns into a screen. */
+    private void openMenuAction(SiegeMainMenu.Action action) {
+        switch (action) {
+            case BRIEFING -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideData.Category.BRIEFING));
+            case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
+            case MINECRAFT_SETTINGS -> minecraft.setScreen(new net.minecraft.client.gui.screens.OptionsScreen(this, minecraft.options));
+            case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
+            case LIBRARY -> minecraft.setScreen(new SiegeGuideScreen(this));
+            case COPYPE -> minecraft.setScreen(new SiegeCopyPasteScreen(this));
+            case SETTINGS -> minecraft.setScreen(new SiegeSettingsScreen(this));
+            case QUIT -> requestQuit();
+        }
+    }
+
+    /**
+     * Despliegue es la interfaz principal: el subtitulo dice el destino y su
+     * estado ahora mismo, no una descripcion generica. Sin destino guardado lo
+     * dice en vez de inventar un servidor.
+     */
+    private String deploymentHint() {
+        // El cliente expone el ultimo servidor elegido mientras no haya una
+        // conexion activa; es el destino probable del siguiente despliegue.
+        net.minecraft.client.multiplayer.ServerData last = minecraft == null ? null : minecraft.getCurrentServer();
+        if (last == null) {
+            return label("Sin destino registrado · abrir despliegue",
+                    "No target recorded · open deployment");
+        }
+        String destination = last.name == null || last.name.isBlank() ? last.ip : last.name;
+        if (destination == null || destination.isBlank()) destination = label("DESTINO", "TARGET");
+        return destination + "  ·  " + SiegeDeploymentStatus.label(last, spanish());
+    }
+
+    private String menuHint(SiegeMainMenu.Action action, boolean compact) {
+        return switch (action) {
+            case BRIEFING -> label("Entrada al frente: lo esencial antes de sistemas peligrosos.",
+                    "Front entry: the essentials before dangerous systems.");
+            case DEPLOYMENT -> deploymentHint();
+            case MINECRAFT_SETTINGS -> label("Configuración original de Minecraft.",
+                    "Minecraft settings.");
+            case INTEL -> label("Dossiers de unidades, avanzados, tanques, jefes, élites y super-unidades.",
+                    "Dossiers for units, advanced, tanks, bosses, elites and super-units.");
+            case LIBRARY -> label("Entrada, archivo, dificultad, crónicas, inspiración y objetos.",
+                    "Entry, archive, difficulty, chronicles, inspiration and items.");
+            case COPYPE -> label("CopyPasteMod: textos guardados y atados a cualquier tecla.",
+                    "CopyPasteMod: save text and bind it to any key.");
+            case SETTINGS -> compact
+                    ? label("Apariencia, audio, lectura, atajos y sistema.",
+                            "Appearance, audio, reading, hotkeys and system.")
+                    : label("Un único centro: presentación y fondos, audio, lectura y accesibilidad, atajos y sistema.",
+                            "One center: presentation and scenes, audio, reading and accessibility, hotkeys and system.");
+            case QUIT -> label("Cierra Minecraft.", "Closes Minecraft.");
+        };
     }
 
     @Override
@@ -114,14 +157,21 @@ public final class SiegeTitleScreen extends Screen {
             previewReading = false;
         }
         renderTrackAnnouncement(graphics, compact);
+        // 5.70: la portada avisa lo que se olvida (audio silenciado, fallos de la
+        // sesion). El resto del estado vive en el chip de abajo y no compite con
+        // el arte del fondo.
+        renderAlertChip(graphics, compact);
         String musicLabel = musicButtonLabel();
-        if (musicButton != null && !musicButton.getMessage().getString().equals(musicLabel))
+        if (musicButton != null && !musicButton.getMessage().getString().equals(musicLabel)) {
             musicButton.setMessage(Component.literal(musicLabel));
+            refreshMusicTooltip();
+        }
 
         // The shared menu chrome owns the single, live build label.
 
         super.render(graphics, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
+
     }
 
     private void renderTitle(GuiGraphics g, boolean compact, int panelRight) {
@@ -184,9 +234,28 @@ public final class SiegeTitleScreen extends Screen {
         g.fill(center - 12, dividerY, center + 12, dividerY + 2, 0xFFE54852);
     }
 
+    /**
+     * Aviso de estado que la portada no mostraba: audio silenciado o fallos.
+     *
+     * Van arriba, sobre la banda del titulo, porque son las dos cosas que el
+     * jugador nota como "no suena" o "algo se rompio" y no tenia donde leerlas.
+     */
+    private void renderAlertChip(GuiGraphics g, boolean compact) {
+        String alert = SiegeStatusLine.alert(spanish(), SiegeCommandStrip.fields());
+        if (alert == null || alert.isBlank()) return;
+        int w = Math.min(Math.max(120, width - 20), font.width(alert) + 18);
+        // Se apoya en el borde derecho de la ventana: el menu vive a la izquierda
+        // y la ficha de Intel a la derecha, asi que el aviso no tapa ninguno.
+        int x = width - w - 8;
+        if (x < 6) x = 6;
+        int y = compact ? 4 : 6;
+        g.fill(x, y, x + w, y + 13, 0xE60B0D10);
+        g.fill(x, y, x + 2, y + 13, SiegeTheme.ORANGE);
+        g.drawString(font, SiegeTextFit.cutPlain(alert, w - 12), x + 7, y + 3, 0xFFE9D2A6, false);
+    }
+
     private void renderTrackAnnouncement(GuiGraphics g, boolean compact) {
         if (!SiegeConfig.trackAnnouncements) return;
-        if (compact) return;
         long age = SiegeMusic.trackAnnouncementAgeMs();
         if (age < 0L) return;
 
@@ -194,7 +263,7 @@ public final class SiegeTitleScreen extends Screen {
         long fadeStart = Math.max(0L, noticeDuration - 1_700L);
         int alpha = age <= fadeStart ? 255 : Math.max(0, 255 - (int) ((age - fadeStart) * 255L / Math.max(1L, noticeDuration - fadeStart)));
         int boxWidth = menuWidth;
-        int boxHeight = 34;
+        int boxHeight = compact ? 30 : 34;
         int x = menuX;
         int y = menuBottom + 8;
         // Keep music clear of the centered title, right-hand dossiers and footer.
@@ -205,7 +274,7 @@ public final class SiegeTitleScreen extends Screen {
 
         String rec = "● REC";
         g.drawString(font, rec, x + 8, y + 6, (alpha << 24) | 0x00FF5555, false);
-        String track = font.plainSubstrByWidth(SiegeMusic.currentTrackName(), boxWidth - 16);
+        String track = SiegeTextFit.cutPlain(SiegeMusic.currentTrackName(), boxWidth - 16);
         g.drawString(font, track, x + 8, y + (compact ? 17 : 20), (alpha << 24) | 0x00F4D36A, false);
 
         int progress = Math.min(boxWidth - 4, Math.max(0,
@@ -290,23 +359,23 @@ public final class SiegeTitleScreen extends Screen {
         String rightLabel = showOpen ? label("ABRIR EXPEDIENTE ↗", "OPEN DOSSIER ↗") : SiegeConfig.showIntelState ? intelStateLabel() : "";
         int reserved = rightLabel.isEmpty() ? 0 : Math.min(font.width(rightLabel), showOpen ? w / 2 : w / 3) + 8;
         int headerWidth = Math.max(1, w - 18 - reserved);
-        g.drawString(font, font.plainSubstrByWidth(header, headerWidth), x + 9, y + 7, 0xFF9EA9B0, false);
+        g.drawString(font, SiegeTextFit.cutPlain(header, headerWidth), x + 9, y + 7, 0xFF9EA9B0, false);
         if (cardHot && mouseY < y + h - 18) {
             String open = label("ABRIR EXPEDIENTE ↗", "OPEN DOSSIER ↗");
-            open = font.plainSubstrByWidth(open, Math.max(40, w / 2));
+            open = SiegeTextFit.cutPlain(open, Math.max(40, w / 2));
             g.drawString(font, open, x + w - 9 - font.width(open), y + 7, 0xFF7FC7D9, false);
         } else if (SiegeConfig.showIntelState) {
             String state = intelStateLabel();
-            state = font.plainSubstrByWidth(state, Math.max(38, w / 3));
+            state = SiegeTextFit.cutPlain(state, Math.max(38, w / 3));
             g.drawString(font, state, x + w - 9 - font.width(state), y + 7,
                     previewReading ? 0xFFF4D36A : 0xFF71828C, false);
         }
-        g.drawString(font, font.plainSubstrByWidth(entry.name(), w - 18), x + 9, y + 29, 0xFFF1EEE8, false);
+        g.drawString(font, SiegeTextFit.cutPlain(entry.name(), w - 18), x + 9, y + 29, 0xFFF1EEE8, false);
 
         String threat = entry.threat() > 0 ? entry.threat() + "/5" : label("SIN DATOS", "NO DATA");
         String meta = label("AMENAZA ", "THREAT ") + threat + "  //  HP " + entry.hp();
         if (!"N/D".equals(entry.defense())) meta += "  DEF " + entry.defense();
-        g.drawString(font, font.plainSubstrByWidth(meta, w - 18), x + 9, y + 41, accent, false);
+        g.drawString(font, SiegeTextFit.cutPlain(meta, w - 18), x + 9, y + 41, accent, false);
 
         int textY = y + 54;
         int footerY = y + h - 12;
@@ -328,7 +397,7 @@ public final class SiegeTitleScreen extends Screen {
             int progressWidth = Math.round((w - 8) * intelCycleProgress());
             if (progressWidth > 0) g.fill(x + 4, y + h - 3, x + 4 + progressWidth, y + h - 2, 0xAA55BFD9);
         }
-        g.drawString(font, font.plainSubstrByWidth(footer, w - 18), x + 9, footerY, 0xFF7FC7D9, false);
+        g.drawString(font, SiegeTextFit.cutPlain(footer, w - 18), x + 9, footerY, 0xFF7FC7D9, false);
     }
 
     private String previewSummary(IntelEntry entry) {
@@ -414,6 +483,23 @@ public final class SiegeTitleScreen extends Screen {
         SiegeUiSounds.nextTrack();
         SiegeMusic.nextTrack();
         if (musicButton != null) musicButton.setMessage(Component.literal(musicButtonLabel()));
+        refreshMusicTooltip();
+    }
+
+    private void refreshMusicTooltip() {
+        if (musicButton == null) return;
+        String tooltip = musicButtonTooltip();
+        if (tooltip.equals(musicTooltipState)) return;
+        musicTooltipState = tooltip;
+        musicButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(tooltip)));
+    }
+
+    private String musicButtonTooltip() {
+        String current = SiegeMusic.currentTrackName();
+        return label("Avanza a la siguiente pista de la música de menú.",
+                "Advance to the next menu music track.")
+                + "\n" + label("Reproduciendo: ", "Now playing: ")
+                + (current == null || current.isBlank() ? label("Sin pista", "No track") : current);
     }
 
     private String musicButtonLabel() {
@@ -546,21 +632,22 @@ public final class SiegeTitleScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-
-    private String label(String es, String en) {
-        return spanish() ? es : en;
-    }
-
     @Override
     public boolean isPauseScreen() {
         return false;
     }
 
+    /**
+     * Teclas de la portada, declaradas una sola vez (5.70).
+     *
+     * Las siete puertas se abren con el teclado: Tab ya recorria los botones,
+     * pero nadie lo sabia, y cambiar la ficha de Intel obligaba a apuntar a las
+     * flechitas de la esquina.
+     */
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+
         if (previewX >= 0 && keyCode == GLFW.GLFW_KEY_LEFT) {
             stepIntelPreview(-1);
             return true;
@@ -573,6 +660,20 @@ public final class SiegeTitleScreen extends Screen {
             minecraft.setScreen(new SelectWorldScreen(this));
             return true;
         }
+        // Numero de fila: la puerta se abre sin mirar donde quedo el puntero.
+        if (keyCode >= GLFW.GLFW_KEY_1 && keyCode <= GLFW.GLFW_KEY_6
+                && (modifiers & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_ALT)) == 0) {
+            SiegeMainMenu.Item first = SiegeMainMenu.firstOfRow(keyCode - GLFW.GLFW_KEY_1);
+            if (first != null) {
+                SiegeUiSounds.click();
+                openMenuAction(first.action());
+                return true;
+            }
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

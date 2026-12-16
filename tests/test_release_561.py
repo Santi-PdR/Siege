@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Durable SIEGE 5.61 scene-intelligence contracts for later 5.x releases."""
+"""Durable SIEGE 5.61 scene-intelligence contracts."""
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,7 +49,8 @@ assert "SiegeBackgrounds.sourceTag(scene, spanish())" in MEDIA
 assert "SiegeBackgrounds.rotationDetail(spanish(), now)" in MEDIA
 assert "SiegeBackgrounds.sourceTag(index, spanish)" in RUNTIME
 assert "SiegeBackgrounds.nextIndex(now)" in RUNTIME
-assert 'case VISUALS -> label("FONDOS", "VISUALS")' in MEDIA
+# 5.67: la seccion se llama VISUALES (fondos + galeria en la misma vista).
+assert 'case VISUALS -> label("VISUALES", "VISUALS")' in MEDIA
 
 # Player-facing version labels must never freeze at an older 5.x release.
 assert '"BRIEFING // " + SiegeRuntimeStatus.version()' in BRIEFING
@@ -61,11 +60,8 @@ assert "BRIEFING 5.40" not in BRIEFING
 assert '"tempest_jutcherson"' in EASTER
 assert '"tempest_jutcherson"' not in CATALOG
 
-# CI executes this durable gate. While the workflow still has the 5.61 entry point,
-# later minor releases chain their own release gate from here as well.
+# CI runs this durable historical gate directly; current interface contracts have
+# their own focused gate and do not inherit superseded release-era expectations.
 assert "python3 tests/test_release_561.py" in WORKFLOW
 
 print("Durable SIEGE 5.61 scene provenance, next-scene state and dynamic Briefing contracts passed")
-
-if (major, minor, patch) >= (5, 62, 0):
-    subprocess.run([sys.executable, str(ROOT / "tests/test_release_562.py")], check=True)

@@ -16,8 +16,18 @@ public class SiegeButton extends Button {
     private final int accent;
     private String icon = "";
     private String badge = "";
+    /** Tecla que activa el boton, dibujada como pista en el borde (5.70). */
+    private String shortcut = "";
     private String faceLabel;
     public SiegeButton withBadge(String value) { badge = value == null ? "" : value; return this; }
+
+    /**
+     * Tecla que hace lo mismo que este boton.
+     *
+     * No reemplaza la insignia de estado: se dibuja en el borde derecho del
+     * boton, en letra chica, para que el atajo se descubra sin abrir la ayuda.
+     */
+    public SiegeButton withShortcut(String value) { shortcut = value == null ? "" : value; return this; }
     public SiegeButton withFaceLabel(String value) { faceLabel = value; return this; }
 
     private boolean selected;
@@ -156,6 +166,17 @@ public class SiegeButton extends Button {
         if (selected && badge.isEmpty() && w > 40 && h >= 13)
             SiegeTheme.icon(g, x + w - 13, y + (h - 9) / 2, "check", active ? accent : SiegeTheme.MUTED);
 
+        // La pista de tecla vive en el borde superior derecho, fuera del texto:
+        // si no entra, no se dibuja en vez de pisar la etiqueta.
+        if (!shortcut.isEmpty() && h >= 13 && w > 44) {
+            String hint = fit(font, shortcut, Math.max(8, w / 3));
+            int hx = x + w - 6 - font.width(hint);
+            if (hx > x + 10) {
+                g.fill(hx - 3, y + 2, hx + font.width(hint) + 2, y + 3 + font.lineHeight, 0x8C0C0F12);
+                g.drawString(font, hint, hx, y + 3, hot ? SiegeTheme.FOCUS : 0xFF7E878E, false);
+            }
+        }
+
         if (focused) SiegeTheme.focusCorners(g, x, y, w, h, SiegeTheme.FOCUS);
         else if (fullHoverFrame && hot) SiegeTheme.focusCorners(g, x, y, w, h, edge);
 
@@ -284,12 +305,7 @@ public class SiegeButton extends Button {
     }
 
     private static String fit(Font font, String value, int width) {
-        if (font.width(value) <= width) return value;
-        String ellipsis = "…";
-        if (width < font.width(ellipsis)) return font.plainSubstrByWidth(value, Math.max(0, width));
-        int target = Math.max(0, width - font.width(ellipsis));
-        String clipped = font.plainSubstrByWidth(value, target);
-        return clipped + ellipsis;
+        return SiegeTextFit.cut(font, value, width);
     }
 
     /** Vanilla's Button would add its own click sound; SIEGE callbacks own audio. */

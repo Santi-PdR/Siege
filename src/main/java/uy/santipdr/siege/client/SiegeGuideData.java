@@ -6,9 +6,10 @@ import java.util.List;
 public final class SiegeGuideData {
     private SiegeGuideData() { }
     public enum Category {
-        ITEMS("OBJETOS", "ITEMS"), LORE("LORE", "LORE"), OPERATIONS("OPERACIONES", "OPERATIONS"),
+        BRIEFING("ENTRADA", "ENTRY"),
+        LORE("LORE", "LORE"),
         DIFFICULTY("DIFICULTAD", "DIFFICULTY"), CHRONICLES("CRÓNICAS", "CHRONICLES"),
-        INSPIRATIONS("INSPIRACIÓN", "INSPIRATION");
+        INSPIRATIONS("INSPIRACIÓN", "INSPIRATION"), ITEMS("OBJETOS", "ITEMS");
         private final String es, en;
         Category(String es, String en) { this.es = es; this.en = en; }
         public String title(boolean spanish) { return spanish ? es : en; }
@@ -75,17 +76,17 @@ public final class SiegeGuideData {
             + "\n\nNAVAL LIMITATION\nDespite access to the southern seas, they lack a significant navy: these waters stay frozen for most of the year and are available only in the warm summer months."),
         text("stronghold", Category.LORE, "Stronghold 5-5", "Stronghold 5-5",
             "TU EQUIPO\nStronghold 5-5 se encuentra varado entre islas, ciudades, salares y zonas metropolitanas. Debe defenderse de hordas con armamento moderno en un apocalipsis de guerra, bandos, raids y caos."
-            + "\n\nSUPERVIVENCIA\nAdaptá tus armas, perfeccioná tus tácticas y protegé a tus compañeros. El protocolo de Stronghold contempla suministros de supervivencia y recuperación de aliados abatidos. No esperes nada fácil.",
+            + "\n\nSUPERVIVENCIA\nLas armas se adaptan, las tácticas se perfeccionan y los compañeros se protegen. El protocolo de Stronghold contempla suministros de supervivencia y recuperación de aliados abatidos. No esperes nada fácil.",
             "YOUR TEAM\nStronghold 5-5 is stranded across islands, cities, salt flats and metropolitan areas. It must face hordes using modern weapons in an apocalypse of war, factions, raids and chaos."
             + "\n\nSURVIVAL\nAdapt your weapons, refine your tactics and protect your teammates. Stronghold protocol provides survival supplies and recovery of fallen allies. Do not expect an easy fight."),
         text("server-rules", Category.LORE, "Vidas y condiciones del servidor", "Lives and server conditions",
             "VIDAS\nContás con vidas: no las malgastes. La cantidad asignada depende del operativo."
-            + "\n\nCIVILIZACIONES\nPodés crear tu propio país y civilización. Dominia sigue siendo el país de origen descrito por la introducción."
+            + "\n\nCIVILIZACIONES\nEl jugador puede crear su propio país y civilización. Dominia sigue siendo el país de origen descrito por la introducción."
             + "\n\nPROTOCOLO DIMENSIONAL\nEl End y el Nether permanecen clausurados por orden operativa. Forge 1.20.1 es la plataforma confirmada para el despliegue.",
             "LIVES\nYou have limited lives: do not waste them. The assigned count depends on the operation."
             + "\n\nCIVILISATIONS\nYou can create your own country and civilisation. Dominia remains the origin country described in the introduction."
             + "\n\nDIMENSIONAL PROTOCOL\nThe End and Nether remain sealed by operational order. Forge 1.20.1 is the confirmed deployment platform."),
-        text("core-ai", Category.OPERATIONS, "El Núcleo", "The Core",
+        text("core-ai", Category.BRIEFING, "El Núcleo", "The Core",
             "ESTADO\nEl Núcleo es la inteligencia artificial reactiva que volvió a intervenir en el teatro de guerra de 2044. No funciona como un simple registro: observa el desarrollo de las operaciones y puede activar eventos que cambian las condiciones del campo de batalla."
             + "\n\nINTERVENCIÓN\nSus eventos pueden reforzar amenazas, alterar la fuerza o el daño recibido y modificar la presión de una zona. No todos los eventos tienen el mismo alcance, duración ni objetivo."
             + "\n\nLECTURA OPERATIVA\nUna intervención del Núcleo debe tratarse como un cambio real de condiciones. Reevalúa cobertura, recursos, rutas y capacidad del equipo antes de continuar una ofensiva."
@@ -94,7 +95,7 @@ public final class SiegeGuideData {
             + "\n\nINTERVENTION\nIts events can reinforce threats, alter incoming damage or enemy strength, and change pressure across an area. Not every event has the same scope, duration or purpose."
             + "\n\nOPERATIONAL READING\nA Core intervention must be treated as a real change in conditions. Reassess cover, resources, routes and squad capability before continuing an offensive."
             + "\n\nARCHIVE LIMITS\nThe file confirms its reactive role, but does not claim that it controls every unit or can alter every system without restriction."),
-        text("agreement-field-report", Category.OPERATIONS, "Agreement · Reporte de campo", "Agreement · Field report",
+        text("agreement-field-report", Category.BRIEFING, "Agreement · Reporte de campo", "Agreement · Field report",
             "DATOS CONSERVADOS\nAgreement figura con 3.000 HP, 100 DEF y un vínculo registrado con Secure Contain Protect."
             + "\n\nREPORTE SIN VERIFICAR\nUn testimonio lo compara con una versión menos avanzada de Rick Sanchez por su tecnología de portales. La comparación es informal y no implica equivalencia de poderes."
             + "\n\nRESPUESTA TÁCTICA\nEl mismo reporte propone que sabotajes repetidos, ejecutados más rápido de lo que Agreement puede responder, podrían saturarlo. No se ha demostrado que sea su única debilidad ni que garantice derrotarlo."
@@ -103,7 +104,7 @@ public final class SiegeGuideData {
             + "\n\nUNVERIFIED REPORT\nA testimony compares it to a less advanced version of Rick Sanchez because of its portal technology. The comparison is informal and does not imply equivalent powers."
             + "\n\nTACTICAL RESPONSE\nThe same report proposes that repeated sabotage, performed faster than Agreement can respond, may overload it. This has not been shown to be its only weakness or a guaranteed way to defeat it."
             + "\n\nSTANDARD\nConfirmed data and testimony-based hypotheses remain separated so a field theory is not presented as an established capability."),
-        text("gates-rifts", Category.OPERATIONS, "Gates y Rifts", "Gates and Rifts",
+        text("gates-rifts", Category.BRIEFING, "Gates y Rifts", "Gates and Rifts",
             "GATES\nEl reporte disponible los describe como teletransportadores caseros y costosos. Sirven para traslado, pero no deben confundirse con la tecnología interdimensional de los Rifts."
             + "\n\nRIFTS\nSe describen como portales de viaje interdimensional asociados a Agreement. Alcance, coste y tiempo de recarga permanecen sin confirmar."
             + "\n\nVISORES\nExiste un testimonio sin verificar según el cual portales ajenos pueden bloquear temporalmente los visores de Agreement. La duración y las condiciones exactas no están demostradas."
@@ -113,15 +114,15 @@ public final class SiegeGuideData {
             + "\n\nVISORS\nOne unverified testimony claims that foreign portals can temporarily lock Agreement's visors. Duration and exact conditions have not been demonstrated."
             + "\n\nOPERATIONAL DISTINCTION\nGate means a constructed teleporter; Rift means an interdimensional opening. Treating both terms as synonyms leads to incorrect tactical analysis."),
         text("difficulty-levels", Category.DIFFICULTY, "Dificultades del servidor", "Server difficulties",
-            "CASUAL · 50%\nRecomendada para nuevos jugadores."
-            + "\n\nCONSCRIPTO · 75%\nRecomendada para quienes prefieren lanzarse directamente a la acción."
-            + "\n\nDINÁMICO / DYNAMIC · 100%\nEl desafío de referencia. Algunos enemigos ya pueden eliminarte de un solo golpe."
+            "CASUAL · 50%\nNivel de entrada previsto para personal sin experiencia previa en el frente."
+            + "\n\nCONSCRIPTO · 75%\nNivel intermedio; no exige familiarización previa con el sistema."
+            + "\n\nDINÁMICO / DYNAMIC · 100%\nNivel de referencia. Algunas unidades constan con capacidad de eliminación en un solo impacto."
             + "\n\nMASOQUISTA / MASOCHIST · 200%\nReto superior a Dynamic, con cambios importantes en jefes y unidades."
             + "\n\nHELL · 300%\nDoctrina todavía en desarrollo."
             + "\n\nLECTURA DE PORCENTAJES\nEl porcentaje expresa la presión operativa general. La resistencia, el daño, el número y las tácticas del enemigo pueden no aumentar en proporciones idénticas.",
-            "CASUAL · 50%\nRecommended for new players."
-            + "\n\nCONSCRIPTO / CONSCRIPT · 75%\nRecommended for players who prefer to jump straight into the action."
-            + "\n\nDINÁMICO / DYNAMIC · 100%\nThe reference challenge. Some enemies can already eliminate you in one hit."
+            "CASUAL · 50%\nEntry level intended for personnel without previous front experience."
+            + "\n\nCONSCRIPTO / CONSCRIPT · 75%\nIntermediate level; requires no prior familiarity with the system."
+            + "\n\nDINÁMICO / DYNAMIC · 100%\nReference level. Some units are recorded with single-impact elimination capability."
             + "\n\nMASOQUISTA / MASOCHIST · 200%\nA challenge above Dynamic, with major changes to bosses and units."
             + "\n\nHELL · 300%\nDoctrine still under development."
             + "\n\nREADING THE PERCENTAGES\nThe percentage expresses overall operational pressure. Enemy resilience, damage, numbers and tactics may not increase in identical proportions."),

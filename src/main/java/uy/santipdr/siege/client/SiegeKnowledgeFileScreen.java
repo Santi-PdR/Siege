@@ -3,6 +3,7 @@ package uy.santipdr.siege.client;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -15,6 +16,14 @@ public final class SiegeKnowledgeFileScreen extends Screen {
     private int contentX, contentY, contentW, contentH;
     private int offset;
     private boolean compact;
+    /**
+     * Parrafos del cuerpo y linea donde empiezan, para saltar con 1-9.
+     *
+     * Las fichas no usan encabezados: son parrafos corridos, asi que el indice
+     * numera los parrafos y los nombra por su primera frase.
+     */
+    private final List<String> sectionNames = new ArrayList<>();
+    private final List<Integer> sectionLines = new ArrayList<>();
 
     public SiegeKnowledgeFileScreen(Screen parent, SiegeKnowledgeData.Entry entry) {
         super(Component.literal("SIEGE // INFO"));
@@ -37,14 +46,21 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         int footer = hasNextStep() ? 27 : 0;
         contentH = Math.max(60, panelY + panelH - contentY - 10 - footer);
 
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+        indexParagraphs();
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Vuelve al índice anterior; la posición de lectura se conserva mientras la biblioteca siga abierta.",
+                "Return to the previous index; reading position is kept while the library stays open."))));
 
         if (hasNextStep()) {
-            addRenderableWidget(new SiegeButton(contentX, panelY + panelH - 24, contentW, 19,
+            SiegeButton nextStep = addRenderableWidget(new SiegeButton(contentX, panelY + panelH - 24, contentW, 19,
                     Component.literal(nextStepLabel()), b -> openNextStep(), SiegeTheme.CYAN)
                     .withIcon(nextStepIcon()).setCompactCenter(true));
+            nextStep.setTooltip(Tooltip.create(Component.literal(label(
+                    "Continúa con el tema relacionado; no cambia la partida.",
+                    "Continue to the related topic; this does not change the game."))));
         }
     }
 
@@ -97,6 +113,79 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         }
     }
 
+    /**
+     * Teclado de lectura: flechas para el texto, AvPg/RePg por pagina, Inicio y
+     * Fin para los extremos.
+     *
+     * Una ficha larga solo se leia con la rueda, y el aviso del pie hablaba
+     * unicamente de la rueda. Ahora el teclado hace lo mismo y el pie lo dice.
+     */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+
+        // 1-9 saltan al parrafo numerado: una ficha de diez pantallas no se
+        // recorre a flechazos cuando lo que se busca es el final del texto.
+        int digit = keyCode - org.lwjgl.glfw.GLFW.GLFW_KEY_1;
+        if (digit >= 0 && digit < 9 && digit < sectionLines.size()) {
+            offset = jumpToSection(digit);
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        int visibleLines = Math.max(1, contentH / (font.lineHeight + 2));
+        offset = SiegeListKeys.applyLines(offset, Math.max(0, lineCount() - visibleLines), action, visibleLines);
+        return true;
+    }
+
+    /**
+     * Indice de parrafos: nombre corto y linea donde empieza cada uno.
+     *
+     * Se mide con el mismo ancho de corte que el dibujo para que el salto caiga
+     * exactamente donde el jugador ve el parrafo.
+     */
+    private void indexParagraphs() {
+        sectionNames.clear();
+        sectionLines.clear();
+        if (entry == null) return;
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        FormattedCharSequence blank = Component.empty().getVisualOrderText();
+        for (String paragraph : entry.body(spanish()).split("\\n\\n")) {
+            if (paragraph.isBlank()) { lines.add(blank); continue; }
+            sectionNames.add(paragraphTitle(paragraph));
+            sectionLines.add(lines.size() + 1);
+            addParagraph(lines, paragraph, contentW - 16, blank);
+        }
+    }
+
+    /** Nombre corto del parrafo: su primera frase, recortada para el indice. */
+    private String paragraphTitle(String paragraph) {
+        String flat = paragraph.replace('\n', ' ').strip();
+        int end = flat.length();
+        for (int i = 0; i < flat.length(); i++) {
+            char c = flat.charAt(i);
+            if (c == '.' || c == ':' || c == '?' || c == '!') { end = i; break; }
+        }
+        String head = flat.substring(0, end).strip();
+        if (head.isEmpty()) head = flat;
+        return fit(head, Math.max(40, panelW / 3));
+    }
+
+    /** Linea a la que salta el parrafo {@code index}, dejando un renglon de contexto. */
+    private int jumpToSection(int index) {
+        int visible = Math.max(1, contentH / (font.lineHeight + 2));
+        int target = sectionLines.get(index) - 1;
+        return Math.max(0, Math.min(Math.max(0, lineCount() - visible), target));
+    }
+
+    /** Lineas del cuerpo con el mismo corte que el dibujo. */
+    private int lineCount() {
+        if (entry == null) return 0;
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        addParagraph(lines, entry.body(spanish()), contentW - 16, Component.empty().getVisualOrderText());
+        return lines.size();
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX >= contentX && mouseX < contentX + contentW
@@ -120,15 +209,27 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         String meta = entry == null ? "--" : entry.domain().label(spanish());
         g.drawString(font, fit(meta, panelW - 24), panelX + 12, panelY + 22, accent, false);
         if (entry != null) {
-            g.drawString(font, fit(entry.summary(spanish()), panelW - 24),
-                    panelX + 12, panelY + 34, SiegeTheme.MUTED, false);
+            g.drawString(font, fit(indexLine(), panelW - 24),
+                    panelX + 12, panelY + 34, sectionNames.size() > 1 ? accent : SiegeTheme.MUTED, false);
         }
 
         SiegeTheme.panel(g, contentX - 3, contentY - 3, contentW + 6, contentH + 6, accent);
         renderContent(g, accent);
         super.render(g, mouseX, mouseY, partialTick);
+
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
+    }
+
+    /** Indice en una linea: `1 Primera frase · 2 Segunda frase · …`. */
+    private String indexLine() {
+        if (sectionNames.size() < 2) return entry.summary(spanish());
+        StringBuilder out = new StringBuilder(label("1–9 SALTAR: ", "1–9 JUMP: "));
+        for (int i = 0; i < sectionNames.size(); i++) {
+            if (out.length() > 0) out.append(" · ");
+            out.append(i + 1).append(' ').append(sectionNames.get(i));
+        }
+        return fit(out.toString(), panelW - 24);
     }
 
     private int domainAccent(SiegeKnowledgeData.Domain domain) {
@@ -161,10 +262,28 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         g.disableScissor();
 
         if (maxOffset > 0) {
-            String scroll = label("RUEDA PARA LEER MÁS", "SCROLL TO READ MORE");
+            String scroll = label("FLECHAS O RUEDA PARA LEER MÁS", "ARROWS OR WHEEL TO READ MORE");
             g.drawString(font, scroll, contentX + contentW - font.width(scroll) - 7,
                     contentY + contentH - 11, accent, false);
         }
+        renderEndOfRecords(g);
+    }
+
+    /**
+     * Cierre de expediente. Cuando el registro no tiene confirmación suficiente,
+     * la ficha lo dice con la fórmula del archivo en vez de dejar el cuerpo cortado
+     * como si faltara texto por cargar.
+     */
+    private void renderEndOfRecords(GuiGraphics g) {
+        if (entry == null) return;
+        boolean open = entry.confidence() == SiegeKnowledgeData.Confidence.UNCONFIRMED
+                || entry.confidence() == SiegeKnowledgeData.Confidence.CONTRADICTION;
+        if (!open) return;
+        String line = label("No further records are currently available.",
+                "No further records are currently available.");
+        // Una linea por encima del aviso de desplazamiento, para no pisarlo.
+        g.drawString(font, fit(line, contentW - 16), contentX + 8,
+                contentY + contentH - font.lineHeight - 13, SiegeTheme.MUTED, false);
     }
 
     private void addParagraph(List<FormattedCharSequence> lines, String text, int width,
@@ -175,16 +294,11 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         }
     }
 
-    private String fit(String value, int pixels) {
-        if (value == null || pixels <= 0) return "";
-        if (font.width(value) <= pixels) return value;
-        if (pixels <= font.width("…")) return font.plainSubstrByWidth(value, pixels);
-        return font.plainSubstrByWidth(value, pixels - font.width("…")) + "…";
-    }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-    private String label(String es, String en) { return spanish() ? es : en; }
     @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

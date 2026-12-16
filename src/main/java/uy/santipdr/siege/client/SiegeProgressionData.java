@@ -38,7 +38,7 @@ public final class SiegeProgressionData {
 
     private static final List<Track> TRACKS = List.of(
             new Track("core", "CÓMO PROGRESAR", "HOW TO PROGRESS",
-                    "Primero entendé tu raza. Después seguí la ruta que esa raza realmente usa.",
+                    "La raza se resuelve primero. La ruta a seguir es la que esa raza realmente usa.",
                     "Understand your race first. Then follow the path that race actually uses.",
                     List.of(
                             n("race", "Conocer tu raza", "Know your race",
@@ -48,10 +48,10 @@ public final class SiegeProgressionData {
                                     "No todas aparecen de golpe; algunas llegan con versiones, entrenamiento o sistemas aparte.",
                                     "They do not all appear at once; some come from stages, training or separate systems.", Status.CONFIRMED, "abilities-experience"),
                             n("requirements", "Revisar requisitos", "Check requirements",
-                                    "Antes de gastar objetos, revisá qué pide exactamente tu siguiente paso.",
+                                    "Antes de gastar objetos, la ficha indica qué pide exactamente el siguiente paso.",
                                     "Before spending items, check exactly what your next step requires.", Status.VARIABLE, "progression-v1-v4"),
                             n("trials", "Entrar a Trials", "Enter Trials",
-                                    "Cada Trial puede pedir cosas distintas; mirá su ficha antes de entrar.",
+                                    "Cada Trial puede pedir requisitos distintos; la ficha individual los detalla.",
                                     "Each Trial can require different things; check its entry before entering.", Status.VARIABLE, "trials-basics")
                     )),
             new Track("v1v4", "V1 → V4", "V1 → V4",
@@ -89,7 +89,7 @@ public final class SiegeProgressionData {
                                     "Implants, chips and Assembling are part of its known progression.", Status.CONFIRMED, "race-cyborg")
                     )),
             new Track("trials", "TRIALS", "TRIALS",
-                    "Los Trials son pruebas distintas entre sí. Abrí cada ficha para no mezclar requisitos.",
+                    "Los Trials son pruebas distintas entre sí. Cada ficha detalla sus requisitos por separado.",
                     "Trials are distinct challenges. Open each entry so their requirements do not get mixed together.",
                     List.of(
                             n("spire", "Trial Spire", "Trial Spire",

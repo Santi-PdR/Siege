@@ -11,15 +11,24 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.AtomicMoveNotSupportedException;
 import com.mojang.logging.LogUtils;
 import java.util.Properties;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.TreeSet;
 
 public final class SiegeConfig {
     // Keep the historical migration revision stable. Raising 801 would rerun an
     // obsolete migration. Newer options load independent defaults instead.
     private static final int SETTINGS_REVISION = 801;
-    private static final int MAX_TRACK_INDEX = 6; // Five required + two optional approved 5.60 tracks.
+    // Five required + two optional approved tracks, plus the player's own library.
+    private static final int MAX_TRACK_INDEX = 64 + 6;
 
     public enum Graphics { PERFORMANCE, BALANCED, CINEMATIC;
         public Graphics next() { return values()[(ordinal() + 1) % values().length]; }
+    }
+
+    /** Which families of menu music the player wants to hear. */
+    public enum MusicSource { MIX, PERSONAL_ONLY, BUNDLED_ONLY;
+        public MusicSource next() { return values()[(ordinal() + 1) % values().length]; }
     }
 
     private static final Path FILE = FMLPaths.CONFIGDIR.get().resolve("siege-client.properties");
@@ -50,7 +59,6 @@ public final class SiegeConfig {
     public static boolean pauseIntelOnHover = true;
     public static boolean showIntelProgress = true;
     public static boolean showIntelState = true;
-    public static boolean showBuildLabel = true;
     public static boolean confirmQuit = true;
     public static boolean autoContrast = true;
     public static int scanlineIntensity = 55;
@@ -62,6 +70,11 @@ public final class SiegeConfig {
     public static int backgroundSceneSeconds = 24;
     public static int backgroundCrossfadeSeconds = 5;
     public static Graphics graphics = Graphics.CINEMATIC;
+    public static MusicSource musicSource = MusicSource.MIX;
+    /** CopyPasteMod: las teclas de los mensajes guardados solo disparan si esto esta encendido. */
+    public static boolean copyPasteEnabled = true;
+    /** Bookmarked entries are personal data, so resetting visual preferences preserves them. */
+    private static final Set<String> guideBookmarks = new LinkedHashSet<>();
 
     private static Properties lastSaved;
     private static boolean loadedSuccessfully = true;
@@ -108,9 +121,10 @@ public final class SiegeConfig {
         pauseIntelOnHover = bool(p, "pauseIntelOnHover", true);
         showIntelProgress = bool(p, "showIntelProgress", true);
         showIntelState = bool(p, "showIntelState", true);
-        showBuildLabel = bool(p, "showBuildLabel", true);
         confirmQuit = bool(p, "confirmQuit", true);
         autoContrast = bool(p, "autoContrast", true);
+        copyPasteEnabled = bool(p, "copyPasteEnabled", true);
+        loadGuideBookmarks(p.getProperty("guideBookmarks", ""));
         scanlineIntensity = integer(p, "scanlineIntensity", 55, 0, 100);
         interferenceIntensity = integer(p, "interferenceIntensity", 55, 0, 100);
         backgroundDarkness = integer(p, "backgroundDarkness", 23, 0, 70);
@@ -121,6 +135,8 @@ public final class SiegeConfig {
         backgroundCrossfadeSeconds = integer(p, "backgroundCrossfadeSeconds", 5, 0, 10);
         try { graphics = Graphics.valueOf(p.getProperty("graphics", Graphics.CINEMATIC.name()).trim().toUpperCase(java.util.Locale.ROOT)); }
         catch (IllegalArgumentException ignored) { graphics = Graphics.CINEMATIC; }
+        try { musicSource = MusicSource.valueOf(p.getProperty("musicSource", MusicSource.MIX.name()).trim().toUpperCase(java.util.Locale.ROOT)); }
+        catch (IllegalArgumentException ignored) { musicSource = MusicSource.MIX; }
 
         normalize();
         if (loadedRevision < SETTINGS_REVISION) save();
@@ -158,9 +174,10 @@ public final class SiegeConfig {
         p.setProperty("pauseIntelOnHover", Boolean.toString(pauseIntelOnHover));
         p.setProperty("showIntelProgress", Boolean.toString(showIntelProgress));
         p.setProperty("showIntelState", Boolean.toString(showIntelState));
-        p.setProperty("showBuildLabel", Boolean.toString(showBuildLabel));
         p.setProperty("confirmQuit", Boolean.toString(confirmQuit));
         p.setProperty("autoContrast", Boolean.toString(autoContrast));
+        p.setProperty("copyPasteEnabled", Boolean.toString(copyPasteEnabled));
+        p.setProperty("guideBookmarks", String.join("|", new TreeSet<>(guideBookmarks)));
         p.setProperty("scanlineIntensity", Integer.toString(scanlineIntensity));
         p.setProperty("interferenceIntensity", Integer.toString(interferenceIntensity));
         p.setProperty("backgroundDarkness", Integer.toString(backgroundDarkness));
@@ -170,6 +187,7 @@ public final class SiegeConfig {
         p.setProperty("backgroundSceneSeconds", Integer.toString(backgroundSceneSeconds));
         p.setProperty("backgroundCrossfadeSeconds", Integer.toString(backgroundCrossfadeSeconds));
         p.setProperty("graphics", graphics.name());
+        p.setProperty("musicSource", musicSource.name());
 
         if (p.equals(lastSaved) && Files.isRegularFile(FILE)) { lastSaveSucceeded = true; return; }
         Path temporary = null;
@@ -211,6 +229,7 @@ public final class SiegeConfig {
         backgroundCrossfadeSeconds = Math.max(0, Math.min(10, backgroundCrossfadeSeconds));
         backgroundCrossfadeSeconds = Math.min(backgroundCrossfadeSeconds, backgroundSceneSeconds / 2);
         if (graphics == null) graphics = Graphics.CINEMATIC;
+        if (musicSource == null) musicSource = MusicSource.MIX;
 
         // Flash reduction is a hard accessibility guarantee, not merely a label.
         if (reduceFlashes) {
@@ -220,11 +239,68 @@ public final class SiegeConfig {
         if (!scanlines) scanlineIntensity = 0;
     }
 
-    public static void resetDefaults() {
-        if (!loadedSuccessfully && Files.exists(FILE)) {
-            try { Files.copy(FILE, FILE.resolveSibling("siege-client-corrupt-" + System.currentTimeMillis() + ".properties")); }
-            catch (IOException error) { lastSaveSucceeded = false; return; }
+    /** Nombre del respaldo mas reciente que dejo un restablecimiento. */
+    private static String lastBackup = "";
+
+    public static String lastBackupName() { return lastBackup; }
+
+    /**
+     * Copia fechada del archivo actual, antes de tocarlo.
+     *
+     * Restablecer borraba las preferencias sin vuelta atras, y solo se guardaba
+     * copia cuando el archivo estaba corrupto. Ahora siempre queda una copia con
+     * la fecha en el nombre, que es lo que se necesita para recuperar un ajuste
+     * borrado por error.
+     */
+    private static boolean backupCurrent(String prefix) {
+        if (!Files.isRegularFile(FILE)) return true;
+        Path backup = FILE.resolveSibling(prefix + System.currentTimeMillis() + ".properties");
+        try {
+            Files.copy(FILE, backup, StandardCopyOption.REPLACE_EXISTING);
+            lastBackup = backup.getFileName().toString();
+            return true;
+        } catch (IOException error) {
+            lastSaveSucceeded = false;
+            SiegeFaults.record("CFG", error);
+            return false;
         }
+    }
+
+    private static void loadGuideBookmarks(String stored) {
+        guideBookmarks.clear();
+        if (stored == null || stored.isBlank()) return;
+        for (String rawId : stored.split("\\|")) {
+            if (guideBookmarks.size() >= 512) break;
+            String id = rawId.trim();
+            if (!id.isEmpty() && id.length() <= 160 && id.indexOf('|') < 0) guideBookmarks.add(id);
+        }
+    }
+
+    public static synchronized boolean isGuideBookmarked(String id) {
+        return id != null && guideBookmarks.contains(id);
+    }
+
+    /** Toggles a personal reference and reports whether the change was saved. */
+    public static synchronized boolean toggleGuideBookmark(String id) {
+        if (id == null || id.isBlank() || id.length() > 160 || id.indexOf('|') >= 0) return false;
+        boolean wasBookmarked = guideBookmarks.contains(id);
+        if (!wasBookmarked && guideBookmarks.size() >= 512) return false;
+        guideBookmarks.remove(id);
+        if (!wasBookmarked) guideBookmarks.add(id);
+        save();
+        if (lastSaveSucceeded) return true;
+        if (wasBookmarked) guideBookmarks.add(id); else guideBookmarks.remove(id);
+        return false;
+    }
+
+    public static synchronized Set<String> guideBookmarks() { return Set.copyOf(guideBookmarks); }
+
+    public static void resetDefaults() {
+        // Un archivo ilegible ya no es el unico caso que merece copia: cualquier
+        // restablecimiento deja el anterior a mano. El nombre conserva el prefijo
+        // historico 'corrupt-' cuando el motivo fue una lectura fallida, para que
+        // quien busque el respaldo de un archivo roto lo encuentre igual que antes.
+        if (!backupCurrent(loadedSuccessfully ? "siege-client-backup-" : "siege-client-corrupt-")) return;
         loadedSuccessfully = true;
         lastSaved = null;
         intelReadingMode = false;
@@ -253,7 +329,6 @@ public final class SiegeConfig {
         pauseIntelOnHover = true;
         showIntelProgress = true;
         showIntelState = true;
-        showBuildLabel = true;
         confirmQuit = true;
         autoContrast = true;
         scanlineIntensity = 55;
@@ -265,70 +340,8 @@ public final class SiegeConfig {
         backgroundSceneSeconds = 24;
         backgroundCrossfadeSeconds = 5;
         graphics = Graphics.CINEMATIC;
-        save();
-    }
-
-    /** Full calm profile kept local so config regression remains standalone. */
-    public static void applyCalmPreset() {
-        intelReadingMode = false;
-        comfortableReading = false;
-        darkIntelPaper = false;
-        graphics = Graphics.BALANCED;
-        reducedMotion = true;
-        reduceFlashes = true;
-        highContrast = true;
-        menuEffects = false;
-        animatedBackgrounds = false;
-        animatedIntel = false;
-        scanlines = false;
-        titleInterference = false;
-        hoverSounds = false;
-        mainMenuIntel = true;
-        autoRotateIntel = false;
-        pauseIntelOnHover = true;
-        showIntelProgress = false;
-        showIntelState = true;
-        trackAnnouncements = false;
-        autoContrast = true;
-        scanlineIntensity = 0;
-        interferenceIntensity = 0;
-        backgroundDarkness = 42;
-        panelDarkness = 84;
-        backgroundMotionIntensity = 0;
-        backgroundSceneSeconds = 36;
-        backgroundCrossfadeSeconds = 0;
-        save();
-    }
-
-    /** Full reading profile kept local so config regression remains standalone. */
-    public static void applyReadingPreset() {
-        intelReadingMode = true;
-        comfortableReading = true;
-        darkIntelPaper = true;
-        graphics = Graphics.BALANCED;
-        reducedMotion = true;
-        reduceFlashes = true;
-        highContrast = true;
-        menuEffects = false;
-        animatedBackgrounds = false;
-        animatedIntel = false;
-        scanlines = false;
-        titleInterference = false;
-        hoverSounds = false;
-        mainMenuIntel = false;
-        autoRotateIntel = false;
-        pauseIntelOnHover = true;
-        showIntelProgress = false;
-        showIntelState = true;
-        trackAnnouncements = false;
-        autoContrast = true;
-        scanlineIntensity = 0;
-        interferenceIntensity = 0;
-        backgroundDarkness = 48;
-        panelDarkness = 88;
-        backgroundMotionIntensity = 0;
-        backgroundSceneSeconds = 36;
-        backgroundCrossfadeSeconds = 0;
+        musicSource = MusicSource.MIX;
+        copyPasteEnabled = true;
         save();
     }
 

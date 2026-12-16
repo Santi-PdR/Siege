@@ -136,6 +136,10 @@ public final class SiegeTheme {
                 g.fill(x + 4, y + 1, x + 5, y + 8, color);
                 g.fill(x + 1, y + 4, x + 8, y + 5, color);
             }
+            case "copy" -> {
+                frame(g, x + 3, y, 6, 6, color);
+                frame(g, x, y + 3, 6, 6, color);
+            }
             case "keyboard" -> {
                 frame(g, x, y + 1, 9, 7, color);
                 for (int xx : new int[] {2, 4, 6}) g.fill(x + xx, y + 3, x + xx + 1, y + 4, color);

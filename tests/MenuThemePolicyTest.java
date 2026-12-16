@@ -79,6 +79,18 @@ public class MenuThemePolicyTest {
         check(SiegeMenuPolicy.vanillaTitleMaskBottom(40, 16) == 16, "Mask escaped short viewport");
         check(SiegeMenuPolicy.vanillaTitleMaskBottom(0, 0) == 0, "Zero-height mask invalid");
 
+        // Crear mundo pone sus pestañas en la banda superior: ahi la barra de
+        // SIEGE no puede pintar ni borrar nada, o el jugador pierde las pestañas.
+        check(SiegeMenuPolicy.topBandOccupied(320, new int[]{120, 200}, new int[]{6, 6}),
+                "Top-band widgets must be detected");
+        check(!SiegeMenuPolicy.topBandOccupied(320, new int[]{120, 200}, new int[]{40, 44}),
+                "Widgets below the band must not count");
+        check(!SiegeMenuPolicy.topBandOccupied(320, new int[]{2}, new int[]{6}),
+                "A corner button is not a centred tab row");
+        check(!SiegeMenuPolicy.topBandOccupied(0, new int[]{1}, new int[]{1}), "Zero width is safe");
+        check(!SiegeMenuPolicy.topBandOccupied(320, null, null), "Null arrays are safe");
+        check(!SiegeMenuPolicy.topBandOccupied(320, new int[]{10}, new int[]{}), "Mismatched arrays are safe");
+
         for (String name : new String[] {"PauseScreen", "ChatScreen", "inventory.InventoryScreen", "DeathScreen"})
             check(!SiegeMenuPolicy.nativeDialog(root + name, false, true), "Gameplay screen modified: " + name);
         check(!SiegeMenuPolicy.nativeDialog("other.mod.OptionsScreen", false, true), "Third-party class touched");
@@ -92,6 +104,10 @@ public class MenuThemePolicyTest {
             check(SiegeMenuPolicy.entryShade(t, false, false) == 0, "Disabled-effects fade");
             if (t >= 180) check(alpha == 0, "Fade outlived 180ms");
         }
+        check(SiegeMenuPolicy.entryShade(45, true, false) > 31,
+                "Fade should ease gently into the new screen");
+        check(SiegeMenuPolicy.entryShade(135, true, false) < 11,
+                "Fade should ease gently to a clear screen");
         System.out.println("Vanilla profiles, Mouse root mapping, title masking, dead-button removal, Embeddium exclusion and layout bounds passed");
     }
 }

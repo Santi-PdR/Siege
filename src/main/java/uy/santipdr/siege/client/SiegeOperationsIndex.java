@@ -28,7 +28,22 @@ public final class SiegeOperationsIndex {
 
     private SiegeOperationsIndex() { }
 
-    public static List<Entry> all(boolean spanish) {
+    /**
+     * The whole index used to be rebuilt (and every keyword string re-joined)
+     * on each keystroke in the Operations search box. Entries are immutable
+     * records, so the list is memoised once per language.
+     */
+    private static final List<Entry>[] ALL_CACHE = createAllCache();
+
+    @SuppressWarnings("unchecked")
+    private static List<Entry>[] createAllCache() {
+        return (List<Entry>[]) new List<?>[2];
+    }
+
+    public static synchronized List<Entry> all(boolean spanish) {
+        int slot = spanish ? 0 : 1;
+        List<Entry> cached = ALL_CACHE[slot];
+        if (cached != null) return cached;
         List<Entry> out = new ArrayList<>();
         addVisibleRoutes(out, spanish);
 
@@ -46,7 +61,9 @@ public final class SiegeOperationsIndex {
                     knowledge.domain().label(spanish),
                     SiegeKnowledgeRegistry.searchable(knowledge, spanish), Route.ATLAS, null, knowledge.id()));
         }
-        return List.copyOf(out);
+        List<Entry> built = List.copyOf(out);
+        ALL_CACHE[slot] = built;
+        return built;
     }
 
     public static List<Entry> search(String query, boolean spanish, int limit) {
@@ -56,7 +73,7 @@ public final class SiegeOperationsIndex {
         record Ranked(Entry entry, int score) { }
         List<Ranked> ranked = new ArrayList<>();
         for (Entry entry : all(spanish)) {
-            int score = score(entry, q);
+            int score = score(entry, q, spanish);
             if (score > 0) ranked.add(new Ranked(entry, score));
         }
         ranked.sort(Comparator.comparingInt(Ranked::score).reversed()
@@ -64,8 +81,45 @@ public final class SiegeOperationsIndex {
         return ranked.stream().limit(safeLimit).map(Ranked::entry).toList();
     }
 
-    private static int score(Entry entry, String query) {
-        String id = normalize(entry.id()), title = normalize(entry.title()), subtitle = normalize(entry.subtitle()), keywords = normalize(entry.keywords());
+    /**
+     * Texto ya normalizado por entrada.
+     *
+     * La busqueda corria normalize() sobre cuatro campos de cada una de las 149
+     * entradas por cada tecla: NFD + dos regex, alrededor de 600 normalizaciones
+     * por pulsacion. Las entradas son inmutables, asi que se precalcula una vez
+     * por idioma y por teclado solo se recorre el texto.
+     */
+    private record Needles(String id, String title, String subtitle, String keywords, String haystack) { }
+
+    private static final java.util.Map<String, Needles>[] NEEDLE_CACHE = createNeedleCache();
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<String, Needles>[] createNeedleCache() {
+        return (java.util.Map<String, Needles>[]) new java.util.Map<?, ?>[2];
+    }
+
+    private static Needles needles(Entry entry, boolean spanish) {
+        int slot = spanish ? 0 : 1;
+        java.util.Map<String, Needles> cache = NEEDLE_CACHE[slot];
+        if (cache == null) {
+            cache = new java.util.concurrent.ConcurrentHashMap<>();
+            NEEDLE_CACHE[slot] = cache;
+        }
+        Needles cached = cache.get(entry.id());
+        if (cached != null) return cached;
+        String id = normalize(entry.id());
+        String title = normalize(entry.title());
+        String subtitle = normalize(entry.subtitle());
+        String keywords = normalize(entry.keywords());
+        Needles built = new Needles(id, title, subtitle, keywords,
+                id + " " + title + " " + subtitle + " " + keywords);
+        cache.put(entry.id(), built);
+        return built;
+    }
+
+    private static int score(Entry entry, String query, boolean spanish) {
+        Needles n = needles(entry, spanish);
+        String id = n.id(), title = n.title(), subtitle = n.subtitle(), keywords = n.keywords();
         if (id.equals(query) || title.equals(query)) return 140;
         if (id.startsWith(query)) return 125;
         if (title.startsWith(query)) return 115;
@@ -75,7 +129,7 @@ public final class SiegeOperationsIndex {
         if (keywords.contains(query)) return 45;
         String[] tokens = query.split("\\s+");
         int matched = 0;
-        String haystack = id + " " + title + " " + subtitle + " " + keywords;
+        String haystack = n.haystack();
         for (String token : tokens) if (!token.isBlank() && haystack.contains(token)) matched++;
         return matched == tokens.length && matched > 0 ? 28 + matched * 4 : 0;
     }
@@ -120,9 +174,44 @@ public final class SiegeOperationsIndex {
         out.add(new Entry(Kind.ROUTE, "route:" + route.name().toLowerCase(Locale.ROOT), title, subtitle, keywords, route, null, ""));
     }
 
+    /**
+     * Minusculas, sin acentos y sin signos, en una sola pasada.
+     *
+     * Antes eran NFD + dos regex por llamada. Ahora los diacriticos se
+     * descartan mientras se copia el texto, y la busqueda precalcula el
+     * resultado por entrada, asi que escribir no vuelve a normalizar nada.
+     */
     static String normalize(String value) {
-        if (value == null) return "";
-        String decomposed = Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-        return decomposed.toLowerCase(Locale.ROOT).replace('·', ' ').replaceAll("[^a-z0-9?_-]+", " ").trim();
+        if (value == null || value.isEmpty()) return "";
+        // NFD parte "á" en "a" + acento: el acento se descarta en el recorrido
+        // de abajo. Sin regex y sin volver a recorrer el texto.
+        String decomposed = Normalizer.isNormalized(value, Normalizer.Form.NFD)
+                ? value : Normalizer.normalize(value, Normalizer.Form.NFD);
+        StringBuilder out = new StringBuilder(decomposed.length());
+        boolean pendingSpace = false;
+        for (int i = 0; i < decomposed.length(); i++) {
+            char raw = decomposed.charAt(i);
+            char lower = Character.toLowerCase(raw);
+            if (lower == '\u00b7') {
+                pendingSpace = out.length() > 0;
+                continue;
+            }
+            // Marcas combinantes que quedaron del NFD: acentos, tildes, dieresis.
+            int type = Character.getType(lower);
+            if (type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
+                    || type == Character.ENCLOSING_MARK) {
+                continue;
+            }
+            boolean keep = (lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9')
+                    || lower == '?' || lower == '_' || lower == '-';
+            if (keep) {
+                if (pendingSpace && out.length() > 0) out.append(' ');
+                pendingSpace = false;
+                out.append(lower);
+            } else if (out.length() > 0) {
+                pendingSpace = true;
+            }
+        }
+        return out.toString();
     }
 }

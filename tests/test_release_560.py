@@ -14,6 +14,7 @@ read = lambda p: (ROOT / p).read_text(encoding="utf-8")
 BUILD = read("build.gradle")
 MOD = read("src/main/java/uy/santipdr/siege/SiegeMod.java")
 MUSIC = read("src/main/java/uy/santipdr/siege/client/SiegeMusic.java")
+ENGINE = read("src/main/java/uy/santipdr/siege/client/SiegeMenuAudio.java")
 SOUNDS = read("src/main/resources/assets/siege/sounds.json")
 PREP = read("scripts/prepare-music.sh")
 PRESETS = read("src/main/java/uy/santipdr/siege/client/SiegeMediaPresets.java")
@@ -62,9 +63,11 @@ for constant, key, title in approved:
 # track from another build must self-heal to shuffle.
 assert "hasPreparedAudio" in MUSIC
 assert '.filter(track -> track.required() || hasPreparedAudio(track.key()))' in MUSIC
-assert "private static void sanitizeSelection()" in MUSIC
-assert "SiegeConfig.selectedTrack >= TRACKS.size()" in MUSIC
-assert "SiegeConfig.selectedTrack = -1" in MUSIC
+# 5.63 moved playback into SiegeMenuAudio; the durable part is that a stale pin is
+# still cleared and persisted, wherever the engine lives.
+assert "sanitizeSelection()" in MUSIC and "sanitizeSelection()" in ENGINE
+assert "SiegeConfig.selectedTrack >= audible.size()" in ENGINE
+assert "SiegeConfig.selectedTrack = -1" in ENGINE
 assert "public static boolean shuffleEnabled()" in MUSIC
 assert "public static int pinnedTrackNumber()" in MUSIC
 assert "public static long currentElapsedMs()" in MUSIC

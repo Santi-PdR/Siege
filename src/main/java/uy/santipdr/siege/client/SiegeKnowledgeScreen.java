@@ -13,6 +13,8 @@ import net.minecraft.util.FormattedCharSequence;
 public final class SiegeKnowledgeScreen extends Screen {
     private enum Mode { START, RACES, PROGRESSION, SYSTEMS, ITEMS }
     private static final int ROWS = 7;
+    private static final int ROW_H = 21;
+    private static final int ROW_STEP = 24;
 
     private final Screen parent;
     private final String requestedId;
@@ -20,6 +22,8 @@ public final class SiegeKnowledgeScreen extends Screen {
     private List<SiegeKnowledgeData.Entry> visibleEntries = List.of();
     private SiegeKnowledgeData.Entry selected;
     private EditBox search;
+    private SiegeButton clearSearchButton;
+    private int totalEntries;
     private Mode mode = Mode.START;
     private int listOffset;
     private int detailOffset;
@@ -47,9 +51,12 @@ public final class SiegeKnowledgeScreen extends Screen {
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 17 : 23));
 
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 86, 19,
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Vuelve al menú anterior; no cambia información del servidor.",
+                "Return to the previous menu; no server information is changed."))));
 
         int modeX = panelX + 10;
         int modeY = panelY + 35;
@@ -66,12 +73,26 @@ public final class SiegeKnowledgeScreen extends Screen {
             addRenderableWidget(button);
         }
 
-        search = new EditBox(font, panelX + 10, modeY + 25, panelW - 20, 20,
+        search = new EditBox(font, panelX + 10, modeY + 25, panelW - 50, 20,
                 Component.literal(label("Buscar", "Search")));
         search.setHint(Component.literal(label(
                 "Raza, Trial, Executor, reliquia, desfibrilador, Geography Table…",
                 "Race, Trial, Executor, relic, defibrillator, Geography Table…")));
-        search.setResponder(value -> { listOffset = 0; detailOffset = 0; refresh(); });
+        search.setTooltip(Tooltip.create(Component.literal(label(
+                "Filtra por título, resumen y contenido dentro de la sección actual.",
+                "Filter titles, summaries and article text in the current section."))));
+        clearSearchButton = addRenderableWidget(new SiegeButton(panelX + panelW - 32, modeY + 25, 22, 20,
+                Component.literal("×"), b -> { search.setValue(""); setFocused(search); SiegeUiSounds.click(); },
+                SiegeTheme.RED).setCompactCenter(true));
+        clearSearchButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Borra el filtro y recupera los temas de esta sección.",
+                "Clear the filter and restore topics in this section."))));
+        clearSearchButton.visible = clearSearchButton.active = !search.getValue().isBlank();
+        search.setResponder(value -> {
+            listOffset = 0; detailOffset = 0;
+            if (clearSearchButton != null) clearSearchButton.visible = clearSearchButton.active = !value.isBlank();
+            refresh();
+        });
         addRenderableWidget(search);
 
         int bodyTop = modeY + 51;
@@ -80,7 +101,7 @@ public final class SiegeKnowledgeScreen extends Screen {
             listY = bodyTop;
             listW = panelW - 20;
             detailX = listX;
-            detailY = bodyTop + 3 * 22 + 8;
+            detailY = bodyTop + 3 * ROW_STEP + 8;
             detailW = listW;
             detailH = Math.max(46, panelY + panelH - detailY - 10);
         } else {
@@ -96,7 +117,9 @@ public final class SiegeKnowledgeScreen extends Screen {
         int rowCount = compact ? 3 : ROWS;
         for (int i = 0; i < rowCount; i++) {
             int slot = i;
-            SiegeButton row = new SiegeButton(listX, listY + i * 22, listW, 19,
+            // 5.68: 24 px de paso y 21 de alto; con 22/19 las siete filas se
+            // tocaban y la lista parecia una sola caja rayada.
+            SiegeButton row = new SiegeButton(listX, listY + i * ROW_STEP, listW, ROW_H,
                     Component.empty(), b -> selectVisible(slot), SiegeTheme.GOLD).withIcon("overview");
             row.visible = false;
             row.active = false;
@@ -122,6 +145,7 @@ public final class SiegeKnowledgeScreen extends Screen {
 
     private void refresh() {
         String query = search == null ? "" : search.getValue();
+        totalEntries = (int)SiegeKnowledgeRegistry.entries().stream().filter(this::belongsToMode).count();
         List<SiegeKnowledgeData.Entry> searched = SiegeKnowledgeRegistry.search(query, spanish(), 128);
         visibleEntries = searched.stream().filter(this::belongsToMode).toList();
 
@@ -132,6 +156,23 @@ public final class SiegeKnowledgeScreen extends Screen {
             detailOffset = 0;
         }
         refreshButtons();
+    }
+
+    /**
+     * Campo donde coincide la busqueda, o vacio si no hay busqueda activa.
+     *
+     * Mismo criterio que el indice de la biblioteca (5.67): T es titulo, TXT es
+     * cuerpo y las fuentes van aparte porque no son texto de lectura.
+     */
+    private String matchBadge(SiegeKnowledgeData.Entry entry) {
+        if (search == null) return "";
+        String q = SiegeOperationsIndex.normalize(search.getValue());
+        if (q.isBlank()) return "";
+        boolean inTitle = SiegeOperationsIndex.normalize(entry.title(spanish())).contains(q);
+        boolean inBody = SiegeOperationsIndex.normalize(entry.summary(spanish()) + " " + entry.body(spanish())).contains(q);
+        if (inTitle && inBody) return label("T+T", "T+T");
+        if (inTitle) return label("T", "T");
+        return inBody ? label("TXT", "TXT") : "";
     }
 
     private boolean belongsToMode(SiegeKnowledgeData.Entry entry) {
@@ -177,7 +218,12 @@ public final class SiegeKnowledgeScreen extends Screen {
             if (!present) continue;
             SiegeKnowledgeData.Entry entry = visibleEntries.get(index);
             button.setMessage(Component.literal(fit(entry.title(spanish()), Math.max(20, listW - 28))));
+            button.setTooltip(Tooltip.create(Component.literal(entry.title(spanish()) + " · "
+                    + entry.domain().label(spanish()) + "\n\n" + entry.summary(spanish()))));
             button.setSelected(selected != null && selected.id().equals(entry.id()));
+            // La marca dice en que campo pego la busqueda: abrir fichas para
+            // descubrir que solo nombraban el tema de pasada costaba tiempo.
+            button.withBadge(matchBadge(entry));
         }
     }
 
@@ -220,6 +266,68 @@ public final class SiegeKnowledgeScreen extends Screen {
         return Mode.SYSTEMS;
     }
 
+    /**
+     * Teclado: flechas para recorrer temas, AvPag/RePag para mover la lista,
+     * Enter para abrir el tema completo.
+     *
+     * Con el buscador escribiendo, las teclas siguen siendo del texto.
+     */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+
+    /**
+     * Type-ahead search.
+     *
+     * El primer caracter imprimible se lleva el buscador: apuntar al campo y
+     * hacer clic antes de escribir era un paso de mas en todas las listas.
+     */
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (SiegeTypeAhead.typed(this, search, character)) return true;
+        return super.charTyped(character, modifiers);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+
+        if (search != null && search.isFocused()) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        if (SiegeListKeys.confirm(keyCode)) {
+            if (selected != null) {
+                SiegeUiSounds.confirm();
+                minecraft.setScreen(new SiegeKnowledgeFileScreen(this, selected));
+            }
+            return true;
+        }
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
+            if (visibleEntries.isEmpty()) return true;
+            int current = Math.max(0, visibleEntries.indexOf(selected));
+            int next = Math.max(0, Math.min(visibleEntries.size() - 1, current + (action == SiegeListKeys.Action.NEXT ? 1 : -1)));
+            listOffset = SiegeListKeys.reveal(listOffset, next, entryButtons.size());
+            selectVisible(next - listOffset);
+            return true;
+        }
+        if (action == SiegeListKeys.Action.FIRST || action == SiegeListKeys.Action.LAST) {
+            // 5.70: Inicio/Fin llevan la seleccion al extremo y la dejan a la
+            // vista, en vez de solo mover la ventana de la lista.
+            if (visibleEntries.isEmpty()) return true;
+            int target = action == SiegeListKeys.Action.FIRST ? 0 : visibleEntries.size() - 1;
+            listOffset = SiegeListKeys.reveal(listOffset, target, entryButtons.size());
+            selectVisible(target - listOffset);
+            return true;
+        }
+        int max = Math.max(0, visibleEntries.size() - entryButtons.size());
+        listOffset = SiegeListKeys.apply(listOffset, max, action, entryButtons.size());
+        refreshButtons();
+        return true;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (mouseX >= listX && mouseX < listX + listW
@@ -244,29 +352,32 @@ public final class SiegeKnowledgeScreen extends Screen {
         g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xC2000000 : 0x96000000);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, modeAccent(mode));
 
-        String title = label("ENCICLOPEDIA", "ENCYCLOPEDIA") + " // " + SiegeRuntimeStatus.version();
+        String title = label("ENCICLOPEDIA", "ENCYCLOPEDIA");
         g.drawString(font, fit(title, panelW - 24), panelX + 12, panelY + 9, SiegeTheme.INK, false);
-        g.drawString(font, fit(label(
+        String summary = label(
                 "Información actual del servidor, separada por tema y escrita para entenderla jugando.",
-                "Current server information, separated by topic and written to make sense while playing."), panelW - 24),
-                panelX + 12, panelY + 21, SiegeTheme.MUTED, false);
+                "Current server information, separated by topic and written to make sense while playing.")
+                + " · " + visibleEntries.size() + "/" + totalEntries + " " + label("TEMAS", "TOPICS");
+        g.drawString(font, fit(summary, panelW - 24), panelX + 12, panelY + 21, SiegeTheme.MUTED, false);
 
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, entryButtons.size() * 22 + 6, SiegeTheme.GOLD);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, modeAccent(mode));
         if (visibleEntries.isEmpty()) {
-            g.drawString(font, label("No hay información que coincida.", "No matching information."),
+            g.drawString(font, fit(label("Nada con ese texto en esta sección.",
+                            "Nothing with that text in this section."), Math.max(20, listW - 14)),
                     listX + 7, listY + 7, SiegeTheme.MUTED, false);
         }
 
         renderDetail(g);
         super.render(g, mouseX, mouseY, partialTick);
+
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
     }
 
     private void renderDetail(GuiGraphics g) {
         if (selected == null) {
-            g.drawString(font, label("Elegí un tema.", "Choose a topic."),
+            g.drawString(font, label("Ningún tema seleccionado.", "No topic selected."),
                     detailX + 8, detailY + 8, SiegeTheme.MUTED, false);
             return;
         }
@@ -344,17 +455,12 @@ public final class SiegeKnowledgeScreen extends Screen {
         };
     }
 
-    private String fit(String value, int pixels) {
-        if (value == null || pixels <= 0) return "";
-        if (font.width(value) <= pixels) return value;
-        if (pixels <= font.width("…")) return font.plainSubstrByWidth(value, pixels);
-        return font.plainSubstrByWidth(value, pixels - font.width("…")) + "…";
-    }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-    private String label(String es, String en) { return spanish() ? es : en; }
     @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

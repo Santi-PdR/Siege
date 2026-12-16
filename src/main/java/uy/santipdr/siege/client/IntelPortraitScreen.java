@@ -36,8 +36,10 @@ public final class IntelPortraitScreen extends Screen {
         plus = addRenderableWidget(new SiegeButton(x + w + 4, height - 27, w, 19, Component.literal("+"), b -> changeZoom(camera.zoom() * 1.25, width / 2.0, (top + bottom) / 2.0), SiegeTheme.RED));
         fitButton = addRenderableWidget(new SiegeButton(x + (w + 4) * 2, height - 27, w, 19,
                 text("AJUSTAR", "FIT"), b -> { camera.reset(); refresh(); SiegeUiSounds.click(); }, SiegeTheme.GOLD));
-        addRenderableWidget(new SiegeButton(x + (w + 4) * 3, height - 27, w, 19,
+        SiegeButton back = addRenderableWidget(new SiegeButton(x + (w + 4) * 3, height - 27, w, 19,
                 text("VOLVER", "BACK"), b -> onClose(), 0xFFD65A4B));
+        back.setTooltip(Tooltip.create(text("Cierra el visor y vuelve a la ficha.",
+                "Close the viewer and return to the dossier.")));
         int optionW = (width - 28) / 4;
         backgroundButton = addRenderableWidget(new SiegeButton(8, 39, optionW, 18, text(backgroundLabelEs(), backgroundLabelEn()), b -> {
             SiegeConfig.inspectorBackground = (SiegeConfig.inspectorBackground + 1) % 3; SiegeConfig.save(); SiegeUiSounds.click(); refresh();
@@ -57,8 +59,8 @@ public final class IntelPortraitScreen extends Screen {
         }, SiegeTheme.RED));
         centerButton.setTooltip(Tooltip.create(text("Centrar sin cambiar el zoom", "Center without changing zoom")));
         fitButton.withIcon("image"); centerButton.withIcon("overview");
-        minus.setTooltip(Tooltip.create(text("Alejar la imagen", "Zoom out")));
-        plus.setTooltip(Tooltip.create(text("Ampliar la imagen", "Zoom in")));
+        minus.withShortcut("−").setTooltip(Tooltip.create(text("Alejar la imagen", "Zoom out")));
+        plus.withShortcut("+").setTooltip(Tooltip.create(text("Ampliar la imagen", "Zoom in")));
         fitButton.setTooltip(Tooltip.create(text("Centrar y mostrar el expediente completo", "Center and show the complete artwork")));
         refresh();
     }
@@ -95,17 +97,71 @@ public final class IntelPortraitScreen extends Screen {
         centerButton.active = camera.zoom() > 1.001 && (Math.abs(camera.visibleLeft() + camera.visibleRight() - 1) > 0.001
                 || Math.abs(camera.visibleTop() + camera.visibleBottom() - 1) > 0.001);
     }
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
+
+    /**
+     * Inspector con teclado (5.70).
+     *
+     * Antes solo respondia al puntero: para ampliar habia que buscar el boton,
+     * y para moverse por la imagen ampliada, arrastrar. Con una imagen de 640x360
+     * a 400 % el arrastre era la unica forma de llegar a una esquina, y la rueda
+     * no llega si el puntero salio del area.
+     */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+
+        switch (keyCode) {
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_EQUAL, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ADD -> {
+                changeZoom(camera.zoom() * 1.25, width / 2.0, (top + bottom) / 2.0);
+                return true;
+            }
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_MINUS, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_SUBTRACT -> {
+                changeZoom(camera.zoom() / 1.25, width / 2.0, (top + bottom) / 2.0);
+                return true;
+            }
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_0, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_0 -> {
+                camera.reset();
+                refresh();
+                SiegeUiSounds.click();
+                return true;
+            }
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_B -> {
+                SiegeConfig.inspectorBackground = (SiegeConfig.inspectorBackground + 1) % 3;
+                SiegeConfig.save();
+                refresh();
+                SiegeUiSounds.click();
+                return true;
+            }
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT,
+                 org.lwjgl.glfw.GLFW.GLFW_KEY_UP, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN -> {
+                if (camera.zoom() <= 1.001) return true;
+                int step = (modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0 ? 60 : 20;
+                // Flecha izquierda descubre el borde izquierdo: la imagen se
+                // mueve a la derecha, igual que al arrastrarla con el puntero.
+                camera.drag(keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT ? step
+                                : keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT ? -step : 0,
+                        keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_UP ? step
+                                : keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN ? -step : 0);
+                updateCenterState();
+                return true;
+            }
+            default -> { return super.keyPressed(keyCode, scanCode, modifiers); }
+        }
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
         g.fill(0, 0, width, height, 0xFF0B0D10);
         int accent = IntelPresentation.accent(entry.category());
-        g.drawCenteredString(font, font.plainSubstrByWidth(entry.code() + " · " + entry.name(), width - 16), width / 2, 7, 0xFFE7DFC9);
-        String hint = camera.zoom() <= 1.001 ? label("IMAGEN COMPLETA · Rueda para ampliar", "FULL IMAGE · Scroll to zoom")
-                : draggingImage || draggingMap ? label("MOVIENDO IMAGEN", "PANNING IMAGE")
-                : label("ARRASTRÁ PARA EXPLORAR · Rueda para ampliar", "DRAG TO EXPLORE · Scroll to zoom");
+        g.drawCenteredString(font, SiegeTextFit.cutPlain(entry.code() + " · " + entry.name(), width - 16), width / 2, 7, 0xFFE7DFC9);
+        String hint = draggingImage || draggingMap ? label("MOVIENDO IMAGEN · Flechas también exploran", "PANNING IMAGE · Arrow keys also pan")
+                : camera.zoom() <= 1.001 ? label("IMAGEN COMPLETA · Rueda o +/- amplía · 0 ajusta",
+                        "FULL IMAGE · Wheel or +/- zooms · 0 fits")
+                : label("+/- zoom · Flechas exploran · Mayús acelera · 0 ajusta",
+                        "+/- zoom · Arrows pan · Shift speeds up · 0 fits");
         String amount = Math.round(camera.zoom() * 100) + "%";
-        g.drawString(font, font.plainSubstrByWidth(hint, width - font.width(amount) - 34), 8, 23, 0xFF9CA7AE, false);
+        g.drawString(font, SiegeTextFit.cutPlain(hint, width - font.width(amount) - 34), 8, 23, 0xFF9CA7AE, false);
         g.drawString(font, amount, width - font.width(amount) - 8, 23, 0xFFF0CE74, false);
         g.fill(8, 34, width - 8, 35, accent);
         int backdrop = switch (SiegeConfig.inspectorBackground) {
@@ -152,8 +208,12 @@ public final class IntelPortraitScreen extends Screen {
             g.fill(mx, bottom + 1, mx + 1, bottom + 4, SiegeTheme.MUTED);
         }
         super.render(g, mouseX, mouseY, partialTick);
+
         if (mouseY >= 5 && mouseY < 19 && font.width(entry.code() + " · " + entry.name()) > width - 16)
             g.renderTooltip(font, Component.literal(entry.code() + " · " + entry.name()), mouseX, mouseY);
+        else if (mouseY >= 20 && mouseY < 34 && mouseX < width - font.width(amount) - 20
+                && font.width(hint) > width - font.width(amount) - 34)
+            g.renderTooltip(font, Component.literal(hint), mouseX, mouseY);
         else if (mouseY >= 20 && mouseY < 34 && mouseX >= width - font.width(amount) - 12)
             g.renderTooltip(font, text("Ampliación respecto del ajuste completo (100–400%)", "Magnification relative to full fit (100–400%)"), mouseX, mouseY);
         SiegeUiSounds.updateHover(children());
@@ -198,7 +258,7 @@ public final class IntelPortraitScreen extends Screen {
     @Override
     public boolean isPauseScreen() { return false; }
     private Component text(String es, String en) { return Component.literal(label(es, en)); }
-    private String label(String es, String en) { return minecraft.getLanguageManager().getSelected().startsWith("es_") ? es : en; }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
     private String backgroundLabelEs() {
         return switch (SiegeConfig.inspectorBackground) { case 1 -> "FONDO GRIS"; case 2 -> "FONDO PAPEL"; default -> "FONDO NEGRO"; };
     }

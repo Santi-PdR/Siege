@@ -59,6 +59,17 @@ public final class KnowledgeDataRegressionTest {
         check(geography.stream().anyMatch(e -> e.id().equals("item-geography-table")),
                 "Geography Table search failed");
 
+        var improbabilityScroll = SiegeKnowledgeData.get("item-improbability-scroll");
+        check(improbabilityScroll != null
+                        && improbabilityScroll.title(false).equals("Improbability Scroll")
+                        && improbabilityScroll.summary(false).contains("Assembling")
+                        && improbabilityScroll.summary(false).contains("without placing"),
+                "IMPR must explain its confirmed table-linking function in English");
+        check(improbabilityScroll.summary(true).contains("Assembling")
+                        && improbabilityScroll.body(false).contains("remain unconfirmed")
+                        && !improbabilityScroll.sources().isEmpty(),
+                "IMPR must retain the Spanish summary, limits and provenance");
+
         var raritySearch = SiegeKnowledgeData.search("Fabled", true, null, 10);
         check(raritySearch.stream().anyMatch(e -> e.id().equals("rarity-order")),
                 "Race rarity search failed");

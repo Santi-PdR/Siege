@@ -3,12 +3,27 @@ package uy.santipdr.siege.client;
 /** Minecraft-independent identity map for completed SIEGE 4.00 surfaces. */
 public final class SiegeNavigationModel {
     public enum Section {
-        HOME, OPERATIONS, BRIEFING, ATLAS, RACES, PROGRESSION, THREATS, KNOWLEDGE, DEPLOYMENT, INTEL,
-        REFERENCE, FIELD_MANUAL, SETTINGS, COMMAND, DIAGNOSTICS, BACKGROUNDS, INSPECTOR, MEDIA, NATIVE
+        HOME, BRIEFING, ATLAS, RACES, PROGRESSION, THREATS, KNOWLEDGE, DEPLOYMENT, INTEL,
+        REFERENCE, FIELD_MANUAL, SETTINGS, COMMAND, DIAGNOSTICS, BACKGROUNDS, INSPECTOR, MEDIA, NATIVE, COPYPASTE
     }
 
     public record Descriptor(Section section, String es, String en, String code, int accent) {
         public String label(boolean spanish) { return spanish ? es : en; }
+
+        /**
+         * Sigla de la seccion para el encabezado.
+         *
+         * 5.70: el titulo dejaba de decir donde estaba el jugador en cuanto la
+         * ventana era angosta (se recortaba el nombre completo). La sigla turno
+         * no ocupa lugar y es unica por seccion, asi que el destino nunca se
+         * pierde; el nombre largo se recupera en la ayuda de teclas.
+         */
+        public String acronym() {
+            if (code != null && !code.isBlank()) return code;
+            String source = en == null || en.isBlank() ? es : en;
+            if (source == null || source.isBlank()) return "SIEGE";
+            return source.substring(0, Math.min(3, source.length())).toUpperCase(java.util.Locale.ROOT);
+        }
     }
 
     private SiegeNavigationModel() { }
@@ -17,7 +32,6 @@ public final class SiegeNavigationModel {
         String simple = className == null ? "" : className.substring(className.lastIndexOf('.') + 1);
         return switch (simple) {
             case "SiegeTitleScreen" -> d(Section.HOME, "PORTADA", "HOME", "HOME", 0xFFE54852);
-            case "SiegeOperationsHubScreen" -> d(Section.OPERATIONS, "SALA DE OPERACIONES", "WAR ROOM", "OPS", 0xFF68C6D8);
             case "SiegeBriefingScreen" -> d(Section.BRIEFING, "BRIEFING DE INGRESO", "ENTRY BRIEFING", "BRF", 0xFFE89B59);
             case "SiegeAtlasScreen" -> d(Section.ATLAS, "ATLAS TÁCTICO", "TACTICAL ATLAS", "ATL", 0xFF72C98B);
             case "SiegeRaceAtlasScreen" -> d(Section.RACES, "ATLAS DE RAZAS", "RACE ATLAS", "RAC", 0xFFD6AE65);
@@ -29,11 +43,15 @@ public final class SiegeNavigationModel {
                  "ConnectScreen", "DisconnectedScreen" -> d(Section.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DEP", 0xFFE54852);
             case "IntelScreenV3" -> d(Section.INTEL, "DOSSIERS INTEL", "INTEL DOSSIERS", "INT", 0xFFD6AE65);
             case "SiegeArchiveScreen" -> d(Section.FIELD_MANUAL, "MANUAL DE CAMPO", "FIELD MANUAL", "FLD", 0xFFE89B59);
-            case "SiegeGuideScreen", "SiegeGuideImageScreen" -> d(Section.REFERENCE, "ARCHIVO / ARSENAL", "ARCHIVE / ARMORY", "REF", 0xFFD6AE65);
+            case "SiegeGuideScreen", "SiegeGuideImageScreen" -> d(Section.REFERENCE, "BIBLIOTECA DE REFERENCIA", "REFERENCE LIBRARY", "REF", 0xFFD6AE65);
             case "SiegeEvidenceReelScreen" -> d(Section.MEDIA, "EVIDENCIA", "EVIDENCE", "MED", 0xFF68C6D8);
             case "SiegeMediaRoomScreen" -> d(Section.MEDIA, "SALA MULTIMEDIA", "MEDIA ROOM", "MED", 0xFF68C6D8);
+            // CopyPasteMod es una seccion propia: antes caia en SISTEMA y la
+            // cabecera decia "SIEGE // SISTEMA" adentro de un modulo de chat.
+            case "SiegeCopyPasteScreen" -> d(Section.COPYPASTE, "MIS TEXTOS", "MY TEXTS", "CPM", 0xFF68C6D8);
             case "SiegeSettingsScreen" -> d(Section.SETTINGS, "CONFIGURACIÓN", "SETTINGS", "CFG", 0xFFE54852);
-            case "SiegeSystemScreen" -> d(Section.COMMAND, "CENTRO DE COMANDO", "COMMAND CENTER", "CMD", 0xFF68C6D8);
+            // 5.67: el centro de comando vive dentro de Ajustes > Sistema.
+            case "SiegeSystemScreen" -> d(Section.SETTINGS, "AJUSTES // SISTEMA", "SETTINGS // SYSTEM", "CFG", 0xFFE54852);
             case "SiegeDiagnosticsScreen" -> d(Section.DIAGNOSTICS, "DIAGNÓSTICO", "DIAGNOSTICS", "DIA", 0xFFE89B59);
             case "SiegeSceneScreen" -> d(Section.BACKGROUNDS, "FONDOS", "BACKGROUNDS", "BG", 0xFF789BFF);
             case "IntelPortraitScreen" -> d(Section.INSPECTOR, "INSPECTOR INTEL", "INTEL INSPECTOR", "VIEW", 0xFFD6AE65);

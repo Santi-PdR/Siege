@@ -25,8 +25,8 @@ public final class SiegeKnowledgePlayer510 {
             e("server-overview", SiegeKnowledgeData.Domain.OVERVIEW,
                     "Eternal Craft — SIEGE", "Eternal Craft — SIEGE",
                     "Guerra y supervivencia en 2044 con razas, progresión, Trials, Executores, bosses, reliquias, dimensiones y sistemas propios.",
-                    "War and survival in 2044 with races, progression, Trials, Executors, bosses, relics, dimensions and custom systems.",
-                    "SIEGE ocurre en un mundo post-WW3 donde varias fuerzas siguen peleando por territorio, tecnología y recursos. El servidor mezcla supervivencia de Minecraft con progresión racial, habilidades, reliquias, Trials, tecnología avanzada, bosses, raids y amenazas que pueden obligarte a cambiar de plan.\n\nNo existe una sola ruta correcta para progresar. Tu raza, el equipo disponible, las zonas que explores y los sistemas que desbloquees cambian mucho lo que conviene hacer después. La Enciclopedia intenta explicar cada sistema por separado para que puedas consultar sólo lo que necesitás.",
+                    "War and survival in 2044 with races, progression, Trials, Executors, bosses, relics, dimensions and server-specific systems.",
+                    "SIEGE se desarrolla en un mundo posterior a una tercera guerra mundial, donde varias fuerzas siguen disputando territorio, tecnología y recursos. El servidor combina supervivencia convencional con progresión racial, habilidades, reliquias, Trials, tecnología avanzada, bosses, raids y amenazas capaces de forzar un cambio de plan.\n\nNo consta una ruta de progresión única. La raza, el equipo disponible, las zonas exploradas y los sistemas desbloqueados modifican sustancialmente los pasos siguientes. La Enciclopedia documenta cada sistema por separado para que la consulta se limite a lo necesario.",
                     "SIEGE takes place in a post-WW3 world where several forces are still fighting over territory, technology and resources. The server mixes Minecraft survival with race progression, abilities, relics, Trials, advanced technology, bosses, raids and threats that can force you to change plans.\n\nThere is no single correct progression route. Your race, available gear, explored areas and unlocked systems change what makes sense next. The Encyclopedia explains each system separately so you can open only what you need.",
                     true, List.of("race-catalog", "progression-v1-v4", "trials-basics", "executors-basics", "death-revive-current")),
 
@@ -50,7 +50,7 @@ public final class SiegeKnowledgePlayer510 {
                     "Giros de raza", "Race spins",
                     "Los giros cambian la raza de forma aleatoria, pero no todas las razas dependen de giros comunes.",
                     "Spins change race randomly, but not every race depends on common spins.",
-                    "Un giro puede darte una raza nueva o repetir una que ya salió; no garantiza subir de rareza. Algunas razas se consiguen con pasos, Trials, transformaciones o giros especiales, por lo que gastar giros comunes no sirve para buscar cualquier raza del catálogo.\n\nAntes de gastar recursos, revisá la ficha de la raza que buscás. Si la forma de obtenerla no está clara, la guía lo marca en vez de inventar un método.",
+                    "Un giro puede darte una raza nueva o repetir una que ya salió; no garantiza subir de rareza. Algunas razas se consiguen con pasos, Trials, transformaciones o giros especiales, por lo que gastar giros comunes no sirve para buscar cualquier raza del catálogo.\n\nLa ficha de la raza buscada decide el gasto de recursos: si la forma de obtenerla no está clara, la guía lo marca en vez de inventar un método.",
                     "A spin can give a new race or repeat a previous result; it does not guarantee a rarity upgrade. Some races are obtained through steps, Trials, transformations or special spins, so common spins cannot be used to chase every race in the catalog.\n\nBefore spending resources, check the race entry you are targeting. If its acquisition route is unclear, the guide says so instead of inventing a method.",
                     true, List.of("race-catalog", "rarity-order")),
 
@@ -114,7 +114,7 @@ public final class SiegeKnowledgePlayer510 {
                     "Progresión V1 → V4", "V1 → V4 progression",
                     "V1→V4 es común en varias razas, pero no es una ruta universal.",
                     "V1→V4 is common for several races, but it is not a universal route.",
-                    "En las razas que usan versiones, V1 suele ser el punto inicial y V2/V3/V4 van desbloqueando o mejorando efectos. V4 aparece como requisito de varios Trials, artefactos y sistemas, pero cada raza puede pedir pasos distintos para alcanzarla.\n\nSaiyan, Cyborg y otras rutas especiales funcionan de otra manera. Antes de seguir una guía V1→V4, verificá que tu raza realmente use ese sistema.",
+                    "En las razas que usan versiones, V1 figura como punto inicial y V2/V3/V4 habilitan o mejoran efectos. V4 aparece como requisito de varios Trials, artefactos y sistemas, aunque cada raza puede exigir pasos distintos para alcanzarla.\n\nSaiyan, Cyborg y otras rutas especiales funcionan de otro modo. Una ruta V1→V4 sólo aplica cuando la ficha de la raza declara ese sistema.",
                     "For races that use versions, V1 is usually the starting point while V2/V3/V4 unlock or improve effects. V4 appears as a requirement for several Trials, artifacts and systems, but each race can require different steps to reach it.\n\nSaiyan, Cyborg and other special routes work differently. Before following a V1→V4 guide, make sure the race actually uses that system.",
                     true, List.of("race-catalog", "trials-basics")),
 
@@ -154,7 +154,7 @@ public final class SiegeKnowledgePlayer510 {
                     "Maze Executor", "Maze Executor",
                     "Variante diferenciada de Executor; no comparte automáticamente todas las reglas de otros tipos.",
                     "Distinct Executor variant; it does not automatically share every rule from other types.",
-                    "Maze Executor existe como un tipo propio dentro del grupo de Executores. Su presencia es suficiente para recordar que las variantes pueden cambiar persecución, resistencia, ataques y forma de enfrentarlas.\n\nCuando un Executor tenga dossier propio, usá ese dossier antes que una descripción general del grupo.",
+                    "Maze Executor existe como un tipo propio dentro del grupo de Executores. Su presencia es suficiente para recordar que las variantes pueden cambiar persecución, resistencia, ataques y forma de enfrentarlas.\n\nEl dossier propio de un Executor prevalece sobre la descripción general del grupo.",
                     "Maze Executor exists as its own type within the Executor group. Its existence is enough to show that variants can change pursuit, durability, attacks and how they should be handled.\n\nWhen an Executor has its own dossier, use that dossier before a general description of the group.",
                     false, List.of("executors-basics")),
 
@@ -170,7 +170,7 @@ public final class SiegeKnowledgePlayer510 {
                     "Stamina de habilidades", "Ability stamina",
                     "Las habilidades consumen stamina y quedarse sin reserva puede dejarte sin respuesta.",
                     "Abilities consume stamina, and running out can leave you without a response.",
-                    "La stamina forma parte del uso actual de habilidades. Al pensar una habilidad no importa sólo el efecto: también importa cuánto podés mantenerla, cuánto margen queda después y si todavía podés defenderte o escapar.\n\nNo hay un coste único para todas las habilidades. Cada una puede comportarse distinto, por lo que la ficha individual tiene prioridad cuando exista un valor concreto.",
+                    "La stamina forma parte del uso actual de habilidades. El efecto no es el único dato: cuentan la duración sostenible, el margen restante y la capacidad de defensa o retirada posterior.\n\nNo se registra un coste único para todas las habilidades. Cada una puede comportarse de forma distinta, y la ficha individual prevalece cuando existe un valor concreto.",
                     "Stamina is part of the current ability system. When judging an ability, its effect is not the only thing that matters: duration, remaining reserve and whether you can still defend or escape matter too.\n\nThere is no single cost for every ability. Each one can behave differently, so the individual ability entry takes priority when a concrete value is known.",
                     false, List.of("meditation-levels", "abilities-experience")),
 
@@ -178,7 +178,7 @@ public final class SiegeKnowledgePlayer510 {
                     "Room", "Room",
                     "Habilidad Hacker para controlar una zona y desarrollar ese control mediante meditación.",
                     "Hacker ability for controlling an area and developing that control through meditation.",
-                    "Room puede usarse para controlar accesos y defender una zona. Hacker puede entrenarla de forma enfocada mediante meditación, por lo que alcance, gasto y capacidad pueden mejorar con progresión.\n\nNo se fija un coste universal porque esos valores pueden depender del nivel y del entrenamiento. Si necesitás un número exacto, usá el que muestre la versión actual del sistema.",
+                    "Room puede usarse para controlar accesos y defender una zona. Hacker puede entrenarla de forma enfocada mediante meditación, por lo que alcance, gasto y capacidad pueden mejorar con progresión.\n\nNo se fija un coste universal porque esos valores pueden depender del nivel y del entrenamiento. El número exacto es el que muestra la versión actual del sistema.",
                     "Room can control access and defend an area. Hacker can train it specifically through meditation, so range, cost and capability can improve with progression.\n\nThe guide does not set one universal cost because those values can depend on level and training. If you need an exact number, use the value shown by the current system.",
                     false, List.of("race-hacker", "ability-gate", "meditation-levels")),
 
@@ -242,7 +242,7 @@ public final class SiegeKnowledgePlayer510 {
                     "Daemonium Kit", "Daemonium Kit",
                     "Herramienta para recuperar materiales al desarmar reliquias.",
                     "Tool for recovering materials while dismantling relics.",
-                    "El Daemonium Kit y la Geography Table hacen cosas distintas. Geography Table sirve para investigar propiedades o información oculta; Daemonium Kit se usa cuando querés extraer el material de una reliquia.\n\nPuede usarse con reliquias cuando el objetivo es recuperar sus componentes. Si no hay una receta o precio actual claro, la guía no inventa uno.",
+                    "El Daemonium Kit y la Geography Table hacen cosas distintas. Geography Table sirve para investigar propiedades o información oculta; Daemonium Kit se usa para extraer el material de una reliquia.\n\nPuede usarse con reliquias cuando el objetivo es recuperar sus componentes. Si no hay una receta o precio actual claro, la guía no inventa uno.",
                     "The Daemonium Kit and Geography Table do different jobs. Geography Table is used to investigate hidden properties or information; the Daemonium Kit is used when you want to extract a relic's material.\n\nIt can be used with relics when the goal is recovering their components. If there is no clear current recipe or price, the guide does not invent one.",
                     false, List.of("item-geography-table", "relic-basics")),
 

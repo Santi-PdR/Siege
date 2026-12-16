@@ -35,11 +35,6 @@ public final class SiegeEvidenceReelScreen extends Screen {
         this.fallbackFrames = reel.size() >= 2 ? reel : supplied == null ? List.of() : List.copyOf(supplied);
     }
 
-    private boolean spanish() {
-        return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_");
-    }
-
-    private String label(String es, String en) { return spanish() ? es : en; }
     private boolean fullVideo() { return video.full() && video.frames() > 0; }
     private int frameCount() { return fullVideo() ? video.frames() : fallbackFrames.size(); }
     private long frameMs() { return fullVideo() ? Math.max(1L, Math.round(1000.0 / video.fps())) : 1100L; }
@@ -53,8 +48,11 @@ public final class SiegeEvidenceReelScreen extends Screen {
         int w = Math.min(96, Math.max(62, (width - 34) / 4));
         int total = w * 4 + 12;
         int x = Math.max(8, (width - total) / 2);
-        addRenderableWidget(new SiegeButton(x, y, w, 19, Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+        SiegeButton back = addRenderableWidget(new SiegeButton(x, y, w, 19, Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .setCompactCenter(true).withIcon("back"));
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Cierra el visor y vuelve a la pantalla anterior.",
+                "Close the viewer and return to the previous screen."))));
         SiegeButton prev = addRenderableWidget(new SiegeButton(x + w + 4, y, w, 19, Component.literal("←"), b -> step(-1), SiegeTheme.GOLD)
                 .setCompactCenter(true));
         play = addRenderableWidget(new SiegeButton(x + (w + 4) * 2, y, w, 19, Component.literal(playLabel()), b -> toggle(), SiegeTheme.CYAN)
@@ -79,6 +77,59 @@ public final class SiegeEvidenceReelScreen extends Screen {
         changedAt = System.currentTimeMillis();
         play.setMessage(Component.literal(playLabel()));
         SiegeUiSounds.click();
+    }
+
+    /**
+     * Teclado del reel: flechas para recorrer cuadro por cuadro, espacio para
+     * reproducir o pausar, Inicio para el primer cuadro y Fin para el último.
+     *
+     * Un video de evidencia se mira con el teclado: pausar en el instante exacto
+     * con el mouse obliga a apuntar a un boton cada vez.
+     */
+        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+
+        int count = frameCount();
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE) {
+            toggle();
+            return true;
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT) {
+            step(-1);
+            return true;
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT) {
+            step(1);
+            return true;
+        }
+        if (count > 1 && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP) {
+            // Diez cuadros de una vez: avanzar un minuto a cuadro por cuadro no
+            // es razonable.
+            index = Math.floorMod(index - 10, count);
+            changedAt = System.currentTimeMillis();
+            SiegeUiSounds.selection();
+            return true;
+        }
+        if (count > 1 && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN) {
+            index = Math.floorMod(index + 10, count);
+            changedAt = System.currentTimeMillis();
+            SiegeUiSounds.selection();
+            return true;
+        }
+        if (count > 0 && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_HOME) {
+            index = 0;
+            changedAt = System.currentTimeMillis();
+            SiegeUiSounds.selection();
+            return true;
+        }
+        if (count > 0 && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_END) {
+            index = count - 1;
+            changedAt = System.currentTimeMillis();
+            SiegeUiSounds.selection();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     private void step(int direction) {
@@ -155,6 +206,14 @@ public final class SiegeEvidenceReelScreen extends Screen {
         g.drawCenteredString(font,
                 label("THIRD JUSTICE // VIDEO DE PRUEBA", "THIRD JUSTICE // TEST VIDEO"),
                 width / 2, 11, SiegeTheme.INK);
+        // Las teclas se dicen en el renglon libre entre el titulo y el cuadro:
+        // espacio pausa, flechas mueven, AvPag/RePag saltan, Inicio/Fin extremos.
+        if (count > 1) {
+            String keys = label("ESPACIO PAUSA · FLECHAS CUADRO · REPÁG/AVPÁG SALTA",
+                    "SPACE PAUSE · ARROWS STEP · PGUP/PGDN JUMP");
+            g.drawString(font, SiegeTextFit.cutPlain(keys, Math.max(20, panelW - 16)),
+                    panelX + 8, panelY - 10, SiegeTheme.MUTED, false);
+        }
 
         if (count <= 0) {
             g.drawCenteredString(font, label("SIN VIDEO DISPONIBLE", "NO VIDEO AVAILABLE"), width / 2,
@@ -182,9 +241,14 @@ public final class SiegeEvidenceReelScreen extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
+
         SiegeUiSounds.updateHover(children());
     }
 
     @Override public void onClose() { SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }

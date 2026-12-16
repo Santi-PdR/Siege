@@ -33,13 +33,19 @@ public final class SiegeProgressionMapScreen extends Screen {
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 18 : 24));
 
-        addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
-                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED)
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, compact ? 62 : 88, 19,
+                Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
-        addRenderableWidget(new SiegeButton(Math.max(8, width - (compact ? 82 : 114) - 8), 7,
+        back.setTooltip(Tooltip.create(Component.literal(label(
+                "Vuelve a la pantalla anterior sin alterar la progresión del servidor.",
+                "Return to the previous screen; server progression is not changed."))));
+        SiegeButton races = addRenderableWidget(new SiegeButton(Math.max(8, width - (compact ? 82 : 114) - 8), 7,
                 compact ? 82 : 114, 19, Component.literal(label("RAZAS", "RACES")),
                 b -> minecraft.setScreen(new SiegeRaceAtlasScreen(this)), SiegeTheme.CYAN)
                 .withIcon("intel").setCompactCenter(true));
+        races.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre el atlas de razas para consultar rarezas y variantes.",
+                "Open the Race Atlas to browse rarities and variants."))));
 
         int tabY = panelY + 42;
         int gap = 3;
@@ -99,6 +105,8 @@ public final class SiegeProgressionMapScreen extends Screen {
                         Component.literal((i + 1) + " // " + fit(node.title(spanish()), Math.max(20, mapW - 70))),
                         b -> choose(node), node.status().accent()).withIcon("overview");
                 button.withBadge(node.status().label(spanish()));
+                button.setTooltip(Tooltip.create(Component.literal(node.summary(spanish()) + " · "
+                        + node.status().label(spanish()))));
                 nodeButtons.add(addRenderableWidget(button));
             }
         } else {
@@ -114,10 +122,47 @@ public final class SiegeProgressionMapScreen extends Screen {
                         Component.literal((i + 1) + " // " + fit(node.title(spanish()), Math.max(20, w - 38))),
                         b -> choose(node), node.status().accent()).withIcon("overview").setCompactCenter(true);
                 button.withBadge(node.status().label(spanish()));
+                button.setTooltip(Tooltip.create(Component.literal(node.summary(spanish()) + " · "
+                        + node.status().label(spanish()))));
                 nodeButtons.add(addRenderableWidget(button));
             }
         }
         if (selected == null && !nodes.isEmpty()) selected = nodes.get(0);
+    }
+
+    /**
+     * Teclado del mapa: las flechas cambian de nodo y Enter abre su ficha.
+     *
+     * Era la unica pantalla de lista que seguia exigiendo raton; con cinco o seis
+     * nodos por via, recorrerlos a mano era el camino normal.
+     */
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        List<SiegeProgressionData.Node> nodes = track.nodes();
+        if (action != SiegeListKeys.Action.NONE && !nodes.isEmpty()) {
+            int current = selected == null ? -1 : indexOf(nodes, selected.id());
+            int next = SiegeListKeys.apply(Math.max(0, current), nodes.size() - 1, action, Math.max(1, nodes.size()));
+            choose(nodes.get(next));
+            return true;
+        }
+        if (selected != null && (SiegeListKeys.confirm(keyCode))) {
+            SiegeKnowledgeData.Entry info = SiegeKnowledgeRegistry.get(selected.knowledgeId());
+            if (info != null) {
+                SiegeUiSounds.confirm();
+                minecraft.setScreen(new SiegeKnowledgeFileScreen(this, info));
+                return true;
+            }
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    private static int indexOf(List<SiegeProgressionData.Node> nodes, String id) {
+        for (int i = 0; i < nodes.size(); i++) if (nodes.get(i).id().equals(id)) return i;
+        return 0;
     }
 
     private void choose(SiegeProgressionData.Node node) {
@@ -147,7 +192,7 @@ public final class SiegeProgressionMapScreen extends Screen {
         SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
         g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xC9000000 : 0xA3000000);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, SiegeTheme.GOLD);
-        g.drawString(font, fit(label("MAPA DE PROGRESIÓN", "PROGRESSION MAP") + " // " + SiegeRuntimeStatus.version(), panelW - 24),
+        g.drawString(font, fit(label("MAPA DE PROGRESIÓN", "PROGRESSION MAP"), panelW - 24),
                 panelX + 12, panelY + 9, SiegeTheme.INK, false);
         g.drawString(font, fit(track.description(spanish()), panelW - 24), panelX + 12, panelY + 22,
                 SiegeTheme.MUTED, false);
@@ -162,6 +207,7 @@ public final class SiegeProgressionMapScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
+
     }
 
     private void renderConnectors(GuiGraphics g) {
@@ -176,7 +222,15 @@ public final class SiegeProgressionMapScreen extends Screen {
     }
 
     private void renderDetail(GuiGraphics g, int mouseX, int mouseY) {
-        if (selected == null) return;
+        if (selected == null) {
+            // Sin nodo elegido el panel dice como empezar en vez de quedar vacio.
+            g.drawString(font, fit(label("Ningún paso seleccionado.", "No step selected."),
+                    Math.max(20, detailW - 16)), detailX + 8, detailY + 10, SiegeTheme.MUTED, false);
+            g.drawString(font, fit(label("Las flechas recorren la vía; Enter abre la ficha.",
+                            "The arrows walk the track; Enter opens the record."),
+                    Math.max(20, detailW - 16)), detailX + 8, detailY + 26, SiegeTheme.MUTED, false);
+            return;
+        }
         int x = detailX + 8;
         int y = detailY + 8;
         int w = Math.max(40, detailW - 16);
@@ -196,7 +250,7 @@ public final class SiegeProgressionMapScreen extends Screen {
         boolean hot = mouseX >= x && mouseX < x + w && mouseY >= by && mouseY < by + 16;
         g.fill(x, by, x + w, by + 16, hot ? 0xCC314B59 : 0xB51A252B);
         g.fill(x, by, x + 2, by + 16, accent);
-        g.drawCenteredString(font, fit(label("VER INFORMACIÓN", "OPEN INFO"), w - 8), x + w / 2, by + 4,
+        g.drawCenteredString(font, fit(label("VER INFORMACIÓN · ENTER", "OPEN INFO · ENTER"), w - 8), x + w / 2, by + 4,
                 hot ? SiegeTheme.INK : SiegeTheme.MUTED);
     }
 
@@ -212,13 +266,11 @@ public final class SiegeProgressionMapScreen extends Screen {
         };
     }
 
-    private String fit(String text, int px) {
-        if (text == null || px <= 0) return "";
-        if (font.width(text) <= px) return text;
-        return font.plainSubstrByWidth(text, Math.max(1, px - font.width("…"))) + "…";
-    }
-    private boolean spanish() { return minecraft != null && minecraft.getLanguageManager().getSelected().startsWith("es_"); }
-    private String label(String es, String en) { return spanish() ? es : en; }
+    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
     @Override public void onClose() { SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
+
+    /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
+    private boolean spanish() { return SiegeUiText.spanish(); }
+    private String label(String es, String en) { return SiegeUiText.of(es, en); }
 }
