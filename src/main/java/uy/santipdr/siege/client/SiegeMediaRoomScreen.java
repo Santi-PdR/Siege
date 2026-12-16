@@ -383,7 +383,6 @@ public final class SiegeMediaRoomScreen extends Screen {
         String heading = label("MÚSICA / REFERENCIAS QUE ENCAJAN CON SIEGE", "MUSIC / REFERENCES THAT FIT SIEGE")
                 + resultCount(tracks.size(), SiegeMediaReferenceData.dvnTracks().size());
         g.drawString(font, fit(heading, w), x, y, SiegeTheme.GOLD, false);
-                x, y, SiegeTheme.GOLD, false);
         y += 14;
         g.drawString(font, fit(label(
                 "Separa las pistas instaladas, las incorporaciones aprobadas y otras referencias. Las opcionales sólo aparecen cuando existe su master preparado.",
