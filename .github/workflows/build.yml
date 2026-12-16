@@ -209,6 +209,7 @@ jobs:
           javac -d build/theme-drawing tests/theme-stubs/net/minecraft/client/gui/GuiGraphics.java src/main/java/uy/santipdr/siege/client/SiegeTheme.java tests/MenuThemeDrawingTest.java
           java -cp build/theme-drawing MenuThemeDrawingTest
           python3 tests/test_release_571.py
+          python3 tests/test_release_572.py
           python3 tests/test_command_access_removed.py
           python3 tests/test_settings_help.py
           python3 tests/test_surface_tooltips.py
@@ -225,7 +226,7 @@ jobs:
           import re, pathlib
           gradle = pathlib.Path("build.gradle").read_text()
           version = re.search(r"^version = '([^']+)'", gradle, re.M).group(1)
-          assert version == "5.71.0", f"version inesperada: {version}"
+          assert version == "5.72.0", f"version inesperada: {version}"
           PY_VERSION
           grep -q 'class SiegeKnowledgeExpansion50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java
           grep -q 'class SiegeKnowledgeCorpus50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java

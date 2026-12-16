@@ -12,9 +12,9 @@ TEST = (ROOT / "tests/SettingsLayoutTest.java").read_text(encoding="utf-8")
 CHANGELOG = ROOT / "docs/CHANGELOG-5.71.0.md"
 
 version = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M).group(1)
-assert version == "5.71.0", version
+assert tuple(map(int, version.split("."))) >= (5, 71, 0), version
 assert f'assert version == "{version}"' in WORKFLOW
-assert f"docs/CHANGELOG-{version}.md" in README
+assert "docs/CHANGELOG-5.71.0.md" in README
 assert CHANGELOG.is_file()
 assert "tests/test_release_571.py" in WORKFLOW
 assert "SiegeUiLayout.java src/main/java/uy/santipdr/siege/client/SiegeSettingsLayout.java tests/SettingsLayoutTest.java" in WORKFLOW
