@@ -72,10 +72,13 @@ public class ConfigRegressionTest {
             check(SiegeConfig.guideBookmarks().isEmpty(), "Missing bookmark property means an empty saved list");
 
             Path config = folder.resolve("siege-client.properties");
-            Files.writeString(config, "settingsRevision=801\nuiVolume= 44 \nmusic= false \ngraphics= balanced \nhighContrast= true \nreduceFlashes= true \ntitleInterference=true\nscanlineIntensity=250\ninterferenceIntensity=-9\nbackgroundMotionIntensity=250\nbackgroundSceneSeconds=4\nbackgroundCrossfadeSeconds=99\n");
+            Files.writeString(config, "settingsRevision=801\nuiVolume= 44 \nmusic= false \ngraphics= balanced \nscanlines=true\nhighContrast= true \nreduceFlashes= true \ntitleInterference=true\nscanlineIntensity=250\ninterferenceIntensity=-9\nbackgroundMotionIntensity=250\nbackgroundSceneSeconds=4\nbackgroundCrossfadeSeconds=99\n");
             SiegeConfig.load();
             check(SiegeConfig.uiVolume == 44 && !SiegeConfig.music, "Trimmed settings");
-            check(SiegeConfig.graphics == SiegeConfig.Graphics.BALANCED, "Case-insensitive graphics");
+            String migrated = Files.readString(config);
+            check(migrated.contains("settingsRevision=802") && !migrated.contains("graphics=")
+                            && !migrated.contains("scanlines="),
+                    "Legacy graphics preset settings are removed during migration");
             check(SiegeConfig.highContrast && SiegeConfig.reduceFlashes && !SiegeConfig.titleInterference,
                     "Accessibility normalization on load");
             check(SiegeConfig.scanlineIntensity == 100 && SiegeConfig.interferenceIntensity == 0,
@@ -89,6 +92,14 @@ public class ConfigRegressionTest {
             check(savedTime.equals(Files.getLastModifiedTime(config)), "Unchanged save must not write");
             SiegeConfig.uiVolume = 999; SiegeConfig.save();
             check(SiegeConfig.uiVolume == 100, "Save clamps public settings");
+
+            Files.writeString(config, "settingsRevision=801\nscanlines=false\nscanlineIntensity=55\n");
+            SiegeConfig.load();
+            check(SiegeConfig.scanlineIntensity == 0,
+                    "Legacy scanlines-off preference migrates to zero intensity");
+            String legacyScanlines = Files.readString(config);
+            check(legacyScanlines.contains("settingsRevision=802") && !legacyScanlines.contains("scanlines="),
+                    "Legacy scanlines flag is removed after preserving its off choice");
 
             Files.writeString(config, "music=\\uBROKEN");
             SiegeConfig.load(); SiegeConfig.save();

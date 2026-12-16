@@ -126,8 +126,7 @@ public final class SiegeMenuAudio {
 
     /** Frame-rate animation budget: motion-heavy work is skipped when disabled. */
     public static boolean reducedAnimations() {
-        return SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes
-                || SiegeConfig.graphics == SiegeConfig.Graphics.PERFORMANCE;
+        return SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes;
     }
 
     private static String animationsOffCacheMarker() {

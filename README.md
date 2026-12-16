@@ -37,8 +37,10 @@ El detalle y el historial de cada tanda están en los [changelogs](docs/README.m
 
 GitHub Actions es el entorno de compilación autoritativo: prepara los recursos, ejecuta las verificaciones de contenido y regresión, compila Forge y publica el JAR como artefacto de la ejecución.
 
+**Build de trabajo 5.73.0 (no publicado):** [cambios](docs/CHANGELOG-5.73.0.md) y [estado detallado de QA, incluyendo las 12 pruebas históricas](docs/QA-5.73.0.md). No reemplaza la versión publicada ni activa una release.
+
 - [Workflow Build Forge mod](https://github.com/Santi-PdR/Siege/actions/workflows/build.yml)
-- Los despachos manuales no publican una release por defecto; la publicación requiere activar `publish_release` expresamente.
+- Este workflow es solo de validación: `contents: read`, sin pasos de release, commits ni pushes. Sube el JAR únicamente después de que compilación, pruebas y auditoría terminen correctamente.
 - Para obtener el JAR de desarrollo de una rama con una build verde, usa `scripts/fetch-branch-jar.sh [rama] [carpeta-destino]`. El script descarga y valida el JAR del artefacto de Actions; el artefacto que entrega GitHub se empaqueta como ZIP.
 
 ## Documentación

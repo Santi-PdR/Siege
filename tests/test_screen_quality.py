@@ -85,7 +85,9 @@ assert title.count("refreshMusicTooltip();") >= 3
 for marker in ("SiegeMenuPolicy.entryShade", "openedAt", "SiegeConfig.reducedMotion", "SiegeConfig.menuEffects"):
     assert marker in theme_events, marker
 assert "renderEntrance" not in chrome, "a second fade must not be layered over the shared transition"
-assert "publish_release:" in workflow
-assert "default: false" in workflow
-assert "inputs.publish_release == true" in workflow
+assert "permissions:\n  contents: read" in workflow
+assert "publish_release" not in workflow
+assert "Publish GitHub Release" not in workflow
+assert "Publish validated jar for installer" not in workflow
+assert "git push" not in workflow and "git commit" not in workflow
 print("Screen quality: search, counts, detail previews, accessible transitions and navigation aids are covered across reference, media and intel screens")

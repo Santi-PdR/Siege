@@ -78,7 +78,7 @@ public final class SiegeTitleScreen extends Screen {
                 // El numero de la fila se ve en el boton: es la tecla que la abre.
                 .withShortcut(compact ? "" : SiegeMainMenu.rowNumber(item));
         button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
-                Component.literal(menuHint(item.action(), compact))));
+                Component.literal(menuHint(item.action()))));
         return button;
     }
 
@@ -114,24 +114,21 @@ public final class SiegeTitleScreen extends Screen {
         return destination + "  ·  " + SiegeDeploymentStatus.label(last, spanish());
     }
 
-    private String menuHint(SiegeMainMenu.Action action, boolean compact) {
+    private String menuHint(SiegeMainMenu.Action action) {
         return switch (action) {
-            case BRIEFING -> label("Entrada al frente: lo esencial antes de sistemas peligrosos.",
-                    "Front entry: the essentials before dangerous systems.");
+            case BRIEFING -> label("Parte de situación: prioridades y rutas antes del despliegue.",
+                    "Situation brief: priorities and routes before deployment.");
             case DEPLOYMENT -> deploymentHint();
             case MINECRAFT_SETTINGS -> label("Configuración original de Minecraft.",
                     "Minecraft settings.");
-            case INTEL -> label("Dossiers de unidades, avanzados, tanques, jefes, élites y super-unidades.",
-                    "Dossiers for units, advanced, tanks, bosses, elites and super-units.");
+            case INTEL -> label("Expedientes de unidades, vehículos blindados, jefes y amenazas especiales.",
+                    "Dossiers on units, armored vehicles, bosses and special threats.");
             case LIBRARY -> label("Entrada, archivo, dificultad, crónicas, inspiración y objetos.",
                     "Entry, archive, difficulty, chronicles, inspiration and items.");
-            case COPYPE -> label("CopyPasteMod: textos guardados y atados a cualquier tecla.",
-                    "CopyPasteMod: save text and bind it to any key.");
-            case SETTINGS -> compact
-                    ? label("Apariencia, audio, lectura, atajos y sistema.",
-                            "Appearance, audio, reading, hotkeys and system.")
-                    : label("Un único centro: presentación y fondos, audio, lectura y accesibilidad, atajos y sistema.",
-                            "One center: presentation and scenes, audio, reading and accessibility, hotkeys and system.");
+            case COPYPE -> label("Mensajes guardados para enviar durante la partida.",
+                    "Saved messages to send in-game.");
+            case SETTINGS -> label("Escenas, audio, expedientes, accesibilidad y controles.",
+                    "Scenes, audio, dossiers, accessibility and controls.");
             case QUIT -> label("Cierra Minecraft.", "Closes Minecraft.");
         };
     }

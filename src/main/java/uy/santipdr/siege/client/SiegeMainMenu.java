@@ -42,7 +42,7 @@ public final class SiegeMainMenu {
     private static final List<Row> ROWS = List.of(
             // Deploy is the main surface: the pair reads "where do I go" and "take me there".
             new Row(List.of(
-                    new Item(Action.BRIEFING, "INFORMACIÓN", "INTELLIGENCE", "INFO", "INTEL", "shield", SiegeTheme.ORANGE),
+                    new Item(Action.BRIEFING, "INFORME", "FIELD BRIEF", "INFO", "BRIEF", "shield", SiegeTheme.ORANGE),
                     // 5.67: el subtitulo de esta fila lo escribe la portada con el
                     // destino real; aqui queda solo el destino de la accion.
                     new Item(Action.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DEP", "DEP", "connect", SiegeTheme.RED))),
@@ -52,14 +52,14 @@ public final class SiegeMainMenu {
                     new Item(Action.LIBRARY, "BIBLIOTECA", "LIBRARY", "BIBL.", "LIB.", "package", SiegeTheme.GOLD))),
             // Native game options are directly available from the title screen.
             new Row(List.of(
-                    new Item(Action.MINECRAFT_SETTINGS, "CONFIG. MINECRAFT", "MINECRAFT OPTIONS", "MC CFG", "MC CFG", "settings", SiegeTheme.CYAN))),
+                    new Item(Action.MINECRAFT_SETTINGS, "OPCIONES MINECRAFT", "MINECRAFT OPTIONS", "MC OPC.", "MC OPT.", "settings", SiegeTheme.CYAN))),
             // Unit dossiers keep their own door: one card per threat, not an article.
             new Row(List.of(
                     new Item(Action.INTEL, "INTEL", "INTEL", "INTEL", "INTEL", "intel", SiegeTheme.GOLD))),
             // CopyPasteMod keeps its own door: it is used in game, not in settings,
             // and hiding it there would make the feature undiscoverable.
             new Row(List.of(
-                    new Item(Action.COPYPE, "ATAJOS", "HOTKEYS", "COPIAR", "COPY", "intel", SiegeTheme.CYAN))),
+                    new Item(Action.COPYPE, "MENSAJES", "MESSAGES", "TEXTO", "TEXT", "intel", SiegeTheme.CYAN))),
             // Settings and Quit share the last row so the block always ends aligned.
             new Row(List.of(
                     new Item(Action.SETTINGS, "AJUSTES", "SETTINGS", "AJ.", "CFG", "settings", SiegeTheme.RED),

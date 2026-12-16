@@ -25,13 +25,11 @@ assert "SiegeSettingsLayout.panelWidth(width, margin)" in SCREEN
 assert "SiegeSettingsLayout.compactNavigationTop(panelY)" in SCREEN
 assert "SiegeSettingsLayout.compactIntroTop(panelY, rows)" in SCREEN
 assert "SiegeSettingsLayout.navigationColumns(navWidth)" in SCREEN
-assert "SiegeSettingsLayout.intro(contentWidth, font.width(profile))" in SCREEN
+assert 'label("// SECCIONES", "// SECTIONS")' not in SCREEN
 assert "introduction geometry" not in SCREEN.lower()
 assert "headerBottom" in LAYOUT and "compactNavigationBottom" in LAYOUT
-assert "NARROW_INTRO_WIDTH" in LAYOUT and "420" in LAYOUT
 assert "header overlaps tabs" in TEST
-assert "intro labels overlap" in TEST
-assert "profile overlaps the first control row" in TEST
+assert "tabs overlap the introduction" in TEST
 
 # The research notes a Fabric-only reference and explicitly avoids a loader
 # dependency; the reusable patterns are stated in the changelog.

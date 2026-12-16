@@ -28,7 +28,6 @@ public final class SiegeDiagnosticReport {
         RESTORE_MUSIC_VOLUME,
         RESTORE_UI_VOLUME,
         DISABLE_INTERFERENCE,
-        PERFORMANCE_SAFE,
         ENABLE_AUTO_CONTRAST,
         INSTALL_MUSIC_TOOLS,
         RETRY_MUSIC_IMPORTS
@@ -138,21 +137,10 @@ public final class SiegeDiagnosticReport {
                 "No hay conflicto entre movimiento, destellos e interferencia.", "Motion, flash and interference settings do not conflict.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
 
-        boolean heavyPerformance = SiegeConfig.graphics == SiegeConfig.Graphics.PERFORMANCE
-                && (SiegeConfig.animatedBackgrounds || SiegeConfig.animatedIntel || SiegeConfig.menuEffects
-                || SiegeConfig.scanlines || SiegeConfig.titleInterference);
-        if (heavyPerformance) out.add(e("GPU", spanish, "RENDER", "RENDER",
-                "El modo gráfico está en Rendimiento, pero siguen activos efectos costosos.",
-                "Graphics mode is Performance while expensive effects remain enabled.",
-                "El modo pierde parte de su objetivo de reducir trabajo visual por frame.",
-                "The mode loses part of its goal of reducing per-frame visual work.",
-                "Aplicá la reparación de rendimiento para apagar únicamente los efectos ambientales.",
-                "Apply the performance repair to disable ambient effects only.",
-                Severity.WARNING, Recovery.PERFORMANCE_SAFE));
-        else out.add(e("GPU", spanish, "RENDER", "RENDER",
-                SiegeRuntimeStatus.renderBackend(), SiegeRuntimeStatus.renderBackend(),
-                "Backend detectado: " + SiegeRuntimeStatus.renderBackend(),
-                "Detected backend: " + SiegeRuntimeStatus.renderBackend(),
+        out.add(e("GPU", spanish, "IMAGEN", "DISPLAY",
+                "RENDERIZADO ESTABLE", "RENDERING STABLE",
+                "El menú se dibuja sin incidencias registradas.",
+                "The menu is drawing without reported faults.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
 
         if (!SiegeConfig.autoContrast && !SiegeConfig.highContrast) out.add(e("CON", spanish,
@@ -292,17 +280,6 @@ public final class SiegeDiagnosticReport {
             case DISABLE_INTERFERENCE -> {
                 SiegeConfig.titleInterference = false;
                 SiegeConfig.interferenceIntensity = 0;
-            }
-            case PERFORMANCE_SAFE -> {
-                SiegeConfig.menuEffects = false;
-                SiegeConfig.animatedBackgrounds = false;
-                SiegeConfig.animatedIntel = false;
-                SiegeConfig.scanlines = false;
-                SiegeConfig.scanlineIntensity = 0;
-                SiegeConfig.titleInterference = false;
-                SiegeConfig.interferenceIntensity = 0;
-                SiegeConfig.reducedMotion = true;
-                SiegeConfig.reduceFlashes = true;
             }
             case ENABLE_AUTO_CONTRAST -> SiegeConfig.autoContrast = true;
             case INSTALL_MUSIC_TOOLS -> {

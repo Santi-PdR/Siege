@@ -28,9 +28,9 @@ assert "new SiegeOperationsHubScreen" not in "\n".join(p.read_text(encoding="utf
 assert "Category.OPERATIONS" not in guide_data and "OPERATIONS(" not in guide_data
 assert "Category.BRIEFING" in guide_data
 assert "OPERATIONS" not in guide
-assert "Apariencia, audio, lectura, atajos y sistema." in title
-assert "One center: presentation and scenes, audio, reading and accessibility, hotkeys and system." in title
-assert "accessibility, backgrounds, hotkeys, system and your music" not in title
+assert 'label("Escenas, audio, expedientes, accesibilidad y controles."' in title
+assert '"Scenes, audio, dossiers, accessibility and controls."' in title
+assert "OPERATIONS" not in title
 
 # No profile presets or CUSTOM presentation remains in live configuration screens.
 for obsolete in ("SiegeClientProfile.java", "SiegeProfileSpec.java", "SiegeProfileMetrics.java"):

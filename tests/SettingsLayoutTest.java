@@ -1,6 +1,6 @@
 import uy.santipdr.siege.client.SiegeSettingsLayout;
 
-/** Regression tests for Settings header, section navigation and intro spacing. */
+/** Regression tests for compact Settings header, section navigation and control clearance. */
 public final class SettingsLayoutTest {
     private static int checks;
 
@@ -27,18 +27,9 @@ public final class SettingsLayoutTest {
                 check(navTop < navBottom && navBottom + 12 <= introTop,
                         "tabs overlap the introduction");
 
-                var narrow = SiegeSettingsLayout.intro(320, 190);
-                check(narrow.centerProfile() && narrow.profileY() >= 20,
-                        "narrow profile should use a separate row");
-                check(narrow.profileY() + 9 < 34,
-                        "narrow profile overlaps the first control row");
-
-                var wide = SiegeSettingsLayout.intro(560, 240);
-                check(!wide.centerProfile() && wide.kickerWidth() + 8 + wide.profileWidth() <= 560,
-                        "wide intro labels overlap");
-                check(wide.profileWidth() <= 280, "profile must leave room for the section label");
-                check(SiegeSettingsLayout.intro(419, 180).centerProfile(), "419px should stack the profile");
-                check(!SiegeSettingsLayout.intro(420, 180).centerProfile(), "420px should use split labels");
+                int controlStart = SiegeSettingsLayout.compactControlTop(panelY, rows);
+                check(controlStart == introTop + SiegeSettingsLayout.COMPACT_CONTROL_GAP,
+                        "controls must follow the complete two-line heading");
             }
         }
         // Minecraft's minimum practical logical viewport is 320x240. At that
@@ -48,9 +39,9 @@ public final class SettingsLayoutTest {
             int panel = SiegeSettingsLayout.panelWidth(width, margin);
             int navWidth = panel - 16;
             int columns = SiegeSettingsLayout.navigationColumns(navWidth);
-            int rows = (5 + columns - 1) / columns;
+            int rows = (6 + columns - 1) / columns;
             int intro = SiegeSettingsLayout.compactIntroTop(34, rows);
-            int controlTop = intro + 34;
+            int controlTop = intro + 28;
             int viewportBottom = 240 - 17;
             check(viewportBottom - controlTop >= 21,
                     "compact Settings hides its first control at " + width + "x240");

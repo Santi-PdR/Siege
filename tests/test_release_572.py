@@ -16,10 +16,14 @@ PREP = read("scripts/prepare-third-justice-media.py")
 MANIFEST = read("src/main/resources/assets/siege/third_justice_video.properties")
 
 version = re.search(r"^version = '(\d+\.\d+\.\d+)'", BUILD, re.M).group(1)
-assert version == "5.72.0", version
-assert 'assert version == "5.72.0"' in WORKFLOW
+assert tuple(map(int, version.split("."))) >= (5, 72, 0), version
+assert "python3 tests/test_release_572.py" in WORKFLOW
 assert "tests/test_release_572.py" in WORKFLOW
-assert "publish_release" in WORKFLOW and "default: false" in WORKFLOW
+assert "permissions:\n  contents: read" in WORKFLOW
+assert "contents: write" not in WORKFLOW and "publish_release" not in WORKFLOW
+assert "Publish GitHub Release" not in WORKFLOW
+assert "Publish validated jar for installer" not in WORKFLOW
+assert "git push" not in WORKFLOW and "git commit" not in WORKFLOW
 
 # Dark tactical surfaces and controls share the updated blue-grey system.
 assert "SURFACE = 0xF00D1317" in THEME

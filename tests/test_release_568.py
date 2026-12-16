@@ -36,7 +36,7 @@ print("SIEGE 5.68 el mapa de progresion se recorre con el teclado")
 viewer = source("SiegeGuideImageScreen.java")
 assert "boolean keyPressed" in viewer and "private void step(int direction)" in viewer
 assert "GLFW_KEY_LEFT" in viewer and "GLFW_KEY_RIGHT" in viewer, "las flechas no cambian de captura"
-assert '"  ·  ←→"' in viewer, "el visor no anuncia las flechas"
+assert '"  ·  ←→ · Inicio/Fin"' in viewer, "el visor no anuncia las flechas e Inicio/Fin"
 assert "b -> step(direction)" in viewer, "los botones y las teclas no comparten camino"
 print("SIEGE 5.68 el visor de imagenes cambia con las flechas")
 
@@ -89,7 +89,8 @@ mejoras = (ROOT / "docs" / "MEJORAS-5.68.0.md").read_text(encoding="utf-8")
 import re as _re
 numeros = [int(m.group(1)) for m in _re.finditer(r"(?m)^(\d+)\. \*\*", mejoras)]
 assert numeros == list(range(1, len(numeros) + 1)), f"mejoras sin numerar en orden: {numeros}"
-assert "CHANGELOG-5.68.0.md" in (ROOT / "README.md").read_text(encoding="utf-8")
+assert "CHANGELOG-5.68.0.md" in (ROOT / "docs/README.md").read_text(encoding="utf-8"), \
+    "el indice historico debe conservar el enlace de 5.68"
 print(f"SIEGE 5.68 {len(numeros)} mejoras documentadas y enlazadas")
 
 # ---------------- crash de 5.68.0: divisor del indice sin texto

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SIEGE 5.62 rotation-fairness, continuity and command-workspace contracts."""
+"""SIEGE 5.62 rotation-fairness and current navigation continuity contracts."""
 from pathlib import Path
 import subprocess
 import sys
@@ -12,7 +12,8 @@ SCHEDULE = read("src/main/java/uy/santipdr/siege/client/SiegeSceneSchedule.java"
 SCENE_TEST = read("tests/SceneScheduleTest.java")
 CATALOG = read("src/main/java/uy/santipdr/siege/client/SiegeSceneCatalog.java")
 BACKGROUNDS = read("src/main/java/uy/santipdr/siege/client/SiegeBackgrounds.java")
-OPERATIONS = read("src/main/java/uy/santipdr/siege/client/SiegeOperationsHubScreen.java")
+MENU = read("src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java")
+TITLE = read("src/main/java/uy/santipdr/siege/client/SiegeTitleScreen.java")
 EASTER = read("src/main/java/uy/santipdr/siege/client/SiegeEasterEggVault.java")
 
 import re
@@ -35,21 +36,19 @@ assert "enum Source { SIEGE_ARCHIVE, DVN_OFFICIAL, SIEGE_TREATMENT }" in CATALOG
 for symbol in ("nextIndex(long now)", "rotationProgress(long now)", "rotationDetail(boolean spanish, long now)", "sourceTag(int index, boolean spanish)"):
     assert symbol in BACKGROUNDS, symbol
 
-# Operations behaves as one persistent in-session workspace. Changing a lane,
-# resizing/rebuilding widgets or returning from a child screen must not blank the query.
-assert 'private String searchQuery = "";' in OPERATIONS
-assert "searchBox.setValue(searchQuery);" in OPERATIONS
-assert "searchQuery = value;" in OPERATIONS
-assert "rebuildWidgets();" in OPERATIONS
-assert "new IntelScreenV3(this" in OPERATIONS
-assert "new SiegeKnowledgeFileScreen(this" in OPERATIONS
+# The old Operations workspace was retired; its user-facing destinations remain
+# reachable through the current menu and briefing/library routes.
+assert "Action.OPERATIONS" not in MENU
+assert "SiegeOperationsHubScreen" not in TITLE
+assert 'case BRIEFING -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideData.Category.BRIEFING));' in TITLE
+assert 'case LIBRARY -> minecraft.setScreen(new SiegeGuideScreen(this));' in TITLE
 
 # Normal rotation still cannot leak the isolated Tempest easter egg.
 assert '"tempest_jutcherson"' in EASTER
 assert '"tempest_jutcherson"' not in CATALOG
 assert "SiegeSceneCatalog.featuredIndex()" in SCHEDULE
 
-print("SIEGE 5.62 rotation fairness, Operations context persistence and 5.61 continuity passed")
+print("SIEGE 5.62 rotation fairness, current menu routes and 5.61 continuity passed")
 
 if (major, minor, patch) >= (5, 63, 0):
     subprocess.run([sys.executable, str(ROOT / "tests/test_release_563.py")], check=True)

@@ -55,7 +55,9 @@ print("SIEGE 5.69 el divisor del indice no dibuja texto nulo")
 copy_paste = source("SiegeCopyPasteScreen.java")
 assert 'label("COPIA", "BACKUP")' not in copy_paste, "el boton BACKUP sigue en el encabezado"
 assert "copyButtonWidth" not in copy_paste, "queda el ancho reservado del boton de copia"
-assert "OPEN_BUTTON_W + 10);" in copy_paste, "el encabezado no reserva la tecla de apertura"
+assert "OPEN_BUTTON_W" not in copy_paste, "la ficha reserva espacio para una tecla de apertura retirada"
+title = source("SiegeTitleScreen.java")
+assert "new SiegeCopyPasteScreen(this)" in title, "CopyPasteMod debe seguir accesible desde el menú"
 assert "exportBackup()" in source("SiegeCopyPaste.java"), "la exportacion desaparecio de la capa de datos"
 print("SIEGE 5.69 la ficha de Mis Textos ya no ofrece BACKUP")
 

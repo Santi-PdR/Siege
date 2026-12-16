@@ -41,6 +41,9 @@ def main() -> None:
     missing_required = [key for key in REQUIRED_MUSIC if not (MUSIC_DIR / f"{key}.ogg").is_file()]
     if missing_required:
         raise SystemExit("Missing required prepared music: " + ", ".join(missing_required))
+    missing_ui = [key for key in UI_SOUNDS if not (ASSET_ROOT / f"sounds/ui/{key}.ogg").is_file()]
+    if missing_ui:
+        raise SystemExit("Missing required prepared UI sounds: " + ", ".join(missing_ui))
 
     payload: dict[str, dict] = {}
     for key in REQUIRED_MUSIC:

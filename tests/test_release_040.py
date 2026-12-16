@@ -21,8 +21,6 @@ PROGRESSION = read("src/main/java/uy/santipdr/siege/client/SiegeProgressionData.
 PROGRESSION_SCREEN = read("src/main/java/uy/santipdr/siege/client/SiegeProgressionMapScreen.java")
 MEDIA_DATA = read("src/main/java/uy/santipdr/siege/client/SiegeMediaReferenceData.java")
 MEDIA_ROOM = read("src/main/java/uy/santipdr/siege/client/SiegeMediaRoomScreen.java")
-PROFILES = read("src/main/java/uy/santipdr/siege/client/SiegeClientProfile.java")
-PROFILE_SPEC = read("src/main/java/uy/santipdr/siege/client/SiegeProfileSpec.java")
 MENU_EVENTS = read("src/main/java/uy/santipdr/siege/client/Siege250MenuEvents.java")
 MENU = read("src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java")
 TITLE = read("src/main/java/uy/santipdr/siege/client/SiegeTitleScreen.java")
@@ -75,13 +73,14 @@ assert "DEPENDE DE LA RAZA" in PROGRESSION
 assert "SiegeKnowledgeRegistry.get" in PROGRESSION_SCREEN
 assert "trackButtonLabel(" in PROGRESSION_SCREEN
 
-# Media, profiles and accessibility survive later redesigns.
+# Media and accessibility survive later redesigns; retired presets stay absent.
 for title in ("Convenience Store", "Music Box", "New Store", "Jazz Music", "From the Ashes", "Sad Choir"):
     assert title in MEDIA_DATA
 assert "SiegeMusic.previousTrack" in MEDIA_ROOM and "SiegeMusic.nextTrack" in MEDIA_ROOM
 assert "SiegeBackgrounds.rotationState" in MEDIA_ROOM
-for profile in ("CINEMATIC", "TACTICAL", "PERFORMANCE", "CALM", "READING", "CLASSIC", "HIGH_CONTRAST", "IMMERSIVE"):
-    assert profile in PROFILES and profile in PROFILE_SPEC
+for obsolete in ("SiegeClientProfile.java", "SiegeProfileSpec.java", "SiegeProfileMetrics.java"):
+    assert not (ROOT / "src/main/java/uy/santipdr/siege/client" / obsolete).exists()
+
 
 # Main-menu and server contracts remain intact. 5.63 moved the destination table
 # out of the listener and into SiegeMainMenu; the routes themselves must not vanish.

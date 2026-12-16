@@ -26,6 +26,7 @@ CHROME = read("src/main/java/uy/santipdr/siege/client/SiegeScreenChrome.java")
 NAV = read("src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java")
 LIBRARY = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteLibrary.java")
 RUNTIME = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPaste.java")
+HOTKEYS = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteHotkeys.java")
 TOOLCHAIN = read("src/main/java/uy/santipdr/siege/client/SiegeAudioToolchain.java")
 IMPORTER = read("src/main/java/uy/santipdr/siege/client/SiegeAudioImporter.java")
 MUSIC_SCREEN = read("src/main/java/uy/santipdr/siege/client/SiegePersonalMusicScreen.java")
@@ -59,16 +60,17 @@ assert "public static void renderHeaderWithAction(GuiGraphics g, Screen screen, 
 assert "String clipped = fit(right, Math.max(1, usable / 2));" in CHROME
 assert "int leftRoom = usable;" in CHROME
 assert "int reserved = actionWidth <= 0 ? 8 : Math.min(width / 2, actionWidth + 8);" in CHROME
-assert "SiegeScreenChrome.renderHeaderWithAction(g, this, panelX + 10, panelY + 7, panelW - 20, detail," in SCREEN
+assert "SiegeScreenChrome.renderHeader(g, this, panelX + 10, panelY + 7, panelW - 20, detail);" in SCREEN, \
+    "CopyPaste uses the current action-free shared header"
 # El titulo de la ficha es su seccion, no el "SISTEMA" nativo por defecto.
 assert "public final class SiegeScreenChrome" in CHROME
 NAV_TEST = read("tests/NavigationIdentityTest.java")
 assert 'expect("uy.santipdr.siege.client.SiegeCopyPasteScreen", SiegeNavigationModel.Section.COPYPASTE, "CPM", "MY TEXTS");' in NAV_TEST
-# El encabezado reserva el ancho real de la tecla de apertura. 5.68 quito el
-# boton de copia de la cabecera: el espacio reservado es solo el de la tecla.
-assert "OPEN_BUTTON_W + 10);" in SCREEN or "OPEN_BUTTON_W + 4);" in SCREEN
-# El boton de apertura vive arriba del encabezado: no puede compartir su linea.
-assert "int openY = panelY + 2;" in SCREEN
+# La apertura global se retiró; el destino debe seguir accesible desde la portada.
+assert "OPEN_BUTTON_W" not in SCREEN and "openKey" not in SCREEN, \
+    "the retired global opener must not reserve header space"
+assert "new SiegeCopyPasteScreen(this)" in read("src/main/java/uy/santipdr/siege/client/SiegeTitleScreen.java"), \
+    "CopyPaste remains reachable from the main menu"
 # 5.67 reserva 12 px arriba de los campos para la cabecera de columnas.
 assert "rowsTop = panelY + (compact ? 50 : 56);" in SCREEN
 
@@ -104,7 +106,8 @@ assert 'label("TEXTO GUARDADO", "SAVED TEXT")' in SCREEN
 assert "send(" not in SCREEN, "la ficha no envia mensajes"
 assert "GLFW.GLFW_KEY_V" not in SCREEN and "GLFW.GLFW_KEY_C" not in SCREEN
 assert "SiegeCopyPasteLibrary.isModifierKey(keyCode)" in SCREEN
-assert "SiegeCopyPasteHotkeys.ScreenOpener OPENER" in SCREEN
+assert "ScreenOpener" not in SCREEN and "ScreenOpener" not in HOTKEYS
+assert "pollSlots(minecraft)" in HOTKEYS and "SiegeCopyPaste.send(minecraft, slot)" in HOTKEYS
 assert "SiegeKeyCapture.dispatch" not in SCREEN
 # Paginacion y guardado siguen existiendo.
 assert "turnPage(" in SCREEN and "saveIfNeeded(true);" in SCREEN
@@ -116,15 +119,18 @@ assert "AUTOSAVE_MS" in SCREEN and "SAVE_RETRY_MS" in SCREEN
 # validacion de firma antes de guardar el archivo.
 assert "public final class SiegeAudioToolchain" in TOOLCHAIN
 assert '"https://github.com/eugeneware/ffmpeg-static/releases/download/"' in TOOLCHAIN
-assert '"https://github.com/yt-dlp/yt-dlp/releases/latest/download/"' in TOOLCHAIN
+assert '"https://github.com/yt-dlp/yt-dlp/releases/download/" + YTDLP_TAG + "/"' in TOOLCHAIN
+assert 'private static final String YTDLP_TAG = "2026.12.06";' in TOOLCHAIN
+assert "releases/latest/download" not in TOOLCHAIN
 assert "public static List<Download> plan()" in TOOLCHAIN
 assert "public static boolean looksExecutable(byte[] head, boolean gzip)" in TOOLCHAIN
-assert "public static boolean install(List<Download> downloads, Consumer<String> log)" in TOOLCHAIN
-assert "Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);" in TOOLCHAIN
+assert "public static synchronized boolean install(List<Download> downloads, Consumer<String> log)" in TOOLCHAIN
+assert "Files.move(installTemp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);" in TOOLCHAIN
+assert "AtomicMoveNotSupportedException" in TOOLCHAIN
 assert "markExecutable(target);" in TOOLCHAIN
 assert "setPosixFilePermissions" in TOOLCHAIN
-assert "new GZIPInputStream(raw, 1 << 16)" in TOOLCHAIN
-assert 'Thread thread = new Thread(() -> run(downloads, log), "siege-tools");' in TOOLCHAIN
+assert "new GZIPInputStream(Files.newInputStream(rawTemp), 1 << 16)" in TOOLCHAIN
+assert 'Thread thread = new Thread(() -> run(immutable, log), "siege-tools");' in TOOLCHAIN
 assert "thread.setDaemon(true);" in TOOLCHAIN
 
 # El importador usa primero el binario administrado.
@@ -166,7 +172,7 @@ assert "uniqueName(" not in IMPORTER
 assert IMPORTER.count("Path target = reserveTarget(musicRoot, base);") == 2
 
 # ------------------------------------------------------------------ contratos
-for required in ("toolchain()", "looksExecutable", "reserveTarget", "el comando sale de la carpeta administrada"):
+for required in ("toolchain()", "looksExecutable", "reserveTarget", "un binario no verificado no se ejecuta desde la carpeta administrada"):
     assert required in JAVA_TEST, f"PersonalMusicTest lost {required}"
 assert 'src/main/java/uy/santipdr/siege/client/SiegeAudioToolchain.java' in WORKFLOW
 assert "python3 tests/test_release_565.py" in WORKFLOW

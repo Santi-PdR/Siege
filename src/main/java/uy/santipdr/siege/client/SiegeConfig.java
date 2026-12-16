@@ -16,15 +16,11 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public final class SiegeConfig {
-    // Keep the historical migration revision stable. Raising 801 would rerun an
-    // obsolete migration. Newer options load independent defaults instead.
-    private static final int SETTINGS_REVISION = 801;
+    // Revision 802 drops the retired graphics preset and its stored preference.
+    // Later additions still load independent defaults unless they need a migration.
+    private static final int SETTINGS_REVISION = 802;
     // Five required + two optional approved tracks, plus the player's own library.
     private static final int MAX_TRACK_INDEX = 64 + 6;
-
-    public enum Graphics { PERFORMANCE, BALANCED, CINEMATIC;
-        public Graphics next() { return values()[(ordinal() + 1) % values().length]; }
-    }
 
     /** Which families of menu music the player wants to hear. */
     public enum MusicSource { MIX, PERSONAL_ONLY, BUNDLED_ONLY;
@@ -50,7 +46,6 @@ public final class SiegeConfig {
     public static boolean animatedBackgrounds = true;
     public static boolean animatedIntel = true;
     public static boolean mainMenuIntel = true;
-    public static boolean scanlines = true;
     public static boolean reducedMotion = false;
     public static boolean reduceFlashes = false;
     public static boolean highContrast = false;
@@ -69,7 +64,6 @@ public final class SiegeConfig {
     public static int backgroundMotionIntensity = 55;
     public static int backgroundSceneSeconds = 24;
     public static int backgroundCrossfadeSeconds = 5;
-    public static Graphics graphics = Graphics.CINEMATIC;
     public static MusicSource musicSource = MusicSource.MIX;
     /** CopyPasteMod: las teclas de los mensajes guardados solo disparan si esto esta encendido. */
     public static boolean copyPasteEnabled = true;
@@ -112,7 +106,6 @@ public final class SiegeConfig {
         animatedBackgrounds = bool(p, "animatedBackgrounds", true);
         animatedIntel = bool(p, "animatedIntel", true);
         mainMenuIntel = bool(p, "mainMenuIntel", true);
-        scanlines = bool(p, "scanlines", true);
         reducedMotion = bool(p, "reducedMotion", false);
         reduceFlashes = bool(p, "reduceFlashes", false);
         highContrast = bool(p, "highContrast", false);
@@ -126,6 +119,8 @@ public final class SiegeConfig {
         copyPasteEnabled = bool(p, "copyPasteEnabled", true);
         loadGuideBookmarks(p.getProperty("guideBookmarks", ""));
         scanlineIntensity = integer(p, "scanlineIntensity", 55, 0, 100);
+        // Preserve the old OFF choice once; future files keep only the intensity.
+        if (loadedRevision < SETTINGS_REVISION && !bool(p, "scanlines", true)) scanlineIntensity = 0;
         interferenceIntensity = integer(p, "interferenceIntensity", 55, 0, 100);
         backgroundDarkness = integer(p, "backgroundDarkness", 23, 0, 70);
         panelDarkness = integer(p, "panelDarkness", 63, 20, 90);
@@ -133,8 +128,6 @@ public final class SiegeConfig {
         backgroundMotionIntensity = integer(p, "backgroundMotionIntensity", 55, 0, 100);
         backgroundSceneSeconds = integer(p, "backgroundSceneSeconds", 24, 12, 60);
         backgroundCrossfadeSeconds = integer(p, "backgroundCrossfadeSeconds", 5, 0, 10);
-        try { graphics = Graphics.valueOf(p.getProperty("graphics", Graphics.CINEMATIC.name()).trim().toUpperCase(java.util.Locale.ROOT)); }
-        catch (IllegalArgumentException ignored) { graphics = Graphics.CINEMATIC; }
         try { musicSource = MusicSource.valueOf(p.getProperty("musicSource", MusicSource.MIX.name()).trim().toUpperCase(java.util.Locale.ROOT)); }
         catch (IllegalArgumentException ignored) { musicSource = MusicSource.MIX; }
 
@@ -165,7 +158,6 @@ public final class SiegeConfig {
         p.setProperty("animatedBackgrounds", Boolean.toString(animatedBackgrounds));
         p.setProperty("animatedIntel", Boolean.toString(animatedIntel));
         p.setProperty("mainMenuIntel", Boolean.toString(mainMenuIntel));
-        p.setProperty("scanlines", Boolean.toString(scanlines));
         p.setProperty("reducedMotion", Boolean.toString(reducedMotion));
         p.setProperty("reduceFlashes", Boolean.toString(reduceFlashes));
         p.setProperty("highContrast", Boolean.toString(highContrast));
@@ -186,7 +178,6 @@ public final class SiegeConfig {
         p.setProperty("backgroundMotionIntensity", Integer.toString(backgroundMotionIntensity));
         p.setProperty("backgroundSceneSeconds", Integer.toString(backgroundSceneSeconds));
         p.setProperty("backgroundCrossfadeSeconds", Integer.toString(backgroundCrossfadeSeconds));
-        p.setProperty("graphics", graphics.name());
         p.setProperty("musicSource", musicSource.name());
 
         if (p.equals(lastSaved) && Files.isRegularFile(FILE)) { lastSaveSucceeded = true; return; }
@@ -228,7 +219,6 @@ public final class SiegeConfig {
         backgroundSceneSeconds = Math.max(12, Math.min(60, backgroundSceneSeconds));
         backgroundCrossfadeSeconds = Math.max(0, Math.min(10, backgroundCrossfadeSeconds));
         backgroundCrossfadeSeconds = Math.min(backgroundCrossfadeSeconds, backgroundSceneSeconds / 2);
-        if (graphics == null) graphics = Graphics.CINEMATIC;
         if (musicSource == null) musicSource = MusicSource.MIX;
 
         // Flash reduction is a hard accessibility guarantee, not merely a label.
@@ -236,7 +226,6 @@ public final class SiegeConfig {
             titleInterference = false;
             interferenceIntensity = 0;
         }
-        if (!scanlines) scanlineIntensity = 0;
     }
 
     /** Nombre del respaldo mas reciente que dejo un restablecimiento. */
@@ -320,7 +309,6 @@ public final class SiegeConfig {
         animatedBackgrounds = true;
         animatedIntel = true;
         mainMenuIntel = true;
-        scanlines = true;
         reducedMotion = false;
         reduceFlashes = false;
         highContrast = false;
@@ -339,7 +327,6 @@ public final class SiegeConfig {
         backgroundMotionIntensity = 55;
         backgroundSceneSeconds = 24;
         backgroundCrossfadeSeconds = 5;
-        graphics = Graphics.CINEMATIC;
         musicSource = MusicSource.MIX;
         copyPasteEnabled = true;
         save();

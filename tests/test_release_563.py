@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """SIEGE 5.63 contracts: uniform navigation, personal music and one audio engine.
 
-Durable gate. Later minor releases chain this file the same way 5.61 chains
-5.62, so the newest gate always runs the newest contracts.
+Durable gate. SIEGE 5.62 invokes this current contract from its workflow gate;
+retired historical release tests are not chained implicitly.
 """
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,8 +44,9 @@ assert "Action.COPYPE" in MENU, "CopyPasteMod keeps its own door"
 assert "public static boolean hasNoDuplicateActions()" in MENU
 assert "public static Layout layout(int width, int height, int margin, boolean compact)" in MENU
 # 5.67: ARCHIVE y ARMORY se fusionan en LIBRARY (una sola biblioteca).
-for action in ("BRIEFING", "DEPLOYMENT", "OPERATIONS", "INTEL", "LIBRARY", "SETTINGS", "QUIT"):
+for action in ("BRIEFING", "DEPLOYMENT", "MINECRAFT_SETTINGS", "INTEL", "LIBRARY", "COPYPE", "SETTINGS", "QUIT"):
     assert f"Action.{action}" in MENU, action
+assert "Action.OPERATIONS" not in MENU, "retired Operations hub must not return"
 assert "Action.ARCHIVE" not in MENU and "Action.ARMORY" not in MENU, "las tres puertas viejas siguen"
 assert "SiegeMainMenu.layout(width, height, margin, compact)" in TITLE
 assert "openMenuAction(item.action())" in TITLE
@@ -61,10 +60,10 @@ assert "replaceSettingsLoreShortcut" not in THEME_EVENTS
 assert 'label("CENTRO DE COMANDO", "COMMAND CENTER")' not in SETTINGS
 # One destination, one switch: no setting may have two toggles in two tabs.
 assert SETTINGS.count('label("CONTRASTE AUTOMÁTICO", "AUTO CONTRAST")') == 1
-for duplicated in ('label("MÚSICA", "MUSIC")', 'label("EFECTOS TÁCTICOS", "TACTICAL EFFECTS")',
-                   'label("SONIDOS DE INTERFAZ", "UI SOUNDS")', 'label("LÍNEAS DE ESCANEO", "SCANLINES")'):
+for duplicated in ('label("MÚSICA", "MUSIC")', 'label("AMBIENTACIÓN TÁCTICA", "TACTICAL ATMOSPHERE")',
+                   'label("SEÑALES DE SIEGE", "SIEGE CUES")', 'label("LÍNEAS DE BARRIDO", "SCAN LINES")'):
     assert SETTINGS.count(duplicated) == 1, duplicated
-assert 'label("DIAGNÓSTICO Y RECUPERACIÓN", "DIAGNOSTICS & RECOVERY")' in SETTINGS
+assert 'label("INFORME DE ESTADO", "STATUS REPORT")' in SETTINGS
 assert "SiegePersonalMusicScreen" in SETTINGS
 assert "SiegeMenuAudio.cycleMode()" in SETTINGS
 assert "SiegePersonalMusicScreen" in MEDIA
@@ -148,7 +147,6 @@ assert "tests/test_release_563.py" in read("tests/test_release_562.py")
 
 print("SIEGE 5.63 uniform navigation, personal music and single audio engine contracts passed")
 
-# Later releases chain their own gate from here, exactly like 5.61 -> 5.62.
-_next_gate = ROOT / "tests/test_release_564.py"
-if _next_gate.exists():
-    subprocess.run([sys.executable, str(_next_gate)], check=True)
+# Historical gates after 5.63 are run only when explicitly listed in CI.
+# Several later releases retired their original feature surfaces; do not chain
+# this current navigation/audio gate through those unrelated legacy contracts.

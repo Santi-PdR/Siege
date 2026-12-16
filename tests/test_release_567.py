@@ -192,7 +192,7 @@ print("SIEGE 5.67 atlas de razas con teclado")
 # ------------------------------------------ estados vacios que dicen que hacer
 for name, phrase in (("SiegeAtlasScreen.java", "Sin coincidencias en este índice"),
                      ("SiegeKnowledgeScreen.java", "Nada con ese texto"),
-                     ("SiegeArchiveScreen.java", "OTRA PALABRA"),
+                     ("SiegeArchiveScreen.java", "NO MATCHES · Try another word or category"),
                      ("SiegeThreatBoardScreen.java", "Sin coincidencias"),
                      ("SiegeRaceAtlasScreen.java", "Ninguna raza seleccionada")):
     source = (CLIENT / name).read_text(encoding="utf-8")
@@ -309,13 +309,17 @@ assert "SiegeListKeys.action" in briefing, "el briefing no se recorre con el tec
 
 print("SIEGE 5.67 briefing con teclado")
 
-# ------------------------------------ el centro de comando se maneja con el teclado
-hub = (CLIENT / "SiegeOperationsHubScreen.java").read_text(encoding="utf-8")
-assert "SiegeListKeys.action" in hub, "el centro de comando no se recorre con el teclado"
-assert "openResult(selectedResult)" in hub, "Enter no abre el resultado elegido"
-assert "setFocused(null)" in hub, "Esc no suelta el buscador del centro de comando"
+# ----------------------------------- Operations was retired; current destinations remain usable
+menu = (CLIENT / "SiegeMainMenu.java").read_text(encoding="utf-8")
+title = (CLIENT / "SiegeTitleScreen.java").read_text(encoding="utf-8")
+assert "Action.OPERATIONS" not in menu, "el centro de comando retirado reaparecio"
+assert "Action.BRIEFING" in menu and "Action.LIBRARY" in menu
+assert "case BRIEFING ->" in title and "case LIBRARY ->" in title
+assert "SiegeOperationsHubScreen" not in title
+knowledge = (CLIENT / "SiegeKnowledgeScreen.java").read_text(encoding="utf-8")
+assert "SiegeListKeys.action" in knowledge and "new SiegeKnowledgeFileScreen(this, selected)" in knowledge
 
-print("SIEGE 5.67 centro de comando con teclado")
+print("SIEGE 5.67 destinos actuales y biblioteca recorribles con teclado")
 
 # -------------------------------- restablecer deja copia fechada y lo dice en pantalla
 config = (CLIENT / "SiegeConfig.java").read_text(encoding="utf-8")
@@ -327,12 +331,14 @@ assert "lastBackupName()" in settings_source, "Ajustes no dice donde quedo la co
 
 print("SIEGE 5.67 restablecer deja copia fechada")
 
-# ------------------------------ el diagnostico dice que hace Enter y hasta donde llega
+# ------------------------------- diagnostic actions explain scope and fit the panel
 diag = (CLIENT / "SiegeDiagnosticsScreen.java").read_text(encoding="utf-8")
-assert 'label("ENTER: ", "ENTER: ")' in diag, "el diagnostico no dice que hace Enter"
+assert 'label("REPARAR SELECCIÓN", "REPAIR SELECTED")' in diag
+assert "Apply only the selected finding's safe recovery" in diag
+assert "Copy priorities, findings, impact and recommendations" in diag
 assert "SiegeTextFit.cutPlain(detail" in diag, "el detalle del encabezado no se acota"
 
-print("SIEGE 5.67 diagnostico explica la tecla de reparacion")
+print("SIEGE 5.67 el diagnostico explica acciones y limita el texto")
 
 # --------------------------- el informe de diagnostico se arma una vez, no seis por cuadro
 report = (CLIENT / "SiegeDiagnosticReport.java").read_text(encoding="utf-8")
@@ -363,11 +369,10 @@ cp = (CLIENT / "SiegeCopyPaste.java").read_text(encoding="utf-8")
 assert "exportBackup()" in cp and "describeBackup()" in cp, "no hay copia legible de la libreta"
 assert "siege-copypaste-backup-" in cp, "la copia no lleva fecha en el nombre"
 cps = (CLIENT / "SiegeCopyPasteScreen.java").read_text(encoding="utf-8")
-assert "exportBackup()" in cps, "la ficha no expone la copia legible"
-# 5.68 saco el boton de copia del encabezado (la libreta se guarda sola y la
-# exportacion sigue en la capa de datos). El encabezado reserva solo la tecla.
+# 5.68 retiró el botón visible; la exportación de datos se conserva, pero no
+# debe reaparecer un control de encabezado ligado a una tecla de apertura retirada.
 assert "copyButtonWidth" not in cps, "el boton de copia volvio al encabezado"
-assert "OPEN_BUTTON_W + 10);" in cps
+assert "OPEN_BUTTON_W" not in cps
 
 print("SIEGE 5.67 copia legible de la libreta")
 
@@ -381,15 +386,15 @@ assert "mouseScrolled" in rv, "la rueda no funciona en las rutas"
 
 print("SIEGE 5.67 rutas de raza con teclado y ventana")
 
-# --------------------------- el centro de comando se maneja sin mouse
-sys_src = (CLIENT / "SiegeSystemScreen.java").read_text(encoding="utf-8")
-assert "public boolean keyPressed(" in sys_src, "el centro de comando no responde al teclado"
-assert "moveProfileCursor(" in sys_src and "applyProfile(order.get(profileCursor))" in sys_src
-assert "cursorProfile()" in sys_src, "el teclado no marca el perfil que se va a aplicar"
-assert 'label("←→ PERFIL · ENTER APLICA", "←→ PROFILE · ENTER APPLIES")' in sys_src, \
-    "no se dice que las flechas cambian de perfil"
+# ------------------------------ los perfiles graficos retirados no regresan
+settings_source = (CLIENT / "SiegeSettingsScreen.java").read_text(encoding="utf-8")
+config_source = (CLIENT / "SiegeConfig.java").read_text(encoding="utf-8")
+assert "PERFORMANCE_SAFE" not in settings_source + config_source
+assert "profileRow(" not in settings_source and "cycleProfile()" not in settings_source
+assert "graphics=" not in settings_source and 'p.getProperty("graphics"' not in config_source
+assert "autoContrast" in settings_source and "reducedMotion" in settings_source
 
-print("SIEGE 5.67 centro de comando con teclado para perfiles")
+print("SIEGE 5.67 no vuelve el perfil grafico; siguen preferencias utiles")
 
 # ------------------------------ la galeria de fondos se recorre con teclado
 scene = (CLIENT / "SiegeSceneScreen.java").read_text(encoding="utf-8")
@@ -411,23 +416,17 @@ assert "!SiegeVanillaChrome.topBandBusy(screen)" in events, "el borrado del titu
 
 print("SIEGE 5.67 crear mundo conserva sus pestanas")
 
-# ---------------- Ajustes: cinco secciones en vez de ocho, sin perder controles
+# ---------------- Ajustes: la reorganizacion conserva controles vigentes
 settings = (CLIENT / "SiegeSettingsScreen.java").read_text(encoding="utf-8")
-assert "enum Section { VISUALS, AUDIO, READING, HOTKEYS, SYSTEM }" in settings, \
-    "Ajustes no se redujo a cinco secciones"
-for moved in ("panelDarkness", "backgroundMotionIntensity", "backgroundSceneSeconds",
-              "backgroundCrossfadeSeconds", "scanlineIntensity", "interferenceIntensity",
+assert "Section { VISUALS, AUDIO, READING, ACCESSIBILITY, HOTKEYS, SYSTEM }" in settings
+for moved in ("backgroundMotionIntensity", "scanlineIntensity", "interferenceIntensity",
               "intelReadingMode", "comfortableReading", "highContrast", "reducedMotion",
-              "autoContrast", "uiVolume", "hoverSounds", "musicVolume"):
-    assert moved in settings, f"Ajustes perdio {moved} al fusionar secciones"
-assert "profileRow(" in settings and "cycleProfile()" in settings, \
-    "los perfiles no caben en una fila"
-assert settings.count('label("APLICAR PERFIL ", "APPLY PROFILE ")') == 0, \
-    "los seis botones de perfil de ancho completo siguen ahi"
-assert "GROUP_H" in settings, "no hay separadores de bloque"
-assert "CONTROLES NATIVOS DE MINECRAFT" in settings, "los controles nativos no se alcanzan"
+              "autoContrast", "uiVolume", "musicVolume"):
+    assert moved in settings, f"Ajustes perdio {moved} al reorganizar secciones"
+assert "OPCIONES DE MINECRAFT" in settings and "new OptionsScreen(this, minecraft.options)" in settings
+assert "PERFORMANCE" not in settings and "APLICAR PERFIL" not in settings
 
-print("SIEGE 5.67 ajustes en cinco secciones")
+print("SIEGE 5.67 ajustes reorganizados conservan controles y accesibilidad")
 
 # ---------------- registro visual NOP nitido y en el idioma activo
 import struct
@@ -460,7 +459,7 @@ assert menu.count("new Row(") == 6, "el menu cambio de estructura"
 title = (CLIENT / "SiegeTitleScreen.java").read_text(encoding="utf-8")
 assert "case LIBRARY -> minecraft.setScreen(new SiegeGuideScreen(this));" in title
 assert "SiegeGuideData.Category.BRIEFING" in title, "la entrada de menu no abre ENTRADA"
-for category in ("BRIEFING", "LORE", "OPERATIONS", "DIFFICULTY", "CHRONICLES", "INSPIRATIONS", "ITEMS"):
+for category in ("BRIEFING", "LORE", "DIFFICULTY", "CHRONICLES", "INSPIRATIONS", "ITEMS"):
     assert category in (CLIENT / "SiegeGuideData.java").read_text(encoding="utf-8"), category
 
 print("SIEGE 5.67 una sola biblioteca de referencia")

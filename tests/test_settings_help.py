@@ -8,14 +8,14 @@ TITLE = (ROOT / "src/main/java/uy/santipdr/siege/client/SiegeTitleScreen.java").
 HELP = SCREEN[SCREEN.index("private String help(String text)"):SCREEN.index("private String sectionLabel(Section value)")]
 # Each marker corresponds to a distinct player setting, not a refactor or test-only change.
 controls = [
-    "PANEL DARKNESS", "ANIMATED BACKGROUNDS", "BACKGROUND MOTION", "SCENE DURATION",
-    "CROSSFADE", "BACKGROUND DARKNESS", "SCAN", "TACTICAL EFFECTS",
-    "INTERFERENCE INTENSITY", "MUSIC VOLUME", "MUSIC SOURCE", "NEW TRACK NOTICE",
-    "NOTICE DURATION", "UI VOLUME", "HOVER SOUND", "UI SOUNDS",
+    "SOMBRA DE INTERFAZ", "FONDOS ANIMADOS", "SCENE DRIFT", "TIME BETWEEN SCENES",
+    "SCENE TRANSITION", "SCENE SHADE", "SCAN LINES", "TACTICAL ATMOSPHERE",
+    "SIGNAL STRENGTH", "TITLE SIGNAL", "MUSIC VOLUME", "REPERTORIO",
+    "NEW TRACK NOTICE", "NOTICE DURATION", "CUE VOLUME", "SELECTION SOUND", "SIEGE CUES",
     "OPEN IN READING MODE", "COMFORTABLE READING", "DARK PAPER", "HOME INTEL",
     "INTEL ANIMATIONS", "AUTO ROTATE", "PAUSE WHILE READING", "ROTATION PROGRESS",
     "DOSSIER STATE", "AUTO CONTRAST", "HIGH CONTRAST", "REDUCE FLASHES",
-    "REDUCED MOTION", "HOTKEYS IN GAME", "CONFIRM BEFORE QUIT",
+    "REDUCED MOTION", "MESSAGE KEYS", "CONFIRM BEFORE QUIT",
 ]
 for marker in controls:
     assert marker in HELP, f"Missing specific help for {marker}"
@@ -31,6 +31,7 @@ assert "withFaceLabel(updated)" in SCREEN
 assert "restart.setTooltip" in SCREEN and "prev.setTooltip" in SCREEN and "next.setTooltip" in SCREEN
 assert "shuffleButton.setTooltip" in SCREEN
 assert "gallery.setTooltip" in SCREEN and "resume.setTooltip" in SCREEN
+assert "report.setTooltip" in SCREEN and "minecraftOptions.setTooltip" in SCREEN and "reset.setTooltip" in SCREEN
 announcement = TITLE[TITLE.index("private void renderTrackAnnouncement"):TITLE.index("private void renderIntelPreview")]
 assert "if (compact) return;" not in announcement
 assert "int boxHeight = compact ? 30 : 34;" in announcement

@@ -125,8 +125,8 @@ def resolve_video_source() -> Path | None:
 
     if VIDEO_SRC.is_file():
         size = VIDEO_SRC.stat().st_size
-        if size < MIN_EMBEDDED_BYTES:
-            print(f"! Ignoring stale/truncated direct Third Justice MP4 ({size} bytes)")
+        if size <= MIN_EMBEDDED_BYTES:
+            print(f"! Ignoring undersized direct Third Justice MP4 ({size} bytes)")
             return None
         print(f"→ Third Justice: using direct MP4 source ({size} bytes)")
         return VIDEO_SRC
@@ -134,20 +134,26 @@ def resolve_video_source() -> Path | None:
 
 
 def optimize_video_frames(frames: list[Path]) -> None:
-    """Losslessly re-pack generated PNGs to reduce the final Forge JAR size."""
+    """Keep a lossless PNG repack only when it actually shrinks the frame."""
     before = sum(frame.stat().st_size for frame in frames)
+    repacked = 0
     for frame in frames:
         temporary = frame.with_name(frame.stem + ".optimized.png")
         with Image.open(frame) as source:
             source.load()
             image = source.copy()
         image.save(temporary, "PNG", optimize=True, compress_level=9)
-        temporary.replace(frame)
+        if temporary.stat().st_size < frame.stat().st_size:
+            temporary.replace(frame)
+            repacked += 1
+        else:
+            temporary.unlink()
     after = sum(frame.stat().st_size for frame in frames)
     saved = before - after
     print(
         f"→ Third Justice: lossless PNG repack {before / 1024 / 1024:.2f} MiB -> "
-        f"{after / 1024 / 1024:.2f} MiB (saved {saved / 1024 / 1024:.2f} MiB)"
+        f"{after / 1024 / 1024:.2f} MiB (saved {saved / 1024 / 1024:.2f} MiB; "
+        f"repacked {repacked}/{len(frames)} frames)"
     )
 
 

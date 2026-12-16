@@ -187,7 +187,6 @@ public final class SiegeBackgrounds {
         int next = rotationIndex(slot + 1);
 
         boolean allowPan = !SiegeConfig.reducedMotion && !SiegeConfig.reduceFlashes
-                && SiegeConfig.graphics != SiegeConfig.Graphics.PERFORMANCE
                 && SiegeConfig.backgroundMotionIntensity > 0;
         float currentProgress = allowPan ? local : 0.5F;
         drawScene(graphics, SCENES.get(current), width, height, 1.0F, current, currentProgress, allowPan, cover);
@@ -215,10 +214,8 @@ public final class SiegeBackgrounds {
         int darkness = Math.max(0, Math.min(76, base)) * 255 / 100;
         graphics.fill(0, 0, width, height, darkness << 24);
 
-        if (SiegeConfig.scanlines && SiegeConfig.scanlineIntensity > 0
-                && SiegeConfig.graphics != SiegeConfig.Graphics.PERFORMANCE) {
-            int baseSpacing = SiegeConfig.graphics == SiegeConfig.Graphics.CINEMATIC ? 4 : 7;
-            int spacing = Math.max(baseSpacing, (height + 299) / 300);
+        if (SiegeConfig.scanlineIntensity > 0) {
+            int spacing = Math.max(4, (height + 299) / 300);
             int maxAlpha = SiegeConfig.highContrast ? 10 : 24;
             int alpha = Math.max(1, Math.round(maxAlpha * SiegeConfig.scanlineIntensity / 100.0F));
             int lineColor = alpha << 24;
@@ -241,10 +238,9 @@ public final class SiegeBackgrounds {
         double scale = cover ? Math.max(w / (double)sourceW, h / (double)sourceH)
                 : Math.min(w / (double)sourceW, h / (double)sourceH);
 
-        // A tiny safe overscan creates real cinematic drift while preserving aspect ratio.
-        // It is disabled completely by reduced-motion, flash-reduction and Performance mode.
+        // A tiny safe overscan creates slow scene drift without changing the source ratio.
+        // Accessibility safeguards can always stop it.
         double motion = allowPan ? SiegeConfig.backgroundMotionIntensity / 100.0D : 0.0D;
-        if (SiegeConfig.graphics == SiegeConfig.Graphics.BALANCED) motion *= 0.65D;
         double overscan = cover && allowPan ? 1.0D + 0.045D * motion : 1.0D;
 
         int drawW = Math.max(1, (int)Math.ceil(sourceW * scale * overscan));

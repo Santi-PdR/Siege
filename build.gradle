@@ -5,7 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '6.0.54'
 }
 
-version = '5.72.0' // next client build; release publication remains disabled by default
+version = '5.73.0' // validation build; the workflow has no release or deployment steps
 group = 'uy.santipdr.siege'
 base { archivesName = 'siege-menu' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)

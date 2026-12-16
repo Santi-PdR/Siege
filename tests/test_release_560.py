@@ -16,6 +16,7 @@ MOD = read("src/main/java/uy/santipdr/siege/SiegeMod.java")
 MUSIC = read("src/main/java/uy/santipdr/siege/client/SiegeMusic.java")
 ENGINE = read("src/main/java/uy/santipdr/siege/client/SiegeMenuAudio.java")
 SOUNDS = read("src/main/resources/assets/siege/sounds.json")
+SOUND_WRITER = read("scripts/write-sounds-json.py")
 PREP = read("scripts/prepare-music.sh")
 PRESETS = read("src/main/java/uy/santipdr/siege/client/SiegeMediaPresets.java")
 CONFIG = read("src/main/java/uy/santipdr/siege/client/SiegeConfig.java")
@@ -53,10 +54,12 @@ approved = (
 for constant, key, title in approved:
     assert constant in MOD
     assert f"SiegeMod.{constant}" in MUSIC
-    assert f'"music.{key}"' in SOUNDS
-    assert key in PREP
+    assert f'"music.{key}"' not in SOUNDS, f"absent optional source advertised in base sounds.json: {key}"
+    assert f'"{key}"' in SOUND_WRITER and key in PREP
+    assert "if (MUSIC_DIR / f\"{key}.ogg\").is_file()" in SOUND_WRITER
     assert title in MUSIC
     assert title in APPROVED
+assert "python3 scripts/write-sounds-json.py" in WORKFLOW
 
 # Optional commercial tracks must never become broken/silent entries. They are visible
 # only when a prepared OGG exists in the built resources. A stale pin to an optional
@@ -105,7 +108,7 @@ for option in ("backgroundMotionIntensity", "backgroundSceneSeconds", "backgroun
     assert option in CONFIG
     assert f"SiegeConfig.{option}" in BACKGROUNDS
     assert f"SiegeConfig.{option}" in SETTINGS
-for label in ("BACKGROUND MOTION", "SCENE DURATION", "SCENE CROSSFADE"):
+for label in ("SCENE DRIFT", "TIME BETWEEN SCENES", "SCENE TRANSITION"):
     assert label in SETTINGS
 assert "private static long sceneMs()" in BACKGROUNDS
 assert "private static long crossfadeMs()" in BACKGROUNDS
@@ -113,9 +116,10 @@ assert "fadeDuration > 0L" in BACKGROUNDS, "zero-crossfade mode must avoid divis
 assert "overscan" in BACKGROUNDS and "backgroundMotionIntensity / 100.0D" in BACKGROUNDS
 assert "SiegeConfig.reducedMotion" in BACKGROUNDS
 assert "SiegeConfig.reduceFlashes" in BACKGROUNDS
-assert "SiegeConfig.Graphics.PERFORMANCE" in BACKGROUNDS
+assert "SiegeConfig.Graphics" not in BACKGROUNDS
+assert "scanlineIntensity > 0" in BACKGROUNDS
 assert "Math.max(w / (double)sourceW, h / (double)sourceH)" in BACKGROUNDS
-assert '" // SIEGE " + SiegeRuntimeStatus.version()' in SETTINGS
+assert 'label("RESTABLECER AJUSTES DE SIEGE", "RESET SIEGE PREFERENCES")' in SETTINGS
 assert "SIEGE 1.25" not in SETTINGS
 
 # Gallery "contrast" is a real menu preview: it must use scene bias + auto/high
@@ -164,7 +168,7 @@ assert 'spanish ? "ALEATORIO" : "SHUFFLE"' in RUNTIME
 assert 'spanish ? "FIJA " : "PINNED "' in RUNTIME
 assert "motionSuppressed" in RUNTIME
 assert "SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes" in RUNTIME
-assert "SiegeConfig.Graphics.PERFORMANCE" in RUNTIME
+assert "SiegeConfig.Graphics" not in RUNTIME
 assert 'spanish ? "MOV OFF" : "MOTION OFF"' in RUNTIME
 
 # CI itself must execute the 5.60 contract, avoid deleted generators and run on the
