@@ -18,6 +18,7 @@ PREP_TJ = read("scripts/prepare-third-justice-media.py")
 REEL = read("src/main/java/uy/santipdr/siege/client/SiegeEvidenceReelScreen.java")
 VIDEO = read("src/main/java/uy/santipdr/siege/client/SiegeThirdJusticeVideo.java")
 GUIDE = read("src/main/java/uy/santipdr/siege/client/SiegeGuideSupplemental.java")
+GUIDE_SCREEN = read("src/main/java/uy/santipdr/siege/client/SiegeGuideScreen.java")
 MANIFEST = read("src/main/resources/assets/siege/third_justice_video.properties")
 EMBEDDED_VIDEO = ROOT / "assets-source/third-justice/third_justice_full.b64"
 STATIC_SOURCE = ROOT / "assets-source/third-justice/static-correct"
@@ -28,16 +29,15 @@ assert match
 major, minor, patch = map(int, match.groups())
 assert (major, minor) >= (5, 30), "5.30 contracts require SIEGE 5.30+"
 
-# The original three official Roblox DVN thumbnails remain guaranteed. Later
-# releases may add more, but native 768x432 and 16:9 quality remain mandatory.
+# Original DVN sources stay checked in and hash-pinned; the CI entry point
+# verifies them without depending on a mutable upstream gallery or network.
 for scene in ("dvn_official_01", "dvn_official_02", "dvn_official_03"):
     assert f'"{scene}"' in SCENES, scene
-assert "urls[:" in FETCH
-assert "rgb.size != (768, 432)" in FETCH
-assert "Keep the official source at native size" in FETCH
-assert "need 3" in FETCH or "need 6" in FETCH
-assert 'for index in 01 02 03' in FETCH
-assert 'dvn_official_${index}.png' in FETCH
+AUDIT_DVN = read("scripts/audit-dvn-source-media.py")
+assert "OFFICIAL_SHA256" in AUDIT_DVN and "hashlib.sha256" in AUDIT_DVN
+assert "768, 432" in AUDIT_DVN
+assert "audit-dvn-source-media.py" in FETCH
+assert "thumbnails.roblox.com" not in FETCH
 for visual in ("official-gallery-01", "official-gallery-02", "official-gallery-03"):
     assert f'"{visual}"' in MEDIA, visual
 
@@ -115,7 +115,11 @@ for still in (
 assert EMBEDDED_VIDEO.is_file() and EMBEDDED_VIDEO.stat().st_size > 10_000
 assert "third_justice_full.b64" in PREP_TJ
 assert "base64.b64decode" in PREP_TJ
-assert "MIN_FULL_DURATION_MS = 30_000" in PREP_TJ
+assert "EXPECTED_FRAMES = 313" in PREP_TJ
+assert "FPS = 10" in PREP_TJ
+assert "EXPECTED_DURATION_MS = 31_333" in PREP_TJ
+assert "EXPECTED_SIZE = (256, 144)" in PREP_TJ
+assert "MIN_FULL_DURATION_MS = 31_300" in PREP_TJ
 assert "third_justice_full.mp4" in PREP_TJ
 assert "fps=10" in PREP_TJ or "FPS = 10" in PREP_TJ
 assert "frame_%05d.png" in PREP_TJ
@@ -132,10 +136,11 @@ manifest = dict(
     if line.strip() and "=" in line
 )
 frames = int(manifest.get("frames", "0"))
-assert frames >= 300, f"Third Justice release reel is incomplete: only {frames} frames"
-assert frames != 3, "Release build must not fall back to the old 3-frame reel"
-assert int(manifest.get("duration_ms", "0")) >= 30_000
-assert manifest.get("width") == "640" and manifest.get("height") == "360"
+assert frames == 313, f"Third Justice reel must contain the verified 313 frames, got {frames}"
+assert manifest.get("width") == "256" and manifest.get("height") == "144"
+assert manifest.get("source_width") == "256" and manifest.get("source_height") == "144"
+assert manifest.get("fps") == "10"
+assert manifest.get("duration_ms") == "31333"
 
 assert '"third-justice"' in GUIDE
 assert "third_justice_tooltip.png" in GUIDE and "third_justice_field.png" in GUIDE

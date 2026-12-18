@@ -22,10 +22,6 @@ public final class SiegeConfig {
     // Five required + two optional approved tracks, plus the player's own library.
     private static final int MAX_TRACK_INDEX = 64 + 6;
 
-    public enum Graphics { PERFORMANCE, BALANCED, CINEMATIC;
-        public Graphics next() { return values()[(ordinal() + 1) % values().length]; }
-    }
-
     /** Which families of menu music the player wants to hear. */
     public enum MusicSource { MIX, PERSONAL_ONLY, BUNDLED_ONLY;
         public MusicSource next() { return values()[(ordinal() + 1) % values().length]; }
@@ -69,10 +65,10 @@ public final class SiegeConfig {
     public static int backgroundMotionIntensity = 55;
     public static int backgroundSceneSeconds = 24;
     public static int backgroundCrossfadeSeconds = 5;
-    public static Graphics graphics = Graphics.CINEMATIC;
     public static MusicSource musicSource = MusicSource.MIX;
     /** CopyPasteMod: las teclas de los mensajes guardados solo disparan si esto esta encendido. */
     public static boolean copyPasteEnabled = true;
+    public static int copyPasteOpenKey = 346;
     /** Bookmarked entries are personal data, so resetting visual preferences preserves them. */
     private static final Set<String> guideBookmarks = new LinkedHashSet<>();
 
@@ -124,6 +120,7 @@ public final class SiegeConfig {
         confirmQuit = bool(p, "confirmQuit", true);
         autoContrast = bool(p, "autoContrast", true);
         copyPasteEnabled = bool(p, "copyPasteEnabled", true);
+        copyPasteOpenKey = integer(p, "copyPasteOpenKey", 346, 0, 348);
         loadGuideBookmarks(p.getProperty("guideBookmarks", ""));
         scanlineIntensity = integer(p, "scanlineIntensity", 55, 0, 100);
         interferenceIntensity = integer(p, "interferenceIntensity", 55, 0, 100);
@@ -133,8 +130,6 @@ public final class SiegeConfig {
         backgroundMotionIntensity = integer(p, "backgroundMotionIntensity", 55, 0, 100);
         backgroundSceneSeconds = integer(p, "backgroundSceneSeconds", 24, 12, 60);
         backgroundCrossfadeSeconds = integer(p, "backgroundCrossfadeSeconds", 5, 0, 10);
-        try { graphics = Graphics.valueOf(p.getProperty("graphics", Graphics.CINEMATIC.name()).trim().toUpperCase(java.util.Locale.ROOT)); }
-        catch (IllegalArgumentException ignored) { graphics = Graphics.CINEMATIC; }
         try { musicSource = MusicSource.valueOf(p.getProperty("musicSource", MusicSource.MIX.name()).trim().toUpperCase(java.util.Locale.ROOT)); }
         catch (IllegalArgumentException ignored) { musicSource = MusicSource.MIX; }
 
@@ -177,6 +172,7 @@ public final class SiegeConfig {
         p.setProperty("confirmQuit", Boolean.toString(confirmQuit));
         p.setProperty("autoContrast", Boolean.toString(autoContrast));
         p.setProperty("copyPasteEnabled", Boolean.toString(copyPasteEnabled));
+        p.setProperty("copyPasteOpenKey", Integer.toString(copyPasteOpenKey));
         p.setProperty("guideBookmarks", String.join("|", new TreeSet<>(guideBookmarks)));
         p.setProperty("scanlineIntensity", Integer.toString(scanlineIntensity));
         p.setProperty("interferenceIntensity", Integer.toString(interferenceIntensity));
@@ -186,7 +182,6 @@ public final class SiegeConfig {
         p.setProperty("backgroundMotionIntensity", Integer.toString(backgroundMotionIntensity));
         p.setProperty("backgroundSceneSeconds", Integer.toString(backgroundSceneSeconds));
         p.setProperty("backgroundCrossfadeSeconds", Integer.toString(backgroundCrossfadeSeconds));
-        p.setProperty("graphics", graphics.name());
         p.setProperty("musicSource", musicSource.name());
 
         if (p.equals(lastSaved) && Files.isRegularFile(FILE)) { lastSaveSucceeded = true; return; }
@@ -228,7 +223,6 @@ public final class SiegeConfig {
         backgroundSceneSeconds = Math.max(12, Math.min(60, backgroundSceneSeconds));
         backgroundCrossfadeSeconds = Math.max(0, Math.min(10, backgroundCrossfadeSeconds));
         backgroundCrossfadeSeconds = Math.min(backgroundCrossfadeSeconds, backgroundSceneSeconds / 2);
-        if (graphics == null) graphics = Graphics.CINEMATIC;
         if (musicSource == null) musicSource = MusicSource.MIX;
 
         // Flash reduction is a hard accessibility guarantee, not merely a label.
@@ -339,9 +333,9 @@ public final class SiegeConfig {
         backgroundMotionIntensity = 55;
         backgroundSceneSeconds = 24;
         backgroundCrossfadeSeconds = 5;
-        graphics = Graphics.CINEMATIC;
         musicSource = MusicSource.MIX;
         copyPasteEnabled = true;
+        copyPasteOpenKey = 346;
         save();
     }
 

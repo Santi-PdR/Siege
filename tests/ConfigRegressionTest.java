@@ -75,7 +75,11 @@ public class ConfigRegressionTest {
             Files.writeString(config, "settingsRevision=801\nuiVolume= 44 \nmusic= false \ngraphics= balanced \nhighContrast= true \nreduceFlashes= true \ntitleInterference=true\nscanlineIntensity=250\ninterferenceIntensity=-9\nbackgroundMotionIntensity=250\nbackgroundSceneSeconds=4\nbackgroundCrossfadeSeconds=99\n");
             SiegeConfig.load();
             check(SiegeConfig.uiVolume == 44 && !SiegeConfig.music, "Trimmed settings");
-            check(SiegeConfig.graphics == SiegeConfig.Graphics.BALANCED, "Case-insensitive graphics");
+            check(SiegeConfig.highContrast && SiegeConfig.reduceFlashes,
+                    "Legacy graphics preference does not override individual accessibility options");
+            SiegeConfig.save();
+            check(!Files.readString(config).contains("graphics="),
+                    "Removed graphics preset is not written back to current preferences");
             check(SiegeConfig.highContrast && SiegeConfig.reduceFlashes && !SiegeConfig.titleInterference,
                     "Accessibility normalization on load");
             check(SiegeConfig.scanlineIntensity == 100 && SiegeConfig.interferenceIntensity == 0,

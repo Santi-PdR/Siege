@@ -15,7 +15,6 @@ progression = read("SiegeProgressionMapScreen.java")
 race_atlas = read("SiegeRaceAtlasScreen.java")
 threat_board = read("SiegeThreatBoardScreen.java")
 briefing = read("SiegeBriefingScreen.java")
-palette = read("SiegeCommandPaletteScreen.java")
 chrome = read("SiegeScreenChrome.java")
 title = read("SiegeTitleScreen.java")
 archive = read("SiegeArchiveScreen.java")
@@ -69,7 +68,8 @@ assert "button.setTooltip(Tooltip.create(Component.literal(ref.title()" in threa
 assert "tooltipPreview(ref.body())" in threat_board
 for marker in ("back.setTooltip", "atlas.setTooltip"):
     assert marker in briefing, marker
-assert "close.setTooltip" in palette
+assert not (CLIENT / "SiegeCommandPaletteScreen.java").exists()
+assert "GLFW_KEY_K" not in read("SiegeMenuThemeEvents.java")
 for marker in ("entries.size() + \"/\" + totalEntries", "Keep the query while switching categories",
                "Try another word or category", "GLFW_MOD_CONTROL", "Ctrl+"):
     assert marker in archive, marker
@@ -85,7 +85,7 @@ for marker in ("musicButtonTooltip()", "SiegeMusic.currentTrackName()", "Now pla
 assert title.count("refreshMusicTooltip();") >= 3
 for marker in ("ENTRANCE_NS", "System.nanoTime()", "SiegeConfig.reducedMotion", "SiegeConfig.menuEffects", "renderEntrance(screen, g)"):
     assert marker in chrome, marker
-assert "publish_release:" in workflow
-assert "default: false" in workflow
-assert "inputs.publish_release == true" in workflow
+assert "workflow_dispatch:" in workflow
+assert "publish_release:" not in workflow
+assert "workflow_dispatch" in workflow.split("jobs:", 1)[0]
 print("Screen quality: search, counts, detail previews, accessible transitions and navigation aids are covered across reference, media and intel screens")

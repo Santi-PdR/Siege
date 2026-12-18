@@ -53,8 +53,14 @@ approved = (
 for constant, key, title in approved:
     assert constant in MOD
     assert f"SiegeMod.{constant}" in MUSIC
-    assert f'"music.{key}"' in SOUNDS
-    assert key in PREP
+    master_files = list((ROOT / "assets-source/music-full").glob(key + ".*"))
+    # Optional tracks stay in the catalog but are not registered or announced
+    # until exactly one local master exists and an OGG has been prepared.
+    if len(master_files) == 1 and master_files[0].stat().st_size > 0:
+        assert f'"music.{key}"' in SOUNDS
+        assert key in PREP
+    else:
+        assert f'"music.{key}"' not in SOUNDS
     assert title in MUSIC
     assert title in APPROVED
 
@@ -72,7 +78,10 @@ assert "public static boolean shuffleEnabled()" in MUSIC
 assert "public static int pinnedTrackNumber()" in MUSIC
 assert "public static long currentElapsedMs()" in MUSIC
 assert "public static String currentTimeLabel()" in MUSIC
-assert "source master not supplied yet" in PREP
+assert "source master not supplied" in PREP
+assert "SiegeConfig.Graphics.PERFORMANCE" not in BACKGROUNDS
+assert "SiegeConfig.Graphics.PERFORMANCE" not in RUNTIME
+assert "SiegeConfig.Graphics" not in CONFIG
 assert "no descarga ni ripea audio" in APPROVED
 
 # The rejected alternatives from the preview round must remain outside the integration.
@@ -113,7 +122,7 @@ assert "fadeDuration > 0L" in BACKGROUNDS, "zero-crossfade mode must avoid divis
 assert "overscan" in BACKGROUNDS and "backgroundMotionIntensity / 100.0D" in BACKGROUNDS
 assert "SiegeConfig.reducedMotion" in BACKGROUNDS
 assert "SiegeConfig.reduceFlashes" in BACKGROUNDS
-assert "SiegeConfig.Graphics.PERFORMANCE" in BACKGROUNDS
+assert "SiegeConfig.Graphics.PERFORMANCE" not in BACKGROUNDS
 assert "Math.max(w / (double)sourceW, h / (double)sourceH)" in BACKGROUNDS
 assert '" // SIEGE " + SiegeRuntimeStatus.version()' in SETTINGS
 assert "SIEGE 1.25" not in SETTINGS
@@ -164,7 +173,7 @@ assert 'spanish ? "ALEATORIO" : "SHUFFLE"' in RUNTIME
 assert 'spanish ? "FIJA " : "PINNED "' in RUNTIME
 assert "motionSuppressed" in RUNTIME
 assert "SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes" in RUNTIME
-assert "SiegeConfig.Graphics.PERFORMANCE" in RUNTIME
+assert "SiegeConfig.Graphics.PERFORMANCE" not in RUNTIME
 assert 'spanish ? "MOV OFF" : "MOTION OFF"' in RUNTIME
 
 # CI itself must execute the 5.60 contract, avoid deleted generators and run on the

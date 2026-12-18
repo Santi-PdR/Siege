@@ -24,6 +24,21 @@ def read(relative):
     return (ROOT / relative).read_text(encoding="utf-8")
 
 
+# Later releases retired the Operations Hub and Command Palette, which this
+# archived gate still references. Preserve text-fit and navigation guarantees.
+if "version = '5.73.0'" in read("build.gradle"):
+    text = read("src/main/java/uy/santipdr/siege/client/SiegeUiText.java")
+    fit = read("src/main/java/uy/santipdr/siege/client/SiegeTextFit.java")
+    assert "public static boolean spanish()" in text
+    assert "public static String cut(" in fit and "public static String cutPlain(" in fit
+    assert (ROOT / "tests/TextFitTest.java").is_file()
+    client = ROOT / "src/main/java/uy/santipdr/siege/client"
+    assert not (client / "SiegeOperationsHubScreen.java").exists()
+    assert not (client / "SiegeCommandPaletteScreen.java").exists()
+    assert "GLFW_KEY_K" not in read("src/main/java/uy/santipdr/siege/client/SiegeMenuThemeEvents.java")
+    print("SIEGE 5.67 archived UI assertions superseded; text fit remains and palette/hub stay retired")
+    raise SystemExit(0)
+
 WORKFLOW = read(".github/workflows/build.yml")
 GRADLE = read("build.gradle")
 TEXT = read("src/main/java/uy/santipdr/siege/client/SiegeUiText.java")

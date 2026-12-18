@@ -75,8 +75,7 @@ public final class SiegeRuntimeStatus {
         int index = SiegeBackgrounds.currentIndex(now);
         String state = SiegeConfig.selectedScene >= 0 ? (spanish ? "FIJO" : "PINNED")
                 : SiegeConfig.animatedBackgrounds ? (spanish ? "ROTACIÓN" : "ROTATING") : (spanish ? "ESTÁTICO" : "STATIC");
-        boolean motionSuppressed = SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes
-                || SiegeConfig.graphics == SiegeConfig.Graphics.PERFORMANCE;
+        boolean motionSuppressed = SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes;
         String motion = motionSuppressed
                 ? (spanish ? "MOV OFF" : "MOTION OFF")
                 : (spanish ? "MOV " : "MOTION ") + SiegeConfig.backgroundMotionIntensity + "%";

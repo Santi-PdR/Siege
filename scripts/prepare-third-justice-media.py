@@ -10,9 +10,10 @@ time.
 
 The supplied Third Justice test is kept as a compact base64 transport source
 (assets-source/third-justice/third_justice_full.b64). During the build it is
-decoded and converted to a Forge-native 10 fps, 640x360 frame sequence. Three
-static reel previews are regenerated from that full-color sequence instead of
-reusing the old posterized placeholders.
+decoded and converted to 313 Forge-native 10 fps frames at the source's native
+256x144 resolution. The source is 3 fps, so the 10 fps sampling repeats source
+frames without interpolation or invented image content. Three reel previews are
+regenerated from those frames instead of reusing posterized placeholders.
 
 Generated reel PNGs are losslessly re-packed at maximum PNG compression before
 the Forge build. This keeps every prepared pixel while leaving enough headroom
@@ -21,6 +22,7 @@ for GitHub's 100 MiB repository-file limit when CI publishes the validated JAR.
 from __future__ import annotations
 
 import base64
+import json
 from io import BytesIO
 from pathlib import Path
 from PIL import Image
@@ -35,8 +37,10 @@ DECODED_VIDEO = Path("build/third-justice-media/third_justice_full.mp4")
 VIDEO_DIR = GUIDE / "third_justice_video"
 MANIFEST = Path("src/main/resources/assets/siege/third_justice_video.properties")
 FPS = 10
-FRAME_SIZE = "640:360"
-MIN_FULL_DURATION_MS = 30_000
+EXPECTED_FRAMES = 313
+EXPECTED_SIZE = (256, 144)
+EXPECTED_DURATION_MS = 31_333
+MIN_FULL_DURATION_MS = 31_300
 MIN_EMBEDDED_BYTES = 10_000
 
 CORRECT_STATIC = {
@@ -163,24 +167,27 @@ def generate_reel_previews(frames: list[Path]) -> None:
         with Image.open(frames[index]) as source:
             source.load()
             preview = source.convert("RGB")
-        _verify_full_color(name, preview, (640, 360))
+        _verify_full_color(name, preview, EXPECTED_SIZE)
         preview.save(GUIDE / name, "PNG", optimize=True, compress_level=9)
 
 
-def ffprobe_duration_ms(path: Path) -> int:
+def ffprobe_video(path: Path) -> tuple[int, int, int]:
     proc = subprocess.run(
         [
-            "ffprobe", "-v", "error",
-            "-show_entries", "format=duration",
-            "-of", "default=nw=1:nk=1",
-            str(path),
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "format=duration:stream=width,height",
+            "-of", "json", str(path),
         ],
         check=True,
         text=True,
         capture_output=True,
     )
-    seconds = float(proc.stdout.strip())
-    return max(1, round(seconds * 1000))
+    data = json.loads(proc.stdout)
+    streams = data.get("streams", [])
+    if not streams:
+        raise ValueError("no video stream")
+    duration_ms = max(1, round(float(data["format"]["duration"]) * 1000))
+    return duration_ms, int(streams[0]["width"]), int(streams[0]["height"])
 
 
 def prepare_full_video() -> None:
@@ -202,48 +209,35 @@ def prepare_full_video() -> None:
         raise SystemExit("ffmpeg and ffprobe are required to prepare the complete Third Justice video")
 
     try:
-        duration_ms = ffprobe_duration_ms(source)
-    except (subprocess.CalledProcessError, ValueError) as exc:
+        duration_ms, source_width, source_height = ffprobe_video(source)
+    except (subprocess.CalledProcessError, ValueError, KeyError, json.JSONDecodeError) as exc:
         raise SystemExit("Third Justice embedded source could not be decoded as a valid video") from exc
 
-    if duration_ms < MIN_FULL_DURATION_MS:
-        raise SystemExit(
-            f"Third Justice source is incomplete: {duration_ms / 1000:.2f}s; "
-            "expected the ~31s full test"
-        )
+    if duration_ms < MIN_FULL_DURATION_MS or abs(duration_ms - EXPECTED_DURATION_MS) > 100:
+        raise SystemExit(f"Third Justice source duration is unexpected: {duration_ms}ms; expected {EXPECTED_DURATION_MS}ms")
+    if (source_width, source_height) != EXPECTED_SIZE:
+        raise SystemExit(f"Third Justice source is {source_width}x{source_height}, expected native {EXPECTED_SIZE[0]}x{EXPECTED_SIZE[1]}")
 
-    print(f"→ Third Justice: extracting complete {duration_ms / 1000:.2f}s test at {FPS} fps...")
+    print(f"→ Third Justice: extracting native {source_width}x{source_height} source at {FPS} fps...")
     subprocess.run(
         [
             "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-            "-i", str(source),
-            "-vf",
-            f"fps={FPS},scale={FRAME_SIZE}:flags=lanczos:"
-            "force_original_aspect_ratio=decrease,"
-            "pad=640:360:(ow-iw)/2:(oh-ih)/2:black",
-            "-fps_mode", "passthrough",
-            "-compression_level", "9",
-            str(VIDEO_DIR / "frame_%05d.png"),
+            "-i", str(source), "-vf", f"fps={FPS}", "-vsync", "0",
+            "-compression_level", "9", str(VIDEO_DIR / "frame_%05d.png"),
         ],
         check=True,
     )
 
     frames = sorted(VIDEO_DIR.glob("frame_*.png"))
-    if not frames:
-        raise SystemExit("Full Third Justice video extraction produced no frames")
+    if len(frames) != EXPECTED_FRAMES:
+        raise SystemExit(f"Third Justice must produce exactly {EXPECTED_FRAMES} frames; got {len(frames)}")
 
     optimize_video_frames(frames)
-
-    expected = max(1, round(duration_ms * FPS / 1000))
-    if abs(len(frames) - expected) > 2:
-        raise SystemExit(f"Unexpected complete-video frame count: {len(frames)} vs ~{expected}")
-    if len(frames) < 300:
-        raise SystemExit(f"Third Justice full reel unexpectedly short: only {len(frames)} frames")
 
     for sample in (frames[0], frames[len(frames) // 2], frames[-1]):
         with Image.open(sample) as image:
             image.load()
-            if image.size != (640, 360):
+            if image.size != EXPECTED_SIZE:
                 raise SystemExit(f"Unexpected video frame size: {sample} -> {image.size}")
 
     generate_reel_previews(frames)
@@ -254,10 +248,11 @@ def prepare_full_video() -> None:
         f"frames={len(frames)}\n"
         f"fps={FPS}\n"
         f"duration_ms={duration_ms}\n"
-        "width=640\nheight=360\n",
+        f"width={source_width}\nheight={source_height}\n"
+        f"source_width={source_width}\nsource_height={source_height}\n",
         encoding="utf-8",
     )
-    print(f"✓ Third Justice complete video prepared: {len(frames)} frames, {duration_ms} ms")
+    print(f"✓ Third Justice complete video prepared: {len(frames)} frames, {duration_ms} ms, {source_width}x{source_height}")
 
 
 if __name__ == "__main__":

@@ -53,11 +53,16 @@ assert "F1" not in settings and "F1" not in diagnostics
 # CopyPasteMod only reacts to assigned snippet keys and sends their text to chat.
 assert "pollSlots(minecraft)" in hotkeys
 assert "SiegeCopyPaste.send(minecraft, slot)" in hotkeys
-for obsolete in ("pollOpen", "pollSilence", "ScreenOpener", "silenceKey", "openKeyBinding"):
+for obsolete in ("pollOpen", "pollSilence", "ScreenOpener", "silenceKey"):
     assert obsolete not in hotkeys
 assert "openKey" not in copy_screen
 assert "CONTROLES NATIVOS DE MINECRAFT" not in settings
-assert "key.siege.copypaste.open" not in "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "src/main/resources/assets/siege/lang").glob("*.json"))
+keys = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteKeys.java")
+assert "key.siege.copypaste.open" in keys
+assert "key.siege.help" not in keys
+assert "captureCopyPasteOpenKey" in settings
+assert "SiegeCopyPasteKeys.applyOpenKey(selectedKey)" in settings
+assert "key.siege.help" not in "\\n".join(p.read_text(encoding="utf-8") for p in CLIENT.glob("*.java"))
 
 # Footer readiness/profile-fit metrics and generic build tags are not drawn.
 assert "readiness()" not in diagnostic_report

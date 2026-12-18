@@ -12,7 +12,6 @@ image = read("SiegeGuideImageScreen.java")
 archive = read("SiegeArchiveScreen.java")
 personal = read("SiegePersonalMusicScreen.java")
 diagnostics = read("SiegeDiagnosticsScreen.java")
-palette = read("SiegeCommandPaletteScreen.java")
 theme = read("SiegeTheme.java")
 guide = read("SiegeGuideScreen.java")
 threats = read("SiegeThreatBoardScreen.java")
@@ -50,7 +49,7 @@ for marker in (
 # Six diagnostics actions explain repair safety and the quick navigation choices.
 for marker in (
     "back.setTooltip", "repairButton.setTooltip", "copyReportButton.setTooltip",
-    "quickStatus.setTooltip", "quickPalette.setTooltip", "quickSettings.setTooltip",
+    "quickStatus.setTooltip", "quickSettings.setTooltip",
 ):
     assert marker in diagnostics, marker
 
@@ -61,8 +60,9 @@ assert 'withIcon("copy")' in diagnostics and 'case "copy"' in theme
 assert "minecraft.keyboardHandler.setClipboard(text.toString())" in diagnostics
 assert '"Impacto: "' in diagnostics and '"Recommendation: "' in diagnostics
 
-# Hovering a command result exposes its own description without executing it.
-assert "command.detail(spanish())" in palette and "row.setTooltip" in palette
+# The command palette is intentionally retired rather than hidden behind another shortcut.
+assert not (CLIENT / "SiegeCommandPaletteScreen.java").exists()
+assert "paletteShortcut" not in read("SiegeMenuThemeEvents.java")
 
 # Library sections explain their scope; search, navigation and spoiler reveal are explicit.
 for marker in ("categoryDescription(value)", "search.setTooltip", "reveal.setTooltip", "back.setTooltip"):

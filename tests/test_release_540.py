@@ -28,11 +28,13 @@ for index in range(1, 7):
     assert f'"{scene}"' in SCENES, scene
     assert f'"{scene}": (768, 432)' in AUDIT, scene
     assert f'"{visual}"' in MEDIA, visual
-assert "urls[:6]" in FETCH
-assert "need 6" in FETCH
-assert "for index in 01 02 03 04 05 06" in FETCH
-assert 'rgb.size != (768, 432)' in FETCH
-assert "Do not invent detail through upscaling" in FETCH
+# The six source images are pinned, validated, and not refreshed from a
+# mutable external gallery during a release build.
+AUDIT_DVN = read("scripts/audit-dvn-source-media.py")
+assert "OFFICIAL_SHA256" in AUDIT_DVN and "hashlib.sha256" in AUDIT_DVN
+assert "768, 432" in AUDIT_DVN
+assert "audit-dvn-source-media.py" in FETCH
+assert "thumbnails.roblox.com" not in FETCH
 
 # The 5.40 current knowledge override remains active even as later releases change
 # audiovisual material. A historical experiment in music must never be a permanent

@@ -2,6 +2,8 @@ package uy.santipdr.siege.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
@@ -43,8 +45,22 @@ public final class SiegeCopyPasteHotkeys {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.getWindow() == null) return;
+        SiegeCopyPasteKeys.syncConfiguredBinding();
+        if (SiegeCopyPasteKeys.consumeOpenClick() && !SiegeKeyCapture.isCapturing()
+                && !textEntryFocused(minecraft.screen)
+                && !(minecraft.screen instanceof SiegeCopyPasteScreen)) {
+            minecraft.setScreen(new SiegeCopyPasteScreen(minecraft.screen));
+        }
         // El interruptor de Ajustes manda: apagado no dispara ninguna ranura.
         if (SiegeConfig.copyPasteEnabled) pollSlots(minecraft);
+    }
+
+    private static boolean textEntryFocused(Screen screen) {
+        if (screen == null) return false;
+        for (var child : screen.children()) {
+            if (child instanceof EditBox field && field.isFocused()) return true;
+        }
+        return false;
     }
 
     private static void pollSlots(Minecraft minecraft) {

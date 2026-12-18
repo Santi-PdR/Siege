@@ -31,7 +31,7 @@ public final class SiegeMusic {
             new TrackDef(SiegeMod.DARKEST_OF_DAYS, "darkest_of_days", "Darkest of Days", 281_934L, true),
             new TrackDef(SiegeMod.KAPTAIN_MUSIC_BOX, "kaptain_music_box", "Kaptain Music Box", 139_969L, true),
             new TrackDef(SiegeMod.HEAVENS_GIFT, "heavens_hell_sent_gift", "Heaven's Hell-Sent Gift", 217_214L, true),
-            new TrackDef(SiegeMod.ARC_ENEMY, "arc_enemy", "Arc - Enemy · Potoe", 180_000L, true),
+            new TrackDef(SiegeMod.ARC_ENEMY, "arc_enemy", "Arc - Enemy · Potoe", 180_000L, false),
             new TrackDef(SiegeMod.A_STRANGER_I_REMAIN, "a_stranger_i_remain",
                     "A Stranger I Remain (Maniac Agenda Mix)", 145_000L, false),
             new TrackDef(SiegeMod.RECEIVE_YOU_HYPERACTIVE, "receive_you_the_hyperactive",

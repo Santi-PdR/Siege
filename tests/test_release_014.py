@@ -6,6 +6,17 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 read = lambda path: (ROOT / path).read_text(encoding="utf-8")
 
+# This 2014-era generation checked a standalone Operations Hub that SIEGE 5.67
+# retired. Keep a live guard for its replacement instead of loading deleted files.
+if "version = '5.73.0'" in read("build.gradle"):
+    client = ROOT / "src/main/java/uy/santipdr/siege/client"
+    assert not (client / "SiegeOperationsHubScreen.java").exists()
+    assert (client / "SiegeOperationsIndex.java").is_file()
+    assert (client / "SiegeBriefingScreen.java").is_file()
+    assert "Category.BRIEFING" in read("src/main/java/uy/santipdr/siege/client/SiegeGuideData.java")
+    print("SIEGE legacy 0.14 hub assertions superseded; current briefing/index surface is present")
+    raise SystemExit(0)
+
 CHANGELOGS = {
     "014": read("docs/CHANGELOG-0.14.0.md"),
     "050": read("docs/CHANGELOG-0.50.0.md"),

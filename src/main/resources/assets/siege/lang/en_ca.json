@@ -19,10 +19,6 @@
   "siege.settings.ui_sounds": "INTERFACE SOUNDS",
   "siege.settings.backgrounds": "ROTATING BACKGROUNDS",
   "siege.settings.reduced_motion": "REDUCED MOTION",
-  "siege.settings.graphics": "MENU GRAPHICS",
-  "siege.settings.graphics.performance": "PERFORMANCE",
-  "siege.settings.graphics.balanced": "BALANCED",
-  "siege.settings.graphics.cinematic": "CINEMATIC",
   "siege.common.on": "ON",
   "siege.common.off": "OFF",
   "siege.common.back": "BACK",
@@ -31,5 +27,7 @@
   "siege.copypaste.section.desc": "Saved messages on one key.",
   "siege.copypaste.enabled": "Hotkeys in game",
   "siege.copypaste.open_key": "Open key: %s",
-  "siege.copypaste.open_key.change": "Change open key"
+  "siege.copypaste.open_key.change": "Change open key",
+  "key.categories.siege": "SIEGE",
+  "key.siege.copypaste.open": "Open My Texts"
 }

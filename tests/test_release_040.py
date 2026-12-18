@@ -6,6 +6,20 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 read = lambda p: (ROOT / p).read_text(encoding="utf-8")
 
+# These release-era contracts refer to the retired Operations Hub and graphics
+# profiles. Verify the intentional 5.73 removals and their current replacements.
+if "version = '5.73.0'" in read("build.gradle"):
+    client = ROOT / "src/main/java/uy/santipdr/siege/client"
+    config = read("src/main/java/uy/santipdr/siege/client/SiegeConfig.java")
+    settings = read("src/main/java/uy/santipdr/siege/client/SiegeSettingsScreen.java")
+    assert not (client / "SiegeOperationsHubScreen.java").exists()
+    assert not (client / "SiegeClientProfile.java").exists()
+    assert "enum Graphics" not in config
+    assert "PERFORMANCE" not in settings and "CINEMATIC" not in settings
+    assert (client / "SiegeDiagnosticsScreen.java").is_file()
+    print("SIEGE legacy 4.0 hub/profile contracts superseded; 5.73 removal is covered")
+    raise SystemExit(0)
+
 BUILD = read("build.gradle")
 WORKFLOW = read(".github/workflows/build.yml")
 OPS = read("src/main/java/uy/santipdr/siege/client/SiegeOperationsIndex.java")

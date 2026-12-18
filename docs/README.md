@@ -2,7 +2,11 @@
 
 Este índice reúne la documentación versionada y de diseño del proyecto. El estado y las instrucciones vigentes están en el [README principal](../README.md); los changelogs y planes de QA antiguos se conservan como historial, no como especificación del comportamiento actual.
 
-## Versión vigente
+## Trabajo en curso
+
+- [SIEGE 5.73.0 — en desarrollo, no publicada](CHANGELOG-5.73.0.md)
+
+## Última versión publicada
 
 - [SIEGE 5.71.0 — Ajustes legibles, sin pisarse](CHANGELOG-5.71.0.md)
 - [Mejoras de información y navegación de 5.71.0](MEJORAS-5.71.0.md)

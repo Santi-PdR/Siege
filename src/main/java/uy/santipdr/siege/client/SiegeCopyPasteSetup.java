@@ -6,6 +6,7 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 
@@ -22,6 +23,11 @@ import com.mojang.blaze3d.audio.Library;
         bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class SiegeCopyPasteSetup {
     private SiegeCopyPasteSetup() { }
+
+    @SubscribeEvent
+    public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
+        SiegeCopyPasteKeys.register(event);
+    }
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {

@@ -138,17 +138,17 @@ public final class SiegeDiagnosticReport {
                 "No hay conflicto entre movimiento, destellos e interferencia.", "Motion, flash and interference settings do not conflict.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
 
-        boolean heavyPerformance = SiegeConfig.graphics == SiegeConfig.Graphics.PERFORMANCE
+        boolean heavyPerformance = !SiegeConfig.reducedMotion && !SiegeConfig.reduceFlashes
                 && (SiegeConfig.animatedBackgrounds || SiegeConfig.animatedIntel || SiegeConfig.menuEffects
                 || SiegeConfig.scanlines || SiegeConfig.titleInterference);
         if (heavyPerformance) out.add(e("GPU", spanish, "RENDER", "RENDER",
-                "El modo gráfico está en Rendimiento, pero siguen activos efectos costosos.",
-                "Graphics mode is Performance while expensive effects remain enabled.",
-                "El modo pierde parte de su objetivo de reducir trabajo visual por frame.",
-                "The mode loses part of its goal of reducing per-frame visual work.",
-                "Aplicá la reparación de rendimiento para apagar únicamente los efectos ambientales.",
-                "Apply the performance repair to disable ambient effects only.",
-                Severity.WARNING, Recovery.PERFORMANCE_SAFE));
+                "Los efectos ambientales están activos; pueden aumentar el trabajo visual por cuadro.",
+                "Ambient effects are active and may increase per-frame visual work.",
+                "El renderer mantiene escenas, Intel o interferencia animadas.",
+                "The renderer is animating scenes, Intel or interference.",
+                "Podés aplicar una reducción segura de movimiento y efectos desde este diagnóstico.",
+                "You can safely reduce motion and effects from this diagnostic.",
+                Severity.NOTICE, Recovery.PERFORMANCE_SAFE));
         else out.add(e("GPU", spanish, "RENDER", "RENDER",
                 SiegeRuntimeStatus.renderBackend(), SiegeRuntimeStatus.renderBackend(),
                 "Backend detectado: " + SiegeRuntimeStatus.renderBackend(),

@@ -2,9 +2,11 @@
 
 Mod cliente para **Minecraft Forge 1.20.1**, compilado con Java 17. SIEGE reemplaza la experiencia de menú con una interfaz táctica y reúne Biblioteca de Referencia, Intel, navegación, música personal, herramientas de diagnóstico y accesibilidad. No requiere instalarse en el servidor ni modifica mundos o protocolo.
 
-## Versión publicada
+## Estado de esta rama
 
-**SIEGE 5.71.0** · [Notas de la versión](docs/CHANGELOG-5.71.0.md) · [Historial completo](docs/README.md)
+**SIEGE 5.73.0 — en desarrollo, no publicada** · [Notas de trabajo](docs/CHANGELOG-5.73.0.md) · [Historial completo](docs/README.md)
+
+La última versión publicada que documenta este README sigue siendo **SIEGE 5.71.0**. Los enlaces de descarga y los datos de verificación que siguen pertenecen exclusivamente a esa publicación previa; no describen ni validan el estado de esta rama.
 
 - **Descargar el mod (.jar):** [siege-menu-5.71.0.jar](https://github.com/Santi-PdR/Siege/releases/download/v5.71.0/siege-menu-5.71.0.jar)
 - **Página de la versión:** [GitHub Releases — v5.71.0](https://github.com/Santi-PdR/Siege/releases/tag/v5.71.0)
@@ -22,11 +24,10 @@ No descomprimas el JAR para instalarlo. Si usas una instalación anterior, quita
 
 El instalador automatizado del repositorio se alimenta de la distribución validada en `main`. Si `main` todavía no se actualizó a la última versión, utiliza el enlace directo de la release de arriba.
 
-## Qué incluye la versión actual
+## Resumen de la publicación 5.71.0 (histórico)
 
 - Navegación adaptable y accesible por teclado; Briefing concentra el material de referencia y se retiraron puertas redundantes.
 - Ajustes reorganizados, con ayuda contextual para los controles y distribución que respeta ventanas compactas.
-- Paleta de comandos `Ctrl+K` con resultados completos, explicación de acciones y estado de los interruptores.
 - Biblioteca de Referencia con búsqueda, favoritos locales y navegación entre entradas.
 - Intel, atlas, progresión, Sala Multimedia y herramientas de diagnóstico con filtros, orientación y ayudas contextuales.
 - Música personal opcional para enlaces compatibles y archivos locales. Las pistas y la biblioteca permanecen en el cliente; los binarios auxiliares se descargan solo tras confirmar y se verifican por SHA-256.
@@ -36,11 +37,11 @@ El detalle y el historial de cada tanda están en los [changelogs](docs/README.m
 
 ## Desarrollo y compilación
 
-GitHub Actions es el entorno de compilación autoritativo: prepara los recursos, ejecuta las verificaciones de contenido y regresión, compila Forge y publica el JAR como artefacto de la ejecución.
+El workflow de validación de Forge es manual y no se ha ejecutado para este trabajo. Si se ejecuta en el futuro, prepara los recursos, corre las verificaciones, compila Forge, audita el JAR construido y lo adjunta como artefacto de esa ejecución. No contiene pasos de publicación de releases ni de escritura en el repositorio.
 
-- [Workflow Build Forge mod](https://github.com/Santi-PdR/Siege/actions/workflows/build.yml)
-- Los despachos manuales no publican una release por defecto; la publicación requiere activar `publish_release` expresamente.
-- Para obtener el JAR de desarrollo de una rama con una build verde, usa `scripts/fetch-branch-jar.sh [rama] [carpeta-destino]`. El script descarga y valida el JAR del artefacto de Actions; el artefacto que entrega GitHub se empaqueta como ZIP.
+- [Workflow de validación Forge](https://github.com/Santi-PdR/Siege/actions/workflows/build.yml)
+- Esta rama no tiene una compilación de Forge ni un JAR validado; no uses los datos de la publicación 5.71 como evidencia para 5.73.
+- Para obtener el JAR de desarrollo de una rama con una build verde, usa `scripts/fetch-branch-jar.sh [rama] [carpeta-destino]`. El artefacto de GitHub se empaqueta como ZIP.
 
 ## Documentación
 

@@ -5,7 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '6.0.54'
 }
 
-version = '5.71.0' // previous release marker for legacy CI: version = '5.70.0'
+version = '5.73.0'
 group = 'uy.santipdr.siege'
 base { archivesName = 'siege-menu' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -15,10 +15,61 @@ minecraft {
 }
 repositories { mavenCentral() }
 dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0' }
+tasks.register('prepareSIEGEMusic', Exec) {
+    group = 'siegemedia'
+    description = 'Rebuilds menu OGGs from the local master files; no remote music cache is used.'
+    workingDir projectDir
+    inputs.dir 'assets-source/music-full'
+    inputs.file 'scripts/prepare-music.sh'
+    outputs.dir 'src/main/resources/assets/siege/sounds/music'
+    outputs.file 'src/main/resources/assets/siege/music_durations.properties'
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    commandLine 'bash', 'scripts/prepare-music.sh'
+}
+
+tasks.register('generateSIEGESoundsManifest', Exec) {
+    group = 'siegemedia'
+    description = 'Registers only locally-mastered optional tracks and prepared resources.'
+    workingDir projectDir
+    dependsOn tasks.named('prepareSIEGEMusic')
+    inputs.dir 'assets-source/music-full'
+    inputs.dir 'src/main/resources/assets/siege/sounds/music'
+    inputs.file 'scripts/write-sounds-json.py'
+    outputs.file 'src/main/resources/assets/siege/sounds.json'
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    commandLine 'python3', 'scripts/write-sounds-json.py'
+}
+
+tasks.register('prepareSIEGEThirdJustice', Exec) {
+    group = 'siegemedia'
+    description = 'Rebuilds the 313 native-resolution Third Justice frames from the original video transport.'
+    workingDir projectDir
+    inputs.dir 'assets-source/third-justice'
+    inputs.file 'scripts/prepare-third-justice-media.py'
+    outputs.dir 'src/main/resources/assets/siege/textures/gui/guide/third_justice_video'
+    outputs.file 'src/main/resources/assets/siege/third_justice_video.properties'
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    commandLine 'python3', 'scripts/prepare-third-justice-media.py'
+}
+
 tasks.named('processResources', ProcessResources).configure {
+    dependsOn tasks.named('generateSIEGESoundsManifest'), tasks.named('prepareSIEGEThirdJustice')
     var props = [version: project.version]
     inputs.properties props
     filesMatching(['META-INF/mods.toml']) { expand props + [project: project] }
+
+    // Optional soundtrack entries are packaged only when one non-empty local
+    // source master backs the prepared OGG. Never let a stale ignored output
+    // become a playable entry merely because a previous build left it behind.
+    ['arc_enemy', 'a_stranger_i_remain', 'receive_you_the_hyperactive'].each { stem ->
+        def masters = fileTree('assets-source/music-full') { include "${stem}.*" }.files
+        if (masters.size() != 1 || !masters.first().isFile() || masters.first().length() == 0) {
+            exclude "assets/siege/sounds/music/${stem}.ogg"
+        }
+    }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 

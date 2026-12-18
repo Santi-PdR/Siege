@@ -29,6 +29,8 @@ public final class SiegeSettingsScreen extends Screen {
     private int scrollThumbTop, scrollThumbHeight;
     private boolean compact, draggingScrollbar;
     private SiegeButton shuffleButton;
+    private SiegeButton copyPasteOpenKeyButton;
+    private boolean captureCopyPasteOpenKey;
     /** Aviso corto en el pie, solo cuando hay algo que decir. */
     private String notice = "";
 
@@ -130,7 +132,6 @@ public final class SiegeSettingsScreen extends Screen {
         int y = 0;
         switch (section) {
             case VISUALS -> {
-                add(graphicsButton(h), y); y += h + gap;
                 add(group(label("PANEL", "PANEL")), y); y += GROUP_H;
                 add(new SiegeSlider(0, 0, 100, sliderH,
                         Component.literal(label("OSCURIDAD DEL PANEL", "PANEL DARKNESS")),
@@ -306,6 +307,16 @@ public final class SiegeSettingsScreen extends Screen {
                 add(toggle(label("ATAJOS EN PARTIDA", "HOTKEYS IN GAME"), () -> SiegeConfig.copyPasteEnabled,
                         () -> { SiegeConfig.copyPasteEnabled = !SiegeConfig.copyPasteEnabled; SiegeConfig.save(); },
                         SiegeTheme.CYAN, h), y); y += h + gap;
+                copyPasteOpenKeyButton = new SiegeButton(0, 0, contentWidth, h,
+                        Component.literal(copyPasteOpenKeyLabel()), b -> {
+                    captureCopyPasteOpenKey = true;
+                    b.setMessage(Component.literal(label("PRESIONÁ UNA TECLA…", "PRESS A KEY…")));
+                    SiegeUiSounds.selection();
+                }, SiegeTheme.GOLD).withIcon("settings");
+                copyPasteOpenKeyButton.setTooltip(Tooltip.create(Component.literal(label(
+                        "Cambia la tecla que abre Mis Textos. Supr restaura Alt Gr.",
+                        "Change the key that opens My Texts. Delete restores Right Alt."))));
+                add(copyPasteOpenKeyButton, y); y += h + gap;
             }
             case SYSTEM -> {
                 // Diagnóstico conserva las acciones de recuperación; ya no hay perfiles.
@@ -364,16 +375,6 @@ public final class SiegeSettingsScreen extends Screen {
             addRenderableWidget(widget);
             controlSlots.add(new Slot(widget, baseY, x - contentX, w));
         }
-    }
-
-    private SiegeButton graphicsButton(int h) {
-        SiegeButton button = new SiegeButton(0, 0, contentWidth, h, Component.literal(graphicsText()), b -> {
-            SiegeConfig.graphics = SiegeConfig.graphics.next(); SiegeConfig.save(); SiegeUiSounds.selection(); b.setMessage(Component.literal(graphicsText()));
-        }, SiegeTheme.ORANGE).withIcon("image");
-        button.setTooltip(Tooltip.create(Component.literal(label(
-                "Rendimiento reduce trabajo visual; Equilibrado mantiene identidad; Cinemático activa la presentación completa.",
-                "Performance reduces visual work; Balanced keeps the identity; Cinematic enables the full presentation."))));
-        return button;
     }
 
     private SiegeButton toggle(String text, Flag get, Runnable flip, int accent, int h) {
@@ -502,6 +503,30 @@ public final class SiegeSettingsScreen extends Screen {
         g.fill(x, top, x + 3, top + thumb, hot || draggingScrollbar ? SiegeTheme.FOCUS : sectionAccent(section));
     }
 
+    private String copyPasteOpenKeyLabel() {
+        return label("ABRIR MIS TEXTOS: ", "OPEN MY TEXTS: ")
+                + SiegeCopyPasteLibrary.keyLabel(SiegeConfig.copyPasteOpenKey, spanish());
+    }
+
+    public boolean captureOpenKey(int keyCode, int modifiers) {
+        if (!captureCopyPasteOpenKey) return false;
+        captureCopyPasteOpenKey = false;
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            notice = label("Captura cancelada.", "Key capture cancelled.");
+        } else {
+            int selectedKey = keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE ? 346 : keyCode;
+            if (!SiegeCopyPasteKeys.applyOpenKey(selectedKey)) {
+                notice = label("Tecla no válida; se conserva la asignación anterior.",
+                        "Invalid key; the previous binding is unchanged.");
+            } else {
+                SiegeUiSounds.confirm();
+                notice = label("Tecla de acceso actualizada.", "Access key updated.");
+            }
+        }
+        if (copyPasteOpenKeyButton != null) copyPasteOpenKeyButton.setMessage(Component.literal(copyPasteOpenKeyLabel()));
+        return true;
+    }
+
     /**
      * Teclado en Ajustes: AvPag/RePag e Inicio/Fin mueven la seccion.
      *
@@ -512,6 +537,7 @@ public final class SiegeSettingsScreen extends Screen {
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (captureOpenKey(keyCode, modifiers)) return true;
 
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
@@ -579,15 +605,6 @@ public final class SiegeSettingsScreen extends Screen {
         SECTION_SCROLL.put(section, scrollOffset); layoutControls();
     }
 
-    private String graphicsText() {
-        String value = switch (SiegeConfig.graphics) {
-            case PERFORMANCE -> label("RENDIMIENTO", "PERFORMANCE");
-            case BALANCED -> label("EQUILIBRADO", "BALANCED");
-            case CINEMATIC -> label("CINEMÁTICO", "CINEMATIC");
-        };
-        return label("MODO GRÁFICO: ", "GRAPHICS MODE: ") + value;
-    }
-
     private String help(String text) {
         if (text.contains("OSCURIDAD DEL PANEL") || text.contains("PANEL DARKNESS")) return label(
                 "Regula la opacidad de las placas bajo texto y controles; no oscurece toda la escena.",
@@ -596,8 +613,8 @@ public final class SiegeSettingsScreen extends Screen {
                 "Activa la rotación de escenas. Al apagarla, la escena actual queda fija.",
                 "Enables scene rotation. Turning it off keeps the current scene in place.");
         if (text.contains("MOVIMIENTO DEL FONDO") || text.contains("BACKGROUND MOTION")) return label(
-                "Define cuánto se desplazan lentamente las escenas. Movimiento reducido y Rendimiento lo anulan.",
-                "Sets how much scenes drift slowly. Reduced Motion and Performance override it.");
+                "Define cuánto se desplazan lentamente las escenas. Movimiento reducido y Reducir destellos lo anulan.",
+                "Sets how much scenes drift slowly. Reduced Motion and Reduce Flashes override it.");
         if (text.contains("DURACIÓN DE ESCENA") || text.contains("SCENE DURATION")) return label(
                 "Tiempo que una escena permanece activa antes de pasar a la siguiente.",
                 "How long a scene remains active before rotating to the next one.");
@@ -760,7 +777,7 @@ public final class SiegeSettingsScreen extends Screen {
     @Override
     public void removed() { SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); super.removed(); }
     @Override
-    public void onClose() { SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); SiegeUiSounds.back(); minecraft.setScreen(parent); }
+    public void onClose() { captureCopyPasteOpenKey = false; SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); SiegeUiSounds.back(); minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
 
     private interface Flag { boolean get(); }

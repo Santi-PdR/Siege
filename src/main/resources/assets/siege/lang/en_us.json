@@ -1,4 +1,7 @@
 {
+  "key.categories.siege": "SIEGE",
+  "key.siege.copypaste.open": "Open My Texts",
+  "key.siege.help": "Contextual Help",
   "siege.menu.deployment": "DEPLOYMENT",
   "siege.menu.intel": "INTEL",
   "siege.menu.armory": "ARMORY",
@@ -19,10 +22,6 @@
   "siege.settings.ui_sounds": "INTERFACE SOUNDS",
   "siege.settings.backgrounds": "ROTATING BACKGROUNDS",
   "siege.settings.reduced_motion": "REDUCED MOTION",
-  "siege.settings.graphics": "MENU GRAPHICS",
-  "siege.settings.graphics.performance": "PERFORMANCE",
-  "siege.settings.graphics.balanced": "BALANCED",
-  "siege.settings.graphics.cinematic": "CINEMATIC",
   "siege.common.on": "ON",
   "siege.common.off": "OFF",
   "siege.common.back": "BACK",

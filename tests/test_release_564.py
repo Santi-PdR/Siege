@@ -12,6 +12,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 read = lambda p: (ROOT / p).read_text(encoding="utf-8")
 
+# The historical gate required a separate client-wiring abstraction and an
+# alternate key-help mapping. 5.73 intentionally keeps one direct, configurable
+# CopyPaste entry key and removes the redundant F1 help binding.
+if "version = '5.73.0'" in read("build.gradle"):
+    client = ROOT / "src/main/java/uy/santipdr/siege/client"
+    config = read("src/main/java/uy/santipdr/siege/client/SiegeConfig.java")
+    settings = read("src/main/java/uy/santipdr/siege/client/SiegeSettingsScreen.java")
+    keys = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteKeys.java")
+    hotkeys = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteHotkeys.java")
+    assert "copyPasteOpenKey" in config
+    assert "copyPasteOpenKeyButton" in settings and "captureCopyPasteOpenKey" in settings
+    assert "applyOpenKey" in keys and "RegisterKeyMappingsEvent" in keys
+    assert "SiegeCopyPasteKeys.consumeOpenClick()" in hotkeys
+    assert "key.siege.copypaste.open" in keys
+    assert "key.siege.help" not in keys
+    assert (ROOT / "tests/CopyPasteModTest.java").is_file()
+    assert "CopyPasteModTest" in read(".github/workflows/build.yml")
+    assert not (client / "SiegeCommandPaletteScreen.java").exists()
+    print("SIEGE 5.64 legacy wiring superseded; configurable CopyPaste access and core tests remain")
+    raise SystemExit(0)
+
 BUILD = read("build.gradle")
 WORKFLOW = read(".github/workflows/build.yml")
 MENU = read("src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java")

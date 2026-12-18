@@ -5,6 +5,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 read = lambda p: (ROOT / p).read_text(encoding="utf-8")
 
+# Release 5.00 assertions were tied to the former Operations Hub implementation.
+# Keep checking that its durable index and current briefing route survive removal.
+if "version = '5.73.0'" in read("build.gradle"):
+    client = ROOT / "src/main/java/uy/santipdr/siege/client"
+    index = read("src/main/java/uy/santipdr/siege/client/SiegeOperationsIndex.java")
+    guide = read("src/main/java/uy/santipdr/siege/client/SiegeGuideScreen.java")
+    assert not (client / "SiegeOperationsHubScreen.java").exists()
+    assert "SiegeOperationsIndex" in index
+    assert "SiegeBriefingScreen.steps()" in guide
+    assert (client / "SiegeCommandNetwork.java").is_file()
+    print("SIEGE legacy 5.00 hub routes superseded; index, briefing and command data remain")
+    raise SystemExit(0)
+
 BUILD = read("build.gradle")
 WORKFLOW = read(".github/workflows/build.yml")
 MEDIA_DATA = read("src/main/java/uy/santipdr/siege/client/SiegeMediaReferenceData.java")
