@@ -54,12 +54,18 @@ public final class MenuAudioEngineTest {
         tracks.setAccessible(true);
         @SuppressWarnings("unchecked")
         List<Object> definitions = (List<Object>) tracks.get(null);
-        check(definitions.size() >= 5, "The five required bundled tracks are always listed");
+        check(definitions.size() >= 4, "The four required bundled tracks are always listed");
         check(SiegeMusic.bundledCount() == definitions.size(), "Bundled count matches the catalog");
-        check(SiegeMusic.bundledNames().get(0).equals("Tale of a Cruel World"), "First approved track");
-        // Las dos canciones aprobadas en 5.60 son opcionales: solo aparecen si el
-        // OGG preparado esta en el JAR. En este entorno de compilacion no hay
-        // recursos, asi que se comprueba la regla, no la presencia.
+        check(SiegeMusic.bundledNames().subList(0, 4).equals(List.of(
+                "Tale of a Cruel World", "Darkest of Days", "Kaptain Music Box", "Heaven's Hell-Sent Gift")),
+                "Required soundtrack tracks remain first in catalog order");
+        // Las pistas opcionales solo aparecen si el OGG preparado está en el JAR.
+        // En este entorno de compilación no se empaquetan recursos, así que se
+        // comprueba que ninguna entrada se anuncie cuando falta su audio.
+        boolean arcAudio = SiegeMusic.class.getClassLoader()
+                .getResource("assets/siege/sounds/music/arc_enemy.ogg") != null;
+        check(SiegeMusic.bundledNames().contains("Arc - Enemy · Potoe") == arcAudio,
+                "Arc - Enemy appears exactly when its source-backed audio exists");
         boolean strangerAudio = SiegeMusic.class.getClassLoader()
                 .getResource("assets/siege/sounds/music/a_stranger_i_remain.ogg") != null;
         check(SiegeMusic.bundledNames().contains("A Stranger I Remain (Maniac Agenda Mix)") == strangerAudio,
