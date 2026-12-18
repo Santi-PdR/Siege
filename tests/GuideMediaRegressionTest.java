@@ -69,6 +69,23 @@ public final class GuideMediaRegressionTest {
                 "External-source wording leaked into in-world Armory copy");
 
         Path guide = Path.of("src/main/resources/assets/siege/textures/gui/guide");
+        Path manifestPath = Path.of("src/main/resources/assets/siege/third_justice_video.properties");
+        check(Files.isRegularFile(manifestPath), "Missing Third Justice video manifest");
+        Properties manifest = new Properties();
+        try (var input = Files.newInputStream(manifestPath)) { manifest.load(input); }
+        String mode = manifest.getProperty("mode", "fallback");
+        int frames = Integer.parseInt(manifest.getProperty("frames", "0"));
+        int width = Integer.parseInt(manifest.getProperty("width", "0"));
+        int height = Integer.parseInt(manifest.getProperty("height", "0"));
+        int sourceWidth = Integer.parseInt(manifest.getProperty("source_width", "0"));
+        int sourceHeight = Integer.parseInt(manifest.getProperty("source_height", "0"));
+        check(mode.equals("full") || mode.equals("fallback"), "Unknown Third Justice video mode: " + mode);
+        check(sourceWidth > 0 && sourceHeight > 0, "Manifest must retain positive source dimensions");
+        check(width > 0 && height > 0 && width <= sourceWidth && height <= sourceHeight,
+                "Prepared video must not upscale its source dimensions");
+        check(width <= 1024 && height <= 1024, "Prepared frames exceed the texture memory safety bound");
+        check(third.images().get(2).width() == width && third.images().get(2).height() == height,
+                "Third Justice guide metadata must follow the prepared frame dimensions");
         int reels = 0;
         for (var art : third.images()) {
             Path file = guide.resolve(art.file());
@@ -89,23 +106,17 @@ public final class GuideMediaRegressionTest {
 
             if (art.file().startsWith("third_justice_reel_")) {
                 reels++;
-                check(decoded.getWidth() >= 640 && decoded.getHeight() >= 360,
-                        "Evidence reel frame below 640x360: " + art.file());
-                check(decoded.getWidth() * 9 == decoded.getHeight() * 16,
-                        "Evidence reel frame must remain 16:9: " + art.file());
+                if (mode.equals("full"))
+                    check(decoded.getWidth() == width && decoded.getHeight() == height,
+                            "Video preview must use source-safe dimensions: " + art.file());
+                else
+                    check(decoded.getWidth() == 640 && decoded.getHeight() == 360
+                                    && decoded.getWidth() * 9 == decoded.getHeight() * 16,
+                            "Fallback preview dimensions changed: " + art.file());
             }
         }
         check(reels == 3, "Fallback evidence reel must retain exactly three repaired frames");
 
-        Path manifestPath = Path.of("src/main/resources/assets/siege/third_justice_video.properties");
-        check(Files.isRegularFile(manifestPath), "Missing Third Justice video manifest");
-        Properties manifest = new Properties();
-        try (var input = Files.newInputStream(manifestPath)) { manifest.load(input); }
-        String mode = manifest.getProperty("mode", "fallback");
-        int frames = Integer.parseInt(manifest.getProperty("frames", "0"));
-        int width = Integer.parseInt(manifest.getProperty("width", "0"));
-        int height = Integer.parseInt(manifest.getProperty("height", "0"));
-        check(width == 640 && height == 360, "Third Justice prepared video must be 640x360");
         if (mode.equals("full")) {
             check(frames >= 300, "Complete Third Justice test must contain the full ~31 s frame sequence");
             Path videoDir = guide.resolve("third_justice_video");

@@ -1,10 +1,28 @@
 package uy.santipdr.siege.client;
 
+import java.io.InputStream;
 import java.util.List;
+import java.util.Properties;
 
 /** Current equipment records that are useful references but are not unit dossiers. */
 public final class SiegeGuideSupplemental {
     private SiegeGuideSupplemental() { }
+
+    private static int videoDimension(String key, int fallback) {
+        try (InputStream input = SiegeGuideSupplemental.class.getResourceAsStream(
+                "/assets/siege/third_justice_video.properties")) {
+            if (input == null) return fallback;
+            Properties manifest = new Properties();
+            manifest.load(input);
+            int value = Integer.parseInt(manifest.getProperty(key, Integer.toString(fallback)));
+            return value > 0 && value <= 1024 ? value : fallback;
+        } catch (Exception ignored) {
+            return fallback;
+        }
+    }
+
+    private static final int REEL_WIDTH = videoDimension("width", 640);
+    private static final int REEL_HEIGHT = videoDimension("height", 360);
 
     private static final List<SiegeGuideData.Entry> ITEMS = List.of(
             new SiegeGuideData.Entry(
@@ -33,13 +51,13 @@ public final class SiegeGuideSupplemental {
                             new SiegeGuideData.Art("third_justice_field.png", 1024, 579,
                                     "Third Justice equipada durante una prueba de campo",
                                     "Third Justice equipped during a field test"),
-                            new SiegeGuideData.Art("third_justice_reel_01.png", 640, 360,
+                            new SiegeGuideData.Art("third_justice_reel_01.png", REEL_WIDTH, REEL_HEIGHT,
                                     "Registro de video · presentación de Third Justice",
                                     "Video record · Third Justice introduction"),
-                            new SiegeGuideData.Art("third_justice_reel_02.png", 640, 360,
+                            new SiegeGuideData.Art("third_justice_reel_02.png", REEL_WIDTH, REEL_HEIGHT,
                                     "Registro de video · intercepción contra objetivo hostil",
                                     "Video record · interception against a hostile target"),
-                            new SiegeGuideData.Art("third_justice_reel_03.png", 640, 360,
+                            new SiegeGuideData.Art("third_justice_reel_03.png", REEL_WIDTH, REEL_HEIGHT,
                                     "Registro de video · acumulación temporal y regeneración Fantasma",
                                     "Video record · temporary accumulation and Phantom Regeneration")
                     ), false),
