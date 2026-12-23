@@ -5,7 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '6.0.54'
 }
 
-version = '5.73.0'
+version = '5.77.0'
 group = 'uy.santipdr.siege'
 base { archivesName = 'siege-menu' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -42,24 +42,36 @@ tasks.register('generateSIEGESoundsManifest', Exec) {
     commandLine 'python3', 'scripts/write-sounds-json.py'
 }
 
-tasks.register('prepareSIEGEThirdJustice', Exec) {
+tasks.register('prepareSIEGEThirdJusticeImages', Exec) {
     group = 'siegemedia'
-    description = 'Rebuilds the 313 native-resolution Third Justice frames from the original video transport.'
+    description = 'Restores the two original full-colour Third Justice photographs.'
     workingDir projectDir
     inputs.dir 'assets-source/third-justice'
-    inputs.file 'scripts/prepare-third-justice-media.py'
-    outputs.dir 'src/main/resources/assets/siege/textures/gui/guide/third_justice_video'
-    outputs.file 'src/main/resources/assets/siege/third_justice_video.properties'
+    inputs.file 'scripts/prepare-third-justice-images.py'
+    outputs.files 'src/main/resources/assets/siege/textures/gui/guide/third_justice_tooltip.png',
+            'src/main/resources/assets/siege/textures/gui/guide/third_justice_field.png'
     outputs.upToDateWhen { false }
     outputs.cacheIf { false }
-    commandLine 'python3', 'scripts/prepare-third-justice-media.py'
+    commandLine 'python3', 'scripts/prepare-third-justice-images.py'
 }
 
 tasks.named('processResources', ProcessResources).configure {
-    dependsOn tasks.named('generateSIEGESoundsManifest'), tasks.named('prepareSIEGEThirdJustice')
+    dependsOn tasks.named('generateSIEGESoundsManifest'), tasks.named('prepareSIEGEThirdJusticeImages')
     var props = [version: project.version]
     inputs.properties props
+    inputs.file 'scripts/prepare-backgrounds-hd.py'
+    inputs.file 'scripts/prepare-backgrounds-output.py'
     filesMatching(['META-INF/mods.toml']) { expand props + [project: project] }
+
+    // Local builds, like CI, must ship the catalog dimensions. Transform only
+    // the copied output; never rewrite the checked-in source artwork here.
+    doLast {
+        def resourcesOutput = destinationDirectory.get().asFile.absolutePath
+        project.exec {
+            workingDir projectDir
+            commandLine 'python3', 'scripts/prepare-backgrounds-output.py', resourcesOutput
+        }
+    }
 
     // Optional soundtrack entries are packaged only when one non-empty local
     // source master backs the prepared OGG. Never let a stale ignored output

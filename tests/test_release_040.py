@@ -8,7 +8,7 @@ read = lambda p: (ROOT / p).read_text(encoding="utf-8")
 
 # These release-era contracts refer to the retired Operations Hub and graphics
 # profiles. Verify the intentional 5.73 removals and their current replacements.
-if "version = '5.73.0'" in read("build.gradle"):
+if "version = '5.77.0'" in read("build.gradle"):
     client = ROOT / "src/main/java/uy/santipdr/siege/client"
     config = read("src/main/java/uy/santipdr/siege/client/SiegeConfig.java")
     settings = read("src/main/java/uy/santipdr/siege/client/SiegeSettingsScreen.java")

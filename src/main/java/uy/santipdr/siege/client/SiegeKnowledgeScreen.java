@@ -22,6 +22,7 @@ public final class SiegeKnowledgeScreen extends Screen {
     private List<SiegeKnowledgeData.Entry> visibleEntries = List.of();
     private SiegeKnowledgeData.Entry selected;
     private EditBox search;
+    private String query = "";
     private SiegeButton clearSearchButton;
     private int totalEntries;
     private Mode mode = Mode.START;
@@ -87,8 +88,10 @@ public final class SiegeKnowledgeScreen extends Screen {
         clearSearchButton.setTooltip(Tooltip.create(Component.literal(label(
                 "Borra el filtro y recupera los temas de esta sección.",
                 "Clear the filter and restore topics in this section."))));
-        clearSearchButton.visible = clearSearchButton.active = !search.getValue().isBlank();
+        search.setValue(query);
+        clearSearchButton.visible = clearSearchButton.active = !query.isBlank();
         search.setResponder(value -> {
+            query = value;
             listOffset = 0; detailOffset = 0;
             if (clearSearchButton != null) clearSearchButton.visible = clearSearchButton.active = !value.isBlank();
             refresh();
@@ -96,14 +99,15 @@ public final class SiegeKnowledgeScreen extends Screen {
         addRenderableWidget(search);
 
         int bodyTop = modeY + 51;
+        int compactRows = SiegeUiLayout.compactListRows(bodyTop, panelY + panelH - 10, ROW_STEP, 8, 46, 3);
         if (compact) {
             listX = panelX + 10;
             listY = bodyTop;
             listW = panelW - 20;
             detailX = listX;
-            detailY = bodyTop + 3 * ROW_STEP + 8;
+            detailY = bodyTop + compactRows * ROW_STEP + 8;
             detailW = listW;
-            detailH = Math.max(46, panelY + panelH - detailY - 10);
+            detailH = Math.max(1, panelY + panelH - detailY - 10);
         } else {
             listX = panelX + 10;
             listY = bodyTop;
@@ -114,7 +118,7 @@ public final class SiegeKnowledgeScreen extends Screen {
             detailH = Math.max(80, panelY + panelH - detailY - 10);
         }
 
-        int rowCount = compact ? 3 : ROWS;
+        int rowCount = compact ? compactRows : ROWS;
         for (int i = 0; i < rowCount; i++) {
             int slot = i;
             // 5.68: 24 px de paso y 21 de alto; con 22/19 las siete filas se
@@ -245,7 +249,8 @@ public final class SiegeKnowledgeScreen extends Screen {
         refresh();
         for (int i = 0; i < visibleEntries.size(); i++) {
             if (visibleEntries.get(i).id().equals(id)) {
-                listOffset = Math.max(0, i - 1);
+                int maxOffset = Math.max(0, visibleEntries.size() - entryButtons.size());
+                listOffset = Math.max(0, Math.min(maxOffset, i - 1));
                 break;
             }
         }
@@ -297,14 +302,16 @@ public final class SiegeKnowledgeScreen extends Screen {
             return super.keyPressed(keyCode, scanCode, modifiers);
         }
         if (SiegeListKeys.confirm(keyCode)) {
+            if (getFocused() instanceof SiegeButton) return super.keyPressed(keyCode, scanCode, modifiers);
             if (selected != null) {
                 SiegeUiSounds.confirm();
                 minecraft.setScreen(new SiegeKnowledgeFileScreen(this, selected));
             }
             return true;
         }
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        setFocused(null);
         if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
             if (visibleEntries.isEmpty()) return true;
             int current = Math.max(0, visibleEntries.indexOf(selected));
@@ -322,18 +329,34 @@ public final class SiegeKnowledgeScreen extends Screen {
             selectVisible(target - listOffset);
             return true;
         }
-        int max = Math.max(0, visibleEntries.size() - entryButtons.size());
-        listOffset = SiegeListKeys.apply(listOffset, max, action, entryButtons.size());
-        refreshButtons();
+        if (visibleEntries.isEmpty()) return true;
+        int current = Math.max(0, visibleEntries.indexOf(selected));
+        int target = SiegeListKeys.apply(current, visibleEntries.size() - 1, action, entryButtons.size());
+        listOffset = SiegeListKeys.reveal(listOffset, target, entryButtons.size());
+        selectVisible(target - listOffset);
         return true;
+    }
+
+    private int listViewportHeight() {
+        return entryButtons.isEmpty() ? 0 : (entryButtons.size() - 1) * ROW_STEP + ROW_H;
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (!Double.isFinite(delta) || delta == 0.0D) return false;
         if (mouseX >= listX && mouseX < listX + listW
-                && mouseY >= listY && mouseY < listY + entryButtons.size() * 22) {
+                && mouseY >= listY && mouseY < listY + listViewportHeight()) {
             int max = Math.max(0, visibleEntries.size() - entryButtons.size());
-            listOffset = Math.max(0, Math.min(max, listOffset - (int)Math.signum(delta)));
+            int nextOffset = Math.max(0, Math.min(max, listOffset - (int)Math.signum(delta)));
+            // Row widgets are recycled for different entries after scrolling.
+            // Do not let Enter activate a newly assigned row under stale focus.
+            if (nextOffset != listOffset && entryButtons.contains(getFocused())) setFocused(null);
+            listOffset = nextOffset;
+            int chosen = visibleEntries.indexOf(selected);
+            if (!visibleEntries.isEmpty() && (chosen < listOffset || chosen >= listOffset + entryButtons.size())) {
+                selected = visibleEntries.get(chosen < listOffset ? listOffset : Math.min(visibleEntries.size() - 1, listOffset + entryButtons.size() - 1));
+                detailOffset = 0;
+            }
             refreshButtons();
             return true;
         }
@@ -360,7 +383,7 @@ public final class SiegeKnowledgeScreen extends Screen {
                 + " · " + visibleEntries.size() + "/" + totalEntries + " " + label("TEMAS", "TOPICS");
         g.drawString(font, fit(summary, panelW - 24), panelX + 12, panelY + 21, SiegeTheme.MUTED, false);
 
-        SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, entryButtons.size() * 22 + 6, SiegeTheme.GOLD);
+        SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, listViewportHeight() + 6, SiegeTheme.GOLD);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, modeAccent(mode));
         if (visibleEntries.isEmpty()) {
             g.drawString(font, fit(label("Nada con ese texto en esta sección.",
@@ -377,7 +400,7 @@ public final class SiegeKnowledgeScreen extends Screen {
 
     private void renderDetail(GuiGraphics g) {
         if (selected == null) {
-            g.drawString(font, label("Ningún tema seleccionado.", "No topic selected."),
+            g.drawString(font, fit(label("Ningún tema seleccionado.", "No topic selected."), Math.max(0, detailW - 16)),
                     detailX + 8, detailY + 8, SiegeTheme.MUTED, false);
             return;
         }
@@ -387,8 +410,10 @@ public final class SiegeKnowledgeScreen extends Screen {
         int textW = Math.max(40, detailW - 16);
         int accent = modeAccent(mode);
         g.drawString(font, fit(selected.title(spanish()), textW), x, y, SiegeTheme.INK, false);
-        g.drawString(font, fit(selected.domain().label(spanish()), textW), x, y + 12, accent, false);
-        SiegeTheme.divider(g, x, y + 24, textW, accent);
+        if (detailH >= 70) {
+            g.drawString(font, fit(selected.domain().label(spanish()), textW), x, y + 12, accent, false);
+            SiegeTheme.divider(g, x, y + 24, textW, accent);
+        }
 
         List<FormattedCharSequence> lines = new ArrayList<>();
         FormattedCharSequence blank = Component.empty().getVisualOrderText();
@@ -399,11 +424,12 @@ public final class SiegeKnowledgeScreen extends Screen {
             else lines.addAll(font.split(Component.literal(paragraph), textW));
         }
 
-        int yy = y + 31;
+        int yy = detailY + (detailH < 70 ? 20 : 38);
         int maxY = detailY + detailH - 8;
         int visibleLines = Math.max(1, (maxY - yy) / (font.lineHeight + 2));
         int maxOffset = Math.max(0, lines.size() - visibleLines);
         detailOffset = Math.max(0, Math.min(detailOffset, maxOffset));
+        if (yy >= maxY) return;
         g.enableScissor(detailX, yy - 1, detailX + detailW, maxY);
         for (int i = detailOffset; i < lines.size() && yy + font.lineHeight <= maxY; i++) {
             g.drawString(font, lines.get(i), x, yy, SiegeTheme.INK, false);
@@ -437,7 +463,7 @@ public final class SiegeKnowledgeScreen extends Screen {
 
     private String modeDescription(Mode value) {
         return switch (value) {
-            case START -> label("Lo necesario para empezar sin tener que aprender todo el servidor de golpe.", "What you need to start without learning the whole server at once.");
+            case START -> label("Primeras referencias para orientarse en el archivo.", "Initial references for finding your way through the archive.");
             case RACES -> label("Razas y variantes conocidas.", "Known races and variants.");
             case PROGRESSION -> label("V1→V4, transformaciones, habilidades, meditación y Trials.", "V1→V4, transformations, abilities, meditation and Trials.");
             case SYSTEMS -> label("Executores, unidades, heridas, reanimación, estructuras y eventos.", "Executors, units, injuries, revival, structures and events.");

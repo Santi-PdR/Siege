@@ -13,14 +13,13 @@ import tempfile
 
 from PIL import Image
 
-VERSION = "5.73.0"
-MANIFEST_PATH = "assets/siege/third_justice_video.properties"
+VERSION = "5.77.0"
 LANG_PREFIX = "assets/siege/lang/"
 TEXTURE_PREFIX = "assets/siege/textures/"
 SOUND_PREFIX = "assets/siege/sounds/"
 OPTIONAL = ("arc_enemy", "a_stranger_i_remain", "receive_you_the_hyperactive")
 REQUIRED = ("tale_cruel_world", "darkest_of_days", "kaptain_music_box", "heavens_hell_sent_gift")
-FRAME_RE = re.compile(r"^assets/siege/textures/gui/guide/third_justice_video/frame_(\d{5})\.png$")
+UI_SOUNDS = ("hover", "click", "back", "track")
 
 
 def require(ok: bool, message: str) -> None:
@@ -97,40 +96,34 @@ def main() -> None:
         bad_member = archive.testzip()
         require(bad_member is None, f"ZIP CRC failure at {bad_member}")
         names = set(archive.namelist())
-        for required_path in ("META-INF/mods.toml", "assets/siege/sounds.json", MANIFEST_PATH):
+        for required_path in ("META-INF/MANIFEST.MF", "META-INF/mods.toml", "assets/siege/sounds.json"):
             require(required_path in names, f"missing {required_path}")
+        manifest = archive.read("META-INF/MANIFEST.MF").decode("utf-8", "replace")
+        require(re.search(r"(?m)^Manifest-Version:\s*1\.0\s*$", manifest) is not None,
+                "manifest is missing Manifest-Version: 1.0")
         mods = archive.read("META-INF/mods.toml").decode("utf-8", "replace")
-        require(VERSION in mods, "mods.toml does not declare version 5.73.0")
+        require(VERSION in mods, "mods.toml does not declare version 5.77.0")
+        feature_classes = (
+            "SiegeAudioImporter", "SiegeMenuAudio", "SiegeMusic", "SiegePcmMixer",
+            "SiegePersonalLibrary", "SiegePersonalMusic", "SiegePersonalMusicScreen",
+            "SiegePersonalTrack", "SiegeWavDecoder",
+        )
+        for class_name in feature_classes:
+            entry = f"uy/santipdr/siege/client/{class_name}.class"
+            require(entry in names, f"personal audio implementation class missing: {entry}")
 
-        props = {}
-        for line in archive.read(MANIFEST_PATH).decode("utf-8").splitlines():
-            if "=" in line:
-                key, value = line.split("=", 1)
-                props[key.strip()] = value.strip()
-        require(props.get("mode") == "full", f"Third Justice mode is not full: {props}")
-        require(props.get("frames") == "313", f"Third Justice manifest frame count is not 313: {props}")
-        require(props.get("fps") == "10", f"Third Justice frame rate is not 10: {props}")
-        require(props.get("duration_ms") == "31333", f"Third Justice duration differs from 31.333s: {props}")
-        require((props.get("width"), props.get("height")) == ("256", "144"), f"Third Justice output size differs from native: {props}")
-        require((props.get("source_width"), props.get("source_height")) == ("256", "144"), f"Third Justice source was scaled: {props}")
-
-        frames = sorted((int(m.group(1)), name) for name in names if (m := FRAME_RE.fullmatch(name)))
-        require(len(frames) == 313, f"expected 313 packaged video frames, found {len(frames)}")
-        require([idx for idx, _ in frames] == list(range(1, 314)), "Third Justice frame sequence has gaps/duplicates")
-        for _, frame in frames:
-            width, height, _ = read_image(archive, frame)
-            require((width, height) == (256, 144), f"{frame} has unexpected dimensions {width}x{height}")
-
-        preview_names = [f"assets/siege/textures/gui/guide/third_justice_reel_{i:02d}.png" for i in range(1, 4)]
-        preview_idx = (round(312 * .10), round(312 * .50), round(312 * .90))
-        for preview, index in zip(preview_names, preview_idx):
-            pw, ph, pbytes = read_image(archive, preview)
-            fw, fh, fbytes = read_image(archive, frames[index][1])
-            require((pw, ph, fw, fh) == (256, 144, 256, 144), f"preview {preview} not native size")
-            with Image.open(BytesIO(pbytes)) as pimage, Image.open(BytesIO(fbytes)) as fimage:
-                require(pimage.convert("RGB").tobytes() == fimage.convert("RGB").tobytes(),
-                        f"preview {preview} does not match its selected video frame")
-
+        third_justice = {
+            "assets/siege/textures/gui/guide/third_justice_tooltip.png": (762, 207),
+            "assets/siege/textures/gui/guide/third_justice_field.png": (1024, 579),
+        }
+        for image, expected in third_justice.items():
+            width, height, _ = read_image(archive, image)
+            require((width, height) == expected,
+                    f"Third Justice photograph {image} has {width}x{height}, expected {expected}")
+        packaged_third_justice = {name for name in names
+                                  if name.startswith("assets/siege/") and "third_justice" in name}
+        require(packaged_third_justice == set(third_justice),
+                f"unexpected Third Justice resources in JAR: {sorted(packaged_third_justice)}")
         image_entries = sorted(name for name in names if name.startswith(TEXTURE_PREFIX)
                                and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")))
         require(bool(image_entries), "no GUI images in JAR")
@@ -156,8 +149,29 @@ def main() -> None:
             sounds = json.loads(archive.read("assets/siege/sounds.json").decode("utf-8"))
         except Exception as exc:
             raise SystemExit(f"JAR audit failed: malformed sounds.json: {exc}") from exc
+        require(isinstance(sounds, dict), "sounds.json root must be an object")
+
+        def require_event(event: str, resource: str, streaming: bool) -> None:
+            definition = sounds.get(event)
+            require(isinstance(definition, dict), f"sound event missing or malformed: {event}")
+            entries = definition.get("sounds")
+            require(isinstance(entries, list) and len(entries) == 1,
+                    f"sound event must have exactly one resource: {event}")
+            sound = entries[0]
+            require(isinstance(sound, dict), f"sound entry is malformed: {event}")
+            require(sound.get("name") == f"siege:{resource}",
+                    f"unexpected resource for sound event {event}: {sound.get('name')}")
+            require(sound.get("stream", False) is streaming,
+                    f"unexpected streaming flag for sound event {event}")
+
         for key in REQUIRED:
-            require(f"music.{key}" in sounds, f"required music event missing: {key}")
+            require_event(f"music.{key}", f"music/{key}", True)
+            require(f"{SOUND_PREFIX}music/{key}.ogg" in names,
+                    f"required packaged music resource missing: {key}")
+        for key in UI_SOUNDS:
+            require_event(f"ui.{key}", f"ui/{key}", False)
+            require(f"{SOUND_PREFIX}ui/{key}.ogg" in names,
+                    f"required packaged UI sound missing: {key}")
         for key in OPTIONAL:
             masters = source_masters(key)
             event = f"music.{key}" in sounds
@@ -165,11 +179,20 @@ def main() -> None:
             master_ok = len(masters) == 1 and masters[0].stat().st_size > 0
             require(event == resource, f"event/resource mismatch for optional track {key}")
             require(event == master_ok, f"optional track {key} is not backed by exactly one local master")
+            if event:
+                require_event(f"music.{key}", f"music/{key}", True)
 
         audio_refs: set[str] = set()
         for event, definition in sounds.items():
-            for sound in definition.get("sounds", []):
+            require(isinstance(definition, dict), f"sound event is malformed: {event}")
+            entries = definition.get("sounds")
+            require(isinstance(entries, list) and entries,
+                    f"sound event has no sound entries: {event}")
+            for sound in entries:
+                require(isinstance(sound, dict), f"sound entry is malformed: {event}")
                 resource = sound.get("name", "")
+                require(isinstance(resource, str) and bool(resource),
+                        f"sound entry has no resource name: {event}")
                 namespace, sep, path = resource.partition(":")
                 if not sep:
                     namespace, path = "minecraft", resource
@@ -185,7 +208,7 @@ def main() -> None:
 
     print(f"JAR audit passed: {jar.name}; {len(image_entries)} images decoded; {len(locales)} locales parsed; "
           f"{len(scenes)} menu scenes resolved; {len(audio_entries)} OGGs decoded; "
-          "Third Justice 313x256x144, 10 fps, 31333 ms.")
+          "two original Third Justice photographs verified.")
 
 
 if __name__ == "__main__":

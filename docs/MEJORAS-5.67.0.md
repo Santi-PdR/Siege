@@ -84,8 +84,8 @@ Estado: **publicada** el 2026-12-13 (release `v5.67.0`, commit `b9911bb`).
 31. **Un gate impide volver a ofrecer la rueda como único camino** en cualquier
     pantalla con desplazamiento.
 
-32. **El video de evidencia se maneja con el teclado**: espacio pausa, flechas
-    mueven cuadro a cuadro, AvPág/RePág saltan diez e Inicio/Fin van a los
+32. **El visor de imágenes se maneja con el teclado**: las flechas
+    cambian la imagen visible, AvPág/RePág avanzan diez y Inicio/Fin van a los
     extremos, con las teclas escritas en la propia pantalla.
 
 33. **El Briefing se recorre con el teclado**, con el mismo paso que usa su rueda
@@ -167,12 +167,10 @@ Estado: **publicada** el 2026-12-13 (release `v5.67.0`, commit `b9911bb`).
     el tramo (`TRAMO 06–08`) y un punto de estado por fila. Antes era una pila de
     ocho cajas idénticas donde nada decía a qué correspondía cada columna.
 
-50. **Las capturas de Third Justice vuelven a su color original**: de las cinco
-    imágenes, cuatro se habían degradado a PNG indexados de 1 o 2 bits (2 KB para
-    una captura de 1024×579), así que se veían posterizadas. Se reconstruyeron las
-    dos grandes desde su fuente de transporte en WebP y los tres fotogramas del
-    reel se pasaron a RGB de 8 bits. El gate ahora rechaza cualquier captura
-    indexada o de menos de 8 bits.
+50. **Las fotografías de Third Justice vuelven a su color original**: se
+    reconstruyeron desde sus fuentes originales a color y se conservaron las dos
+    capturas de referencia en PNG RGB de 8 bits, con sus dimensiones y proporciones
+    intactas. El gate rechaza imágenes indexadas o de menos de 8 bits.
 
 51. **El lenguaje de todo el archivo pasa a registro documental**: las fichas de
     entrada, el Atlas, la Progresión y las dificultades hablaban en segunda

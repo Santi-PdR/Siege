@@ -67,6 +67,8 @@ public final class OperationsIndexTest {
         check(recent.get(0) == SiegeOperationsIndex.Route.RACES
                         && recent.get(1) == SiegeOperationsIndex.Route.DEPLOYMENT
                         && recent.get(2) == SiegeOperationsIndex.Route.MEDIA, "Recent route ordering");
+        check(SiegeRouteHistory.latest() == SiegeOperationsIndex.Route.RACES,
+                "Resume destination must be the most recent genuine route");
         System.out.println("SIEGE 5.00 focused Operations search and hidden-main-screen route contracts passed");
     }
 }

@@ -19,7 +19,7 @@ import java.util.List;
 public final class SiegeMainMenu {
     /** What a slot opens. Kept free of Minecraft types so it stays testable. */
     public enum Action {
-        BRIEFING, DEPLOYMENT, MINECRAFT_SETTINGS, INTEL, LIBRARY, COPYPE, SETTINGS, QUIT
+        BRIEFING, DEPLOYMENT, MINECRAFT_SETTINGS, INTEL, RESUME, LIBRARY, MEDIA, COPYPE, SETTINGS, QUIT
     }
 
     public record Item(Action action, String labelEs, String labelEn,
@@ -49,13 +49,15 @@ public final class SiegeMainMenu {
             // The library holds entry, archive, operational procedures, difficulty, chronicles,
             // inspiration and items: the three former doors are one now.
             new Row(List.of(
-                    new Item(Action.LIBRARY, "BIBLIOTECA", "LIBRARY", "BIBL.", "LIB.", "package", SiegeTheme.GOLD))),
+                    new Item(Action.LIBRARY, "BIBLIOTECA", "LIBRARY", "BIBL.", "LIB.", "package", SiegeTheme.GOLD),
+                    new Item(Action.MEDIA, "SALA MULTIMEDIA", "MEDIA ROOM", "MEDIA", "MEDIA", "music", SiegeTheme.CYAN))),
             // Native game options are directly available from the title screen.
             new Row(List.of(
                     new Item(Action.MINECRAFT_SETTINGS, "CONFIG. MINECRAFT", "MINECRAFT OPTIONS", "MC CFG", "MC CFG", "settings", SiegeTheme.CYAN))),
             // Unit dossiers keep their own door: one card per threat, not an article.
             new Row(List.of(
-                    new Item(Action.INTEL, "INTEL", "INTEL", "INTEL", "INTEL", "intel", SiegeTheme.GOLD))),
+                    new Item(Action.INTEL, "INTEL", "INTEL", "INTEL", "INTEL", "intel", SiegeTheme.GOLD),
+                    new Item(Action.RESUME, "RETOMAR SECCIÓN", "RESUME SECTION", "RETOMAR", "RESUME", "connect", SiegeTheme.GREEN))),
             // CopyPasteMod keeps its own door: it is used in game, not in settings,
             // and hiding it there would make the feature undiscoverable.
             new Row(List.of(
@@ -130,17 +132,24 @@ public final class SiegeMainMenu {
 
     public static int buttonHeight(boolean compact) { return compact ? 19 : 22; }
 
-    /**
-     * Numero visible de cada fila (5.70).
-     *
-     * Las puertas de la portada se abren con 1 a 6 y hasta ahora nada lo decia:
-     * el atajo existia solo en la cabeza de quien lo habia escrito. La fila
-     * hereda el numero de su posicion, que es lo que dibuja la portada y lo que
-     * lee el teclado, y sale de la misma tabla para que no puedan discrepar.
-     */
+    /** Numeric row identifier (not a shortcut for every item in a paired row). */
     public static String rowNumber(Item item) {
         for (int row = 0; row < ROWS.size(); row++) {
             if (ROWS.get(row).items().contains(item)) return Integer.toString(row + 1);
+        }
+        return "";
+    }
+
+    /**
+     * Number-key hint that matches the actual key router. Only the first item
+     * in a row is activated by that row's digit; later items must not advertise
+     * a shortcut that opens a different destination.
+     */
+    public static String shortcutFor(Item item) {
+        if (item == null) return "";
+        for (int row = 0; row < ROWS.size(); row++) {
+            List<Item> items = ROWS.get(row).items();
+            if (items.contains(item)) return items.get(0).equals(item) ? Integer.toString(row + 1) : "";
         }
         return "";
     }

@@ -27,6 +27,9 @@ public final class SiegeClientEvents {
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) SiegeMusic.tick();
+        if (event.phase == TickEvent.Phase.END) {
+            SiegeCopyPasteSetup.ensureAudioAttached();
+            SiegeMusic.tick();
+        }
     }
 }

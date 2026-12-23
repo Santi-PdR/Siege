@@ -19,6 +19,7 @@ public final class SiegeAtlasScreen extends Screen {
     private List<SiegeKnowledgeData.Entry> visible = List.of();
     private SiegeKnowledgeData.Entry selected;
     private EditBox search;
+    private String query = "";
     private SiegeButton openButton;
     private int panelX, panelY, panelW, panelH;
     private int listX, listY, listW, detailX, detailY, detailW, detailH;
@@ -83,8 +84,10 @@ public final class SiegeAtlasScreen extends Screen {
         clearSearchButton.setTooltip(Tooltip.create(Component.literal(label(
                 "Borra la búsqueda y recupera todos los temas de esta vista.",
                 "Clear the search and restore all topics in this view."))));
-        clearSearchButton.visible = clearSearchButton.active = !search.getValue().isBlank();
+        search.setValue(query);
+        clearSearchButton.visible = clearSearchButton.active = !query.isBlank();
         search.setResponder(value -> {
+            query = value;
             listOffset = 0; detailOffset = 0;
             if (clearSearchButton != null) clearSearchButton.visible = clearSearchButton.active = !value.isBlank();
             refresh();
@@ -92,14 +95,15 @@ public final class SiegeAtlasScreen extends Screen {
         addRenderableWidget(search);
 
         int bodyTop = tabY + 52;
+        int compactRows = SiegeUiLayout.compactListRows(bodyTop, panelY + panelH - 10, 22, 7, 52, 3);
         if (compact) {
             listX = panelX + 10;
             listY = bodyTop;
             listW = panelW - 20;
             detailX = listX;
-            detailY = bodyTop + 3 * 22 + 7;
+            detailY = bodyTop + compactRows * 22 + 7;
             detailW = listW;
-            detailH = Math.max(52, panelY + panelH - detailY - 10);
+            detailH = Math.max(1, panelY + panelH - detailY - 10);
         } else {
             listX = panelX + 10;
             listY = bodyTop;
@@ -110,7 +114,7 @@ public final class SiegeAtlasScreen extends Screen {
             detailH = Math.max(90, panelY + panelH - detailY - 10);
         }
 
-        int rowCount = compact ? 3 : ROWS;
+        int rowCount = compact ? compactRows : ROWS;
         for (int i = 0; i < rowCount; i++) {
             int slot = i;
             SiegeButton row = new SiegeButton(listX, listY + i * 22, listW, 19,
@@ -231,11 +235,13 @@ public final class SiegeAtlasScreen extends Screen {
             return super.keyPressed(keyCode, scanCode, modifiers);
         }
         if (SiegeListKeys.confirm(keyCode)) {
+            if (getFocused() instanceof SiegeButton) return super.keyPressed(keyCode, scanCode, modifiers);
             openSelected();
             return true;
         }
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        setFocused(null);
         if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
             stepSelection(action == SiegeListKeys.Action.NEXT ? 1 : -1);
             return true;
@@ -249,7 +255,7 @@ public final class SiegeAtlasScreen extends Screen {
             return true;
         }
         int maxY = detailY + detailH - (openButton != null && openButton.visible ? 28 : 8);
-        int visibleLines = Math.max(1, (maxY - (detailY + 38)) / (font.lineHeight + 2));
+        int visibleLines = Math.max(1, (maxY - detailTextTop()) / (font.lineHeight + 2));
         detailOffset = SiegeListKeys.applyLines(detailOffset, detailLines() - visibleLines, action, visibleLines);
         return true;
     }
@@ -286,9 +292,19 @@ public final class SiegeAtlasScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (!Double.isFinite(delta) || delta == 0.0D) return false;
         if (mouseX >= listX && mouseX < listX + listW && mouseY >= listY && mouseY < listY + rows.size() * 22) {
             int max = Math.max(0, visible.size() - rows.size());
-            listOffset = Math.max(0, Math.min(max, listOffset - (int)Math.signum(delta)));
+            int nextOffset = Math.max(0, Math.min(max, listOffset - (int)Math.signum(delta)));
+            // Row widgets are recycled for different entries after scrolling.
+            // Do not let Enter activate a newly assigned row under stale focus.
+            if (nextOffset != listOffset && rows.contains(getFocused())) setFocused(null);
+            listOffset = nextOffset;
+            int chosen = visible.indexOf(selected);
+            if (!visible.isEmpty() && (chosen < listOffset || chosen >= listOffset + rows.size())) {
+                selected = visible.get(chosen < listOffset ? listOffset : Math.min(visible.size() - 1, listOffset + rows.size() - 1));
+                detailOffset = 0;
+            }
             refreshRows();
             return true;
         }
@@ -307,7 +323,7 @@ public final class SiegeAtlasScreen extends Screen {
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, tabAccent(view));
 
         int x = panelX + 12;
-        String title = "ATLAS // " + SiegeRuntimeStatus.version();
+        String title = label("ATLAS // ÍNDICE DE CONSULTA", "ATLAS // REFERENCE INDEX");
         g.drawString(font, fit(title, panelW - 24), x, panelY + 9, SiegeTheme.INK, false);
         g.drawString(font, fit(SiegeAtlasIndex.description(view, spanish()), panelW - 24),
                 x, panelY + 21, SiegeTheme.MUTED, false);
@@ -337,7 +353,7 @@ public final class SiegeAtlasScreen extends Screen {
 
     private void renderDetail(GuiGraphics g) {
         if (selected == null) {
-            g.drawString(font, label("Ningún tema del Atlas seleccionado.", "No Atlas topic selected."),
+            g.drawString(font, fit(label("Ningún tema del Atlas seleccionado.", "No Atlas topic selected."), Math.max(0, detailW - 16)),
                     detailX + 8, detailY + 8, SiegeTheme.MUTED, false);
             return;
         }
@@ -346,8 +362,10 @@ public final class SiegeAtlasScreen extends Screen {
         int textW = Math.max(40, detailW - 16);
         int accent = tabAccent(view);
         g.drawString(font, fit(selected.title(spanish()), textW), x, y, SiegeTheme.INK, false);
-        g.drawString(font, fit(selected.domain().label(spanish()), textW), x, y + 12, accent, false);
-        SiegeTheme.divider(g, x, y + 24, textW, accent);
+        if (detailH >= 80) {
+            g.drawString(font, fit(selected.domain().label(spanish()), textW), x, y + 12, accent, false);
+            SiegeTheme.divider(g, x, y + 24, textW, accent);
+        }
 
         String text = selected.summary(spanish()) + "\n\n" + selected.body(spanish());
         List<FormattedCharSequence> lines = new ArrayList<>();
@@ -357,10 +375,11 @@ public final class SiegeAtlasScreen extends Screen {
             else lines.addAll(font.split(Component.literal(paragraph), textW));
         }
         int maxY = detailY + detailH - (openButton != null && openButton.visible ? 28 : 8);
-        int visibleLines = Math.max(1, (maxY - (y + 31)) / (font.lineHeight + 2));
+        int visibleLines = Math.max(1, (maxY - detailTextTop()) / (font.lineHeight + 2));
         int maxOffset = Math.max(0, lines.size() - visibleLines);
         detailOffset = Math.max(0, Math.min(detailOffset, maxOffset));
-        int yy = y + 31;
+        int yy = detailTextTop();
+        if (yy >= maxY) return;
         g.enableScissor(detailX, yy - 1, detailX + detailW, maxY);
         for (int i = detailOffset; i < lines.size() && yy + font.lineHeight <= maxY; i++) {
             g.drawString(font, lines.get(i), x, yy, SiegeTheme.INK, false);
@@ -368,6 +387,8 @@ public final class SiegeAtlasScreen extends Screen {
         }
         g.disableScissor();
     }
+
+    private int detailTextTop() { return detailY + (detailH < 80 ? 20 : 38); }
 
     private String tabButtonLabel(SiegeAtlasIndex.View value, int width) {
         String full = SiegeAtlasIndex.label(value, spanish());

@@ -14,6 +14,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
     private final Screen parent;
     private final List<SiegeButton> rows = new ArrayList<>();
     private EditBox search;
+    private String query = "";
     private List<SiegeRaceAtlasData.Race> visible = List.of();
     private SiegeRaceAtlasData.Race selected;
     private int offset;
@@ -69,8 +70,10 @@ public final class SiegeRaceAtlasScreen extends Screen {
                 SiegeTheme.RED).setCompactCenter(true));
         clearSearchButton.setTooltip(Tooltip.create(Component.literal(label(
                 "Borra el filtro para recuperar todas las razas.", "Clear the filter to restore all races."))));
-        clearSearchButton.visible = clearSearchButton.active = !search.getValue().isBlank();
+        search.setValue(query);
+        clearSearchButton.visible = clearSearchButton.active = !query.isBlank();
         search.setResponder(v -> {
+            query = v;
             offset = 0; detailOffset = 0;
             if (clearSearchButton != null) clearSearchButton.visible = clearSearchButton.active = !v.isBlank();
             refresh();
@@ -78,14 +81,15 @@ public final class SiegeRaceAtlasScreen extends Screen {
         addRenderableWidget(search);
 
         int bodyTop = searchY + 27;
+        int compactRows = SiegeUiLayout.compactListRows(bodyTop, panelY + panelH - 10, 22, 8, 46, 3);
         if (compact) {
             listX = panelX + 10;
             listY = bodyTop;
             listW = panelW - 20;
             detailX = listX;
-            detailY = bodyTop + 3 * 22 + 8;
+            detailY = bodyTop + compactRows * 22 + 8;
             detailW = listW;
-            detailH = Math.max(46, panelY + panelH - detailY - 10);
+            detailH = Math.max(1, panelY + panelH - detailY - 10);
         } else {
             listX = panelX + 10;
             listY = bodyTop;
@@ -96,7 +100,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
             detailH = Math.max(90, panelY + panelH - detailY - 10);
         }
 
-        int count = compact ? 3 : Math.max(4, Math.min(9, (detailH - 2) / 22));
+        int count = compact ? compactRows : Math.max(4, Math.min(9, (detailH - 2) / 22));
         for (int i = 0; i < count; i++) {
             int slot = i;
             SiegeButton row = new SiegeButton(listX, listY + i * 22, listW, 19, Component.empty(),
@@ -178,9 +182,19 @@ public final class SiegeRaceAtlasScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (!Double.isFinite(delta) || delta == 0.0D) return false;
         if (mouseX >= listX && mouseX < listX + listW && mouseY >= listY && mouseY < listY + rows.size() * 22) {
             int max = Math.max(0, visible.size() - rows.size());
-            offset = Math.max(0, Math.min(max, offset - (int)Math.signum(delta)));
+            int nextOffset = Math.max(0, Math.min(max, offset - (int)Math.signum(delta)));
+            // Row widgets are recycled for different entries after scrolling.
+            // Do not let Enter activate a newly assigned row under stale focus.
+            if (nextOffset != offset && rows.contains(getFocused())) setFocused(null);
+            offset = nextOffset;
+            int chosen = visible.indexOf(selected);
+            if (!visible.isEmpty() && (chosen < offset || chosen >= offset + rows.size())) {
+                selected = visible.get(chosen < offset ? offset : Math.min(visible.size() - 1, offset + rows.size() - 1));
+                detailOffset = 0;
+            }
             refresh();
             return true;
         }
@@ -278,18 +292,20 @@ public final class SiegeRaceAtlasScreen extends Screen {
         int accent = selected.rarity().accent();
         g.drawString(font, fit(selected.name(), w), x, y, SiegeTheme.INK, false);
         y += 13;
-        g.drawString(font, fit(label("RAREZA: ", "RARITY: ") + selected.rarity().label(spanish()), w), x, y, accent, false);
-        y += 11;
-        g.drawString(font, fit(label("PROGRESIÓN: ", "PROGRESSION: ") + selected.progression().label(spanish()), w), x, y,
-                SiegeTheme.CYAN, false);
-        y += 12;
-        if (selected.mayHaveChanged()) {
-            g.drawString(font, fit(label("ALGUNOS PASOS PUEDEN HABER CAMBIADO", "SOME STEPS MAY HAVE CHANGED"), w), x, y,
-                    SiegeTheme.ORANGE, false);
-            y += 13;
+        if (detailH >= 90) {
+            g.drawString(font, fit(label("RAREZA: ", "RARITY: ") + selected.rarity().label(spanish()), w), x, y, accent, false);
+            y += 11;
+            g.drawString(font, fit(label("PROGRESIÓN: ", "PROGRESSION: ") + selected.progression().label(spanish()), w), x, y,
+                    SiegeTheme.CYAN, false);
+            y += 12;
+            if (selected.mayHaveChanged()) {
+                g.drawString(font, fit(label("ALGUNOS PASOS PUEDEN HABER CAMBIADO", "SOME STEPS MAY HAVE CHANGED"), w), x, y,
+                        SiegeTheme.ORANGE, false);
+                y += 13;
+            }
+            SiegeTheme.divider(g, x, y, w, accent);
+            y += 7;
         }
-        SiegeTheme.divider(g, x, y, w, accent);
-        y += 7;
 
         SiegeKnowledgeData.Entry knowledge = selected.knowledgeId().isBlank() ? null : SiegeKnowledgeRegistry.get(selected.knowledgeId());
         List<FormattedCharSequence> lines = new ArrayList<>();
@@ -306,14 +322,18 @@ public final class SiegeRaceAtlasScreen extends Screen {
 
         int buttonY = detailY + detailH - 24;
         int maxY = buttonY - 5;
-        int first = Math.max(0, Math.min(detailOffset, Math.max(0, lines.size() - 1)));
         int yy = y;
-        g.enableScissor(detailX, yy - 1, detailX + detailW, maxY);
-        for (int i = first; i < lines.size() && yy + font.lineHeight <= maxY; i++) {
-            g.drawString(font, lines.get(i), x, yy, SiegeTheme.INK, false);
-            yy += font.lineHeight + 2;
+        int visibleLines = Math.max(1, 1 + Math.floorDiv(maxY - yy - font.lineHeight, font.lineHeight + 2));
+        detailOffset = SiegeUiLayout.clampScroll(detailOffset, lines.size() - visibleLines);
+        int first = detailOffset;
+        if (yy < maxY) {
+            g.enableScissor(detailX, yy - 1, detailX + detailW, maxY);
+            for (int i = first; i < lines.size() && yy + font.lineHeight <= maxY; i++) {
+                g.drawString(font, lines.get(i), x, yy, SiegeTheme.INK, false);
+                yy += font.lineHeight + 2;
+            }
+            g.disableScissor();
         }
-        g.disableScissor();
 
         if (knowledge != null) {
             boolean hot = mouseX >= x && mouseX < x + w && mouseY >= buttonY && mouseY < buttonY + 18;
@@ -351,13 +371,27 @@ public final class SiegeRaceAtlasScreen extends Screen {
             return super.keyPressed(keyCode, scanCode, modifiers);
         }
         if (SiegeListKeys.confirm(keyCode)) {
+            if (getFocused() instanceof SiegeButton) return super.keyPressed(keyCode, scanCode, modifiers);
             openSelectedKnowledge();
             return true;
         }
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        setFocused(null);
         if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
             stepRace(action == SiegeListKeys.Action.NEXT ? 1 : -1);
+            return true;
+        }
+        if (action == SiegeListKeys.Action.FIRST || action == SiegeListKeys.Action.LAST) {
+            if (visible.isEmpty()) return true;
+            int target = action == SiegeListKeys.Action.FIRST ? 0 : visible.size() - 1;
+            offset = SiegeListKeys.reveal(offset, target, rows.size());
+            if (selected != visible.get(target)) {
+                selected = visible.get(target);
+                detailOffset = 0;
+                SiegeUiSounds.selection();
+            }
+            refresh();
             return true;
         }
         int visibleLines = Math.max(1, (detailH - 54) / (font.lineHeight + 2));

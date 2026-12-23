@@ -20,25 +20,34 @@ import java.util.Locale;
 public final class SiegeMenuAudio {
     public enum Origin { BUNDLED, PERSONAL }
 
-    public record Entry(Origin origin, int index, String title, long durationMs, String detail) {
-        public String key() { return origin.name() + ":" + index; }
+    public record Entry(Origin origin, int index, String title, long durationMs, String detail, String identity) {
+        /** Stable identity survives playlist reorder; index remains the current audible slot. */
+        public String key() {
+            String stable = identity == null || identity.isBlank() ? Integer.toString(index) : identity;
+            return origin.name() + ":" + stable;
+        }
         public boolean personal() { return origin == Origin.PERSONAL; }
     }
 
+    /** Snapshot used by library mutations to keep a pinned song attached to its identity. */
+    public record SelectionAnchor(SiegeConfig.MusicSource mode, String key, boolean pinned) { }
+
     /**
-     * At most 4% CPU cost: the sector is 20 ms of audio at 44.1 kHz and the
-     * pump only decodes once the previous sector is half consumed.
+     * Four 50 ms sectors give the engine roughly 200 ms of queued audio,
+     * reducing starvation on 50 ms client ticks without seconds of gain lag.
+     * Actual continuity still depends on device and scheduling and needs testing.
      */
-    static final int SECTOR_MS = 20;
+    static final int SECTOR_MS = 50;
     private static final float PCM_GAIN = 0.9F;
     private static final long NATURAL_FADE_OUT_MS = 8_000L;
     private static final long MANUAL_FADE_OUT_MS = 1_250L;
     private static final long FADE_IN_MS = 2_200L;
 
-    private static final List<Integer> queue = new ArrayList<>();
+    private static final List<String> queue = new ArrayList<>();
     private static final List<Runnable> listeners = new ArrayList<>();
 
     private static SiegeSoundTrackSource activeSource;
+    private static String activeEntryKey = "";
     private static SoundInstance activeInstance;
     private static SiegePcmStream personalStream;
     private static boolean sinkActive;
@@ -46,33 +55,36 @@ public final class SiegeMenuAudio {
     private static int sectorOffset;
     private static long sectorFrame;
     private static long pcmFrameCursor;
-    private static boolean pcmEof;
+    private static volatile boolean pcmEof;
     private static long pcmDurationMs;
     private static long pcmStartFrame;
     private static long playStartedAt;
-    private static int previous = -1;
-    private static int beforePrevious = -1;
     private static int requestedNext = -1;
+    private static String requestedNextKey = "";
+    private static String previousKey = "", beforePreviousKey = "";
     private static FadeState fadeState = FadeState.NONE;
     private static long fadeStartedAt;
     private static long fadeDurationMs;
-    private static float fadeGain;
+    private static volatile float fadeGain;
+    private static volatile int pcmFixedGain;
     private static float fadeFromGain;
     private static boolean naturalFadeOut;
     private static long announcementStartedAt;
     private static long playbackAnchorAt;
     private static boolean clockAnchored;
-    private static long lastPumpNanos;
     private static int maintenanceTicks;
-    /** Indice en audibleEntries() de la pista personal que el jugador esta escuchando aparte. */
-    private static int previewSlot = -1;
+    /** Stable identity of the personal track requested for preview. */
+    private static String previewKey = "";
     /** Silencio temporal: la musica deja de sonar sin apagar el interruptor de Ajustes. */
     private static boolean silenced;
+    private static String silencedEntryKey = "";
     private static long silencedUntil;
     private static final SiegeAudioHealth health = new SiegeAudioHealth();
     private static String lastPersonalSignature = "";
+    private static boolean pinIdentityAmbiguous;
     /** Guards the PCM sector between the client tick and the audio thread. */
     private static final Object PCM_LOCK = new Object();
+    private static long pcmGeneration;
 
     private SiegeMenuAudio() { }
 
@@ -85,19 +97,22 @@ public final class SiegeMenuAudio {
         List<Entry> out = new ArrayList<>();
         List<String> bundled = SiegeMusic.bundledNames();
         for (int i = 0; i < bundled.size(); i++) {
-            out.add(new Entry(Origin.BUNDLED, i, bundled.get(i), SiegeMusic.bundledDurationMs(i), "SIEGE"));
+            out.add(new Entry(Origin.BUNDLED, i, bundled.get(i), SiegeMusic.bundledDurationMs(i), "SIEGE",
+                    "track:" + SiegeMusic.bundledIdentity(i)));
         }
         List<SiegePersonalTrack> personal = SiegePersonalMusic.readyTracks();
         for (int i = 0; i < personal.size(); i++) {
             SiegePersonalTrack track = personal.get(i);
             out.add(new Entry(Origin.PERSONAL, i, track.title(), track.durationMs(),
-                    track.hasLink() ? SiegeMusicLink.kindLabel(track.link(), spanish()) : "LOCAL"));
+                    track.hasLink() ? SiegeMusicLink.kindLabel(track.link(), spanish()) : "LOCAL", track.id()));
         }
         return List.copyOf(out);
     }
 
     private static List<Entry> audibleCache;
     private static String audibleCacheKey = "";
+    private static long audibleCacheRevision = -1L;
+    private static SiegeConfig.MusicSource audibleCacheMode;
 
     /**
      * Entries the player is allowed to hear given the current mode.
@@ -107,12 +122,13 @@ public final class SiegeMenuAudio {
      * rebuilt two lists on every single frame.
      */
     public static synchronized List<Entry> audibleEntries() {
-        String key = SiegeConfig.musicSource + "|" + SiegePersonalMusic.revision() + "|" + SiegeMusic.bundledCount()
+        SiegeConfig.MusicSource mode = SiegeConfig.musicSource == null
+                ? SiegeConfig.MusicSource.MIX : SiegeConfig.musicSource;
+        long revision = SiegePersonalMusic.revision();
+        String key = mode + "|" + revision + "|" + SiegeMusic.bundledCount()
                 + "|" + SiegeConfig.reducedMotion + "|" + animationsOffCacheMarker();
         if (audibleCache != null && key.equals(audibleCacheKey)) return audibleCache;
         List<Entry> all = entries();
-        SiegeConfig.MusicSource mode = SiegeConfig.musicSource;
-        if (mode == null) mode = SiegeConfig.MusicSource.MIX;
         List<Entry> out = new ArrayList<>();
         for (Entry entry : all) {
             if (mode == SiegeConfig.MusicSource.PERSONAL_ONLY && !entry.personal()) continue;
@@ -121,6 +137,8 @@ public final class SiegeMenuAudio {
         }
         audibleCache = List.copyOf(out);
         audibleCacheKey = key;
+        audibleCacheRevision = revision;
+        audibleCacheMode = mode;
         return audibleCache;
     }
 
@@ -131,6 +149,69 @@ public final class SiegeMenuAudio {
 
     private static String animationsOffCacheMarker() {
         return reducedAnimations() ? "static" : "animated";
+    }
+
+    /** Snapshot for callers that already synchronize UI/audio refreshes. */
+    public static synchronized SelectionAnchor anchorSelection() {
+        SiegeConfig.MusicSource mode = SiegeConfig.musicSource == null
+                ? SiegeConfig.MusicSource.MIX : SiegeConfig.musicSource;
+        String key = SiegeConfig.selectedTrackKey;
+        return new SelectionAnchor(mode, key == null ? "" : key, key != null && !key.isEmpty());
+    }
+
+    /** Resolve the persisted key again; never infer a key from a stale slot. */
+    public static synchronized void remapSelection(SelectionAnchor anchor) {
+        sanitizeSelection();
+    }
+
+    private static int uniqueIndex(List<Entry> entries, String key) {
+        if (key == null || key.isEmpty()) return -1;
+        int found = -1;
+        for (int i = 0; i < entries.size(); i++) if (key.equals(entries.get(i).key())) {
+            if (found >= 0) return -2;
+            found = i;
+        }
+        return found;
+    }
+
+    /** Explain why a saved selection cannot safely be resolved. */
+    public static String selectionWarning(boolean spanish) {
+        String key = SiegeConfig.selectedTrackKey;
+        if (!SiegeConfig.lastSaveSucceeded) return spanish ? "No se pudieron guardar los ajustes."
+                : "Settings could not be saved.";
+        if (pinIdentityAmbiguous) return spanish ? "Identidad musical duplicada o incompleta; no se fijó la pista."
+                : "Duplicate or incomplete music identity; track was not pinned.";
+        if (key == null) return spanish ? "Selección antigua sin identidad: vuelve a elegir la pista."
+                : "Legacy selection has no identity: select the track again.";
+        if (key.isEmpty()) return "";
+        int index = uniqueIndex(audibleEntries(), key);
+        if (index == -2) return spanish ? "Identidad musical duplicada; selección desactivada."
+                : "Duplicate music identity; selection disabled.";
+        if (index < 0) return spanish ? "Pista fijada no disponible en este modo."
+                : "Pinned track unavailable in this mode.";
+        return "";
+    }
+
+    private static boolean pin(List<Entry> entries, int slot) {
+        if (slot < 0) {
+            pinIdentityAmbiguous = false;
+            SiegeConfig.selectedTrackKey = "";
+            SiegeConfig.legacySelectedTrack = -1;
+            SiegeConfig.selectedTrack = -1;
+            return true;
+        }
+        if (slot >= entries.size()) return false;
+        String key = entries.get(slot).key();
+        if (entries.get(slot).identity() == null || entries.get(slot).identity().isBlank()
+                || uniqueIndex(entries, key) != slot) {
+            pinIdentityAmbiguous = true;
+            return false;
+        }
+        pinIdentityAmbiguous = false;
+        SiegeConfig.selectedTrackKey = key;
+        SiegeConfig.legacySelectedTrack = -1;
+        SiegeConfig.selectedTrack = slot;
+        return true;
     }
 
     public static boolean hasPersonal() { return SiegePersonalMusic.readyCount() > 0; }
@@ -153,26 +234,18 @@ public final class SiegeMenuAudio {
     public static void setMode(SiegeConfig.MusicSource mode) {
         if (mode == null || mode == SiegeConfig.musicSource) return;
 
-        // selectedTrack indexes the *filtered* audible playlist. Preserve the
-        // selected song by identity when the filter changes, not by its old row
-        // number (which can point at a different song in PERSONAL_ONLY/MIX).
-        String pinnedKey = null;
-        int selected = SiegeConfig.selectedTrack;
-        List<Entry> before = audibleEntries();
-        if (selected >= 0 && selected < before.size()) pinnedKey = before.get(selected).key();
-
+        SiegeConfig.MusicSource previousMode = SiegeConfig.musicSource;
         SiegeConfig.musicSource = mode;
-        List<Entry> after = audibleEntries();
-        SiegeConfig.selectedTrack = -1;
-        if (pinnedKey != null) {
-            for (int i = 0; i < after.size(); i++) {
-                if (pinnedKey.equals(after.get(i).key())) {
-                    SiegeConfig.selectedTrack = i;
-                    break;
-                }
-            }
-        }
+        sanitizeSelection();
         SiegeConfig.save();
+        if (!SiegeConfig.lastSaveSucceeded) {
+            SiegeConfig.musicSource = previousMode;
+            sanitizeSelection();
+            notifyListeners();
+            return;
+        }
+        clearPreview();
+        queue.clear();
         restartSelection();
         notifyListeners();
     }
@@ -211,6 +284,8 @@ public final class SiegeMenuAudio {
         ensurePlaying();
         if (activeSource == null) return;
         if (sinkActive) SiegePcmSink.pump();
+        if (pcmEof && activeSource.pcmStreamable() && fadeState != FadeState.OUT)
+            beginFadeOut(1_500L, false);
         long now = nowMs();
         boolean backend = backendPlaying();
         if (!clockAnchored && backend) {
@@ -219,8 +294,16 @@ public final class SiegeMenuAudio {
             announcementStartedAt = now;
         }
         if (fadeState != FadeState.OUT && health.recover(now, backend)) {
+            // Retry the same durable identity, not the next shuffle slot. Keep
+            // the health budget across retries so a dead backend stays bounded.
+            String retryKey = activeEntryKey;
             hardStop();
-            restartSelection();
+            List<Entry> candidates = audibleEntries();
+            int retry = uniqueIndex(candidates, retryKey);
+            if (retry >= 0) {
+                previousKey = retryKey;
+                if (playEntry(candidates.get(retry), true, true)) announce();
+            }
             return;
         }
         maintenanceTicks++;
@@ -252,20 +335,20 @@ public final class SiegeMenuAudio {
             fadeGain = 1.0F;
             applyLiveVolume();
         }
-        if (activeSource != null && activeSource.pcmStreamable() && fadeState != FadeState.OUT) pumpPcm();
+        if (activeSource != null && activeSource.pcmStreamable() && sinkActive && fadeState != FadeState.OUT) pumpPcm();
     }
 
     public static void nextTrack() {
         sanitizeSelection();
-        previewSlot = -1;
-        requestedNext = -1;
+        clearPreview();
+        clearRequestedNext();
         List<Entry> audible = audibleEntries();
         int pinned = pinnedIndex(audible);
         if (pinned >= 0 && !audible.isEmpty()) {
             int nextPinned = Math.floorMod(pinned + 1, audible.size());
-            SiegeConfig.selectedTrack = nextPinned;
+            if (!pin(audible, nextPinned)) return;
             SiegeConfig.save();
-            requestedNext = nextPinned;
+            requestNext(audible, nextPinned);
         }
         if (!SiegeConfig.music) { SiegeConfig.music = true; SiegeConfig.save(); }
         if (!shouldPlay()) return;
@@ -275,59 +358,90 @@ public final class SiegeMenuAudio {
 
     public static void previousTrack() {
         sanitizeSelection();
-        previewSlot = -1;
+        clearPreview();
         List<Entry> audible = audibleEntries();
         if (audible.isEmpty()) return;
-        int fallback = previous < 0 ? 0 : Math.floorMod(previous - 1, audible.size());
-        requestedNext = beforePrevious >= 0 && beforePrevious < audible.size() ? beforePrevious : fallback;
-        if (pinnedIndex(audible) >= 0) { SiegeConfig.selectedTrack = requestedNext; SiegeConfig.save(); }
+        int previousSlot = uniqueIndex(audible, activeEntryKey);
+        if (previousSlot < 0) previousSlot = uniqueIndex(audible, previousKey);
+        int remembered = uniqueIndex(audible, beforePreviousKey);
+        int fallback = previousSlot < 0 ? 0 : Math.floorMod(previousSlot - 1, audible.size());
+        requestNext(audible, remembered >= 0 ? remembered : fallback);
+        if (pinnedIndex(audible) >= 0) { if (!pin(audible, requestedNext)) return; SiegeConfig.save(); }
         enableAndTransition();
     }
 
     public static void restartTrack() {
-        if (previous < 0) {
+        if (activeEntryKey.isEmpty() && previousKey.isEmpty()) {
             SiegeConfig.music = true;
             SiegeConfig.save();
             ensurePlaying();
             return;
         }
-        requestedNext = previous;
+        List<Entry> audible = audibleEntries();
+        int current = uniqueIndex(audible, activeEntryKey);
+        if (current < 0) current = uniqueIndex(audible, previousKey);
+        if (current < 0) return;
+        requestNext(audible, current);
         enableAndTransition();
     }
 
     /** Selects a visible playlist slot (index into {@link #audibleEntries()}). */
-    public static void selectAudible(int slot) {
-        previewSlot = -1;
+    public static boolean selectAudible(int slot) {
         List<Entry> audible = audibleEntries();
-        if (slot < -1 || slot >= audible.size()) return;
-        requestedNext = -1;
-        SiegeConfig.selectedTrack = slot;
-        if (slot >= 0) {
-            queue.clear();
-            SiegeConfig.music = true;
-        }
+        if (slot < -1 || slot >= audible.size()) return false;
+        String oldKey = SiegeConfig.selectedTrackKey;
+        int oldSlot = SiegeConfig.selectedTrack;
+        int oldLegacy = SiegeConfig.legacySelectedTrack;
+        boolean oldMusic = SiegeConfig.music;
+        if (!pin(audible, slot)) return false;
+        if (slot >= 0) SiegeConfig.music = true;
         SiegeConfig.save();
-        if (!shouldPlay()) return;
-        if (activeSource == null) startNext(true);
-        else if (slot >= 0 && (previous != slot || fadeState == FadeState.OUT)) beginFadeOut(MANUAL_FADE_OUT_MS, false);
+        if (!SiegeConfig.lastSaveSucceeded) {
+            SiegeConfig.selectedTrackKey = oldKey;
+            SiegeConfig.selectedTrack = oldSlot;
+            SiegeConfig.legacySelectedTrack = oldLegacy;
+            SiegeConfig.music = oldMusic;
+            return false;
+        }
+        clearPreview();
+        clearRequestedNext();
+        if (slot >= 0) queue.clear();
+        if (shouldPlay()) {
+            if (activeSource == null) startNext(true);
+            else if (slot >= 0 && (!audible.get(slot).key().equals(activeEntryKey) || fadeState == FadeState.OUT))
+                beginFadeOut(MANUAL_FADE_OUT_MS, false);
+        }
+        return true;
     }
 
-    public static void selectTrackByName(String name) {
-        if (name == null) return;
+    public static boolean selectTrackByName(String name) {
+        if (name == null) return false;
         List<Entry> audible = audibleEntries();
-        for (int i = 0; i < audible.size(); i++) {
-            if (audible.get(i).title().equalsIgnoreCase(name.trim())) {
-                selectAudible(i);
-                return;
-            }
+        int found = -1;
+        for (int i = 0; i < audible.size(); i++) if (audible.get(i).title().equalsIgnoreCase(name.trim())) {
+            if (found >= 0) { pinIdentityAmbiguous = true; return false; }
+            found = i;
         }
+        return found >= 0 && selectAudible(found);
     }
 
     public static void shuffle() {
-        SiegeConfig.selectedTrack = -1;
-        queue.clear();
+        String oldKey = SiegeConfig.selectedTrackKey;
+        int oldSlot = SiegeConfig.selectedTrack;
+        int oldLegacy = SiegeConfig.legacySelectedTrack;
+        boolean oldMusic = SiegeConfig.music;
+        pin(audibleEntries(), -1);
         SiegeConfig.music = true;
         SiegeConfig.save();
+        if (!SiegeConfig.lastSaveSucceeded) {
+            SiegeConfig.selectedTrackKey = oldKey;
+            SiegeConfig.selectedTrack = oldSlot;
+            SiegeConfig.legacySelectedTrack = oldLegacy;
+            SiegeConfig.music = oldMusic;
+            return;
+        }
+        clearPreview();
+        queue.clear();
         restartSelection();
     }
 
@@ -341,22 +455,20 @@ public final class SiegeMenuAudio {
     // ---------------------------------------------------------------- state
 
     public static String currentTrackName() {
-        if (activeSource != null) return activeSource.title();
-        List<Entry> audible = audibleEntries();
-        return previous >= 0 && previous < audible.size() ? audible.get(previous).title() : "--";
+        return activeSource != null ? activeSource.title() : "--";
     }
 
     public static int currentTrackNumber() {
-        int total = audibleEntries().size();
-        if (total <= 0) return 0;
-        return previous < 0 ? 0 : Math.min(total, previous + 1);
+        if (activeSource == null) return 0;
+        int current = uniqueIndex(audibleEntries(), activeEntryKey);
+        return current < 0 ? 0 : current + 1;
     }
 
     public static int trackCount() { return audibleEntries().size(); }
 
     public static boolean shuffleEnabled() {
-        List<Entry> audible = audibleEntries();
-        return SiegeConfig.selectedTrack < 0 || SiegeConfig.selectedTrack >= audible.size();
+        sanitizeSelection();
+        return SiegeConfig.selectedTrack < 0;
     }
 
     public static int pinnedTrackNumber() { return shuffleEnabled() ? 0 : SiegeConfig.selectedTrack + 1; }
@@ -372,17 +484,28 @@ public final class SiegeMenuAudio {
      * Solo pistas personales: el catalogo de SIEGE ya tiene su propio selector.
      */
     public static boolean previewPersonal(int slot) {
+        return previewPersonal(audibleEntries(), slot);
+    }
+
+    public static boolean previewPersonalById(String trackId) {
         List<Entry> audible = audibleEntries();
+        int slot = uniqueIndex(audible, "PERSONAL:" + trackId);
+        return previewPersonal(audible, slot);
+    }
+
+    private static boolean previewPersonal(List<Entry> audible, int slot) {
         if (slot < 0 || slot >= audible.size() || !audible.get(slot).personal()) return false;
         if (!SiegeConfig.music) {
             SiegeConfig.music = true;
             SiegeConfig.save();
+            if (!SiegeConfig.lastSaveSucceeded) { SiegeConfig.music = false; return false; }
         }
-        previewSlot = slot;
-        requestedNext = slot;
+        previewKey = audible.get(slot).key();
+        requestNext(audible, slot);
         if (activeSource == null) {
-            if (!shouldPlay()) return false;
+            if (!shouldPlay()) { clearPreview(); clearRequestedNext(); return false; }
             startNext(true);
+            if (activeSource == null) { clearPreview(); clearRequestedNext(); return false; }
             return true;
         }
         beginFadeOut(MANUAL_FADE_OUT_MS, false);
@@ -391,10 +514,10 @@ public final class SiegeMenuAudio {
 
     /** Corta la escucha y vuelve al tema que estaba seleccionado. */
     public static void stopPreview() {
-        if (previewSlot < 0) return;
-        previewSlot = -1;
+        if (previewKey.isEmpty()) return;
+        clearPreview();
         // Volver a la seleccion guardada: si no hay ninguna, la rotacion decide.
-        requestedNext = SiegeConfig.selectedTrack >= 0 ? SiegeConfig.selectedTrack : -1;
+        requestNext(audibleEntries(), SiegeConfig.selectedTrack);
         if (activeSource == null) {
             startNext(true);
             return;
@@ -402,10 +525,14 @@ public final class SiegeMenuAudio {
         beginFadeOut(MANUAL_FADE_OUT_MS, false);
     }
 
-    public static boolean previewing() { return previewSlot >= 0; }
+    public static boolean previewing() { return !previewKey.isEmpty(); }
 
-    /** Indice escuchado en preview, o -1. Sirve para marcar la fila en la lista. */
-    public static int previewSlot() { return previewSlot; }
+    /** The slot is a transient projection of the stable preview identity. */
+    public static int previewSlot() { return uniqueIndex(audibleEntries(), previewKey); }
+    public static boolean previewingPersonal(String id) { return ("PERSONAL:" + id).equals(previewKey); }
+    public static boolean currentPersonal(String id) { return ("PERSONAL:" + id).equals(activeEntryKey); }
+
+    private static void clearPreview() { previewKey = ""; }
 
     /**
      * Silencia la musica por un rato sin tocar la configuracion.
@@ -419,6 +546,7 @@ public final class SiegeMenuAudio {
             unsilence();
         } else {
             silenced = true;
+            silencedEntryKey = activeEntryKey;
             silencedUntil = nowMs() + SILENCE_WINDOW_MS;
             hardStop();
         }
@@ -429,7 +557,10 @@ public final class SiegeMenuAudio {
         silenced = false;
         silencedUntil = 0L;
         // Vuelve a entrar por el mismo camino que cualquier otro arranque.
-        requestedNext = previous >= 0 ? previous : (SiegeConfig.selectedTrack >= 0 ? SiegeConfig.selectedTrack : -1);
+        List<Entry> audible = audibleEntries();
+        int resume = uniqueIndex(audible, silencedEntryKey);
+        silencedEntryKey = "";
+        requestNext(audible, resume >= 0 ? resume : pinnedIndex(audible));
         if (shouldPlay()) startNext(true);
     }
 
@@ -445,27 +576,32 @@ public final class SiegeMenuAudio {
     private static final long SILENCE_WINDOW_MS = 90_000L;
 
     public static boolean isActuallyPlaying() {
-        if (activeSource == null) return false;
+        if (activeSource == null || SiegeConfig.musicVolume <= 0
+                || Minecraft.getInstance().options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.MASTER) <= 0.0F)
+            return false;
         if (!activeSource.pcmStreamable()) {
-            return activeInstance != null && Minecraft.getInstance().getSoundManager().isActive(activeInstance);
+            return fadeGain > 0.0F && activeInstance != null
+                    && Minecraft.getInstance().getSoundManager().isActive(activeInstance);
         }
-        boolean producing = !pcmEof || sectorOffset < sectorBytes.length;
-        if (!sinkActive) return producing;
-        return SiegePcmSink.playing() && producing;
+        // The backend can still drain queued buffers after the decoder reaches EOF.
+        // This is observed source state, not a guarantee that speakers are audible.
+        return sinkActive && pcmFixedGain > 0 && SiegePcmSink.playing();
     }
 
     public static boolean currentIsPersonal() { return activeSource != null && activeSource.pcmStreamable(); }
 
     public static long currentDurationMs() {
-        if (activeSource != null) return activeSource.durationMs();
-        List<Entry> audible = audibleEntries();
-        return previous >= 0 && previous < audible.size() ? audible.get(previous).durationMs() : 0L;
+        return activeSource != null ? activeSource.durationMs() : 0L;
     }
 
     public static long currentElapsedMs() {
         if (activeSource != null && activeSource.pcmStreamable()) {
-            long framesDone = Math.max(0L, pcmFrameCursor - pcmStartFrame) - pendingFrames();
-            return Math.round(Math.max(0L, framesDone) * 1000.0D / Math.max(1, activeSource.sourceRate()));
+            if (!sinkActive || !clockAnchored) return 0L;
+            synchronized (PCM_LOCK) {
+                long framesDone = Math.max(0L, pcmFrameCursor - pcmStartFrame) - pendingFrames();
+                int sourceRate = personalStream == null ? activeSource.sourceRate() : personalStream.rate();
+                return Math.round(Math.max(0L, framesDone) * 1000.0D / Math.max(1, sourceRate));
+            }
         }
         if (!clockAnchored || activeSource == null) return 0L;
         return Math.max(0L, Math.min(currentDurationMs(), nowMs() - playbackAnchorAt));
@@ -517,7 +653,7 @@ public final class SiegeMenuAudio {
     public static void stop() {
         hardStop();
         clockAnchored = false;
-        requestedNext = -1;
+        clearRequestedNext();
         announcementStartedAt = 0L;
     }
 
@@ -530,6 +666,12 @@ public final class SiegeMenuAudio {
         String signature = personalSignature();
         if (signature.equals(lastPersonalSignature)) return;
         lastPersonalSignature = signature;
+        // Queued slots came from the previous projection; never let a late
+        // transition play whatever now occupies an old index.
+        queue.clear();
+        clearRequestedNext();
+        clearPreview();
+        previousKey = beforePreviousKey = "";
         if (activeSource != null && activeSource.pcmStreamable() && !stillValid(activeSource)) {
             if (shouldPlay()) { hardStop(); startNext(true); }
         }
@@ -547,9 +689,14 @@ public final class SiegeMenuAudio {
     private static boolean stillValid(SiegeSoundTrackSource source) {
         if (!source.pcmStreamable()) return true;
         for (SiegePersonalTrack track : SiegePersonalMusic.readyTracks()) {
-            if (track.resolve(SiegePersonalPaths.musicDir()) != null
-                    && source.file() != null
-                    && source.file().getFileName().toString().equals(track.fileName())) return true;
+            // Two entries can refer to the same file. Removing the active
+            // identity must not make a different entry inherit its playback.
+            if (!("PERSONAL:" + track.id()).equals(activeEntryKey)) continue;
+            java.nio.file.Path resolved = track.resolve(SiegePersonalPaths.musicDir());
+            try {
+                if (resolved != null && source.file() != null
+                        && java.nio.file.Files.isSameFile(resolved, source.file())) return true;
+            } catch (java.io.IOException | SecurityException ignored) { /* File disappeared. */ }
         }
         return false;
     }
@@ -563,22 +710,25 @@ public final class SiegeMenuAudio {
         return out.toString();
     }
 
-    /** Drops a pinned index that no longer exists after a mode/library change. */
+    /** Derive the runtime slot from the durable key, without selecting a substitute. */
     public static void sanitizeSelection() {
         List<Entry> audible = audibleEntries();
+        // The pin's numeric slot is transient; requested transitions have their
+        // own stable key and must not be discarded just because this slot shrank.
         if (SiegeConfig.selectedTrack >= audible.size()) {
             SiegeConfig.selectedTrack = -1;
-            SiegeConfig.save();
         }
+        int index = uniqueIndex(audible, SiegeConfig.selectedTrackKey);
+        SiegeConfig.selectedTrack = index >= 0 ? index : -1;
     }
 
     private static int pinnedIndex(List<Entry> audible) {
-        return SiegeConfig.selectedTrack >= 0 && SiegeConfig.selectedTrack < audible.size()
-                ? SiegeConfig.selectedTrack : -1;
+        int index = uniqueIndex(audible, SiegeConfig.selectedTrackKey);
+        return index >= 0 ? index : -1;
     }
 
     private static synchronized void restartSelection() {
-        requestedNext = -1;
+        clearRequestedNext();
         if (!shouldPlay()) return;
         if (activeSource == null) startNext(true);
         else beginFadeOut(MANUAL_FADE_OUT_MS, false);
@@ -586,7 +736,20 @@ public final class SiegeMenuAudio {
 
     private static void enableAndTransition() {
         if (!SiegeConfig.music) { SiegeConfig.music = true; SiegeConfig.save(); }
-        restartSelection();
+        // Unlike changing mode, Previous/Restart already chose a target.
+        if (!shouldPlay()) return;
+        if (activeSource == null) startNext(true);
+        else beginFadeOut(MANUAL_FADE_OUT_MS, false);
+    }
+
+    private static void requestNext(List<Entry> audible, int slot) {
+        requestedNext = slot >= 0 && slot < audible.size() ? slot : -1;
+        requestedNextKey = requestedNext < 0 ? "" : audible.get(requestedNext).key();
+    }
+
+    private static void clearRequestedNext() {
+        requestedNext = -1;
+        requestedNextKey = "";
     }
 
     private static void startNext(boolean fadeIn) {
@@ -595,27 +758,49 @@ public final class SiegeMenuAudio {
         List<Entry> audible = audibleEntries();
         if (audible.isEmpty()) return;
         int next;
-        if (requestedNext >= 0 && requestedNext < audible.size()) {
-            next = requestedNext;
-            requestedNext = -1;
+        if (requestedNext >= 0) {
+            next = uniqueIndex(audible, requestedNextKey);
+            clearRequestedNext();
+            if (next < 0) { clearPreview(); return; }
         } else if (SiegeConfig.selectedTrack >= 0 && SiegeConfig.selectedTrack < audible.size()) {
             next = SiegeConfig.selectedTrack;
         } else {
-            if (queue.isEmpty()) refillQueue(audible.size());
-            if (queue.isEmpty()) return;
-            next = queue.remove(0);
+            if (queue.isEmpty()) refillQueue(audible);
+            next = -1;
+            while (next < 0 && !queue.isEmpty()) next = uniqueIndex(audible, queue.remove(0));
+            if (next < 0) return;
         }
-        if (previous != next) beforePrevious = previous;
-        previous = next;
-        playEntry(audible.get(next), fadeIn);
-        announce();
+        String nextKey = audible.get(next).key();
+        if (!nextKey.equals(previousKey)) {
+            beforePreviousKey = previousKey;
+        }
+        previousKey = nextKey;
+        if (playEntry(audible.get(next), fadeIn, false)) announce();
     }
 
-    private static void playEntry(Entry entry, boolean fadeIn) {
+    private static boolean playEntry(Entry entry, boolean fadeIn, boolean recovering) {
         hardStop();
-        activeSource = entry.personal()
-                ? new SiegePersonalTrackSource(SiegePersonalMusic.readyAt(entry.index()))
-                : new SiegeBundledTrackSource(entry.index());
+        if (entry.personal()) {
+            SiegePersonalTrack track = SiegePersonalMusic.readyAt(entry.index());
+            if (track == null || !track.id().equals(entry.identity())) {
+                // The projection changed between selection and opening. Never
+                // play whatever happened to move into the old numeric slot.
+                invalidatePersonalProjection();
+                return false;
+            }
+            SiegePersonalTrackSource source = new SiegePersonalTrackSource(track);
+            if (!source.pcmStreamable()) {
+                // The file disappeared after the ready-list snapshot. This is
+                // a personal PCM source, not a bundled SoundInstance source.
+                invalidatePersonalProjection();
+                SiegeFaults.record("AUD", "personal track is no longer available");
+                return false;
+            }
+            activeSource = source;
+        } else {
+            activeSource = new SiegeBundledTrackSource(entry.index());
+        }
+        activeEntryKey = entry.key();
         playStartedAt = nowMs();
         announcementStartedAt = 0L;
         naturalFadeOut = false;
@@ -626,31 +811,57 @@ public final class SiegeMenuAudio {
         fadeDurationMs = fadeIn ? FADE_IN_MS : 1L;
         clockAnchored = false;
         playbackAnchorAt = playStartedAt;
-        health.begin(playStartedAt);
+        if (!recovering) health.begin(playStartedAt);
         if (activeSource.pcmStreamable()) {
-            pcmStartFrame = 0L;
-            pcmFrameCursor = 0L;
-            pcmDurationMs = activeSource.durationMs();
-            pcmEof = false;
-            sectorBytes = new byte[0];
-            sectorOffset = 0;
-            openPersonalStream(0L);
-            // El PCM propio no puede viajar por un SoundInstance (el motor
-            // resuelve el stream por ruta de recurso), asi que se usa un canal
-            // OpenAL del propio juego. Si la libreria no esta enganchada (por
-            // ejemplo en las pruebas) se sigue bombeando PCM: la mezcla, los
-            // fundidos y el reloj son los mismos, solo falta el altavoz.
+            final long generation;
+            synchronized (PCM_LOCK) {
+                generation = ++pcmGeneration;
+                pcmStartFrame = 0L;
+                pcmFrameCursor = 0L;
+                pcmDurationMs = activeSource.durationMs();
+                pcmEof = false;
+                sectorBytes = new byte[0];
+                sectorOffset = 0;
+                openPersonalStream(0L);
+            }
+            if (personalStream == null) {
+                // The file can vanish or become unreadable after it was listed.
+                hardStop();
+                invalidatePersonalProjection();
+                SiegeFaults.record("AUD", "unable to open personal track");
+                return false;
+            }
+            // Publish gain before the audio executor can pull the first buffer.
+            applyLiveVolume();
+            // El PCM propio necesita un canal OpenAL del juego; sin ese canal
+            // no se debe anunciar reproducción ni avanzar un reloj ficticio.
             sinkActive = SiegePcmSink.start(new SiegePcmSink.AudioStreamSource() {
                 @Override public byte[] readSector(int size) {
-                    return nextSector(size);
+                    return nextSector(size, generation);
                 }
             });
-            clockAnchored = true;
+            clockAnchored = sinkActive && SiegePcmSink.playing();
+            if (!sinkActive) {
+                // Retain the identity for bounded backend recovery, but never
+                // announce a track that could not acquire an output channel.
+                SiegeFaults.record("AUD", "personal audio output unavailable");
+                return false;
+            }
         } else {
             SoundManager manager = Minecraft.getInstance().getSoundManager();
             manager.play(activeInstance = activeSource.createInstance(0.0F));
         }
         applyLiveVolume();
+        return true;
+    }
+
+    private static void invalidatePersonalProjection() {
+        SiegePersonalMusic.invalidateReadyTracks();
+        audibleCache = null;
+        queue.clear();
+        clearRequestedNext();
+        clearPreview();
+        previousKey = beforePreviousKey = "";
     }
 
     private static void announce() {
@@ -667,14 +878,19 @@ public final class SiegeMenuAudio {
             try { Minecraft.getInstance().getSoundManager().stop(activeInstance); } catch (RuntimeException ignored) { SiegeFaults.record("AUD", ignored); }
         }
         activeInstance = null;
-        if (personalStream != null) {
-            personalStream.close();
-            personalStream = null;
+        synchronized (PCM_LOCK) {
+            // An older handle may still have an enqueued read after a track switch.
+            ++pcmGeneration;
+            if (personalStream != null) {
+                personalStream.close();
+                personalStream = null;
+            }
+            sectorBytes = new byte[0];
+            sectorOffset = 0;
+            pcmEof = false;
         }
-        sectorBytes = new byte[0];
-        sectorOffset = 0;
-        pcmEof = false;
         activeSource = null;
+        activeEntryKey = "";
         fadeGain = 0.0F;
         fadeFromGain = 0.0F;
         fadeState = FadeState.NONE;
@@ -697,13 +913,16 @@ public final class SiegeMenuAudio {
 
     private static int pendingFrames() {
         if (personalStream == null) return 0;
-        int bytesPerFrame = Math.max(1, personalStream.channels() * 2);
-        return Math.max(0, (sectorBytes.length - sectorOffset) / bytesPerFrame);
+        // sectorBytes is always resampled stereo PCM16, even for a mono or
+        // non-44.1 kHz source. Convert queued output frames back to source frames.
+        int bytesPerOutputFrame = SiegePcmMixer.CHANNELS * 2;
+        int pendingOutput = Math.max(0, (sectorBytes.length - sectorOffset) / bytesPerOutputFrame);
+        return (int)Math.ceil(pendingOutput * (double)personalStream.rate() / SiegePcmMixer.SAMPLE_RATE);
     }
 
     /**
-     * Keeps roughly one sector of PCM queued. Each call decodes at most
-     * {@link #SECTOR_MS} of audio, so playback never blocks a frame.
+     * Keeps roughly one decoded sector ready. Each call decodes at most
+     * {@link #SECTOR_MS} of audio; file I/O may still delay the calling thread.
      */
     private static void pumpPcm() {
         synchronized (PCM_LOCK) {
@@ -712,15 +931,10 @@ public final class SiegeMenuAudio {
     }
 
     private static void pumpPcmLocked() {
-        if (personalStream == null) {
-            if (pcmEof) {
-                if (fadeState != FadeState.OUT) beginFadeOut(1_500L, false);
-            }
-            return;
-        }
-        long now = System.nanoTime();
-        if (sectorOffset < sectorBytes.length && now - lastPumpNanos < 4_000_000L) return;
-        lastPumpNanos = now;
+        if (personalStream == null) return;
+        // A client tick may arrive before the audio channel consumed this
+        // sector. Never overwrite its unread frames, regardless of tick timing.
+        if (sectorOffset < sectorBytes.length) return;
         int rate = Math.max(8_000, personalStream.rate());
         int channels = Math.max(1, personalStream.channels());
         int frames = Math.max(1, rate * SECTOR_MS / 1000);
@@ -728,17 +942,26 @@ public final class SiegeMenuAudio {
             float[] decoded = personalStream.readFrames(frames);
             if (decoded.length == 0) {
                 pcmEof = true;
-                if (fadeState != FadeState.OUT) beginFadeOut(1_500L, false);
                 return;
             }
-            float[] resampled = SiegePcmMixer.resample(decoded, channels, rate, SiegePcmMixer.SAMPLE_RATE);
+            // OpenAL's custom SIEGE stream is always stereo. Mono WAVs are
+            // duplicated to dual-mono before resampling; writing mono samples
+            // into this stream interleaved L/R at half the frame rate.
+            float[] stereo = SiegePcmMixer.toStereo(decoded, channels);
+            if (stereo.length == 0) throw new java.io.IOException("Unsupported channel layout");
+            float[] resampled = SiegePcmMixer.resample(stereo, SiegePcmMixer.CHANNELS,
+                    rate, SiegePcmMixer.SAMPLE_RATE);
             sectorBytes = SiegePcmMixer.toPcm16(resampled);
             sectorOffset = 0;
             sectorFrame = pcmFrameCursor;
             pcmFrameCursor += decoded.length / channels;
         } catch (Exception error) {
+            // Decoding errors otherwise look exactly like a normal end of file.
+            // Log once: stop retrying this stream until it is opened again.
+            SiegeFaults.record("PCM", error);
+            personalStream.close();
+            personalStream = null;
             pcmEof = true;
-            if (fadeState != FadeState.OUT) beginFadeOut(1_500L, false);
         }
     }
 
@@ -746,24 +969,38 @@ public final class SiegeMenuAudio {
      * Sector para el canal OpenAL: mezcla el proximo tramo con el volumen y los
      * fundidos ya aplicados. Devuelve {@code null} cuando la cancion termino.
      */
-    static synchronized byte[] nextSector(int size) {
-        if (activeSource == null || !activeSource.pcmStreamable()) return null;
-        byte[] sector = new byte[Math.max(4, size - (size % 4))];
-        int written = fillPcm(sector);
+    static byte[] nextSector(int size) {
+        synchronized (PCM_LOCK) { return nextSectorLocked(size, pcmGeneration); }
+    }
+
+    private static byte[] nextSector(int size, long generation) {
+        synchronized (PCM_LOCK) { return nextSectorLocked(size, generation); }
+    }
+
+    private static byte[] nextSectorLocked(int size, long generation) {
+        if (generation != pcmGeneration || activeSource == null || !activeSource.pcmStreamable()) return null;
+        // Minecraft asks for one second per buffer and initially queues four.
+        // Supply short complete frames instead, limiting queued latency and
+        // preventing several seconds from being mixed at the initial fade gain.
+        int limit = SiegePcmMixer.SAMPLE_RATE * SiegePcmMixer.CHANNELS * 2 * SECTOR_MS / 1000;
+        int requested = Math.min(size, limit);
+        byte[] sector = new byte[Math.max(4, requested - (requested % 4))];
+        int written = fillPcmLocked(sector, pcmFixedGain);
         if (written <= 0) return null;
         return written == sector.length ? sector : java.util.Arrays.copyOf(sector, written);
     }
 
-    /** Pulled by the audio device thread; must stay allocation-free and fast. */
+    /** Fill a caller-provided buffer; sector decoding may allocate and perform file I/O. */
     public static int fillPcm(byte[] out) {
         if (activeSource == null || !activeSource.pcmStreamable()) return 0;
         synchronized (PCM_LOCK) {
-            return fillPcmLocked(out);
+            // This public synchronous path may be called immediately after a
+            // setting change, before the next client tick publishes audio gain.
+            return fillPcmLocked(out, fixedGain());
         }
     }
 
-    private static int fillPcmLocked(byte[] out) {
-        int gainFixed = fixedGain();
+    private static int fillPcmLocked(byte[] out, int gainFixed) {
         int written = 0;
         while (written + 1 < out.length) {
             if (sectorOffset >= sectorBytes.length) {
@@ -788,10 +1025,9 @@ public final class SiegeMenuAudio {
     }
 
     private static int fixedGain() {
-        float configured = SiegeConfig.clampVolume(SiegeConfig.musicVolume) / 100.0F;
-        float gain = configured * Math.max(0.0F, Math.min(1.0F, fadeGain)) * PCM_GAIN;
-        if (!Float.isFinite(gain)) gain = 0.0F;
-        return Math.max(0, Math.min(4096, Math.round(gain * 4096.0F)));
+        float gain = SiegeConfig.clampVolume(SiegeConfig.musicVolume) / 100.0F
+                * Math.max(0.0F, Math.min(1.0F, fadeGain)) * PCM_GAIN;
+        return Float.isFinite(gain) ? Math.max(0, Math.min(4096, Math.round(gain * 4096.0F))) : 0;
     }
 
     private static void beginFadeOut(long duration, boolean natural) {
@@ -809,15 +1045,18 @@ public final class SiegeMenuAudio {
         float configured = SiegeConfig.clampVolume(SiegeConfig.musicVolume) / 100.0F;
         float gain = configured * Math.max(0.0F, Math.min(1.0F, fadeGain));
         if (activeInstance instanceof SiegeTrackSound sound) sound.setGain(gain);
+        float mixed = gain * PCM_GAIN;
+        pcmFixedGain = Float.isFinite(mixed) ? Math.max(0, Math.min(4096, Math.round(mixed * 4096.0F))) : 0;
         // The PCM path applies gain inside fillPcm() so volume changes and fades
-        // stay sample-accurate instead of stepping once per client tick.
+        // take effect on newly mixed sectors (already queued buffers are unchanged).
     }
 
-    private static void refillQueue(int size) {
+    private static void refillQueue(List<Entry> audible) {
         queue.clear();
-        for (int i = 0; i < size; i++) queue.add(i);
+        for (Entry entry : audible)
+            if (uniqueIndex(audible, entry.key()) >= 0) queue.add(entry.key());
         Collections.shuffle(queue);
-        if (queue.size() > 1 && queue.get(0) == previous) Collections.swap(queue, 0, 1);
+        if (queue.size() > 1 && queue.get(0).equals(previousKey)) Collections.swap(queue, 0, 1);
     }
 
     private static boolean shouldPlay() {
@@ -835,7 +1074,7 @@ public final class SiegeMenuAudio {
 
     private static boolean backendPlaying() {
         if (activeSource == null) return false;
-        if (activeSource.pcmStreamable()) return !pcmEof || sectorBytes.length > 0;
+        if (activeSource.pcmStreamable()) return sinkActive && SiegePcmSink.playing();
         return activeInstance != null && Minecraft.getInstance().getSoundManager().isActive(activeInstance);
     }
 

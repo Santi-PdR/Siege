@@ -116,8 +116,8 @@ public class SiegeButton extends Button {
         }
 
         boolean pressed = pressAmount > 0.03F;
-        int idleBody = selected ? 0xF02F2528 : blend(0xF01B1B1D, 0xFA302A2C, hoverAmount);
-        int body = !active ? 0xE0151516 : blend(idleBody, 0xFF221D20, pressAmount);
+        int idleBody = selected ? 0xF022343A : blend(0xF01A2226, 0xFA293A40, hoverAmount);
+        int body = !active ? 0xE0151A1D : blend(idleBody, 0xFF1B2B30, pressAmount);
         int edge = !active ? 0xFF41464C : focused ? SiegeTheme.FOCUS
                 : selected || fullHoverFrame && hot ? accent : hot ? accent : 0xFF4C555E;
 
@@ -166,17 +166,6 @@ public class SiegeButton extends Button {
         if (selected && badge.isEmpty() && w > 40 && h >= 13)
             SiegeTheme.icon(g, x + w - 13, y + (h - 9) / 2, "check", active ? accent : SiegeTheme.MUTED);
 
-        // La pista de tecla vive en el borde superior derecho, fuera del texto:
-        // si no entra, no se dibuja en vez de pisar la etiqueta.
-        if (!shortcut.isEmpty() && h >= 13 && w > 44) {
-            String hint = fit(font, shortcut, Math.max(8, w / 3));
-            int hx = x + w - 6 - font.width(hint);
-            if (hx > x + 10) {
-                g.fill(hx - 3, y + 2, hx + font.width(hint) + 2, y + 3 + font.lineHeight, 0x8C0C0F12);
-                g.drawString(font, hint, hx, y + 3, hot ? SiegeTheme.FOCUS : 0xFF7E878E, false);
-            }
-        }
-
         if (focused) SiegeTheme.focusCorners(g, x, y, w, h, SiegeTheme.FOCUS);
         else if (fullHoverFrame && hot) SiegeTheme.focusCorners(g, x, y, w, h, edge);
 
@@ -214,6 +203,18 @@ public class SiegeButton extends Button {
             SiegeTheme.icon(g, x + 11, y + Math.max(0, (h - 9) / 2) + pressOffset, icon,
                     !active ? 0xFF777174 : hot ? blend(accent, 0xFFFFFFFF, 0.18F) : accent);
         g.drawString(font, text, x + left, textY + pressOffset, textColor, false);
+
+        // Hints share the right edge with state badges and the selection mark.
+        // Omit them when there is no genuinely clear space, rather than obscuring
+        // the label or drawing over a status indicator on compact controls.
+        if (!shortcut.isEmpty() && h >= 13 && w > 44 && badgeWidth == 0 && !selected) {
+            String hint = fit(font, shortcut, Math.max(8, w / 3));
+            int hx = x + w - 6 - font.width(hint);
+            if (!hint.isEmpty() && hx - 3 >= x + left + font.width(text) + pressOffset + 3) {
+                g.fill(hx - 3, y + 2, hx + font.width(hint) + 2, y + 3 + font.lineHeight, 0x8C0C0F12);
+                g.drawString(font, hint, hx, y + 3, hot ? SiegeTheme.FOCUS : 0xFF9AA4AC, false);
+            }
+        }
     }
 
     private void renderMainMenuWidget(GuiGraphics g, Font font, int x, int y, int w, int h,
@@ -279,6 +280,16 @@ public class SiegeButton extends Button {
         g.drawString(font, text, 1, 1, 0xB0303030, false);
         g.drawString(font, text, 0, 0, textColor, false);
         g.pose().popPose();
+
+        if (!shortcut.isEmpty() && h >= 13 && w > 44) {
+            String hint = fit(font, shortcut, Math.max(8, w / 3));
+            int hx = x + w - 7 - font.width(hint);
+            int labelRight = textX + pressOffset + Math.round(font.width(text) * labelScale);
+            if (!hint.isEmpty() && hx - 3 >= labelRight + 4) {
+                g.fill(hx - 3, y + 2, hx + font.width(hint) + 2, y + 3 + font.lineHeight, 0xA010171A);
+                g.drawString(font, hint, hx, y + 3, hot ? SiegeTheme.FOCUS : 0xFFB1BFC3, false);
+            }
+        }
     }
 
     @Override

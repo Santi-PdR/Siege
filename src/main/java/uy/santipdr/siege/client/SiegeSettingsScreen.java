@@ -29,10 +29,21 @@ public final class SiegeSettingsScreen extends Screen {
     private int scrollThumbTop, scrollThumbHeight;
     private boolean compact, draggingScrollbar;
     private SiegeButton shuffleButton;
+    private SiegeButton sourceModeButton;
+    private boolean restoreSourceModeFocus;
     private SiegeButton copyPasteOpenKeyButton;
     private boolean captureCopyPasteOpenKey;
     /** Aviso corto en el pie, solo cuando hay algo que decir. */
     private String notice = "";
+    private long noticeUntil;
+    private boolean noticeIsError;
+    private boolean closeAfterSaveWarning;
+
+    private void setNotice(String text, boolean error) {
+        notice = text;
+        noticeIsError = error;
+        noticeUntil = System.currentTimeMillis() + 5_000L;
+    }
 
     public SiegeSettingsScreen(Screen parent) { this(parent, Section.VISUALS); }
 
@@ -69,6 +80,10 @@ public final class SiegeSettingsScreen extends Screen {
         buildSectionControls();
         scrollOffset = SiegeUiLayout.clampScroll(SECTION_SCROLL.getOrDefault(section, 0), scrollMax);
         layoutControls();
+        if (restoreSourceModeFocus && sourceModeButton != null && sourceModeButton.visible) {
+            setFocused(sourceModeButton);
+        }
+        restoreSourceModeFocus = false;
     }
 
     private void initCompactNavigation() {
@@ -201,9 +216,16 @@ public final class SiegeSettingsScreen extends Screen {
                     SiegeMenuAudio.cycleMode();
                     String updated = sourceModeText();
                     b.setMessage(Component.literal(updated));
-                    if (b instanceof SiegeButton siegeButton) siegeButton.withFaceLabel(updated);
+                    if (b instanceof SiegeButton button) button.withFaceLabel(updated);
+                    b.setTooltip(Tooltip.create(Component.literal(help(updated))));
+                    restoreSourceModeFocus = getFocused() == b;
+                    // Rebuild the projected track list; slot numbers depend on
+                    // the source filter and an old row must never select a new song.
+                    SECTION_SCROLL.put(section, scrollOffset);
                     SiegeUiSounds.selection();
+                    rebuildWidgets();
                 }, SiegeTheme.CYAN).withIcon("music").withFaceLabel(sourceModeText());
+                sourceModeButton = sourceMode;
                 sourceMode.setTooltip(Tooltip.create(Component.literal(help(sourceModeText()))));
                 add(sourceMode, y); y += h + gap;
                 SiegeButton personal = new SiegeButton(0, 0, contentWidth, h,
@@ -242,7 +264,8 @@ public final class SiegeSettingsScreen extends Screen {
                 // are managed in "MIS MÚSICAS"; a player with 64 of them must not turn
                 // this tab into an endless scroll.
                 List<String> tracks = SiegeMusic.trackNames();
-                int inlineTracks = Math.min(tracks.size(), SiegeMusic.bundledCount());
+                int inlineTracks = SiegeConfig.musicSource == SiegeConfig.MusicSource.PERSONAL_ONLY
+                        ? 0 : Math.min(tracks.size(), SiegeMusic.bundledCount());
                 for (int i = 0; i < inlineTracks; i++) {
                     int index = i;
                     SiegeButton track = new SiegeButton(0, 0, contentWidth, h, Component.literal((i + 1) + "  " + tracks.get(i)),
@@ -319,7 +342,6 @@ public final class SiegeSettingsScreen extends Screen {
                 add(copyPasteOpenKeyButton, y); y += h + gap;
             }
             case SYSTEM -> {
-                // Diagnóstico conserva las acciones de recuperación; ya no hay perfiles.
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("DIAGNÓSTICO Y RECUPERACIÓN", "DIAGNOSTICS & RECOVERY")),
                         b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeDiagnosticsScreen(this)); }, SiegeRuntimeStatus.healthAccent()).withIcon("overview"), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("AJUSTES NATIVOS DE MINECRAFT", "MINECRAFT OPTIONS")),
@@ -394,14 +416,22 @@ public final class SiegeSettingsScreen extends Screen {
     private void confirmReset() {
         minecraft.setScreen(new ConfirmScreen(confirmed -> {
             if (confirmed) {
-                // El texto de la confirmacion dice que las preferencias se
-                // restauran; ahora tambien dice donde quedo la copia, para que
-                // deshacer no dependa de acordarse de la carpeta.
                 SiegeConfig.resetDefaults();
-                SiegeUiSounds.confirm();
-                notice = label("Restablecido. Copia anterior: " + SiegeConfig.lastBackupName(),
-                        "Reset. Previous copy: " + SiegeConfig.lastBackupName());
-                minecraft.setScreen(new SiegeSettingsScreen(parent, Section.VISUALS));
+                boolean saved = SiegeConfig.lastSaveSucceeded;
+                SiegeSettingsScreen next = new SiegeSettingsScreen(parent, saved ? Section.VISUALS : Section.SYSTEM);
+                if (saved) {
+                    SiegeCopyPasteKeys.applySavedBinding();
+                    SiegeMenuAudio.refreshVolume();
+                    String backup = SiegeConfig.lastBackupName();
+                    next.setNotice(backup.isBlank() ? label("Preferencias restablecidas.", "Preferences reset.")
+                            : label("Restablecido. Copia anterior: " + backup, "Reset. Previous copy: " + backup), false);
+                    SiegeUiSounds.confirm();
+                } else {
+                    next.setNotice(label("No se pudo completar el restablecimiento; revisa el archivo de ajustes.",
+                            "Reset could not be completed; check the settings file."), true);
+                    SiegeUiSounds.warning();
+                }
+                minecraft.setScreen(next);
             } else minecraft.setScreen(new SiegeSettingsScreen(parent, Section.SYSTEM));
         }, Component.literal(label("¿RESTABLECER SIEGE?", "RESET SIEGE?")),
                 Component.literal(label("Se restaurarán únicamente las preferencias del cliente SIEGE. Antes se guarda una copia fechada en la carpeta config.",
@@ -416,6 +446,8 @@ public final class SiegeSettingsScreen extends Screen {
             widget.setX(contentX + slot.relativeX());
             widget.setWidth(slot.width() <= 0 ? contentWidth : slot.width());
             widget.visible = y >= controlStart && y + widget.getHeight() <= viewportBottom;
+            // Hidden scrolled-out widgets must not retain keyboard activation.
+            if (!widget.visible && getFocused() == widget) setFocused(null);
         }
         refreshMusicStates();
     }
@@ -432,8 +464,11 @@ public final class SiegeSettingsScreen extends Screen {
     }
 
     private void refreshMusicStates() {
-        if (shuffleButton != null) shuffleButton.setSelected(SiegeConfig.selectedTrack < 0)
-                .withBadge(SiegeConfig.selectedTrack < 0 ? label("ACTIVO", "ACTIVE") : "");
+        // An unresolved or unavailable durable pin may play via fallback, but
+        // is not the same player choice as explicitly selecting shuffle.
+        boolean shuffleChosen = "".equals(SiegeConfig.selectedTrackKey);
+        if (shuffleButton != null) shuffleButton.setSelected(shuffleChosen)
+                .withBadge(shuffleChosen ? label("ACTIVO", "ACTIVE") : "");
         for (int i = 0; i < musicTracks.size(); i++) {
             SiegeButton track = musicTracks.get(i);
             boolean selected = SiegeConfig.selectedTrack == i;
@@ -459,11 +494,19 @@ public final class SiegeSettingsScreen extends Screen {
         }
         renderSectionIntro(g);
         renderScrollBar(g, mouseX, mouseY);
-        // El aviso del restablecimiento se muestra mientras siga siendo cierto:
-        // esta pantalla se acaba de abrir y ya no hay nada mas que avisar.
-        if (!notice.isEmpty()) {
-            g.drawString(font, fit(notice, contentWidth), contentX, viewportTop - 11, SiegeTheme.GREEN, false);
-            notice = "";
+        // A recent action's result must not be hidden by a persistent warning.
+        String selectionWarning = SiegeMenuAudio.selectionWarning(spanish());
+        if (closeAfterSaveWarning && !SiegeConfig.lastSaveSucceeded) {
+            g.drawString(font, fit(label("SIN GUARDAR · pulsa VOLVER otra vez para salir", "UNSAVED · press BACK again to leave"), contentWidth),
+                    contentX, viewportTop - 11, SiegeTheme.ORANGE, false);
+        } else if (!SiegeConfig.lastSaveSucceeded) {
+            g.drawString(font, fit(label("AJUSTES NO GUARDADOS · revisa el archivo", "SETTINGS NOT SAVED · check the file"), contentWidth),
+                    contentX, viewportTop - 11, SiegeTheme.ORANGE, false);
+        } else if (!notice.isEmpty() && System.currentTimeMillis() < noticeUntil) {
+            g.drawString(font, fit(notice, contentWidth), contentX, viewportTop - 11,
+                    noticeIsError ? SiegeTheme.ORANGE : SiegeTheme.GREEN, false);
+        } else if (!selectionWarning.isEmpty()) {
+            g.drawString(font, fit(selectionWarning, contentWidth), contentX, viewportTop - 11, SiegeTheme.ORANGE, false);
         }
 
         super.render(g, mouseX, mouseY, partialTick);
@@ -512,15 +555,15 @@ public final class SiegeSettingsScreen extends Screen {
         if (!captureCopyPasteOpenKey) return false;
         captureCopyPasteOpenKey = false;
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
-            notice = label("Captura cancelada.", "Key capture cancelled.");
+            setNotice(label("Captura cancelada.", "Key capture cancelled."), false);
         } else {
             int selectedKey = keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE ? 346 : keyCode;
             if (!SiegeCopyPasteKeys.applyOpenKey(selectedKey)) {
-                notice = label("Tecla no válida; se conserva la asignación anterior.",
-                        "Invalid key; the previous binding is unchanged.");
+                setNotice(label("No se pudo asignar o guardar la tecla; se conserva la anterior.",
+                        "The key could not be assigned or saved; the previous binding is unchanged."), true);
             } else {
                 SiegeUiSounds.confirm();
-                notice = label("Tecla de acceso actualizada.", "Access key updated.");
+                setNotice(label("Tecla de acceso actualizada.", "Access key updated."), false);
             }
         }
         if (copyPasteOpenKeyButton != null) copyPasteOpenKeyButton.setMessage(Component.literal(copyPasteOpenKeyLabel()));
@@ -532,45 +575,50 @@ public final class SiegeSettingsScreen extends Screen {
      *
      * La seccion puede medir dos pantallas y la rueda era la unica forma de
      * llegar al final; con el teclado se recorre igual que el resto de SIEGE.
-     * Las flechas quedan libres para los sliders y los campos que tengan foco.
+     * Arriba/abajo y J/K desplazan el contenido; izquierda/derecha siguen
+     * ajustando sliders enfocados y Tab conserva la navegacion entre controles.
      */
-        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (captureOpenKey(keyCode, modifiers)) return true;
 
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
-        // 5.70: arriba/abajo mueven de a un control. Antes solo respondian las
-        // teclas de pagina completa y en una lista de treinta ajustes cada salto
-        // se pasaba de largo.
-        int rowStep = compact ? 20 : 22;
-        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
-            int delta = (action == SiegeListKeys.Action.NEXT ? 1 : -1) * (rowStep + 6);
-            int before = scrollOffset;
-            scrollOffset = SiegeUiLayout.clampScroll(scrollOffset + delta, scrollMax);
-            if (scrollOffset != before) {
-                SECTION_SCROLL.put(section, scrollOffset);
-                layoutControls();
-                SiegeUiSounds.click();
-            }
-            return true;
-        }
         int controlH = compact ? 20 : 22;
-        int visibleRows = Math.max(1, (viewportBottom - controlStart) / Math.max(1, controlH + 6));
-        scrollOffset = SiegeListKeys.apply(scrollOffset, scrollMax, action, visibleRows) * Math.max(1, controlH + 6);
-        scrollOffset = SiegeUiLayout.clampScroll(scrollOffset, scrollMax);
-        SECTION_SCROLL.put(section, scrollOffset);
-        layoutControls();
-        SiegeUiSounds.click();
+        int rowStep = controlH + 6;
+        int visibleRows = Math.max(1, (viewportBottom - controlStart) / Math.max(1, rowStep));
+        SiegeSettingsScroll.Command command = switch (action) {
+            case PREVIOUS -> SiegeSettingsScroll.Command.PREVIOUS;
+            case NEXT -> SiegeSettingsScroll.Command.NEXT;
+            case PAGE_UP -> SiegeSettingsScroll.Command.PAGE_UP;
+            case PAGE_DOWN -> SiegeSettingsScroll.Command.PAGE_DOWN;
+            case FIRST -> SiegeSettingsScroll.Command.FIRST;
+            case LAST -> SiegeSettingsScroll.Command.LAST;
+            case NONE -> SiegeSettingsScroll.Command.NONE;
+        };
+        int before = scrollOffset;
+        scrollOffset = SiegeSettingsScroll.apply(scrollOffset, scrollMax, visibleRows, rowStep, command);
+        if (scrollOffset != before) {
+            SECTION_SCROLL.put(section, scrollOffset);
+            layoutControls();
+            SiegeUiSounds.click();
+        }
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double x, double y, double delta) {
-        if (delta != 0.0D && x >= contentX && x <= contentX + contentWidth && y >= viewportTop && y < viewportBottom) {
-            scrollOffset = SiegeUiLayout.clampScroll(scrollOffset - (int)Math.round(delta * 30), scrollMax);
-            SECTION_SCROLL.put(section, scrollOffset); layoutControls(); return true;
+        if (scrollMax > 0 && Double.isFinite(delta) && delta != 0.0D
+                && x >= contentX && x < contentX + contentWidth
+                && y >= controlStart && y < viewportBottom) {
+            int next = SiegeSettingsScroll.applyWheel(scrollOffset, scrollMax, delta, 30);
+            if (next != scrollOffset) {
+                scrollOffset = next;
+                SECTION_SCROLL.put(section, scrollOffset);
+                layoutControls();
+            }
+            return true;
         }
         return super.mouseScrolled(x, y, delta);
     }
@@ -594,7 +642,6 @@ public final class SiegeSettingsScreen extends Screen {
     public boolean mouseReleased(double x, double y, int button) {
         boolean handled = button == 0 && draggingScrollbar;
         if (button == 0) draggingScrollbar = false;
-        SiegeConfig.save();
         return super.mouseReleased(x, y, button) || handled;
     }
 
@@ -619,14 +666,14 @@ public final class SiegeSettingsScreen extends Screen {
                 "Tiempo que una escena permanece activa antes de pasar a la siguiente.",
                 "How long a scene remains active before rotating to the next one.");
         if (text.contains("FUNDIDO") || text.contains("CROSSFADE")) return label(
-                "Duración de la transición entre fondos. En 0 s el cambio es inmediato.",
-                "Duration of the transition between scenes. At 0 s the change is immediate.");
+                "Duración de la transición entre fondos. Movimiento reducido la suspende temporalmente; tu valor se conserva. En 0 s el cambio es inmediato.",
+                "Duration of the transition between scenes. Reduced Motion suspends it temporarily; your saved value is preserved. At 0 s the change is immediate.");
         if (text.contains("OSCURIDAD DEL FONDO") || text.contains("BACKGROUND DARKNESS")) return label(
                 "Ajusta la sombra sobre la escena completa para separar mejor el menú del fondo.",
                 "Adjusts the shade over the full scene to separate the menu from the background.");
         if (text.contains("SCAN") || text.contains("ESCANEO")) return label(
-                "Líneas discretas sobre el fondo; Rendimiento las desactiva.",
-                "Subtle lines over the background; Performance disables them.");
+                "Controla las líneas sobre el fondo; la intensidad a 0 % las desactiva.",
+                "Controls lines over the background; 0% intensity turns them off.");
         if (text.contains("EFECTOS TÁCTICOS") || text.contains("TACTICAL EFFECTS")) return label(
                 "Activa barridos y respuestas animadas del menú. Movimiento reducido los desactiva.",
                 "Enables menu sweeps and animated feedback. Reduced Motion disables them.");
@@ -775,9 +822,27 @@ public final class SiegeSettingsScreen extends Screen {
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
     @Override
-    public void removed() { SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); super.removed(); }
+    public void removed() {
+        captureCopyPasteOpenKey = false;
+        SECTION_SCROLL.put(section, scrollOffset);
+        SiegeConfig.save();
+        super.removed();
+    }
     @Override
-    public void onClose() { captureCopyPasteOpenKey = false; SECTION_SCROLL.put(section, scrollOffset); SiegeConfig.save(); SiegeUiSounds.back(); minecraft.setScreen(parent); }
+    public void onClose() {
+        captureCopyPasteOpenKey = false;
+        SECTION_SCROLL.put(section, scrollOffset);
+        SiegeConfig.save();
+        if (!SiegeConfig.lastSaveSucceeded && !closeAfterSaveWarning) {
+            closeAfterSaveWarning = true;
+            setNotice(label("No se guardó; vuelve a pulsar para salir sin guardar.",
+                    "Not saved; press Back again to leave without saving."), true);
+            SiegeUiSounds.warning();
+            return;
+        }
+        SiegeUiSounds.back();
+        minecraft.setScreen(parent);
+    }
     @Override public boolean isPauseScreen() { return false; }
 
     private interface Flag { boolean get(); }

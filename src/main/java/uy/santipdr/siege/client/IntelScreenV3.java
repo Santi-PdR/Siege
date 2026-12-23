@@ -234,6 +234,7 @@ public final class IntelScreenV3 extends Screen {
         inspectButton.setTooltip(Tooltip.create(Component.literal(label("Ver el documento completo con zoom", "View the complete document with zoom"))));
         addRenderableWidget(new SiegeButton(x + space - guideW, twoRows ? y + 22 : y, guideW, 18,
                 Component.literal(label("GUÍA", "GUIDE")), b -> {
+            rememberSelection();
             SiegeUiSounds.click(); minecraft.setScreen(new SiegeGuideScreen(this));
         }, SiegeTheme.GOLD).setCompactCenter(true)).setTooltip(Tooltip.create(Component.literal(label(
                 "Objetos, lore, dificultades, crónicas e inspiraciones", "Items, lore, difficulties, chronicles and inspirations"))));
@@ -296,8 +297,14 @@ public final class IntelScreenV3 extends Screen {
     }
 
     private void rebuildEntryNavigator() {
-        for (SiegeButton button : entryButtons) removeWidget(button);
-        for (SiegeButton button : navigationButtons) removeWidget(button);
+        for (SiegeButton button : entryButtons) {
+            if (getFocused() == button) setFocused(null);
+            removeWidget(button);
+        }
+        for (SiegeButton button : navigationButtons) {
+            if (getFocused() == button) setFocused(null);
+            removeWidget(button);
+        }
         entryButtons.clear();
         navigationButtons.clear();
         draggingScroll = false;
@@ -363,6 +370,7 @@ public final class IntelScreenV3 extends Screen {
             addRenderableWidget(button);
             y += 22;
         }
+        refreshEntrySelection();
     }
 
     private void selectEntry(int index) {
@@ -439,6 +447,7 @@ public final class IntelScreenV3 extends Screen {
 
     private void rememberSelection() {
         rememberedCategory = category;
+        rememberedQuery = query;
         List<IntelEntry> files = filtered();
         rememberedCode = files.isEmpty() ? null : files.get(Math.max(0, Math.min(selected, files.size() - 1))).code();
         if (rememberedCode != null) CATEGORY_SELECTIONS.put(category, rememberedCode);
@@ -446,7 +455,7 @@ public final class IntelScreenV3 extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (delta == 0) return false;
+        if (!Double.isFinite(delta) || delta == 0.0D) return false;
         int direction = delta < 0 ? 1 : -1;
         if (summaryMax > 0 && mouseX >= summaryX && mouseX < summaryRight && mouseY >= summaryTop && mouseY < summaryBottom) {
             summaryScroll = Math.max(0, Math.min(summaryMax, summaryScroll + direction * 2)); return true;
@@ -502,7 +511,7 @@ public final class IntelScreenV3 extends Screen {
         }
         // 5.70: sin esto, dentro de una ficha solo se podia cambiar de expediente
         // con las flechas horizontales, que ademas chocan con mover el texto.
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
             stepEntry(action == SiegeListKeys.Action.NEXT ? 1 : -1);
             return true;
@@ -976,6 +985,7 @@ public final class IntelScreenV3 extends Screen {
 
     @Override
     public void onClose() {
+        rememberSelection();
         SiegeUiSounds.back();
         minecraft.setScreen(parent);
     }

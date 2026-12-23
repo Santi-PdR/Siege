@@ -7,7 +7,6 @@ read = lambda name: (CLIENT / name).read_text(encoding="utf-8")
 
 media = read("SiegeMediaRoomScreen.java")
 copy = read("SiegeCopyPasteScreen.java")
-reel = read("SiegeEvidenceReelScreen.java")
 image = read("SiegeGuideImageScreen.java")
 archive = read("SiegeArchiveScreen.java")
 personal = read("SiegePersonalMusicScreen.java")
@@ -30,9 +29,8 @@ for marker in (
 assert "modeDescription(value)" in media
 assert "preset.title(true)" in media and "preset.title(false)" in media
 
-# Explicit page and return actions in CopyPasteMod, evidence and article images.
+# Explicit page and return actions in CopyPasteMod and article images.
 assert "back.setTooltip" in copy and "previousPage.setTooltip" in copy and "nextPage.setTooltip" in copy
-assert "back.setTooltip" in reel
 assert "back.setTooltip" in image
 assert "Ver la imagen anterior del artículo." in image
 assert "View the previous article image." in image
@@ -79,9 +77,10 @@ for source, markers in (
     for marker in markers:
         assert marker in source, marker
 
-# Lists stop at the last complete page, and the footer title follows that page.
-assert "int maxOffset = Math.max(0, total - visible);" in media
-assert "int start = Math.min(listOffset, maximum);" in media
+# Lists stop at the last complete page; keyboard selection stays visible and the footer follows the selected reference.
+assert "selectedReference = SiegeListKeys.apply(base, total - 1, action, visible);" in media
+assert "listOffset = SiegeListKeys.reveal(listOffset, selectedReference, visible);" in media
+assert "selectedReference >= 0 ? selectedReference : listOffset" in media
 assert "total - Math.max(1, Math.min(total, visibleReferences()))" in media
 assert media.count("int visible = visibleReferences();") == 3
 assert "contentH - 105" in media and "contentH - 72" in media and "contentH - 75" in media

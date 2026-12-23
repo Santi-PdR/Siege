@@ -19,17 +19,17 @@ public final class SiegeScreenChrome {
 
     /** Shared, low-opacity entrance transition for every custom SIEGE surface. */
     private static void renderEntrance(Screen screen, GuiGraphics g) {
-        if (screen == null || SiegeConfig.reducedMotion || !SiegeConfig.menuEffects) {
+        if (screen == null || SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes || !SiegeConfig.menuEffects) {
             ENTRANCE_STARTS.remove(screen);
             return;
         }
         long now = System.nanoTime();
         long start = ENTRANCE_STARTS.computeIfAbsent(screen, ignored -> now);
         float progress = Math.max(0.0F, Math.min(1.0F, (now - start) / (float)ENTRANCE_NS));
-        if (progress >= 1.0F) {
-            ENTRANCE_STARTS.remove(screen);
-            return;
-        }
+        // Keep the completed timestamp while this screen instance lives.
+        // Removing it here would make computeIfAbsent restart the transition on
+        // the next frame; weak keys still release closed screens naturally.
+        if (progress >= 1.0F) return;
         float eased = progress * progress * (3.0F - 2.0F * progress);
         int alpha = Math.round(ENTRANCE_ALPHA * (1.0F - eased));
         if (alpha > 0) g.fill(0, 0, screen.width, screen.height, (alpha << 24));
@@ -66,9 +66,12 @@ public final class SiegeScreenChrome {
         int usable = Math.max(1, width - reserved);
         int ink = SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK;
         int panel = SiegeConfig.highContrast ? 0xF708090B : 0xE70B0D10;
+        // A quiet document tab rather than a floating software toolbar. Keep
+        // all marks inside the header and preserve the full-contrast surface.
         g.fill(x, y, x + width, y + 18, panel);
         g.fill(x, y, x + Math.min(3, width), y + 18, accent);
-        g.fill(x + 7, y + 16, x + width - 5, y + 17, 0xFF30373C);
+        g.fill(x + 7, y + 16, x + width - 5, y + 17, 0xFF494441);
+        g.fill(x + 7, y + 16, x + Math.min(width - 5, 27), y + 17, accent);
         // Alcance a la izquierda del detalle: el titulo se recorta ahi y nunca
         // se dibuja debajo de el, tenga el largo que tenga.
         int leftRoom = usable;
@@ -76,7 +79,7 @@ public final class SiegeScreenChrome {
             // El detalle se recorta a la mitad del ancho disponible: si fuera
             // mas largo se comeria el titulo y volveriamos al texto encimado.
             String clipped = fit(right, Math.max(1, usable / 2));
-            int rightStart = x + 6 + usable - font.width(clipped);
+            int rightStart = x + usable - font.width(clipped);
             g.drawString(font, clipped, rightStart, y + 4, accent, false);
             leftRoom = Math.max(1, rightStart - 10 - (x + 9));
         }

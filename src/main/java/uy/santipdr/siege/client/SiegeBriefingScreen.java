@@ -32,8 +32,8 @@ public final class SiegeBriefingScreen extends Screen {
     private final Screen parent;
     private final List<SiegeButton> cards = new ArrayList<>();
     private int panelX, panelY, panelW, panelH;
-    private int startY, cardW, cardH, gap;
-    private int offset;
+    private int startY, cardW, cardH, gap, columns;
+    private int offset, focusedIndex;
     private boolean compact;
 
     public SiegeBriefingScreen(Screen parent) {
@@ -72,16 +72,16 @@ public final class SiegeBriefingScreen extends Screen {
         startY = panelY + (compact ? 58 : 66);
         gap = compact ? 4 : 6;
         cardH = compact ? 22 : 28;
-        int cols = compact && panelW < 410 ? 1 : 2;
-        cardW = Math.max(1, (panelW - 20 - gap * (cols - 1)) / cols);
+        columns = compact && panelW < 410 ? 1 : 2;
+        cardW = Math.max(1, (panelW - 20 - gap * (columns - 1)) / columns);
         int available = panelY + panelH - startY - 10;
         int visibleRows = Math.max(1, available / (cardH + gap));
-        int visibleCards = visibleRows * cols;
+        int visibleCards = visibleRows * columns;
 
         for (int i = 0; i < visibleCards; i++) {
             int slot = i;
-            int row = i / cols;
-            int col = i % cols;
+            int row = i / columns;
+            int col = i % columns;
             int x = panelX + 10 + col * (cardW + gap);
             int y = startY + row * (cardH + gap);
             SiegeButton button = new SiegeButton(x, y, cardW, cardH, Component.empty(),
@@ -91,6 +91,9 @@ public final class SiegeBriefingScreen extends Screen {
             button.active = false;
             cards.add(addRenderableWidget(button));
         }
+        List<SiegeKnowledgeData.Entry> entries = availableSteps();
+        focusedIndex = Math.max(0, Math.min(focusedIndex, entries.size() - 1));
+        revealFocused(entries);
         refresh();
     }
 
@@ -103,10 +106,25 @@ public final class SiegeBriefingScreen extends Screen {
         return out;
     }
 
+    private int maxOffset(List<SiegeKnowledgeData.Entry> entries) {
+        int rows = (entries.size() + columns - 1) / columns;
+        int visibleRows = Math.max(1, (cards.size() + columns - 1) / columns);
+        return Math.max(0, rows - visibleRows) * columns;
+    }
+
+    private void revealFocused(List<SiegeKnowledgeData.Entry> entries) {
+        int visibleRows = Math.max(1, (cards.size() + columns - 1) / columns);
+        int max = maxOffset(entries);
+        if (focusedIndex < offset) offset = (focusedIndex / columns) * columns;
+        else if (focusedIndex >= offset + cards.size())
+            offset = Math.max(0, (focusedIndex / columns - visibleRows + 1) * columns);
+        offset = Math.max(0, Math.min(max, (offset / columns) * columns));
+    }
+
     private void refresh() {
         List<SiegeKnowledgeData.Entry> entries = availableSteps();
-        int max = Math.max(0, entries.size() - cards.size());
-        offset = Math.max(0, Math.min(max, offset));
+        int max = maxOffset(entries);
+        offset = Math.max(0, Math.min(max, (offset / columns) * columns));
         for (int i = 0; i < cards.size(); i++) {
             SiegeButton button = cards.get(i);
             int index = offset + i;
@@ -116,8 +134,10 @@ public final class SiegeBriefingScreen extends Screen {
             if (!present) continue;
             SiegeKnowledgeData.Entry entry = entries.get(index);
             String number = String.format("%02d", index + 1);
-            button.setMessage(Component.literal(fit(number + " · " + entry.title(spanish()), Math.max(20, cardW - 28))));
-            button.setTooltip(Tooltip.create(Component.literal(entry.summary(spanish()))));
+            button.setMessage(Component.literal(number + " · " + entry.title(spanish())));
+            button.setSelected(index == focusedIndex);
+            button.setTooltip(Tooltip.create(Component.literal(entry.title(spanish()) + "\n\n"
+                    + entry.summary(spanish()))));
         }
     }
 
@@ -125,6 +145,7 @@ public final class SiegeBriefingScreen extends Screen {
         List<SiegeKnowledgeData.Entry> entries = availableSteps();
         int index = offset + slot;
         if (index < 0 || index >= entries.size()) return;
+        focusedIndex = index;
         SiegeUiSounds.confirm();
         minecraft.setScreen(new SiegeKnowledgeFileScreen(this, entries.get(index)));
     }
@@ -142,29 +163,60 @@ public final class SiegeBriefingScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
         List<SiegeKnowledgeData.Entry> entries = availableSteps();
         if (entries.isEmpty()) return true;
-        int max = Math.max(0, entries.size() - cards.size());
-        int step = compact && panelW < 410 ? 1 : 2;
-        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
-            offset = Math.max(0, Math.min(max, offset + (action == SiegeListKeys.Action.NEXT ? step : -step)));
-        } else {
-            offset = SiegeListKeys.apply(offset, max, action, Math.max(1, cards.size() / step) * step);
-        }
+        focusedIndex = SiegeListKeys.apply(focusedIndex, entries.size() - 1, action, Math.max(1, cards.size()));
+        revealFocused(entries);
         refresh();
+        int focusedSlot = focusedIndex - offset;
+        if (focusedSlot >= 0 && focusedSlot < cards.size()) setFocused(cards.get(focusedSlot));
         return true;
     }
 
     @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && mouseY >= startY) {
+            int stride = cardH + gap;
+            int row = (int)((mouseY - startY) / stride);
+            int within = (int)((mouseY - startY) % stride);
+            int col = (int)((mouseX - (panelX + 10)) / (cardW + gap));
+            if (within < cardH && col >= 0 && col < columns) {
+                int slot = row * columns + col;
+                int index = offset + slot;
+                int cardX = panelX + 10 + col * (cardW + gap);
+                if (slot < cards.size() && index < availableSteps().size()
+                        && mouseX >= cardX && mouseX < cardX + cardW) {
+                    focusedIndex = index;
+                    refresh();
+                    int cardSlot = slot;
+                    if (cardSlot >= 0 && cardSlot < cards.size()) setFocused(cards.get(cardSlot));
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (mouseY >= startY && mouseY <= panelY + panelH) {
-            List<SiegeKnowledgeData.Entry> entries = availableSteps();
-            int max = Math.max(0, entries.size() - cards.size());
-            int step = compact && panelW < 410 ? 1 : 2;
-            offset = Math.max(0, Math.min(max, offset - (int)Math.signum(delta) * step));
-            refresh();
+        int rows = (cards.size() + columns - 1) / columns;
+        int listBottom = Math.min(panelY + panelH - 10, startY + rows * (cardH + gap) - gap);
+        List<SiegeKnowledgeData.Entry> entries = availableSteps();
+        int max = maxOffset(entries);
+        if (Double.isFinite(delta) && delta != 0.0D && max > 0
+                && mouseX >= panelX + 10 && mouseX < panelX + panelW - 10
+                && mouseY >= startY && mouseY < listBottom) {
+            int nextOffset = Math.max(0, Math.min(max, offset - (int)Math.signum(delta) * columns));
+            if (nextOffset != offset) {
+                // Cards are recycled; retain unrelated button focus and never
+                // let an old focused card activate a different step.
+                if (cards.contains(getFocused())) setFocused(null);
+                offset = nextOffset;
+                focusedIndex = Math.max(offset, Math.min(Math.min(entries.size() - 1,
+                        offset + cards.size() - 1), focusedIndex));
+                refresh();
+            }
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, delta);
@@ -199,7 +251,7 @@ public final class SiegeBriefingScreen extends Screen {
 
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
 
-    @Override public void onClose() { minecraft.setScreen(parent); }
+    @Override public void onClose() { SiegeUiSounds.back(); minecraft.setScreen(parent); }
 
     /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
     private boolean spanish() { return SiegeUiText.spanish(); }

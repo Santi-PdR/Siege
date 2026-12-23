@@ -55,12 +55,12 @@ public final class SiegeKnowledgeFileScreen extends Screen {
                 "Return to the previous index; reading position is kept while the library stays open."))));
 
         if (hasNextStep()) {
-            SiegeButton nextStep = addRenderableWidget(new SiegeButton(contentX, panelY + panelH - 24, contentW, 19,
+            int footerY = panelY + panelH - 24;
+            SiegeButton nextStep = addRenderableWidget(new SiegeButton(contentX, footerY, contentW, 19,
                     Component.literal(nextStepLabel()), b -> openNextStep(), SiegeTheme.CYAN)
                     .withIcon(nextStepIcon()).setCompactCenter(true));
-            nextStep.setTooltip(Tooltip.create(Component.literal(label(
-                    "Continúa con el tema relacionado; no cambia la partida.",
-                    "Continue to the related topic; this does not change the game."))));
+            nextStep.setTooltip(Tooltip.create(text("Continúa con el tema relacionado; no cambia la partida.",
+                    "Continue to the related topic; this does not change the game.")));
         }
     }
 
@@ -123,7 +123,6 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-
         // 1-9 saltan al parrafo numerado: una ficha de diez pantallas no se
         // recorre a flechazos cuando lo que se busca es el final del texto.
         int digit = keyCode - org.lwjgl.glfw.GLFW.GLFW_KEY_1;
@@ -131,9 +130,9 @@ public final class SiegeKnowledgeFileScreen extends Screen {
             offset = jumpToSection(digit);
             return true;
         }
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
-        int visibleLines = Math.max(1, contentH / (font.lineHeight + 2));
+        int visibleLines = visibleBodyLines();
         offset = SiegeListKeys.applyLines(offset, Math.max(0, lineCount() - visibleLines), action, visibleLines);
         return true;
     }
@@ -150,11 +149,15 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         if (entry == null) return;
         List<FormattedCharSequence> lines = new ArrayList<>();
         FormattedCharSequence blank = Component.empty().getVisualOrderText();
-        for (String paragraph : entry.body(spanish()).split("\\n\\n")) {
-            if (paragraph.isBlank()) { lines.add(blank); continue; }
-            sectionNames.add(paragraphTitle(paragraph));
-            sectionLines.add(lines.size() + 1);
+        String[] paragraphs = entry.body(spanish()).split("\\n\\n", -1);
+        for (int i = 0; i < paragraphs.length; i++) {
+            String paragraph = paragraphs[i];
+            if (!paragraph.isBlank()) {
+                sectionNames.add(paragraphTitle(paragraph));
+                sectionLines.add(lines.size() + 1);
+            }
             addParagraph(lines, paragraph, contentW - 16, blank);
+            if (i + 1 < paragraphs.length) lines.add(blank);
         }
     }
 
@@ -173,9 +176,15 @@ public final class SiegeKnowledgeFileScreen extends Screen {
 
     /** Linea a la que salta el parrafo {@code index}, dejando un renglon de contexto. */
     private int jumpToSection(int index) {
-        int visible = Math.max(1, contentH / (font.lineHeight + 2));
+        int visible = visibleBodyLines();
         int target = sectionLines.get(index) - 1;
         return Math.max(0, Math.min(Math.max(0, lineCount() - visible), target));
+    }
+
+    /** Match the top and bottom padding used by the text renderer. */
+    private int visibleBodyLines() {
+        int usable = contentH - 15;
+        return Math.max(1, 1 + Math.floorDiv(usable - font.lineHeight, font.lineHeight + 2));
     }
 
     /** Lineas del cuerpo con el mismo corte que el dibujo. */
@@ -188,9 +197,13 @@ public final class SiegeKnowledgeFileScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (mouseX >= contentX && mouseX < contentX + contentW
+        if (Double.isFinite(delta) && delta != 0.0D
+                && mouseX >= contentX && mouseX < contentX + contentW
                 && mouseY >= contentY && mouseY < contentY + contentH) {
-            offset = Math.max(0, offset - (int)Math.signum(delta) * 2);
+            int visibleLines = visibleBodyLines();
+            int maxOffset = Math.max(0, lineCount() - visibleLines);
+            int next = offset + (delta > 0.0D ? -2 : 2);
+            offset = Math.max(0, Math.min(maxOffset, next));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, delta);
@@ -248,7 +261,7 @@ public final class SiegeKnowledgeFileScreen extends Screen {
         FormattedCharSequence blank = Component.empty().getVisualOrderText();
         addParagraph(lines, entry.body(spanish()), contentW - 16, blank);
 
-        int visibleLines = Math.max(1, contentH / (font.lineHeight + 2));
+        int visibleLines = visibleBodyLines();
         int maxOffset = Math.max(0, lines.size() - visibleLines);
         offset = Math.max(0, Math.min(offset, maxOffset));
         int x = contentX + 8;

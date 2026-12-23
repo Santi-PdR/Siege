@@ -21,7 +21,7 @@ public final class SiegeBackgrounds {
 
     private static long crossfadeMs() {
         long requested = Math.max(0L, Math.min(10_000L, SiegeConfig.backgroundCrossfadeSeconds * 1_000L));
-        return Math.min(requested, sceneMs() / 2L);
+        return SiegeSceneSchedule.crossfadeDuration(requested, sceneMs(), SiegeConfig.reducedMotion);
     }
 
     // Slots are stable for the whole scene duration, but several callers ask per

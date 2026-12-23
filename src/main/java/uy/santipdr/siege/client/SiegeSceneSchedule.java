@@ -7,6 +7,13 @@ public final class SiegeSceneSchedule {
 
     private SiegeSceneSchedule() { }
 
+    /** Reduced Motion suppresses scene dissolves while preserving the player's
+     * saved duration choice for when the accessibility override is turned off. */
+    public static long crossfadeDuration(long requestedMs, long sceneDurationMs, boolean reducedMotion) {
+        if (reducedMotion || requestedMs <= 0L || sceneDurationMs <= 0L) return 0L;
+        return Math.min(requestedMs, sceneDurationMs / 2L);
+    }
+
     public static int index(long slot, boolean surprises) {
         int phase = (int)Math.floorMod(slot, 100L);
         int featured = SiegeSceneCatalog.featuredIndex();

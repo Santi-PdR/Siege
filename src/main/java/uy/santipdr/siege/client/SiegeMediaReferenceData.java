@@ -49,8 +49,8 @@ public final class SiegeMediaReferenceData {
                     "Aprobada para SIEGE 5.60. Pensada para combates especiales, personajes importantes y escenas de alta energía. Sólo se activa cuando el master preparado existe.",
                     "Approved for SIEGE 5.60. Intended for special combat, important characters and high-energy scenes. It activates only when the prepared master exists."),
             new Track("Arc - Enemy", Use.COMBAT,
-                    "Pista de Potoe dedicada a DVN. SIEGE la integra en la rotación del menú con su atribución incluida.",
-                    "Potoe track dedicated to DVN. SIEGE includes it in menu rotation with bundled attribution."),
+                    "Pista de Potoe dedicada a DVN. Entra en la rotación con su atribución cuando el master preparado está disponible.",
+                    "Potoe track dedicated to DVN. It joins the rotation with attribution when the prepared master is available."),
             new Track("Convenience Store", Use.LOBBY,
                     "Entrada tranquila antes del briefing o despliegue.",
                     "Calm entry before briefing or deployment."),
@@ -228,6 +228,29 @@ public final class SiegeMediaReferenceData {
                     "Dirección futura con bobinas, arcos eléctricos y humo para amenazas de Nusia como Zapper o Tempest.",
                     "Future direction with coils, electrical arcs and smoke for Nusia threats such as Zapper or Tempest.", false)
     );
+
+    /** Canonical SIEGE scene associated with an actionable tactical mood. */
+    public static String sceneIdForMood(String moodId) {
+        if (moodId == null) return "";
+        return switch (moodId) {
+            case "stronghold", "boss-alert" -> "stronghold_red_alert";
+            case "nucleus-signal" -> "nucleus_interference";
+            case "deployment", "intel" -> "night_operation";
+            case "last-stand" -> "last_stand";
+            case "industrial-war" -> "dummies_assault";
+            case "tesla-front" -> "tesla_breach";
+            default -> "";
+        };
+    }
+
+    /** Resolve only visual references that truly belong to the installed rotation. */
+    public static String sceneIdForVisual(Visual visual) {
+        if (visual == null || !visual.rotationReady()) return "";
+        String id = visual.id();
+        if (id.startsWith("official-gallery-")) return "dvn_official_" + id.substring("official-gallery-".length());
+        if (id.startsWith("siege-")) return id.substring("siege-".length()).replace('-', '_');
+        return "";
+    }
 
     public static List<Track> dvnTracks() { return DVN_TRACKS; }
     public static List<Mood> moods() { return MOODS; }

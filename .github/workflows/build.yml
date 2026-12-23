@@ -36,13 +36,6 @@ jobs:
         shell: bash
         run: |
           python3 -m pip install --disable-pip-version-check --quiet pillow
-          if test -f assets-source/third-justice/third_justice_full.mp4 && { ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; }; then
-            while IFS= read -r source_file; do
-              sudo mv "$source_file" "$source_file.disabled"
-            done < <(grep -rl 'dl\.google\.com/linux/chrome' /etc/apt/sources.list.d 2>/dev/null || true)
-            sudo apt-get update -o Acquire::Retries=3
-            sudo apt-get install -y --no-install-recommends ffmpeg
-          fi
           python3 scripts/prepare-backgrounds-hd.py
           python3 scripts/audit-backgrounds-530.py
 
@@ -56,6 +49,8 @@ jobs:
           java -cp build/layout-tests MultiplayerLayoutTest
           javac -d build/layout-tests src/main/java/uy/santipdr/siege/client/SiegeUiLayout.java src/main/java/uy/santipdr/siege/client/SiegeSettingsLayout.java tests/SettingsLayoutTest.java
           java -cp build/layout-tests SettingsLayoutTest
+          javac -d build/layout-tests src/main/java/uy/santipdr/siege/client/SiegeSettingsScroll.java tests/SettingsScrollRegressionTest.java
+          java -cp build/layout-tests SettingsScrollRegressionTest
           javac -d build/guide-tests src/main/java/uy/santipdr/siege/client/IntelSearch.java src/main/java/uy/santipdr/siege/client/SiegeGuideLayout.java src/main/java/uy/santipdr/siege/client/SiegeGuideData.java tests/GuideRegressionTest.java
           java -cp build/guide-tests GuideRegressionTest
           javac -d build/guide-media-tests src/main/java/uy/santipdr/siege/client/IntelSearch.java src/main/java/uy/santipdr/siege/client/SiegeGuideData.java src/main/java/uy/santipdr/siege/client/SiegeGuideSupplemental.java tests/GuideMediaRegressionTest.java
@@ -85,7 +80,7 @@ jobs:
           python3 tests/test_release_550.py
           python3 tests/test_release_560.py
           python3 tests/test_release_561.py
-          python3 tests/test_release_573.py
+          python3 tests/test_settings_scroll_contract.py
           python3 tests/test_ui_simplification.py
 
       - name: Check Java syntax of every source file
@@ -199,7 +194,7 @@ jobs:
           python3 tests/test_guide_bookmarks.py
           python3 tests/test_screen_quality.py
 
-      - name: Verify SIEGE 5.73 player-facing contracts
+      - name: Verify SIEGE 5.77 player-facing contracts
         shell: bash
         run: |
           # El marcador se verifica contra la version actual, no contra una
@@ -208,7 +203,7 @@ jobs:
           import re, pathlib
           gradle = pathlib.Path("build.gradle").read_text()
           version = re.search(r"^version = '([^']+)'", gradle, re.M).group(1)
-          assert version == "5.73.0", f"version inesperada: {version}"
+          assert version == "5.77.0", f"version inesperada: {version}"
           PY_VERSION
           grep -q 'class SiegeKnowledgeExpansion50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java
           grep -q 'class SiegeKnowledgeCorpus50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java
@@ -226,15 +221,15 @@ jobs:
           grep -q 'enum View { RACES, PROGRESSION, SYSTEMS, ITEMS }' src/main/java/uy/santipdr/siege/client/SiegeAtlasIndex.java
           grep -q 'new SiegeRaceVariantsScreen' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeFileScreen.java
           grep -q 'subhuman-rick-sanchez' src/main/java/uy/santipdr/siege/client/SiegeRaceVariantsScreen.java
-          grep -q 'class SiegeNavigationCleanupEvents' src/main/java/uy/santipdr/siege/client/SiegeNavigationCleanupEvents.java
+          test ! -e src/main/java/uy/santipdr/siege/client/SiegeNavigationCleanupEvents.java
           grep -q 'SimpleSoundInstance.forUI(event, 1.0F, volume)' src/main/java/uy/santipdr/siege/client/SiegeUiSounds.java
           for scene in dvn_official_01 dvn_official_02 dvn_official_03 dvn_official_04 dvn_official_05 dvn_official_06 nucleus_interference tesla_breach stronghold_red_alert; do
             grep -q "$scene" src/main/java/uy/santipdr/siege/client/SiegeSceneCatalog.java
           done
           grep -q 'enum Source { SIEGE_ARCHIVE, DVN_OFFICIAL, SIEGE_TREATMENT }' src/main/java/uy/santipdr/siege/client/SiegeSceneCatalog.java
           grep -q 'generate-siege-backgrounds-550.py' scripts/prepare-backgrounds-hd.py
-          grep -q 'SiegeThirdJusticeVideo' src/main/java/uy/santipdr/siege/client/SiegeEvidenceReelScreen.java
-          grep -q 'third_justice_full.mp4' scripts/prepare-third-justice-media.py
+          grep -q 'third_justice_tooltip.png' src/main/java/uy/santipdr/siege/client/SiegeGuideSupplemental.java
+          grep -q 'third_justice_field.png' src/main/java/uy/santipdr/siege/client/SiegeGuideSupplemental.java
           grep -q 'SiegeMod.ARC_ENEMY' src/main/java/uy/santipdr/siege/client/SiegeMusic.java
           grep -q 'SiegeMod.A_STRANGER_I_REMAIN' src/main/java/uy/santipdr/siege/client/SiegeMusic.java
           grep -q 'SiegeMod.RECEIVE_YOU_HYPERACTIVE' src/main/java/uy/santipdr/siege/client/SiegeMusic.java
@@ -300,6 +295,7 @@ jobs:
           fi
           bash scripts/prepare-music.sh
           python3 scripts/write-sounds-json.py
+          python3 tests/test_release_577.py
 
       - name: Verify every SIEGE audio file decodes cleanly
         shell: bash
@@ -359,11 +355,11 @@ jobs:
         shell: bash
         run: |
           version="$(sed -n "s/^version = '\([^']*\)'.*/\1/p" build.gradle | head -n 1)"
-          test "$version" = "5.73.0"
+          test "$version" = "5.77.0"
           python3 scripts/audit-built-jar.py "build/libs/siege-menu-${version}.jar"
 
       - uses: actions/upload-artifact@v7
         with:
           name: siege-menu-${{ github.sha }}
-          path: build/libs/siege-menu-5.73.0.jar
+          path: build/libs/siege-menu-5.77.0.jar
           if-no-files-found: error

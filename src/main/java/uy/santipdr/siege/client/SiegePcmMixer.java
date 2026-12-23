@@ -40,6 +40,19 @@ public final class SiegePcmMixer {
         return out;
     }
 
+    /** Converts mono to dual-mono for Minecraft's fixed stereo OpenAL stream. */
+    public static float[] toStereo(float[] input, int channels) {
+        if (input == null || input.length == 0 || (channels != 1 && channels != 2)
+                || input.length % channels != 0) return new float[0];
+        if (channels == 2) return input;
+        float[] stereo = new float[Math.multiplyExact(input.length, 2)];
+        for (int frame = 0; frame < input.length; frame++) {
+            stereo[frame * 2] = input[frame];
+            stereo[frame * 2 + 1] = input[frame];
+        }
+        return stereo;
+    }
+
     /**
      * Linear-interpolating resampler. Returns the input unchanged when no
      * conversion is needed, and never explodes on tiny/empty buffers.

@@ -35,7 +35,10 @@ public final class Siege250MenuEvents {
     private static SiegeOperationsIndex.Route routeFor(String simple) {
         return switch (simple) {
             case "SiegeBriefingScreen" -> SiegeOperationsIndex.Route.BRIEFING;
-            case "SiegeAtlasScreen", "SiegeKnowledgeFileScreen" -> SiegeOperationsIndex.Route.ATLAS;
+            // Detail pages have many possible parents; leave the originating
+            // route intact rather than claiming every article came from Atlas.
+            case "SiegeAtlasScreen" -> SiegeOperationsIndex.Route.ATLAS;
+            case "SiegeGuideScreen" -> SiegeOperationsIndex.Route.ARMORY;
             case "SiegeRaceAtlasScreen" -> SiegeOperationsIndex.Route.RACES;
             case "SiegeProgressionMapScreen" -> SiegeOperationsIndex.Route.PROGRESSION;
             case "SiegeThreatBoardScreen" -> SiegeOperationsIndex.Route.THREATS;

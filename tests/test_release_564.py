@@ -15,7 +15,7 @@ read = lambda p: (ROOT / p).read_text(encoding="utf-8")
 # The historical gate required a separate client-wiring abstraction and an
 # alternate key-help mapping. 5.73 intentionally keeps one direct, configurable
 # CopyPaste entry key and removes the redundant F1 help binding.
-if "version = '5.73.0'" in read("build.gradle"):
+if "version = '5.77.0'" in read("build.gradle"):
     client = ROOT / "src/main/java/uy/santipdr/siege/client"
     config = read("src/main/java/uy/santipdr/siege/client/SiegeConfig.java")
     settings = read("src/main/java/uy/santipdr/siege/client/SiegeSettingsScreen.java")
@@ -63,7 +63,7 @@ assert "public static final int DEFAULT_OPEN_KEY = 346;" in LIBRARY, "AltGr (Alt
 assert "public int setKey(int slot, int binding)" in LIBRARY, "una tecla por ranura"
 assert "public boolean setOpenKey(int binding)" in LIBRARY
 assert "public boolean normalize()" in LIBRARY, "las invariantes se recuperan al cargar"
-assert "public String encode()" in LIBRARY and "public void decode(String content)" in LIBRARY
+assert "public synchronized String encode()" in LIBRARY and "public synchronized void decode(String content)" in LIBRARY
 assert "URLEncoder.encode" in LIBRARY, "el texto del jugador no puede romper el formato"
 assert "public static boolean isValidBinding(int binding)" in LIBRARY
 assert "public static boolean isModifierKey(int keyCode)" in LIBRARY

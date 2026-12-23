@@ -58,6 +58,11 @@ public final class SiegeMusic {
 
     public static List<String> bundledNames() { return TRACKS.stream().map(TrackDef::name).toList(); }
 
+    /** Stable catalog identity; unlike the audible index it survives optional-track availability changes. */
+    public static String bundledIdentity(int index) {
+        return index < 0 || index >= TRACKS.size() ? "" : TRACKS.get(index).key();
+    }
+
     public static String bundledName(int index) {
         return index < 0 || index >= TRACKS.size() ? "--" : TRACKS.get(index).name();
     }
@@ -103,7 +108,10 @@ public final class SiegeMusic {
     /** Kept so existing call sites never fork the engine. */
     public static void ensurePlaying() { SiegeMenuAudio.ensurePlaying(); }
 
-    public static void tick() { SiegeMenuAudio.tick(); }
+    public static void tick() {
+        SiegePersonalMusic.tick();
+        SiegeMenuAudio.tick();
+    }
 
     // ------------------------------------------------- playback facade (5.63)
     // Every screen keeps talking to SiegeMusic; the engine itself lives in
@@ -129,12 +137,7 @@ public final class SiegeMusic {
         SiegeMenuAudio.selectAudible(index);
     }
     public static boolean selectTrackByName(String name) {
-        if (name == null) return false;
-        List<String> names = SiegeMenuAudio.audibleNames();
-        for (int i = 0; i < names.size(); i++) {
-            if (names.get(i).equalsIgnoreCase(name.trim())) { SiegeMenuAudio.selectAudible(i); return true; }
-        }
-        return false;
+        return SiegeMenuAudio.selectTrackByName(name);
     }
     public static void setVolumeLive(int percent) { SiegeMenuAudio.setVolumeLive(percent); }
     public static void refreshVolume() { SiegeMenuAudio.refreshVolume(); }

@@ -75,8 +75,13 @@ public final class SiegeTitleScreen extends Screen {
                     SiegeUiSounds.click();
                     openMenuAction(item.action());
                 }, item.accent()).setMainMenuStyle(true).setCompactCenter(true).withIcon(item.icon())
-                // El numero de la fila se ve en el boton: es la tecla que la abre.
-                .withShortcut(compact ? "" : SiegeMainMenu.rowNumber(item));
+                // Only actions actually activated by the row key display its hint.
+                .withShortcut(compact ? "" : SiegeMainMenu.shortcutFor(item));
+        if (item.action() == SiegeMainMenu.Action.RESUME) {
+            SiegeOperationsIndex.Route recent = SiegeRouteHistory.latest();
+            button.active = recent != null;
+            if (recent != null) button.setMessage(Component.literal(label("RETOMAR", "RESUME") + " · " + routeCode(recent)));
+        }
         button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
                 Component.literal(menuHint(item.action(), compact))));
         return button;
@@ -89,10 +94,75 @@ public final class SiegeTitleScreen extends Screen {
             case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
             case MINECRAFT_SETTINGS -> minecraft.setScreen(new net.minecraft.client.gui.screens.OptionsScreen(this, minecraft.options));
             case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
+            case RESUME -> resumeRecentRoute();
             case LIBRARY -> minecraft.setScreen(new SiegeGuideScreen(this));
+            case MEDIA -> minecraft.setScreen(new SiegeMediaRoomScreen(this));
             case COPYPE -> minecraft.setScreen(new SiegeCopyPasteScreen(this));
             case SETTINGS -> minecraft.setScreen(new SiegeSettingsScreen(this));
             case QUIT -> requestQuit();
+        }
+    }
+
+    private static String routeCode(SiegeOperationsIndex.Route route) {
+        return switch (route) {
+            case BRIEFING -> "BRF";
+            case ATLAS -> "ATL";
+            case KNOWLEDGE -> "ENC";
+            case RACES -> "RAC";
+            case PROGRESSION -> "PRG";
+            case THREATS -> "THR";
+            case MEDIA -> "MED";
+            case DEPLOYMENT -> "DEP";
+            case INTEL -> "INT";
+            case ARCHIVE, FIELD_MANUAL -> "FLD";
+            case ARMORY -> "ARM";
+            case COMMAND -> "CMD";
+            case DIAGNOSTICS -> "DIA";
+            case SETTINGS -> "CFG";
+            case BACKGROUNDS -> "BG";
+        };
+    }
+
+    private String routeTitle(SiegeOperationsIndex.Route route) {
+        return switch (route) {
+            case BRIEFING -> label("Briefing", "Briefing");
+            case ATLAS -> label("Atlas", "Atlas");
+            case KNOWLEDGE -> label("Enciclopedia", "Encyclopedia");
+            case RACES -> label("Razas", "Races");
+            case PROGRESSION -> label("Progresión", "Progression");
+            case THREATS -> label("Amenazas", "Threats");
+            case MEDIA -> label("Sala Multimedia", "Media Room");
+            case DEPLOYMENT -> label("Despliegue", "Deployment");
+            case INTEL -> "Intel";
+            case ARCHIVE, FIELD_MANUAL -> label("Manual de campo", "Field Manual");
+            case ARMORY -> label("Biblioteca", "Library");
+            case COMMAND -> label("Sistema", "System");
+            case DIAGNOSTICS -> label("Diagnóstico", "Diagnostics");
+            case SETTINGS -> label("Ajustes", "Settings");
+            case BACKGROUNDS -> label("Fondos", "Backgrounds");
+        };
+    }
+
+    private void resumeRecentRoute() {
+        SiegeOperationsIndex.Route route = SiegeRouteHistory.latest();
+        if (route == null) { SiegeUiSounds.back(); return; }
+        SiegeUiSounds.confirm();
+        switch (route) {
+            case BRIEFING -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideData.Category.BRIEFING));
+            case ATLAS -> minecraft.setScreen(new SiegeAtlasScreen(this));
+            case KNOWLEDGE -> minecraft.setScreen(new SiegeKnowledgeScreen(this));
+            case RACES -> minecraft.setScreen(new SiegeRaceAtlasScreen(this));
+            case PROGRESSION -> minecraft.setScreen(new SiegeProgressionMapScreen(this));
+            case THREATS -> minecraft.setScreen(new SiegeThreatBoardScreen(this));
+            case MEDIA -> minecraft.setScreen(new SiegeMediaRoomScreen(this));
+            case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
+            case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
+            case ARCHIVE, FIELD_MANUAL -> minecraft.setScreen(new SiegeArchiveScreen(this));
+            case ARMORY -> minecraft.setScreen(new SiegeGuideScreen(this));
+            case COMMAND -> minecraft.setScreen(new SiegeSystemScreen(this, SiegeSystemScreen.Area.ACTIONS));
+            case DIAGNOSTICS -> minecraft.setScreen(new SiegeDiagnosticsScreen(this));
+            case SETTINGS -> minecraft.setScreen(new SiegeSettingsScreen(this));
+            case BACKGROUNDS -> minecraft.setScreen(new SiegeSceneScreen(this));
         }
     }
 
@@ -123,8 +193,16 @@ public final class SiegeTitleScreen extends Screen {
                     "Minecraft settings.");
             case INTEL -> label("Dossiers de unidades, avanzados, tanques, jefes, élites y super-unidades.",
                     "Dossiers for units, advanced, tanks, bosses, elites and super-units.");
+            case RESUME -> {
+                SiegeOperationsIndex.Route recent = SiegeRouteHistory.latest();
+                yield recent == null ? label("Sin una sección reciente en esta sesión.", "No recent SIEGE section in this session.")
+                        : label("Retoma " + routeTitle(recent) + " · actividad de esta sesión, sin datos inventados.",
+                                "Resume " + routeTitle(recent) + " · this-session activity, no fabricated data.");
+            }
             case LIBRARY -> label("Entrada, archivo, dificultad, crónicas, inspiración y objetos.",
                     "Entry, archive, difficulty, chronicles, inspiration and items.");
+            case MEDIA -> label("Reproductor, biblioteca musical, ambientes y dirección de escenas.",
+                    "Player, personal music, moods and scene direction.");
             case COPYPE -> label("CopyPasteMod: textos guardados y atados a cualquier tecla.",
                     "CopyPasteMod: save text and bind it to any key.");
             case SETTINGS -> compact
@@ -624,7 +702,8 @@ public final class SiegeTitleScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (delta != 0.0D && previewX >= 0 && mouseX >= previewX && mouseX < previewX + previewW
+        if (Double.isFinite(delta) && delta != 0.0D && previewX >= 0
+                && mouseX >= previewX && mouseX < previewX + previewW
                 && mouseY >= previewY && mouseY < previewY + previewH) {
             stepIntelPreview(delta > 0.0D ? -1 : 1);
             return true;

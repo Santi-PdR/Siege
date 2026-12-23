@@ -19,8 +19,8 @@ public final class NavigationIdentityTest {
         expect("uy.santipdr.siege.client.IntelScreenV3", SiegeNavigationModel.Section.INTEL, "INT", "INTEL DOSSIERS");
         expect("uy.santipdr.siege.client.SiegeGuideScreen", SiegeNavigationModel.Section.REFERENCE, "REF", "REFERENCE LIBRARY");
         expect("uy.santipdr.siege.client.SiegeArchiveScreen", SiegeNavigationModel.Section.FIELD_MANUAL, "FLD", "FIELD MANUAL");
-        expect("uy.santipdr.siege.client.SiegeEvidenceReelScreen", SiegeNavigationModel.Section.MEDIA, "MED", "EVIDENCE");
         expect("uy.santipdr.siege.client.SiegeMediaRoomScreen", SiegeNavigationModel.Section.MEDIA, "MED", "MEDIA ROOM");
+        expect("uy.santipdr.siege.client.SiegePersonalMusicScreen", SiegeNavigationModel.Section.MEDIA, "MED", "MEDIA ROOM");
         expect("uy.santipdr.siege.client.SiegeSettingsScreen", SiegeNavigationModel.Section.SETTINGS, "CFG", "SETTINGS");
         // 5.67: el centro de comando es un bloque de Ajustes, no una ventana aparte.
         expect("uy.santipdr.siege.client.SiegeSystemScreen", SiegeNavigationModel.Section.SETTINGS, "CFG", "SETTINGS // SYSTEM");
@@ -51,6 +51,19 @@ public final class NavigationIdentityTest {
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.MINECRAFT_SETTINGS), "Native Minecraft settings entry missing");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.INTEL), "Intel entry missing");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.LIBRARY), "Library entry missing");
+        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.MEDIA), "Media Room should be reachable directly from home");
+        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.RESUME), "Session resume action missing from home");
+        check(SiegeMainMenu.rowCount() == 6 && SiegeMainMenu.rows().get(1).paired(),
+                "Media Room shares the library row without expanding the home menu vertically");
+        for (int row = 0; row < SiegeMainMenu.rows().size(); row++) {
+            var items = SiegeMainMenu.rows().get(row).items();
+            check(SiegeMainMenu.shortcutFor(items.get(0)).equals(Integer.toString(row + 1)),
+                    "Primary action must advertise its matching row key " + (row + 1));
+            for (int item = 1; item < items.size(); item++) {
+                check(SiegeMainMenu.shortcutFor(items.get(item)).isEmpty(),
+                        "Secondary action must not advertise a key that opens another destination");
+            }
+        }
         for (int width : new int[]{320, 480, 640, 960, 1280, 1920}) {
             for (boolean compact : new boolean[]{true, false}) {
                 SiegeMainMenu.Layout layout = SiegeMainMenu.layout(width, 240, 9, compact);

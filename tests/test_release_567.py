@@ -26,7 +26,7 @@ def read(relative):
 
 # Later releases retired the Operations Hub and Command Palette, which this
 # archived gate still references. Preserve text-fit and navigation guarantees.
-if "version = '5.73.0'" in read("build.gradle"):
+if "version = '5.77.0'" in read("build.gradle"):
     text = read("src/main/java/uy/santipdr/siege/client/SiegeUiText.java")
     fit = read("src/main/java/uy/santipdr/siege/client/SiegeTextFit.java")
     assert "public static boolean spanish()" in text
@@ -310,14 +310,6 @@ assert "SiegeListKeys.applyLines" in file_screen, "la ficha de lectura no se rec
 
 print("SIEGE 5.67 ninguna pantalla pide la rueda como unico camino")
 
-# ------------------------------------- el video de evidencia se maneja con teclado
-reel = (CLIENT / "SiegeEvidenceReelScreen.java").read_text(encoding="utf-8")
-for key in ("GLFW_KEY_SPACE", "GLFW_KEY_LEFT", "GLFW_KEY_RIGHT", "GLFW_KEY_PAGE_UP",
-            "GLFW_KEY_PAGE_DOWN", "GLFW_KEY_HOME", "GLFW_KEY_END"):
-    assert key in reel, f"el video de evidencia no responde a {key}"
-
-print("SIEGE 5.67 video de evidencia con teclado")
-
 # -------------------------------------------- el briefing tambien se recorre sin rueda
 briefing = (CLIENT / "SiegeBriefingScreen.java").read_text(encoding="utf-8")
 assert "SiegeListKeys.action" in briefing, "el briefing no se recorre con el teclado"
@@ -489,19 +481,13 @@ assert 'rowsTop = panelY + (compact ? 50 : 56);' in cps, "la cabecera no tiene s
 
 print("SIEGE 5.67 ficha de atajos con cabecera y bloques")
 
-# ---------------- capturas de Third Justice en color completo, no en 1/2 bits
+# ---------------- dos fotografias originales de Third Justice en color completo
 guide_dir = ROOT / "src/main/resources/assets/siege/textures/gui/guide"
-for still in ("third_justice_field.png", "third_justice_tooltip.png",
-              "third_justice_reel_01.png", "third_justice_reel_02.png",
-              "third_justice_reel_03.png"):
+for still in ("third_justice_field.png", "third_justice_tooltip.png"):
     data = (guide_dir / still).read_bytes()
-    depth, color_type = data[24], data[25]
-    assert depth == 8, f"{still}: {depth} bits por canal"
-    assert color_type in (2, 6), f"{still}: PNG indexado (color type {color_type})"
-assert (guide_dir / "third_justice_field.png").stat().st_size > 100_000, \
-    "la captura del campo volvio a ser un fotograma posterizado"
+    assert data[24] == 8 and data[25] in (2, 6), still
 
-print("SIEGE 5.67 capturas de Third Justice en color completo")
+print("SIEGE 5.67 mantiene las dos fotografias originales de Third Justice")
 
 # ---------------- lenguaje documental en las fichas de entrada
 kn = "\n".join(

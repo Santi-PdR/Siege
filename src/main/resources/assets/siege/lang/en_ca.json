@@ -29,5 +29,6 @@
   "siege.copypaste.open_key": "Open key: %s",
   "siege.copypaste.open_key.change": "Change open key",
   "key.categories.siege": "SIEGE",
-  "key.siege.copypaste.open": "Open My Texts"
+  "key.siege.copypaste.open": "Open My Texts",
+  "key.siege.help": "Contextual Help"
 }

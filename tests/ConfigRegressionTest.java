@@ -27,6 +27,8 @@ public class ConfigRegressionTest {
             SiegeConfig.backgroundCrossfadeSeconds = 7;
             check(SiegeConfig.toggleGuideBookmark("lore:fragments-2044"), "Bookmark should persist from library UI");
             check(SiegeConfig.toggleGuideBookmark("manual:missions:first-contact"), "A second bookmark should persist");
+            check(SiegeConfig.toggleSceneFavorite(SiegeSceneCatalog.indexOfId("dvn_official_01")),
+                    "Scene favorite should persist from gallery");
             SiegeConfig.save();
             SiegeConfig.load();
             check(!SiegeConfig.autoRotateIntel, "New settings must not rerun the legacy auto-rotate migration");
@@ -43,6 +45,8 @@ public class ConfigRegressionTest {
             check(SiegeConfig.isGuideBookmarked("lore:fragments-2044")
                             && SiegeConfig.isGuideBookmarked("manual:missions:first-contact"),
                     "Guide bookmarks survive config save and reload");
+            check(SiegeConfig.isSceneFavorite(SiegeSceneCatalog.indexOfId("dvn_official_01")),
+                    "Scene favorites survive config save and reload");
 
             SiegeConfig.resetDefaults();
             SiegeConfig.load();
@@ -53,6 +57,8 @@ public class ConfigRegressionTest {
                     "5.60 adaptive-background defaults");
             check(SiegeConfig.isGuideBookmarked("lore:fragments-2044"),
                     "Resetting preferences must preserve personal guide bookmarks");
+            check(SiegeConfig.isSceneFavorite(SiegeSceneCatalog.indexOfId("dvn_official_01")),
+                    "Resetting preferences must preserve personal scene favorites");
             SiegeConfig.resetDefaults();
             for (int scene = 0; scene < SiegeSceneCatalog.count(); scene++) {
                 SiegeConfig.selectedScene = scene; SiegeConfig.save();
@@ -93,6 +99,22 @@ public class ConfigRegressionTest {
             check(savedTime.equals(Files.getLastModifiedTime(config)), "Unchanged save must not write");
             SiegeConfig.uiVolume = 999; SiegeConfig.save();
             check(SiegeConfig.uiVolume == 100, "Save clamps public settings");
+
+            // Synthetic legacy preference: a naked index cannot identify a
+            // song safely after the playlist has changed while closed.
+            Files.writeString(config, "settingsRevision=801\nselectedTrack=5\n");
+            SiegeConfig.load();
+            check(SiegeConfig.selectedTrack == -1 && SiegeConfig.selectedTrackKey == null
+                    && SiegeConfig.legacySelectedTrack == 5, "legacy index remains unresolved");
+            SiegeConfig.save();
+            check(Files.readString(config).contains("selectedTrack=5"), "unresolved legacy index retained");
+            SiegeConfig.selectedTrackKey = "PERSONAL:track-id";
+            SiegeConfig.legacySelectedTrack = -1;
+            SiegeConfig.save();
+            SiegeConfig.selectedTrackKey = "";
+            SiegeConfig.load();
+            check("PERSONAL:track-id".equals(SiegeConfig.selectedTrackKey) && SiegeConfig.selectedTrack == -1,
+                    "stable pin survives config reload without persisting the slot");
 
             Files.writeString(config, "music=\\uBROKEN");
             SiegeConfig.load(); SiegeConfig.save();

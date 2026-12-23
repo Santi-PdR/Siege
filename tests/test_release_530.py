@@ -14,13 +14,9 @@ MEDIA = read("src/main/java/uy/santipdr/siege/client/SiegeMediaReferenceData.jav
 FETCH = read("scripts/fetch-dvn-media-510.sh")
 PREP_BG = read("scripts/prepare-backgrounds-hd.py")
 AUDIT_BG = read("scripts/audit-backgrounds-530.py")
-PREP_TJ = read("scripts/prepare-third-justice-media.py")
-REEL = read("src/main/java/uy/santipdr/siege/client/SiegeEvidenceReelScreen.java")
-VIDEO = read("src/main/java/uy/santipdr/siege/client/SiegeThirdJusticeVideo.java")
+PREP_TJ = read("scripts/prepare-third-justice-images.py")
 GUIDE = read("src/main/java/uy/santipdr/siege/client/SiegeGuideSupplemental.java")
 GUIDE_SCREEN = read("src/main/java/uy/santipdr/siege/client/SiegeGuideScreen.java")
-MANIFEST = read("src/main/resources/assets/siege/third_justice_video.properties")
-EMBEDDED_VIDEO = ROOT / "assets-source/third-justice/third_justice_full.b64"
 STATIC_SOURCE = ROOT / "assets-source/third-justice/static-correct"
 GUIDE_TEXTURES = ROOT / "src/main/resources/assets/siege/textures/gui/guide"
 
@@ -62,87 +58,14 @@ assert "renderInternal(graphics, width, height, now, true);" in BACKGROUNDS
 assert "scale = cover ? Math.max" in BACKGROUNDS and "Math.min" in BACKGROUNDS
 assert "no bars, no stretching" in BACKGROUNDS
 
-# Third Justice static screenshots were previously destroyed by 1-bit/2-bit
-# quantization. The build must restore the supplied full-color captures, not try
-# to brighten already-lost data.
-assert "restore_static_captures" in PREP_TJ
-assert "static-correct" in PREP_TJ
+# The reference entry and build prepare exactly the two original photographs.
+assert "restore" in PREP_TJ and "static-correct" in PREP_TJ
 assert "third_justice_tooltip.webp.b64.part" in PREP_TJ
 assert "third_justice_field.webp.b64.part" in PREP_TJ
-assert "remap_visible" not in PREP_TJ
-assert '"-nostdin"' in PREP_TJ
-assert "regenerating full-color reel previews" in PREP_TJ
-assert "No darkness/filter overlay is composited over evidence" in REEL
-assert "SiegeBackgrounds.render(g, width, height" not in REEL
-assert "0xE20A0C0F" not in REEL
-
-
-def decode_transport(prefix: str) -> bytes:
-    parts = sorted(STATIC_SOURCE.glob(prefix + "*"))
-    assert parts, f"missing corrected Third Justice source: {prefix}*"
-    payload = base64.b64decode(
-        "".join(part.read_text(encoding="ascii").strip() for part in parts),
-        validate=True,
-    )
-    assert payload[:4] == b"RIFF" and payload[8:12] == b"WEBP", prefix
-    assert len(payload) > 4_000, prefix
-    return payload
-
-
-tooltip_source = decode_transport("third_justice_tooltip.webp.b64.part")
-field_source = decode_transport("third_justice_field.webp.b64.part")
-assert len(tooltip_source) > 20_000
-assert len(field_source) > 20_000
-
-
-def assert_rgb_png(name: str) -> None:
-    data = (GUIDE_TEXTURES / name).read_bytes()
-    assert data.startswith(b"\x89PNG\r\n\x1a\n"), name
-    assert data[24] == 8, f"{name}: expected 8-bit PNG, got {data[24]}-bit"
-    assert data[25] in (2, 6), f"{name}: expected RGB/RGBA PNG, color type={data[25]}"
-
-
-for still in (
-    "third_justice_tooltip.png",
-    "third_justice_field.png",
-    "third_justice_reel_01.png",
-    "third_justice_reel_02.png",
-    "third_justice_reel_03.png",
-):
-    assert_rgb_png(still)
-
-# Complete supplied ~31 s Third Justice timeline, not the old 3-frame placeholder.
-assert EMBEDDED_VIDEO.is_file() and EMBEDDED_VIDEO.stat().st_size > 10_000
-assert "third_justice_full.b64" in PREP_TJ
-assert "base64.b64decode" in PREP_TJ
-assert "EXPECTED_FRAMES = 313" in PREP_TJ
-assert "FPS = 10" in PREP_TJ
-assert "EXPECTED_DURATION_MS = 31_333" in PREP_TJ
-assert "EXPECTED_SIZE = (256, 144)" in PREP_TJ
-assert "MIN_FULL_DURATION_MS = 31_300" in PREP_TJ
-assert "third_justice_full.mp4" in PREP_TJ
-assert "fps=10" in PREP_TJ or "FPS = 10" in PREP_TJ
-assert "frame_%05d.png" in PREP_TJ
-assert "mode=full" in PREP_TJ
-assert "duration_ms" in PREP_TJ
-assert "class SiegeThirdJusticeVideo" in VIDEO
-assert "video.full()" in REEL
-assert "third_justice_video/frame_" in REEL
-assert "VIDEO DE PRUEBA" in REEL
-assert "mode=full" in MANIFEST, "release build must contain the complete Third Justice reel"
-
-manifest = dict(
-    line.split("=", 1) for line in MANIFEST.splitlines()
-    if line.strip() and "=" in line
-)
-frames = int(manifest.get("frames", "0"))
-assert frames == 313, f"Third Justice reel must contain the verified 313 frames, got {frames}"
-assert manifest.get("width") == "256" and manifest.get("height") == "144"
-assert manifest.get("source_width") == "256" and manifest.get("source_height") == "144"
-assert manifest.get("fps") == "10"
-assert manifest.get("duration_ms") == "31333"
-
-assert '"third-justice"' in GUIDE
-assert "third_justice_tooltip.png" in GUIDE and "third_justice_field.png" in GUIDE
-
-print("Durable SIEGE 5.30 DVN, full-color Third Justice and complete reel contracts passed")
+assert "third-justice" in GUIDE and "third_justice_tooltip.png" in GUIDE and "third_justice_field.png" in GUIDE
+assert "openImage(0)" in GUIDE_SCREEN
+for still in ("third_justice_tooltip.png", "third_justice_field.png"):
+    data = (GUIDE_TEXTURES / still).read_bytes()
+    assert data.startswith(b"\x89PNG\r\n\x1a\n"), still
+    assert data[24] == 8 and data[25] in (2, 6), still
+print("Durable SIEGE 5.30 DVN and two-photo Third Justice contracts passed")

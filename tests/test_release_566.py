@@ -24,7 +24,7 @@ def read(relative):
 
 # This archived gate's F8 mapping is not present in the simplified current key
 # set. Queue/retry/listening behavior remains covered by the real test suite.
-if "version = '5.73.0'" in read("build.gradle"):
+if "version = '5.77.0'" in read("build.gradle"):
     keys = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteKeys.java")
     audio = read("src/main/java/uy/santipdr/siege/client/SiegeMenuAudio.java")
     assert '"key.siege.music.silence"' not in keys

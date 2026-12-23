@@ -224,6 +224,36 @@ public final class SiegeCopyPasteLibrary {
         return out.toString();
     }
 
+    /** True only when loading and re-encoding cannot silently discard a row or field. */
+    public static boolean safelyDecodable(String content) {
+        if (content == null) return false;
+        String[] lines = content.split("\n", -1);
+        if (lines.length == 0 || !lines[0].trim().equals(HEADER)) return false;
+        boolean[] seen = new boolean[SLOT_COUNT];
+        java.util.Set<Integer> bindings = new java.util.HashSet<>();
+        for (int line = 1; line < lines.length; line++) {
+            String row = lines[line].trim();
+            if (row.isEmpty()) continue;
+            String[] parts = row.split("\\|", -1);
+            if (parts.length != 4) return false;
+            try {
+                int slot = Integer.parseInt(parts[0].trim());
+                int binding = Integer.parseInt(parts[3].trim());
+                if (!valid(slot) || seen[slot] || (binding != UNBOUND && !isValidBinding(binding))) return false;
+                if (binding != UNBOUND && !bindings.add(binding)) return false;
+                String name = URLDecoder.decode(parts[1], StandardCharsets.UTF_8);
+                String message = URLDecoder.decode(parts[2], StandardCharsets.UTF_8);
+                if (name.isBlank() || name.length() > MAX_NAME || message.length() > MAX_MESSAGE
+                        || !clean(name).equals(name) || !clean(message).equals(message)
+                        || name.indexOf('\uFFFD') >= 0 || message.indexOf('\uFFFD') >= 0) return false;
+                seen[slot] = true;
+            } catch (IllegalArgumentException malformed) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public void decode(String content) {
         if (content == null) return;
         String[] lines = content.split("\n");

@@ -68,13 +68,16 @@ public final class SiegeDiagnosticReport {
      * porque esas rutas no pasan por aqui.
      */
     private static String configFingerprint() {
+        SiegeAudioImporter.Tools tools = SiegePersonalMusic.tools();
+        String toolState = SiegePersonalMusic.toolsChecking() ? "checking"
+                : tools.canImportLinks() + "/" + tools.canConvertFiles();
         return (SiegeConfig.lastSaveSucceeded ? '1' : '0')
                 + (SiegeConfig.highContrast ? '1' : '0')
                 + (SiegeConfig.autoContrast ? '1' : '0')
                 + (SiegeConfig.reduceFlashes ? '1' : '0')
                 + (SiegeConfig.music ? '1' : '0')
                 + (SiegeConfig.uiSounds ? '1' : '0')
-                + SiegeConfig.musicVolume + "," + SiegeConfig.uiVolume;
+                + SiegeConfig.musicVolume + "," + SiegeConfig.uiVolume + "/" + toolState;
     }
 
     private static List<Entry> build(boolean spanish) {
@@ -94,13 +97,15 @@ public final class SiegeDiagnosticReport {
 
         if (SiegeConfig.music && SiegeConfig.musicVolume == 0) out.add(e("MUS", spanish,
                 "MÚSICA", "MUSIC", "La música está habilitada con volumen 0%.", "Music is enabled at 0% volume.",
-                "El canal trabaja pero no produce salida audible.", "The channel remains active but produces no audible output.",
+                "Si hay reproducción, el volumen configurado la deja muda.", "If audio is playing, the configured volume makes it inaudible.",
                 "Restaurá un nivel audible o desactivá el canal.", "Restore an audible level or disable the channel.",
                 Severity.WARNING, Recovery.RESTORE_MUSIC_VOLUME));
         else out.add(e("MUS", spanish, "MÚSICA", "MUSIC",
                 SiegeRuntimeStatus.audioLabel(spanish), SiegeRuntimeStatus.audioLabel(false),
-                "El canal de música responde a la configuración actual.", "The music channel follows the current configuration.",
-                "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
+                "El estado refleja ajustes y reproducción observada; no verifica la salida audible.",
+                "The status reflects settings and observed playback; it does not verify audible output.",
+                "Si no escuchás música, revisá el dispositivo de sonido.",
+                "If you hear no music, check the audio device.", Severity.OK, Recovery.NONE));
 
         if (SiegeConfig.uiSounds && SiegeConfig.uiVolume == 0) out.add(e("SFX", spanish,
                 "EFECTOS UI", "UI EFFECTS", "Los efectos están habilitados con volumen 0%.", "UI effects are enabled at 0% volume.",
@@ -173,6 +178,7 @@ public final class SiegeDiagnosticReport {
         // e() recibe exactamente: codigo, idioma, titulo (es/en), detalle (es/en),
         // impacto (es/en), recomendacion (es/en), gravedad y reparacion.
         SiegeAudioToolchain.Status install = SiegeAudioToolchain.status();
+        SiegePersonalMusic.tools(); // Starts a cached background probe; diagnostics must not probe on the render thread.
         if (install.busy()) {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
                     SiegeAudioToolchain.describe(true), SiegeAudioToolchain.describe(false),
@@ -184,11 +190,19 @@ public final class SiegeDiagnosticReport {
         } else if (install.state() == SiegeAudioToolchain.State.FAILED) {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
                     SiegeAudioToolchain.describe(true), SiegeAudioToolchain.describe(false),
-                    "Sin yt-dlp/ffmpeg no se pueden bajar links; los archivos locales sí se reproducen.",
-                    "Without yt-dlp/ffmpeg links cannot be fetched; local files still play.",
+                    "Sin yt-dlp/ffmpeg no se pueden bajar links; los WAV compatibles no necesitan esas herramientas.",
+                    "Without yt-dlp/ffmpeg links cannot be fetched; compatible WAV files do not need those tools.",
                     "La instalación se reintenta cuando la conexión se restablece.",
                     "Check the connection and try the installation again.",
                     Severity.WARNING, Recovery.INSTALL_MUSIC_TOOLS));
+        } else if (SiegePersonalMusic.toolsChecking()) {
+            out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
+                    "VERIFICANDO HERRAMIENTAS", "CHECKING TOOLS",
+                    "La comprobación de yt-dlp y ffmpeg continúa en segundo plano; no comprueba la salida de audio.",
+                    "The yt-dlp and ffmpeg check continues in the background; it does not check audio output.",
+                    "Esperá a que finalice y volvé a abrir el diagnóstico si hace falta.",
+                    "Wait for it to finish and reopen diagnostics if needed.",
+                    Severity.OK, Recovery.NONE));
         } else if (!SiegePersonalMusic.tools().canImportLinks()) {
             boolean anyLinks = false;
             for (SiegePersonalTrack track : SiegePersonalMusic.library().tracks()) {
@@ -199,8 +213,8 @@ public final class SiegeDiagnosticReport {
                             : "No hay herramientas para bajar links de YouTube o SoundCloud.",
                     anyLinks ? "Some tracks have a link that cannot be fetched yet."
                             : "There are no tools to fetch YouTube or SoundCloud links.",
-                    "Los archivos que ya están en la carpeta se reproducen igual.",
-                    "Files already in the folder keep playing.",
+                    "Los WAV compatibles no necesitan herramientas de descarga; otros formatos requieren conversión.",
+                    "Compatible WAV files do not need download tools; other formats require conversion.",
                     "Instalá las herramientas desde esta misma pantalla; ocupan ~110 MB en config/siege/tools.",
                     "Install the tools from this screen; they take ~110 MB in config/siege/tools.",
                     anyLinks ? Severity.WARNING : Severity.NOTICE, Recovery.INSTALL_MUSIC_TOOLS));

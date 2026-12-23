@@ -23,6 +23,11 @@ public final class SiegeRouteHistory {
         return List.copyOf(new ArrayList<>(RECENT));
     }
 
+    /** Most recent genuine SIEGE destination this session, or null if none was opened. */
+    public static synchronized SiegeOperationsIndex.Route latest() {
+        return RECENT.peekFirst();
+    }
+
     static synchronized void clearForTests() {
         RECENT.clear();
     }

@@ -314,10 +314,19 @@ public final class SiegeDiagnosticsScreen extends Screen {
             return true;
         }
         if (SiegeListKeys.confirm(keyCode)) {
+            // Focused controls (especially Back) must keep their own action;
+            // Enter on a focused button must never repair an unrelated entry.
+            if (getFocused() != null) return super.keyPressed(keyCode, scanCode, modifiers);
+            int top = selectedIndex * rowHeight();
+            int bottom = top + rowHeight();
+            if (top < scrollOffset || bottom > scrollOffset + viewportBottom - viewportTop) {
+                revealSelected();
+                return true;
+            }
             repairSelected();
             return true;
         }
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
         int total = report().size();
         if (total == 0) return true;
@@ -338,8 +347,9 @@ public final class SiegeDiagnosticsScreen extends Screen {
             return true;
         }
         int visibleRows = Math.max(1, visibleRowCount());
-        scrollOffset = SiegeListKeys.apply(scrollOffset, scrollMax, action, visibleRows) * rowHeight();
-        scrollOffset = SiegeUiLayout.clampScroll(scrollOffset, scrollMax);
+        selectedIndex = SiegeListKeys.apply(selectedIndex, total - 1, action, visibleRows);
+        revealSelected();
+        refreshButtons();
         return true;
     }
 

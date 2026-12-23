@@ -21,6 +21,7 @@ public final class SiegeThreatBoardScreen extends Screen {
     private List<ThreatRef> visible = List.of();
     private ThreatRef selected;
     private EditBox search;
+    private String query = "";
     private SiegeButton openButton, clearSearchButton;
     private int totalEntries;
     private Mode mode = Mode.DOSSIERS;
@@ -79,8 +80,10 @@ public final class SiegeThreatBoardScreen extends Screen {
         clearSearchButton.setTooltip(Tooltip.create(Component.literal(label(
                 "Borra el filtro y recupera todas las amenazas de esta pestaña.",
                 "Clear the filter and restore all threats in this tab."))));
-        clearSearchButton.visible = clearSearchButton.active = !search.getValue().isBlank();
+        search.setValue(query);
+        clearSearchButton.visible = clearSearchButton.active = !query.isBlank();
         search.setResponder(value -> {
+            query = value;
             listOffset = 0; detailOffset = 0;
             if (clearSearchButton != null) clearSearchButton.visible = clearSearchButton.active = !value.isBlank();
             refresh();
@@ -88,10 +91,11 @@ public final class SiegeThreatBoardScreen extends Screen {
         addRenderableWidget(search);
 
         int bodyTop = tabY + 52;
+        int compactRows = SiegeUiLayout.compactListRows(bodyTop, panelY + panelH - 10, 22, 7, 52, 3);
         if (compact) {
             listX = panelX + 10; listY = bodyTop; listW = panelW - 20;
-            detailX = listX; detailY = bodyTop + 3 * 22 + 7; detailW = listW;
-            detailH = Math.max(52, panelY + panelH - detailY - 10);
+            detailX = listX; detailY = bodyTop + compactRows * 22 + 7; detailW = listW;
+            detailH = Math.max(1, panelY + panelH - detailY - 10);
         } else {
             listX = panelX + 10; listY = bodyTop;
             listW = Math.max(220, Math.min(360, panelW * 38 / 100));
@@ -100,7 +104,7 @@ public final class SiegeThreatBoardScreen extends Screen {
             detailH = Math.max(90, panelY + panelH - detailY - 10);
         }
 
-        int rowCount = compact ? 3 : 8;
+        int rowCount = compact ? compactRows : 8;
         for (int i = 0; i < rowCount; i++) {
             int slot = i;
             SiegeButton row = new SiegeButton(listX, listY + i * 22, listW, 19,
@@ -255,11 +259,13 @@ public final class SiegeThreatBoardScreen extends Screen {
             return super.keyPressed(keyCode, scanCode, modifiers);
         }
         if (SiegeListKeys.confirm(keyCode)) {
+            if (getFocused() instanceof SiegeButton) return super.keyPressed(keyCode, scanCode, modifiers);
             openSelected();
             return true;
         }
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        setFocused(null);
         if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
             selectRelative(action == SiegeListKeys.Action.NEXT ? 1 : -1);
             return true;
@@ -273,9 +279,11 @@ public final class SiegeThreatBoardScreen extends Screen {
             select(target - listOffset);
             return true;
         }
-        int max = Math.max(0, visible.size() - rows.size());
-        listOffset = SiegeListKeys.apply(listOffset, max, action, rows.size());
-        refreshRows();
+        if (visible.isEmpty()) return true;
+        int current = Math.max(0, visible.indexOf(selected));
+        int target = SiegeListKeys.apply(current, visible.size() - 1, action, rows.size());
+        listOffset = SiegeListKeys.reveal(listOffset, target, rows.size());
+        select(target - listOffset);
         return true;
     }
 
@@ -290,9 +298,20 @@ public final class SiegeThreatBoardScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (!Double.isFinite(delta) || delta == 0.0D) return false;
         if (mouseX >= listX && mouseX < listX + listW && mouseY >= listY && mouseY < listY + rows.size() * 22) {
             int max = Math.max(0, visible.size() - rows.size());
-            listOffset = Math.max(0, Math.min(max, listOffset - (int)Math.signum(delta))); refreshRows(); return true;
+            int nextOffset = Math.max(0, Math.min(max, listOffset - (int)Math.signum(delta)));
+            // Row widgets are recycled for different entries after scrolling.
+            // Do not let Enter activate a newly assigned row under stale focus.
+            if (nextOffset != listOffset && rows.contains(getFocused())) setFocused(null);
+            listOffset = nextOffset;
+            int chosen = visible.indexOf(selected);
+            if (!visible.isEmpty() && (chosen < listOffset || chosen >= listOffset + rows.size())) {
+                selected = visible.get(chosen < listOffset ? listOffset : Math.min(visible.size() - 1, listOffset + rows.size() - 1));
+                detailOffset = 0;
+            }
+            refreshRows(); return true;
         }
         if (mouseX >= detailX && mouseX < detailX + detailW && mouseY >= detailY && mouseY < detailY + detailH) {
             detailOffset = Math.max(0, detailOffset - (int)Math.signum(delta) * 2); return true;
@@ -308,14 +327,14 @@ public final class SiegeThreatBoardScreen extends Screen {
         int x = panelX + 12;
         g.drawString(font, fit(label("TABLERO DE AMENAZAS", "THREAT BOARD"), panelW - 24),
                 x, panelY + 9, SiegeTheme.INK, false);
-        g.drawString(font, fit(label("Unidades, Executores, bosses y eventos separados por categoría.",
-                "Units, Executors, bosses and events separated by category."), panelW - 24),
+        g.drawString(font, fit(label("Registro de unidades, amenazas y sucesos documentados.",
+                "A record of documented units, threats and incidents."), panelW - 24),
                 x, panelY + 21, SiegeTheme.MUTED, false);
         g.drawString(font, fit(modeDescription(mode) + " · " + visible.size() + "/" + totalEntries
                 + " " + label("resultados", "results"), panelW - 24), x, panelY + 32, modeAccent(mode), false);
         SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, rows.size() * 22 + 6, SiegeTheme.RED);
         SiegeTheme.panel(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6, modeAccent(mode));
-        if (visible.isEmpty()) g.drawString(font, label("Sin coincidencias en este tablero.", "No matches on this board."),
+        if (visible.isEmpty()) g.drawString(font, fit(label("Sin coincidencias en este tablero.", "No matches on this board."), Math.max(0, listW - 14)),
                 listX + 7, listY + 7, SiegeTheme.MUTED, false);
         renderDetail(g);
         if (search != null) SiegeTheme.frame(g, search.getX() - 1, search.getY() - 1,
@@ -326,19 +345,25 @@ public final class SiegeThreatBoardScreen extends Screen {
     }
 
     private void renderDetail(GuiGraphics g) {
-        if (selected == null) { g.drawString(font, label("Seleccionar una amenaza.", "Select a threat."),
+        if (selected == null) { g.drawString(font, fit(label("Seleccione una amenaza.", "Select a threat."), Math.max(0, detailW - 16)),
                 detailX + 8, detailY + 8, SiegeTheme.MUTED, false); return; }
         int x = detailX + 8, y = detailY + 7, textW = Math.max(40, detailW - 16);
         g.drawString(font, fit(selected.title(), textW), x, y, SiegeTheme.INK, false);
-        g.drawString(font, fit(selected.subtitle(), textW), x, y + 12, selected.accent(), false);
-        SiegeTheme.divider(g, x, y + 24, textW, selected.accent());
+        if (detailH >= 80) {
+            g.drawString(font, fit(selected.subtitle(), textW), x, y + 12, selected.accent(), false);
+            SiegeTheme.divider(g, x, y + 24, textW, selected.accent());
+        }
         List<FormattedCharSequence> lines = new ArrayList<>();
         FormattedCharSequence blank = Component.empty().getVisualOrderText();
         for (String paragraph : selected.body().split("\\n", -1)) {
             if (paragraph.isEmpty()) lines.add(blank); else lines.addAll(font.split(Component.literal(paragraph), textW));
         }
         int maxY = detailY + detailH - (openButton != null && openButton.visible ? 28 : 8);
-        int first = Math.max(0, Math.min(detailOffset, Math.max(0, lines.size() - 1))), yy = y + 31;
+        int yy = detailY + (detailH < 80 ? 20 : 38);
+        int visibleLines = Math.max(1, 1 + Math.floorDiv(maxY - yy - font.lineHeight, font.lineHeight + 2));
+        detailOffset = SiegeUiLayout.clampScroll(detailOffset, lines.size() - visibleLines);
+        int first = detailOffset;
+        if (yy >= maxY) return;
         g.enableScissor(detailX, yy - 1, detailX + detailW, maxY);
         for (int i = first; i < lines.size() && yy + font.lineHeight <= maxY; i++) {
             g.drawString(font, lines.get(i), x, yy, SiegeTheme.INK, false); yy += font.lineHeight + 2;
@@ -361,8 +386,8 @@ public final class SiegeThreatBoardScreen extends Screen {
         case BOSSES -> "BOSSES"; case EVENTS -> label("EVENTOS", "EVENTS"); }; }
     private String modeDescription(Mode value) { return switch (value) {
         case DOSSIERS -> label("Unidades clasificadas por Intel", "Units classified by Intel");
-        case EXECUTORS -> label("Ejecutores y sus mecánicas conocidas", "Executors and their known mechanics");
-        case BOSSES -> label("Bosses, peligros y adaptación", "Bosses, dangers and adaptation");
+        case EXECUTORS -> label("Ejecutores y sus capacidades conocidas", "Executors and their known capabilities");
+        case BOSSES -> label("Amenazas mayores y formas de adaptación", "Major threats and ways to adapt");
         case EVENTS -> label("Raids, hordas y riesgos de área", "Raids, hordes and area risks"); }; }
     private int modeAccent(Mode value) { return switch (value) {
         case DOSSIERS -> SiegeTheme.GOLD; case EXECUTORS -> SiegeTheme.RED;

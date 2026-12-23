@@ -23,13 +23,24 @@ public final class SiegePersonalMusicScreen extends Screen {
 
     private final Screen parent;
     private EditBox linkField;
+    private EditBox librarySearch;
+    private String libraryQuery = "", pendingLink = "", selectedTrackId;
+    private SiegeButton libraryFilterButton, librarySortButton;
+    private enum LibraryFilter { ALL, READY, NEEDS_ATTENTION }
+    private enum LibrarySort { MANUAL, TITLE, RECENT, STATUS }
+    private LibraryFilter libraryFilter = LibraryFilter.ALL;
+    private LibrarySort librarySort = LibrarySort.MANUAL;
     private boolean compact;
     private int panelX, panelY, panelW, panelH;
     private int listX, listY, listW, listH;
     private int visibleRows;
     private int listOffset;
-    private String lastRevision = "";
-    private SiegeButton toolsButton;
+    private SiegeButton toolsButton, queueButton;
+    private boolean queueOpen;
+    private boolean layoutHasFailures, layoutHasConversions;
+    private int layoutCheckTicks;
+    private int queueSelected = -1, queueOffset;
+    private String queueSelectedJobId;
     /** Listado de la carpeta reciclado por cuadro: dibujar no debe ir al disco. */
     private java.util.List<java.nio.file.Path> folderSnapshot;
     private long folderSnapshotAt;
@@ -42,6 +53,8 @@ public final class SiegePersonalMusicScreen extends Screen {
     @Override
     protected void init() {
         SiegeUiSounds.resetHover();
+        librarySearch = null;
+        libraryFilterButton = librarySortButton = null;
         SiegePersonalMusic.ensureLoaded();
         compact = width < 640 || height < 380;
         int margin = compact ? 7 : Math.max(12, width / 60);
@@ -65,8 +78,8 @@ public final class SiegePersonalMusicScreen extends Screen {
                     SiegeUiSounds.confirm();
                 }, SiegeTheme.CYAN).withIcon("music").setCompactCenter(true));
         modeButton.setTooltip(Tooltip.create(Component.literal(label(
-                "Mezcla: SIEGE + pistas propias · Sólo personal · Sólo SIEGE. Cambia al instante, sin reiniciar la música.",
-                "Mix: SIEGE + your tracks · Personal only · SIEGE only. Applies instantly without restarting music."))));
+                "Mezcla: SIEGE + pistas propias · Sólo personal · Sólo SIEGE. Al cambiar se vuelve a elegir la música.",
+                "Mix: SIEGE + your tracks · Personal only · SIEGE only. Changing mode reselects the music."))));
 
         int fieldY = panelY + 34;
         int actionsW = compact ? 150 : 186;
@@ -76,7 +89,8 @@ public final class SiegePersonalMusicScreen extends Screen {
         linkField.setMaxLength(400);
         linkField.setHint(Component.literal(label(
                 "Enlace de YouTube o SoundCloud…", "YouTube or SoundCloud link…")));
-        linkField.setResponder(value -> refreshStatus());
+        linkField.setValue(pendingLink);
+        linkField.setResponder(value -> { pendingLink = value; refreshStatus(); });
 
         int actionX = panelX + 10 + fieldW + 6;
         SiegeButton addLink = addRenderableWidget(new SiegeButton(actionX, fieldY, actionsW, 20,
@@ -91,8 +105,8 @@ public final class SiegePersonalMusicScreen extends Screen {
                     openFolder();
                 }, SiegeTheme.BLUE).withIcon("package").setCompactCenter(true));
         openFolder.setTooltip(Tooltip.create(Component.literal(label(
-                "Abre la carpeta local de música para copiar archivos compatibles.",
-                "Open the local music folder to copy in supported audio files."))));
+                "Abre la carpeta local de música. Las fuentes originales convertidas se conservan en originals/.",
+                "Open the local music folder. Original sources are preserved in originals/ after conversion."))));
 
         // Los fallos de descarga se reintentan desde aca, sin volver a pegar el
         // link. El boton solo aparece cuando hay algo que reintentar.
@@ -109,6 +123,8 @@ public final class SiegePersonalMusicScreen extends Screen {
         // Un .ogg suelto en la carpeta se reproduce recien despues de convertirlo.
         // Con veinte archivos, hacerlo fila por fila era una tarde de clics.
         boolean hasConversions = !SiegePersonalMusic.pendingConversions().isEmpty();
+        layoutHasFailures = hasFailures;
+        layoutHasConversions = hasConversions;
         SiegeButton convertButton = new SiegeButton(actionX, fieldY + 46, actionsW, 20,
                 Component.literal(label("CONVERTIR TODO", "CONVERT ALL")), b -> convertAll(),
                 SiegeTheme.CYAN).withIcon("overview").setCompactCenter(true);
@@ -118,26 +134,79 @@ public final class SiegePersonalMusicScreen extends Screen {
                 "Convert all pending files to a playable format in one step."))));
         addRenderableWidget(convertButton);
 
+        int controlsX = panelX + 10;
+        int controlsY = fieldY + 24;
+        int controlsW = fieldW;
+        if (controlsW >= 250) {
+            int filterW = Math.max(66, controlsW * 22 / 100);
+            int searchW = Math.max(72, controlsW * 46 / 100);
+            int sortW = controlsW - searchW - filterW - 8;
+            if (sortW < 58) { searchW = Math.max(58, controlsW - filterW - 66 - 8); sortW = controlsW - searchW - filterW - 8; }
+            librarySearch = addRenderBox(new EditBox(font, controlsX, controlsY, searchW, 18,
+                    Component.literal(label("Buscar biblioteca", "Search library"))));
+            librarySearch.setMaxLength(80);
+            librarySearch.setHint(Component.literal(label("Título, archivo o enlace…", "Title, file or link…")));
+            librarySearch.setValue(libraryQuery);
+            librarySearch.setResponder(value -> { libraryQuery = value; listOffset = 0; selectedIndex = -1; });
+            libraryFilterButton = addRenderableWidget(new SiegeButton(controlsX + searchW + 4, controlsY,
+                    filterW, 18, Component.literal(libraryFilterLabel()), b -> cycleLibraryFilter(), SiegeTheme.CYAN)
+                    .setCompactCenter(true));
+            libraryFilterButton.setTooltip(Tooltip.create(Component.literal(label(
+                    "Alterna todas, reproducibles o pistas que requieren atención.",
+                    "Cycle all tracks, playable tracks or tracks needing attention."))));
+            librarySortButton = addRenderableWidget(new SiegeButton(controlsX + searchW + filterW + 8, controlsY,
+                    sortW, 18, Component.literal(librarySortLabel()), b -> cycleLibrarySort(), SiegeTheme.GOLD)
+                    .setCompactCenter(true));
+            librarySortButton.setTooltip(Tooltip.create(Component.literal(label(
+                    "Orden manual, alfabético, recientes o por estado. El orden manual se puede mover con Alt y flechas.",
+                    "Manual, alphabetical, newest or status order. Manual order can be changed with Alt and arrows."))));
+        } else {
+            librarySearch = addRenderBox(new EditBox(font, controlsX, controlsY, controlsW, 18,
+                    Component.literal(label("Buscar biblioteca", "Search library"))));
+            librarySearch.setMaxLength(80);
+            librarySearch.setHint(Component.literal(label("Título, archivo o enlace…", "Title, file or link…")));
+            librarySearch.setValue(libraryQuery);
+            librarySearch.setResponder(value -> { libraryQuery = value; listOffset = 0; selectedIndex = -1; });
+            librarySearch.setTooltip(Tooltip.create(Component.literal(label(
+                    "F filtra estado · S cambia orden · Alt+flechas mueve una pista en orden manual.",
+                    "F filters state · S changes sorting · Alt+arrows moves a track in manual order."))));
+        }
+
         listX = panelX + 10;
         listW = panelW - 20;
         // Un solo renglon extra de botones, el que haga falta.
         listY = fieldY + (hasFailures || hasConversions ? 74 : 50);
         listH = Math.max(40, panelY + panelH - listY - 34);
         visibleRows = Math.max(1, listH / ROW_HEIGHT);
-        int footerButtonW = Math.min(150, listW / 2);
-        SiegeButton toolsButton = new SiegeButton(listX + footerButtonW + 6, panelY + panelH - 26,
-                footerButtonW, 19, Component.literal(toolsButtonLabel()), b -> onToolsButton(), SiegeTheme.GREEN)
+        int footerButtonW = Math.max(1, Math.min(150, (listW - 12) / 3));
+        int footerY = panelY + panelH - 26;
+        SiegeButton toolsButton = new SiegeButton(listX + (footerButtonW + 6) * 2, footerY,
+                Math.max(1, listW - (footerButtonW + 6) * 2), 19,
+                Component.literal(toolsButtonLabel()), b -> onToolsButton(), SiegeTheme.GREEN)
                 .withIcon("package").setCompactCenter(true);
         this.toolsButton = addRenderableWidget(toolsButton);
         toolsButton.setTooltip(Tooltip.create(Component.literal(label(
                 "Instala o actualiza las herramientas de descarga; si ya están listas, vuelve a leer la carpeta.",
                 "Install or update download tools; when ready, reload the music folder."))));
-        SiegeButton clearList = addRenderableWidget(new SiegeButton(listX, panelY + panelH - 26, footerButtonW, 19,
+        queueButton = addRenderableWidget(new SiegeButton(listX + footerButtonW + 6, footerY, footerButtonW, 19,
+                Component.literal(queueButtonLabel()), b -> {
+                    queueOpen = !queueOpen;
+                    queueSelected = -1; queueOffset = 0; queueSelectedJobId = null;
+                    if (queueOpen) selectQueueAt(SiegePersonalMusic.queue().snapshot(), 0);
+                    setFocused(null);
+                    SiegeUiSounds.click();
+                }, SiegeTheme.CYAN).withIcon("overview").setCompactCenter(true));
+        queueButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Revisa cada descarga, cancela lo que espera o reintenta un fallo (Q).",
+                "Inspect downloads, cancel waiting work or retry one failure (Q)."))));
+        SiegeButton clearList = addRenderableWidget(new SiegeButton(listX, footerY, footerButtonW, 19,
                 Component.literal(label("VACIAR LISTA", "CLEAR LIST")), b -> confirmClear(), SiegeTheme.RED)
                 .withIcon("warning").setCompactCenter(true));
         clearList.setTooltip(Tooltip.create(Component.literal(label(
                 "Quita de la biblioteca las pistas personales; pide confirmación antes de borrar.",
                 "Remove personal tracks from the library; confirmation is required first."))));
+        visibleTracks();
+        if (selectedIndex >= 0) listOffset = SiegeListKeys.reveal(listOffset, selectedIndex, visibleRows);
         setInitialFocus(linkField);
     }
 
@@ -159,13 +228,32 @@ public final class SiegePersonalMusicScreen extends Screen {
                     "Only YouTube or SoundCloud links are accepted."));
             return;
         }
-        if (SiegePersonalMusic.library().isFull()) {
+        if (SiegePersonalMusic.library().indexOfLink(link) == -2) {
+            notify(label("El enlace corresponde a varias pistas; no se eligió ninguna.",
+                    "The link matches multiple tracks; none was selected."));
+            SiegeUiSounds.warning();
+            return;
+        }
+        if (SiegePersonalMusic.library().isFull()
+                && SiegePersonalMusic.library().indexOfLink(link) < 0) {
             notify(label("La lista llegó al máximo de 64 pistas.", "The list reached the 64-track limit."));
             return;
         }
         // El link se recuerda siempre, aunque todavia no se pueda bajar: asi el
         // jugador ve que su pedido quedo anotado y puede completarlo despues.
         boolean remembered = SiegePersonalMusic.addLink("", link);
+        boolean stored = SiegePersonalMusic.library().indexOfLink(link) >= 0;
+        if (!remembered && !stored) {
+            notify(label("No se pudo guardar el enlace; revisa permisos de la carpeta de configuración.",
+                    "The link could not be saved; check permissions on the config folder."));
+            return;
+        }
+        SiegePersonalMusic.tools();
+        if (SiegePersonalMusic.toolsChecking()) {
+            notify(label("Enlace guardado; comprobando herramientas. Reintenta cuando termine la revisión.",
+                    "Link saved; checking tools. Retry when the check finishes."));
+            return;
+        }
         if (!SiegePersonalMusic.tools().canImportLinks()) {
             notify(label("Enlace guardado. INSTALAR descarga lo necesario y completa la pista.",
                     "Link saved. INSTALL fetches what is needed and downloads it."));
@@ -182,7 +270,7 @@ public final class SiegePersonalMusicScreen extends Screen {
                     : label("Descargando… el menú sigue disponible.",
                             "Downloading… the menu stays available."));
             if (linkField != null) linkField.setValue("");
-        } else if (remembered) {
+        } else if (stored) {
             notify(label("Ese link ya está en la lista o en la cola.",
                     "That link is already in the list or the queue."));
         } else {
@@ -211,6 +299,17 @@ public final class SiegePersonalMusicScreen extends Screen {
      */
     @Override
     public void tick() {
+        if (++layoutCheckTicks >= 20) {
+            layoutCheckTicks = 0;
+            boolean failures = SiegePersonalMusic.queue().failed() > 0;
+            boolean conversions = !SiegePersonalMusic.pendingConversions().isEmpty();
+            if (failures != layoutHasFailures || conversions != layoutHasConversions) {
+                boolean linkFocused = linkField != null && linkField.isFocused();
+                boolean searchFocused = librarySearch != null && librarySearch.isFocused();
+                rebuildWidgets();
+                setFocused(searchFocused ? librarySearch : linkFocused ? linkField : null);
+            }
+        }
         if (toolsButton != null) {
             // El texto cambia con la instalacion y con la toolchain: se compara
             // contra el mensaje actual para no reconstruir el widget por cuadro.
@@ -224,21 +323,39 @@ public final class SiegePersonalMusicScreen extends Screen {
     private String toolsButtonLabel() {
         SiegeAudioToolchain.Status status = SiegeAudioToolchain.status();
         if (status.busy()) return (status.perMille() / 10) + "%";
+        if (SiegePersonalMusic.libraryReadFailed() || SiegePersonalMusic.folderRefreshFailed()) return label("ACTUALIZAR", "REFRESH");
+        SiegePersonalMusic.tools();
+        if (SiegePersonalMusic.toolsChecking()) return label("COMPROBANDO", "CHECKING");
         if (SiegePersonalMusic.tools().canImportLinks()) return label("ACTUALIZAR", "REFRESH");
         return label("INSTALAR", "INSTALL");
     }
 
     private void onToolsButton() {
         SiegeAudioToolchain.Status status = SiegeAudioToolchain.status();
+        SiegePersonalMusic.tools();
         if (status.busy()) {
             notify(label("Instalando herramientas…", "Installing tools…"));
             return;
         }
-        if (SiegePersonalMusic.tools().canImportLinks()) {
+        if (SiegePersonalMusic.toolsChecking() && !SiegePersonalMusic.libraryReadFailed() && !SiegePersonalMusic.folderRefreshFailed()) {
+            notify(label("Comprobando yt-dlp y ffmpeg…", "Checking yt-dlp and ffmpeg…"));
+            return;
+        }
+        if (SiegePersonalMusic.libraryReadFailed() || SiegePersonalMusic.folderRefreshFailed() || SiegePersonalMusic.tools().canImportLinks()) {
             SiegePersonalMusic.refreshTools();
             SiegePersonalMusic.reload();
-            notify(label("Carpeta releída.", "Folder reloaded."));
-            SiegeUiSounds.confirm();
+            if (SiegePersonalMusic.libraryReadFailed()) {
+                notify(label("No se pudo leer la biblioteca; revisa los permisos y vuelve a actualizar.",
+                        "Could not read the library; check permissions and refresh again."));
+                SiegeUiSounds.warning();
+            } else if (SiegePersonalMusic.folderRefreshFailed()) {
+                notify(label("No se pudo actualizar la carpeta o guardar la biblioteca; revisa permisos.",
+                        "Could not refresh the folder or save the library; check permissions."));
+                SiegeUiSounds.warning();
+            } else {
+                notify(label("Carpeta releída.", "Folder reloaded."));
+                SiegeUiSounds.confirm();
+            }
             return;
         }
         java.util.List<SiegeAudioToolchain.Download> plan = SiegeAudioToolchain.plan();
@@ -286,17 +403,19 @@ public final class SiegePersonalMusicScreen extends Screen {
             java.nio.file.Files.createDirectories(SiegePersonalPaths.musicDir());
             String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
             String target = SiegePersonalPaths.musicDir().toAbsolutePath().toString();
-            List<String> command = os.contains("win")
+            List<String> command = os.startsWith("windows")
                     ? List.of("explorer", target)
-                    : os.contains("mac") ? List.of("open", target) : List.of("xdg-open", target);
+                    : (os.contains("mac") || os.startsWith("darwin"))
+                    ? List.of("open", target) : List.of("xdg-open", target);
             ProcessBuilder builder = new ProcessBuilder(command);
             // Si el explorador escribe en la salida y nadie la lee, el proceso
             // queda vivo esperando: se descarta explicitamente.
             builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
             builder.redirectError(ProcessBuilder.Redirect.DISCARD);
             builder.start();
-            notify(label("Carpeta abierta. Los .ogg o .wav se copian ahí y se usa ACTUALIZAR.",
-                    "Folder opened. .ogg or .wav files go there, then REFRESH."));
+            // Starting the system command does not prove a file manager opened.
+            notify(label("Apertura solicitada. Copia WAV, OGG, MP3, M4A, FLAC, OPUS o AAC y pulsa ACTUALIZAR.",
+                    "Folder opening requested. Copy WAV, OGG, MP3, M4A, FLAC, OPUS or AAC, then press REFRESH."));
         } catch (Exception error) {
             notify(label("No se pudo abrir la carpeta: " + SiegePersonalPaths.musicDir().toAbsolutePath(),
                     "Could not open the folder: " + SiegePersonalPaths.musicDir().toAbsolutePath()));
@@ -307,21 +426,35 @@ public final class SiegePersonalMusicScreen extends Screen {
         SiegePersonalMusic.library();
         minecraft.setScreen(new ConfirmScreen(confirmed -> {
             if (confirmed) {
-                SiegePersonalMusic.library().clear();
-                SiegePersonalMusic.reload();
-                SiegeUiSounds.confirm();
+                if (SiegePersonalMusic.clearLibrary()) {
+                    notify(label("Lista vaciada. Los archivos de audio siguen en la carpeta.",
+                            "Playlist cleared. Audio files remain in the folder."));
+                    SiegeUiSounds.confirm();
+                } else {
+                    notify(label("No se pudo guardar el cambio; la lista se conservó.",
+                            "Could not save the change; the playlist was preserved."));
+                    SiegeUiSounds.warning();
+                }
             }
             minecraft.setScreen(this);
         }, Component.literal(label("¿VACIAR TU MÚSICA?", "CLEAR YOUR MUSIC?")),
-                Component.literal(label("Se quitan las entradas de la lista. Los archivos de audio de tu carpeta no se borran.",
-                        "Entries are removed from the list. Audio files in your folder are not deleted."))));
+                Component.literal(label("Se quitan las entradas, pero los archivos no se borran. Al actualizar la carpeta pueden volver a agregarse.",
+                        "Entries are removed, but audio files are not deleted. Refreshing the folder may add them again."))));
     }
 
     private void removeEntry(SiegePersonalTrack track) {
         if (track == null) return;
-        SiegePersonalMusic.remove(track.id());
+        if (!SiegePersonalMusic.remove(track.id())) {
+            SiegeUiSounds.warning();
+            notify(label("No se pudo guardar el cambio; la pista sigue en la lista.",
+                    "Could not save the change; the track remains in the list."));
+            return;
+        }
         SiegeUiSounds.back();
-        notify(label("Pista quitada de la lista.", "Track removed from the list."));
+        notify(track.hasFile()
+                ? label("Pista quitada; el archivo puede reaparecer al actualizar.",
+                        "Track removed; its file may reappear after refresh.")
+                : label("Pista quitada de la lista.", "Track removed from the list."));
     }
 
     /**
@@ -332,32 +465,48 @@ public final class SiegePersonalMusicScreen extends Screen {
      */
     private void previewEntry(SiegePersonalTrack track) {
         if (track == null) return;
-        int slot = slotOfReady(track);
-        if (slot < 0) {
+        if (!isReady(track)) {
             notify(label("Esa pista todavía no tiene audio reproducible.",
                     "That track has no playable audio yet."));
             return;
         }
-        if (SiegeMenuAudio.previewSlot() == slot) {
+        int slot = slotOfReady(track);
+        if (slot < 0) {
+            notify(label("El modo actual excluye la música personal.",
+                    "The current mode excludes personal music."));
+            return;
+        }
+        if (SiegeMenuAudio.previewingPersonal(track.id())) {
             SiegeMenuAudio.stopPreview();
             notify(label("Escucha detenida.", "Preview stopped."));
-        } else if (SiegeMenuAudio.previewPersonal(slot)) {
-            notify(label("Escuchando: " + fit(track.title(), 60), "Listening: " + fit(track.title(), 60)));
+        } else if (SiegeMenuAudio.previewPersonalById(track.id())) {
+            notify(label("Escucha solicitada: " + fit(track.title(), 60),
+                    "Preview requested: " + fit(track.title(), 60)));
+        } else {
+            notify(label("No se pudo solicitar la escucha.", "Could not request preview."));
         }
         SiegeUiSounds.selection();
     }
 
-    /** Indice de la pista entre las que realmente suenan. */
+    /** Audible slots include bundled tracks in MIX; resolve by durable identity. */
     private int slotOfReady(SiegePersonalTrack track) {
-        List<SiegePersonalTrack> ready = SiegePersonalMusic.readyTracks();
-        for (int i = 0; i < ready.size(); i++) {
-            if (ready.get(i).id().equals(track.id())) return i;
+        List<SiegeMenuAudio.Entry> audible = SiegeMenuAudio.audibleEntries();
+        for (int i = 0; i < audible.size(); i++) {
+            SiegeMenuAudio.Entry entry = audible.get(i);
+            if (entry.personal() && track.id().equals(entry.identity())) return i;
         }
         return -1;
     }
 
+    private boolean isReady(SiegePersonalTrack track) {
+        for (SiegePersonalTrack ready : SiegePersonalMusic.readyTracks())
+            if (ready.id().equals(track.id())) return true;
+        return false;
+    }
+
     private void convertEntry(SiegePersonalTrack track) {
         if (track == null || !track.hasFile()) return;
+        if (deferForToolProbe()) return;
         if (!SiegePersonalMusic.tools().canConvertFiles()) {
             notify(label("ffmpeg no está instalado.", "ffmpeg is not installed."));
             return;
@@ -377,15 +526,93 @@ public final class SiegePersonalMusicScreen extends Screen {
         /** Teclas de la ficha, declaradas una sola vez (5.70). */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-
-        boolean typing = linkField != null && linkField.isFocused();
+        if (queueOpen) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_Q) {
+                queueOpen = false; return true;
+            }
+            List<SiegeImportQueue.Entry> queue = SiegePersonalMusic.queue().snapshot();
+            int rows = queueVisibleRows(queue.size());
+            reconcileQueueSelection(queue);
+            queueOffset = Math.max(0, Math.min(queueOffset, Math.max(0, queue.size() - rows)));
+            if (queueSelected >= 0 && (queueSelected < queueOffset || queueSelected >= queueOffset + rows))
+                queueOffset = SiegeListKeys.reveal(queueOffset, queueSelected, Math.max(1, rows));
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_UP || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN
+                    || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN) {
+                if (!queue.isEmpty()) {
+                    int step = keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_UP ? -1
+                            : keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN ? 1
+                            : Math.max(1, rows)
+                            * (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP ? -1 : 1);
+                    selectQueueAt(queue, queueSelected < 0 ? queueOffset : queueSelected + step);
+                    queueOffset = SiegeListKeys.reveal(queueOffset, queueSelected, Math.max(1, rows));
+                }
+                return true;
+            }
+            if ((modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL) != 0
+                    && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_C) {
+                if (queueSelected >= 0 && queueSelected < queue.size()) {
+                    minecraft.keyboardHandler.setClipboard(queue.get(queueSelected).link());
+                    notify(label("Enlace de cola copiado.", "Queue link copied."));
+                }
+                return true;
+            }
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE) {
+                if (queueSelected >= 0 && queueSelected < queue.size()) {
+                    SiegeImportQueue.Entry entry = queue.get(queueSelected);
+                    if (SiegePersonalMusic.queue().removeSelected(entry)) notify(label("Trabajo quitado de la cola.", "Queue item removed."));
+                    else notify(label("La descarga activa no se puede cancelar.", "The active download cannot be cancelled."));
+                }
+                return true;
+            }
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+                if (queueSelected >= 0 && queueSelected < queue.size()) {
+                    SiegeImportQueue.Entry entry = queue.get(queueSelected);
+                    if (entry.state() == SiegeImportQueue.State.FAILED
+                            && SiegePersonalMusic.queue().retrySelected(entry, System.currentTimeMillis()))
+                        notify(label("Descarga reencolada.", "Download queued again."));
+                }
+                return true;
+            }
+            return true;
+        }
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_Q
+                && (linkField == null || !linkField.isFocused())
+                && (librarySearch == null || !librarySearch.isFocused())) {
+            queueOpen = true; queueSelected = -1; queueOffset = 0; queueSelectedJobId = null;
+            selectQueueAt(SiegePersonalMusic.queue().snapshot(), 0);
+            setFocused(null);
+            return true;
+        }
+        boolean typing = (linkField != null && linkField.isFocused())
+                || (librarySearch != null && librarySearch.isFocused());
         if (typing && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
             setFocused(null);
             return true;
         }
-        List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
+        List<SiegePersonalTrack> tracks = visibleTracks();
         if (!typing) {
-            SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+            if ((modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_ALT) != 0
+                    && (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_UP || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN)) {
+                if (librarySort != LibrarySort.MANUAL || libraryFilter != LibraryFilter.ALL
+                        || (librarySearch != null && !librarySearch.getValue().isBlank())) {
+                    notify(label("Para reordenar, usa filtro Todas, búsqueda vacía y orden Manual.",
+                            "To reorder, use All filter, an empty search and Manual sorting."));
+                    return true;
+                }
+                if (selectedIndex >= 0 && selectedIndex < tracks.size()) {
+                    int direction = keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_UP ? -1 : 1;
+                    SiegePersonalTrack selected = tracks.get(selectedIndex);
+                    if (SiegePersonalMusic.move(selected.id(), direction)) {
+                        selectRow(selectedIndex + direction);
+                        notify(label("Orden de reproducción actualizado.", "Playlist order updated."));
+                    }
+                }
+                return true;
+            }
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_F) { cycleLibraryFilter(); return true; }
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_S) { cycleLibrarySort(); return true; }
+            SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
+            if (action != SiegeListKeys.Action.NONE) setFocused(null);
             if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
                 if (tracks.isEmpty()) return true;
                 // Flechas: eligen la pista y la mantienen a la vista. Antes E
@@ -406,16 +633,20 @@ public final class SiegePersonalMusicScreen extends Screen {
                 selectRow(next);
                 return true;
             }
-            if (SiegeListKeys.confirm(keyCode)) {
+            if (SiegeListKeys.confirm(keyCode) && getFocused() instanceof SiegeButton)
+                return super.keyPressed(keyCode, scanCode, modifiers);
+            if (SiegeListKeys.confirm(keyCode) || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_E) {
                 if (selectedIndex >= 0 && selectedIndex < tracks.size()) {
+                    // Wheel scrolling can leave the durable selection offscreen.
+                    // Reveal it first rather than playing an invisible row.
+                    if (selectedIndex < listOffset || selectedIndex >= listOffset + visibleRows) {
+                        listOffset = SiegeListKeys.reveal(listOffset, selectedIndex, visibleRows);
+                        return true;
+                    }
                     previewEntry(tracks.get(selectedIndex));
                 } else if (!tracks.isEmpty()) {
                     previewEntry(tracks.get(Math.min(tracks.size() - 1, listOffset)));
                 }
-                return true;
-            }
-            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_E) {
-                if (!tracks.isEmpty()) previewEntry(tracks.get(Math.min(tracks.size() - 1, listOffset)));
                 return true;
             }
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_R) {
@@ -426,14 +657,106 @@ public final class SiegePersonalMusicScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /** Queue history can be trimmed or the same link re-enqueued; never keep a numeric slot
+     * as the identity of a potentially destructive keyboard action. */
+    private void reconcileQueueSelection(List<SiegeImportQueue.Entry> queue) {
+        queueSelected = -1;
+        if (queueSelectedJobId == null) return;
+        for (int i = 0; i < queue.size(); i++) {
+            if (queueSelectedJobId.equals(queue.get(i).jobId())) { queueSelected = i; return; }
+        }
+        queueSelectedJobId = null;
+    }
+
+    private void selectQueueAt(List<SiegeImportQueue.Entry> queue, int index) {
+        if (queue.isEmpty()) { queueSelected = -1; queueSelectedJobId = null; return; }
+        queueSelected = Math.max(0, Math.min(queue.size() - 1, index));
+        queueSelectedJobId = queue.get(queueSelected).jobId();
+    }
+
     /** Elige una fila, la deja a la vista y suena el aviso de seleccion. */
     private void selectRow(int index) {
-        List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
+        List<SiegePersonalTrack> tracks = visibleTracks();
         if (tracks.isEmpty()) return;
         selectedIndex = Math.max(0, Math.min(tracks.size() - 1, index));
+        selectedTrackId = tracks.get(selectedIndex).id();
         listOffset = SiegeListKeys.reveal(listOffset, selectedIndex, visibleRows);
-        lastRevision = "";
         SiegeUiSounds.selection();
+    }
+
+    private String libraryFilterLabel() {
+        return label("FILTRO · ", "FILTER · ") + switch (libraryFilter) {
+            case ALL -> label("TODAS", "ALL");
+            case READY -> label("LISTAS", "READY");
+            case NEEDS_ATTENTION -> label("ATENCIÓN", "ACTION");
+        };
+    }
+
+    private String librarySortLabel() {
+        return label("ORDEN · ", "SORT · ") + switch (librarySort) {
+            case MANUAL -> label("MANUAL", "MANUAL");
+            case TITLE -> "A–Z";
+            case RECENT -> label("RECIENTES", "NEWEST");
+            case STATUS -> label("ESTADO", "STATUS");
+        };
+    }
+
+    private void cycleLibraryFilter() {
+        libraryFilter = LibraryFilter.values()[(libraryFilter.ordinal() + 1) % LibraryFilter.values().length];
+        if (libraryFilterButton != null) libraryFilterButton.setMessage(Component.literal(libraryFilterLabel()));
+        listOffset = 0; selectedIndex = -1; SiegeUiSounds.category();
+    }
+
+    private void cycleLibrarySort() {
+        librarySort = LibrarySort.values()[(librarySort.ordinal() + 1) % LibrarySort.values().length];
+        if (librarySortButton != null) librarySortButton.setMessage(Component.literal(librarySortLabel()));
+        listOffset = 0; selectedIndex = -1; SiegeUiSounds.category();
+    }
+
+    /** Filter/search/sort projection; the stored playlist order is untouched except by explicit manual moves. */
+    private List<SiegePersonalTrack> visibleTracks() {
+        List<SiegePersonalTrack> all = SiegePersonalMusic.library().tracks();
+        List<java.nio.file.Path> folder = all.isEmpty() ? List.of() : folderSnapshot();
+        String query = SiegeOperationsIndex.normalize(librarySearch == null ? "" : librarySearch.getValue());
+        List<SiegePersonalTrack> out = new java.util.ArrayList<>();
+        for (SiegePersonalTrack track : all) {
+            SiegePersonalTrack.State state = track.state(SiegePersonalPaths.musicDir(), folder);
+            if (libraryFilter == LibraryFilter.READY && state != SiegePersonalTrack.State.READY) continue;
+            if (libraryFilter == LibraryFilter.NEEDS_ATTENTION && state == SiegePersonalTrack.State.READY) continue;
+            if (!query.isBlank() && !SiegeOperationsIndex.normalize(track.title() + " " + track.fileName() + " " + track.link())
+                    .contains(query)) continue;
+            out.add(track);
+        }
+        java.util.Comparator<SiegePersonalTrack> byTitle = java.util.Comparator.comparing(
+                track -> SiegeOperationsIndex.normalize(track.title()));
+        switch (librarySort) {
+            case MANUAL -> { }
+            case TITLE -> out.sort(byTitle.thenComparing(SiegePersonalTrack::id));
+            case RECENT -> out.sort(java.util.Comparator.comparingLong(SiegePersonalTrack::addedAt).reversed()
+                    .thenComparing(byTitle));
+            case STATUS -> out.sort(java.util.Comparator.<SiegePersonalTrack>comparingInt(track -> stateOrder(
+                    track.state(SiegePersonalPaths.musicDir(), folder))).thenComparing(byTitle));
+        }
+        selectedIndex = -1;
+        if (selectedTrackId != null) {
+            boolean exists = all.stream().anyMatch(track -> selectedTrackId.equals(track.id()));
+            if (!exists) selectedTrackId = null;
+            else for (int i = 0; i < out.size(); i++) {
+                if (selectedTrackId.equals(out.get(i).id())) { selectedIndex = i; break; }
+            }
+        }
+        listOffset = Math.max(0, Math.min(listOffset, Math.max(0, out.size() - visibleRows)));
+        return out;
+    }
+
+    private static int stateOrder(SiegePersonalTrack.State state) {
+        return switch (state) {
+            case READY -> 0;
+            case PENDING -> 1;
+            case NEEDS_CONVERSION -> 2;
+            case MISSING_FILE -> 3;
+            case INVALID -> 4;
+        };
     }
 
     /**
@@ -446,10 +769,11 @@ public final class SiegePersonalMusicScreen extends Screen {
     private void convertAll() {
         java.util.List<SiegePersonalTrack> pending = SiegePersonalMusic.pendingConversions();
         if (pending.isEmpty()) {
-            notify(label("No hay archivos para convertir: o son WAV o no están en la carpeta.",
-                    "Nothing to convert: files are either WAV already or not in the folder."));
+            notify(label("No hay archivos compatibles pendientes de conversión.",
+                    "There are no supported files waiting for conversion."));
             return;
         }
+        if (deferForToolProbe()) return;
         if (!SiegePersonalMusic.tools().canConvertFiles()) {
             notify(label("Para convertir hace falta ffmpeg: INSTALAR lo descarga.",
                     "Converting needs ffmpeg: press INSTALL."));
@@ -463,6 +787,13 @@ public final class SiegePersonalMusicScreen extends Screen {
         } else {
             notify(label("Ya hay una conversión en curso.", "A conversion is already running."));
         }
+    }
+
+    private boolean deferForToolProbe() {
+        SiegePersonalMusic.tools();
+        if (!SiegePersonalMusic.toolsChecking()) return false;
+        notify(label("Comprobando herramientas de audio…", "Checking audio tools…"));
+        return true;
     }
 
     private void notify(String message) {
@@ -493,9 +824,12 @@ public final class SiegePersonalMusicScreen extends Screen {
         // el de la cola en el pie, que es donde el jugador lo busca.
         renderList(g, mouseX, mouseY);
         renderFooter(g);
+        if (queueButton != null) queueButton.setMessage(Component.literal(queueButtonLabel()));
         super.render(g, mouseX, mouseY, partialTick);
+        if (queueOpen) renderQueueOverlay(g, mouseX, mouseY);
 
         SiegeUiSounds.updateHover(children());
+        SiegeScreenChrome.renderOverlay(this, g);
     }
 
     /**
@@ -528,17 +862,85 @@ public final class SiegePersonalMusicScreen extends Screen {
     /** Cuantas pistas suenan y cuantas esperan conversion, recalculado con la lista. */
     private int readyCount, waitingCount;
 
+    private String queueButtonLabel() {
+        SiegeImportQueue queue = SiegePersonalMusic.queue();
+        return label("COLA " + queue.pending() + " · " + queue.failed() + "F",
+                "QUEUE " + queue.pending() + " · " + queue.failed() + "F");
+    }
+
+    private int queueVisibleRows(int size) {
+        int boxH = Math.min(panelH - 32, Math.max(100, 60 + Math.min(8, size) * 22));
+        return Math.min(Math.min(8, size), Math.max(0, (boxH - 34) / 22));
+    }
+
+    private void renderQueueOverlay(GuiGraphics g, int mouseX, int mouseY) {
+        List<SiegeImportQueue.Entry> entries = SiegePersonalMusic.queue().snapshot();
+        int boxW = Math.min(panelW - 24, Math.max(260, listW));
+        int boxH = Math.min(panelH - 32, Math.max(100, 60 + Math.min(8, entries.size()) * 22));
+        int x = panelX + (panelW - boxW) / 2;
+        int y = panelY + Math.max(8, (panelH - boxH) / 2);
+        g.fill(x - 2, y - 2, x + boxW + 2, y + boxH + 2, 0xEE06080A);
+        SiegeTheme.panel(g, x, y, boxW, boxH, SiegeTheme.CYAN);
+        String title = label("COLA DE DESCARGA", "DOWNLOAD QUEUE");
+        g.drawString(font, SiegeTextFit.cutPlain(title, boxW - 16), x + 8, y + 7, SiegeTheme.INK, false);
+        g.drawString(font, SiegeTextFit.cutPlain(label("↑↓ mover · RePág/AvPág saltar · Enter reintentar · Supr cancelar · Ctrl+C copiar",
+                "↑↓ move · PgUp/Dn jump · Enter retry · Delete cancel · Ctrl+C copy"), boxW - 16),
+                x + 8, y + 20, SiegeTheme.MUTED, false);
+        if (entries.isEmpty()) {
+            g.drawString(font, label("No hay trabajos en cola.", "No queued jobs."), x + 8, y + 39, SiegeTheme.INK, false);
+            return;
+        }
+        int rows = queueVisibleRows(entries.size());
+        reconcileQueueSelection(entries);
+        queueOffset = Math.max(0, Math.min(queueOffset, entries.size() - rows));
+        for (int row = 0; row < rows; row++) {
+            int at = queueOffset + row;
+            SiegeImportQueue.Entry entry = entries.get(at);
+            int ry = y + 34 + row * 22;
+            boolean hover = mouseX >= x + 6 && mouseX < x + boxW - 6 && mouseY >= ry && mouseY < ry + 20;
+            g.fill(x + 6, ry, x + boxW - 6, ry + 20, hover || at == queueSelected ? 0xFF252B30 : 0xFF14191D);
+            if (at == queueSelected) SiegeTheme.focusCorners(g, x + 6, ry, boxW - 12, 20, SiegeTheme.FOCUS);
+            String status = switch (entry.state()) {
+                case WAITING -> entry.dueAt() > System.currentTimeMillis() ? label("ESPERA", "RETRY WAIT") : label("EN COLA", "QUEUED");
+                case RUNNING -> label("DESCARGANDO", "DOWNLOADING");
+                case DONE -> label("LISTO", "DONE");
+                case FAILED -> label("FALLÓ", "FAILED");
+            };
+            String name = entry.title().isBlank() ? SiegeMusicLink.kindLabel(entry.link(), spanish()) : entry.title();
+            String age = entry.state() == SiegeImportQueue.State.WAITING && entry.dueAt() > System.currentTimeMillis()
+                    ? " · " + Math.max(1L, (entry.dueAt() - System.currentTimeMillis() + 999L) / 1_000L) + "s"
+                    : entry.attempts() > 0 ? " · " + label("intento ", "try ") + entry.attempts() : "";
+            String line = status + age + " · " + name + (entry.reason().isBlank() ? "" : " · " + entry.reason());
+            g.drawString(font, SiegeTextFit.cutPlain(line, boxW - 22), x + 11, ry + 6,
+                    entry.state() == SiegeImportQueue.State.FAILED ? SiegeTheme.ORANGE : SiegeTheme.INK, false);
+        }
+    }
+
     private void renderList(GuiGraphics g, int mouseX, int mouseY) {
-        List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
+        List<SiegePersonalTrack> tracks = visibleTracks();
         readyCount = SiegePersonalMusic.readyTracks().size();
         waitingCount = SiegePersonalMusic.pendingConversions().size();
         List<java.nio.file.Path> folder = tracks.isEmpty() ? List.of() : folderSnapshot();
         g.drawString(font, label("LISTA PERSONAL", "PERSONAL LIST"), listX, listY - 11, SiegeTheme.INK, false);
+        if (SiegePersonalMusic.duplicateLibraryIds()) {
+            g.drawString(font, fit(label("IDs duplicados; biblioteca original conservada. Revisa el archivo.",
+                    "Duplicate IDs; original library preserved. Check the file."), listW),
+                    listX, listY + 6, SiegeTheme.ORANGE, false);
+            return;
+        }
+        if (SiegePersonalMusic.libraryReadFailed()) {
+            g.drawString(font, fit(label("Error al leer biblioteca; revisa permisos y pulsa ACTUALIZAR.",
+                    "Library read failed; check permissions and press REFRESH."), listW),
+                    listX, listY + 6, SiegeTheme.ORANGE, false);
+            return;
+        }
         if (tracks.isEmpty()) {
-            g.drawString(font, fit(label(
-                            "Sin música agregada. Un enlace de YouTube/SoundCloud arriba, o archivos .ogg/.wav en la carpeta.",
-                            "No music yet. A YouTube/SoundCloud link above, or .ogg/.wav files in the folder."),
-                    listW), listX, listY + 6, SiegeTheme.MUTED, false);
+            String empty = SiegePersonalMusic.library().isEmpty()
+                    ? label("Sin música agregada. Usa un enlace o copia audio a la carpeta personal.",
+                            "No music yet. Use a link or copy audio into the personal folder.")
+                    : label("Ninguna pista coincide con la búsqueda y el filtro actuales.",
+                            "No tracks match the current search and filter.");
+            g.drawString(font, fit(empty, listW), listX, listY + 6, SiegeTheme.MUTED, false);
             return;
         }
         if (tracks.size() > visibleRows) {
@@ -556,8 +958,7 @@ public final class SiegePersonalMusicScreen extends Screen {
             int rowY = listY + shown * ROW_HEIGHT;
             boolean hot = mouseX >= listX && mouseX <= listX + listW && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT - 2;
             boolean chosen = i == selectedIndex;
-            int readySlot = slotOfReady(track);
-            boolean listening = readySlot >= 0 && SiegeMenuAudio.previewSlot() == readySlot;
+            boolean listening = SiegeMenuAudio.previewingPersonal(track.id());
             g.fill(listX, rowY, listX + listW, rowY + ROW_HEIGHT - 2,
                     listening ? 0xFF1D2A22 : chosen ? 0xFF23282D : hot ? 0xFF171C20 : 0xFF12161A);
             // La fila elegida se marca con un marco, no solo con un tono: en
@@ -574,13 +975,17 @@ public final class SiegePersonalMusicScreen extends Screen {
             String kind = track.hasLink() ? SiegeMusicLink.kindLabel(track.link(), spanish()) : label("LOCAL", "LOCAL");
             String head = track.title() + "  //  " + kind;
             g.drawString(font, fit(head, listW - 230), listX + 7, rowY + 4, SiegeTheme.INK, false);
-            String state = stateLabel(track.state(SiegePersonalPaths.musicDir(), folder), spanish());
+            String state = track.ambiguousLegacyFile(SiegePersonalPaths.musicDir(), folder)
+                    ? label("NOMBRE AMBIGUO", "AMBIGUOUS NAME")
+                    : stateLabel(track.state(SiegePersonalPaths.musicDir(), folder), spanish());
             String timing = track.durationMs() > 0L ? " · " + formatTime(track.durationMs()) : "";
             g.drawString(font, state + timing, listX + listW - 214, rowY + 4, accent, false);
             // Escuchar se ofrece solo cuando hay algo que suene; el resto de la
             // fila sigue siendo la accion de convertir lo que falta.
-            boolean playable = readySlot >= 0;
-            String action = listening ? label("DETENER", "STOP")
+            boolean playable = isReady(track);
+            boolean playingPreview = listening && SiegeMenuAudio.currentPersonal(track.id())
+                    && SiegeMenuAudio.isActuallyPlaying();
+            String action = listening ? (playingPreview ? label("DETENER", "STOP") : label("CANCELAR", "CANCEL"))
                     : playable ? label("ESCUCHAR", "LISTEN")
                     : label("QUITAR", "REMOVE");
             g.drawString(font, action, listX + listW - 74, rowY + 4,
@@ -601,7 +1006,7 @@ public final class SiegePersonalMusicScreen extends Screen {
     }
 
     private void renderScrollBar(GuiGraphics g) {
-        int total = SiegePersonalMusic.library().tracks().size();
+        int total = visibleTracks().size();
         if (total <= visibleRows) return;
         int thumb = Math.max(10, listH * visibleRows / total);
         int top = listY + (listH - thumb) * listOffset / Math.max(1, total - visibleRows);
@@ -617,12 +1022,26 @@ public final class SiegePersonalMusicScreen extends Screen {
         int pending = SiegePersonalMusic.queue().pending();
         int failed = SiegePersonalMusic.queue().failed();
         int converting = SiegePersonalMusic.conversionsPending();
-        if (job != null && job.running()) {
-            status = label("DESCARGANDO", "DOWNLOADING")
-                    + (job.percent() >= 0 ? " " + job.percent() + "%" : "…")
-                    + (pending > 1 ? label(" · en cola: " + (pending - 1), " · queued: " + (pending - 1)) : "")
-                    + " · " + label("no cierres el juego", "do not close the game");
-            color = GOLD;
+        String selectionWarning = SiegeMenuAudio.selectionWarning(spanish());
+        if (SiegePersonalMusic.conversionRecoveryNeeded()) {
+            status = label("ORIGINAL CONSERVADO · REVISA originals/", "ORIGINAL RETAINED · CHECK originals/");
+            color = SiegeTheme.ORANGE;
+        } else if (SiegePersonalMusic.folderRefreshFailed()) {
+            status = label("ERROR DE CARPETA O GUARDADO · ACTUALIZAR", "FOLDER OR SAVE ERROR · REFRESH");
+            color = SiegeTheme.ORANGE;
+        } else if (job != null && job.running()) {
+            if (job.converting()) {
+                status = label("NORMALIZANDO AUDIO", "PREPARING AUDIO")
+                        + (job.percent() >= 0 ? " " + job.percent() + "%" : "…")
+                        + (converting > 0 ? label(" · quedan " + converting, " · " + converting + " queued") : "");
+                color = SiegeTheme.CYAN;
+            } else {
+                status = label("DESCARGANDO", "DOWNLOADING")
+                        + (job.percent() >= 0 ? " " + job.percent() + "%" : "…")
+                        + (pending > 1 ? label(" · en cola: " + (pending - 1), " · queued: " + (pending - 1)) : "")
+                        + " · " + label("no cierres el juego", "do not close the game");
+                color = GOLD;
+            }
         } else if (failed > 0) {
             // Un fallo concreto no puede quedar escondido detras de un aviso
             // generico: se dice cuantos son y donde reintentar.
@@ -632,6 +1051,9 @@ public final class SiegePersonalMusicScreen extends Screen {
         } else if (job != null && job.state() == SiegeAudioImporter.State.FAILED) {
             status = label("FALLÓ: ", "FAILED: ") + describeFailure(job.message());
             color = SiegeTheme.RED;
+        } else if (!selectionWarning.isEmpty()) {
+            status = selectionWarning;
+            color = SiegeTheme.ORANGE;
         } else if (converting > 0) {
             status = label("CONVIRTIENDO · quedan " + converting, "CONVERTING · " + converting + " left");
             color = SiegeTheme.CYAN;
@@ -648,20 +1070,23 @@ public final class SiegePersonalMusicScreen extends Screen {
             if (install.busy()) {
                 status = SiegeAudioToolchain.describe(spanish());
                 color = GOLD;
-            } else if (SiegePersonalMusic.tools().canImportLinks()) {
-                // Con las herramientas listas el pie no repite lo que ya se ve:
-                // dice las teclas que ahorran el mouse.
-                status = label("Listo. Flechas eligen · Enter escucha · R reintenta fallidas.",
-                        "Ready. Arrows select · Enter plays · R retries failed ones.");
-            } else if (install.state() == SiegeAudioToolchain.State.FAILED) {
-                status = SiegeAudioToolchain.describe(spanish())
-                        + label(" · requiere conexión y reintento",
-                        " · check your connection and try again");
-                color = SiegeTheme.RED;
             } else {
-                status = label("Falta lo necesario para bajar links: INSTALAR lo descarga.",
-                        "Links need extra tools: press INSTALL.");
-                color = GOLD;
+                SiegePersonalMusic.tools();
+                if (SiegePersonalMusic.toolsChecking()) {
+                    status = label("COMPROBANDO YT-DLP / FFMPEG…", "CHECKING YT-DLP / FFMPEG…");
+                    color = GOLD;
+                } else if (SiegePersonalMusic.tools().canImportLinks()) {
+                    status = label("F filtro · S orden · Alt+↑↓ mueve · Enter escucha · R reintenta.",
+                            "F filter · S sort · Alt+↑↓ moves · Enter plays · R retries.");
+                } else if (install.state() == SiegeAudioToolchain.State.FAILED) {
+                    status = SiegeAudioToolchain.describe(spanish())
+                            + label(" · requiere conexión y reintento", " · check your connection and try again");
+                    color = SiegeTheme.RED;
+                } else {
+                    status = label("Falta lo necesario para bajar links: INSTALAR lo descarga.",
+                            "Links need extra tools: press INSTALL.");
+                    color = GOLD;
+                }
             }
         }
         g.drawString(font, fit(status, panelW - 24), panelX + 10, y, color, false);
@@ -713,14 +1138,43 @@ public final class SiegePersonalMusicScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (queueOpen) {
+            List<SiegeImportQueue.Entry> entries = SiegePersonalMusic.queue().snapshot();
+            int boxW = Math.min(panelW - 24, Math.max(260, listW));
+            int boxH = Math.min(panelH - 32, Math.max(100, 60 + Math.min(8, entries.size()) * 22));
+            int x = panelX + (panelW - boxW) / 2;
+            int y = panelY + Math.max(8, (panelH - boxH) / 2);
+            int row = (int) ((mouseY - (y + 34)) / 22);
+            int at = queueOffset + row;
+            if (mouseX >= x + 6 && mouseX < x + boxW - 6 && mouseY >= y + 34
+                    && row >= 0 && row < queueVisibleRows(entries.size()) && at < entries.size()
+                    && (mouseY - (y + 34)) % 22 < 20) {
+                SiegeImportQueue.Entry entry = entries.get(at);
+                selectQueueAt(entries, at);
+                if (button == 1) {
+                    if (SiegePersonalMusic.queue().removeSelected(entry)) notify(label("Trabajo quitado de la cola.", "Queue item removed."));
+                    else notify(label("La descarga activa no se puede cancelar.", "The active download cannot be cancelled."));
+                } else if (entry.state() == SiegeImportQueue.State.FAILED
+                        && SiegePersonalMusic.queue().retrySelected(entry, System.currentTimeMillis())) {
+                    notify(label("Descarga reencolada.", "Download queued again."));
+                }
+                return true;
+            }
+            if (button == 0) queueOpen = false;
+            return true;
+        }
         if (button == 0 && mouseX >= listX && mouseX <= listX + listW
                 && mouseY >= listY && mouseY < listY + listH) {
             int row = (int) ((mouseY - listY) / ROW_HEIGHT);
+            List<SiegePersonalTrack> tracks = visibleTracks();
             int index = listOffset + row;
-            List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
-            if (index < 0 || index >= tracks.size()) return super.mouseClicked(mouseX, mouseY, button);
+            if (row >= visibleRows || (mouseY - listY) % ROW_HEIGHT >= ROW_HEIGHT - 2
+                    || index < 0 || index >= tracks.size()) return super.mouseClicked(mouseX, mouseY, button);
             SiegePersonalTrack track = tracks.get(index);
-            boolean ready = slotOfReady(track) >= 0;
+            setFocused(null);
+            selectedTrackId = track.id();
+            selectedIndex = index;
+            boolean ready = isReady(track);
             // La zona de QUITAR queda a la derecha y solo existe cuando la fila
             // no se puede escuchar; si hay audio, ahi dice ESCUCHAR / DETENER.
             if (!ready && mouseX > listX + listW - 90) {
@@ -731,7 +1185,9 @@ public final class SiegePersonalMusicScreen extends Screen {
                 previewEntry(track);
                 return true;
             }
-            if (track.hasFile()) {
+            if (track.hasFile() && track.state(SiegePersonalPaths.musicDir(), folderSnapshot())
+                    != SiegePersonalTrack.State.MISSING_FILE) {
+                if (deferForToolProbe()) return true;
                 if (!SiegePersonalMusic.tools().canConvertFiles()) {
                     notify(label("Para convertir este archivo falta ffmpeg: INSTALAR lo descarga.",
                             "Converting this file needs ffmpeg: press INSTALL."));
@@ -742,13 +1198,16 @@ public final class SiegePersonalMusicScreen extends Screen {
             }
             // Un link guardado sin audio: se puede reintentar o instalar.
             if (track.hasLink()) {
+                if (deferForToolProbe()) return true;
                 if (!SiegePersonalMusic.tools().canImportLinks()) {
                     notify(label("Falta lo necesario para bajar este link: INSTALAR lo descarga.",
                             "Fetching this link needs extra tools: press INSTALL."));
-                } else if (SiegePersonalMusic.queue().retry(track.link(), System.currentTimeMillis())) {
+                } else if (SiegePersonalMusic.queue().retry(track.link(), System.currentTimeMillis())
+                        || SiegePersonalMusic.importLink(track.title(), track.link())) {
                     notify(label("Reintentando la descarga.", "Retrying the download."));
                 } else {
-                    notify(label("Este link ya está en la cola.", "This link is already in the queue."));
+                    notify(label("No se pudo encolar el enlace; revisa la cola o el estado del archivo.",
+                            "Could not queue the link; check the queue or the file status."));
                 }
                 return true;
             }
@@ -757,9 +1216,10 @@ public final class SiegePersonalMusicScreen extends Screen {
         if (button == 1 && mouseX >= listX && mouseX <= listX + listW
                 && mouseY >= listY && mouseY < listY + listH) {
             int row = (int) ((mouseY - listY) / ROW_HEIGHT);
-            List<SiegePersonalTrack> tracks = SiegePersonalMusic.library().tracks();
+            List<SiegePersonalTrack> tracks = visibleTracks();
             int index = listOffset + row;
-            if (index >= 0 && index < tracks.size()) {
+            if (row < visibleRows && (mouseY - listY) % ROW_HEIGHT < ROW_HEIGHT - 2
+                    && index >= 0 && index < tracks.size()) {
                 removeEntry(tracks.get(index));
                 return true;
             }
@@ -769,12 +1229,24 @@ public final class SiegePersonalMusicScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (delta != 0.0D && mouseX >= listX && mouseX <= listX + listW
+        if (queueOpen) {
+            if (!Double.isFinite(delta) || delta == 0.0D) return true;
+            List<SiegeImportQueue.Entry> queue = SiegePersonalMusic.queue().snapshot();
+            if (!queue.isEmpty()) {
+                int rows = Math.max(1, queueVisibleRows(queue.size()));
+                queueOffset = Math.max(0, Math.min(Math.max(0, queue.size() - rows),
+                        queueOffset + (delta < 0 ? 1 : -1)));
+                reconcileQueueSelection(queue);
+                if (queueSelected >= 0)
+                    selectQueueAt(queue, Math.max(queueOffset, Math.min(queueOffset + rows - 1, queueSelected)));
+            }
+            return true;
+        }
+        if (Double.isFinite(delta) && delta != 0.0D && mouseX >= listX && mouseX <= listX + listW
                 && mouseY >= listY && mouseY <= listY + listH) {
-            int total = SiegePersonalMusic.library().tracks().size();
+            int total = visibleTracks().size();
             listOffset = Math.max(0, Math.min(Math.max(0, total - visibleRows),
                     listOffset + (delta < 0 ? 1 : -1)));
-            lastRevision = "";
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, delta);

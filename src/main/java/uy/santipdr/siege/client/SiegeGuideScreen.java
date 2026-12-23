@@ -53,7 +53,7 @@ public final class SiegeGuideScreen extends Screen {
     private EditBox search;
     private String query = "";
     private SiegeGuideLayout layout;
-    private SiegeButton prevPage, nextPage, up, down, pictures, reel, reveal, bookmarkEntryButton, favoritesOnlyButton;
+    private SiegeButton prevPage, nextPage, up, down, pictures, reveal, bookmarkEntryButton, favoritesOnlyButton;
     private boolean favoritesOnly;
     private boolean previousManual;
     private SiegeGuideData.Category previousCategory = SiegeGuideData.Category.BRIEFING;
@@ -71,7 +71,6 @@ public final class SiegeGuideScreen extends Screen {
         this.manual = fieldManual;
     }
 
-    /** Abre la biblioteca directamente en una seccion. */
     public SiegeGuideScreen(Screen parent, SiegeGuideData.Category section) {
         super(Component.literal("SIEGE"));
         this.parent = parent;
@@ -251,19 +250,12 @@ public final class SiegeGuideScreen extends Screen {
         int bookmarkW = 24;
         int bookmarkX = a.x() + a.w() - bookmarkW;
         int mediaX = a.x() + 56;
-        int availableMedia = Math.max(1, bookmarkX - mediaX - 8);
-        int imageW = Math.min(82, Math.max(32, availableMedia / 2 - 2));
+        // Keep a usable hit target instead of shrinking the media control to a
+        // one-pixel sliver on very narrow logical viewports.
+        int imageW = Math.max(24, Math.min(104, bookmarkX - mediaX - 8));
         pictures = addRenderableWidget(new SiegeButton(mediaX, layout.footerY(), imageW, 18,
                 text("IMÁGENES", "IMAGES"), b -> openImage(0), SiegeTheme.GOLD).setCompactCenter(true));
-        pictures.setTooltip(Tooltip.create(text("Abrir evidencia visual a tamaño completo", "Open visual evidence at full size")));
-
-        int reelX = mediaX + imageW + 4;
-        int reelW = Math.max(1, Math.min(74, bookmarkX - reelX - 4));
-        reel = addRenderableWidget(new SiegeButton(reelX, layout.footerY(), reelW, 18,
-                text("REEL", "REEL"), b -> openReel(), SiegeTheme.CYAN).withIcon("image").setCompactCenter(true));
-        reel.setTooltip(Tooltip.create(text(
-                "Reproducir la secuencia de evidencia recuperada del video.",
-                "Play the evidence sequence recovered from the supplied video.")));
+        pictures.setTooltip(Tooltip.create(text("Abrir las fotografías a tamaño completo", "Open the photographs at full size")));
         bookmarkEntryButton = addRenderableWidget(new SiegeButton(bookmarkX, layout.footerY(), bookmarkW, 18,
                 Component.literal("★"), b -> toggleBookmark(), SiegeTheme.GOLD).withShortcut("B")
                 .setCompactCenter(true));
@@ -412,7 +404,7 @@ public final class SiegeGuideScreen extends Screen {
             SiegeButton button = new SiegeButton(layout.list().x(), layout.list().y() + (i % layout.capacity()) * 24,
                     layout.list().w(), 20, Component.literal(rowLabel), b -> {
                 remember(); entry = item; scroll = positions.getOrDefault(item.id(), 0); buildArticle();
-                for (SiegeButton row : entryButtons) row.setSelected(row.getMessage().getString().equals(entryRowTitle(item)));
+                for (SiegeButton row : entryButtons) row.setSelected(row == b);
                 SiegeUiSounds.selection();
             }, item.category() == SiegeGuideData.Category.ITEMS ? SiegeTheme.GOLD : SiegeTheme.RED)
                     .setSelected(item == entry)
@@ -421,12 +413,15 @@ public final class SiegeGuideScreen extends Screen {
                     .withBadge(query.isBlank() ? "" : matchBadge(item));
             button.setTooltip(Tooltip.create(Component.literal(item.title(spanish()) + " · "
                     + (SiegeConfig.isGuideBookmarked(item.id())
-                            ? label("Guardado · B para quitar", "Bookmarked · B to remove")
-                            : label("B para guardar", "B to bookmark")))));
+                            ? label("Guardado · B quita", "Bookmarked · B removes")
+                            : label("B guarda", "B bookmarks"))
+)));
             entryButtons.add(addRenderableWidget(button));
         }
         prevPage.active = page > 0;
         nextPage.active = (page + 1) * layout.capacity() < entries.size();
+        if ((!prevPage.active && getFocused() == prevPage) || (!nextPage.active && getFocused() == nextPage))
+            setFocused(null);
     }
 
     private void lines(String value, int color) {
@@ -440,8 +435,8 @@ public final class SiegeGuideScreen extends Screen {
         reveal.visible = locked();
         // El manual no trae evidencia visual propia: su bloque de imagenes queda
         // apagado en vez de mostrar un boton que no hace nada.
-        pictures.visible = !manual && entry != null && !entry.images().isEmpty();
-        reel.visible = isReelEntry() && layout.article().w() >= 170;
+        pictures.visible = !manual && entry != null && !entry.images().isEmpty()
+                && layout.article().w() >= 120;
         refreshBookmarkButton();
         if (entry == null) {
             // Sin resultados el articulo no queda en blanco: dice que se busco y
@@ -556,10 +551,6 @@ public final class SiegeGuideScreen extends Screen {
         SiegeUiSounds.selection();
     }
 
-    private boolean isReelEntry() {
-        return entry != null && entry.id().equals("third-justice") && entry.images().size() >= 3;
-    }
-
     private void addImages() {
         for (var art : entry.images()) {
             int imageH = Math.max(38, Math.min(220, layout.article().h() * 2 / 3));
@@ -580,11 +571,6 @@ public final class SiegeGuideScreen extends Screen {
     private void openImage(int index) {
         if (entry == null || entry.images().isEmpty() || locked()) return;
         remember(); SiegeUiSounds.dossier(); minecraft.setScreen(new SiegeGuideImageScreen(this, entry.images(), index));
-    }
-
-    private void openReel() {
-        if (!isReelEntry() || locked()) return;
-        remember(); SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeEvidenceReelScreen(this, entry.images()));
     }
 
     private void move(int amount) { scroll = SiegeUiLayout.clampScroll(scroll + amount, maxScroll); remember(); }
@@ -690,16 +676,37 @@ public final class SiegeGuideScreen extends Screen {
         // El expediente se recorre con el teclado como cualquier otra lista: sin
         // esto, leer un articulo largo obligaba a volver al raton. El indice se
         // mueve fila a fila y el texto, una pagina por vez.
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action != SiegeListKeys.Action.NONE) {
             // Un solo par de teclas: la rueda del raton decide donde mira el
             // jugador, pero el teclado tiene que servir sin mover el raton. Con
             // el indice a la vista mueve filas; sobre el articulo, renglones.
             if (overArticle()) {
-                scroll = SiegeListKeys.applyLines(scroll, maxScroll, action, Math.max(1, layout.article().h() / font.lineHeight));
-            } else {
-                page = SiegeListKeys.apply(page, Math.max(0, (entries.size() - 1) / layout.capacity()), action, layout.capacity());
-                buildList(); SiegeUiSounds.click();
+                int step = Math.max(1, font.lineHeight + 3);
+                int visibleRows = Math.max(1, (layout.article().h() - 16) / step);
+                SiegeSettingsScroll.Command command = switch (action) {
+                    case PREVIOUS -> SiegeSettingsScroll.Command.PREVIOUS;
+                    case NEXT -> SiegeSettingsScroll.Command.NEXT;
+                    case PAGE_UP -> SiegeSettingsScroll.Command.PAGE_UP;
+                    case PAGE_DOWN -> SiegeSettingsScroll.Command.PAGE_DOWN;
+                    case FIRST -> SiegeSettingsScroll.Command.FIRST;
+                    case LAST -> SiegeSettingsScroll.Command.LAST;
+                    case NONE -> SiegeSettingsScroll.Command.NONE;
+                };
+                scroll = SiegeSettingsScroll.apply(scroll, maxScroll, visibleRows, step, command);
+                remember();
+            } else if (!entries.isEmpty()) {
+                int current = Math.max(0, entries.indexOf(entry));
+                int next = SiegeListKeys.apply(current, entries.size() - 1, action, layout.capacity());
+                if (next != current || entry == null) {
+                    remember();
+                    entry = entries.get(next);
+                    page = next / layout.capacity();
+                    scroll = positions.getOrDefault(entry.id(), 0);
+                    buildList();
+                    buildArticle();
+                    SiegeUiSounds.selection();
+                }
             }
             return true;
         }

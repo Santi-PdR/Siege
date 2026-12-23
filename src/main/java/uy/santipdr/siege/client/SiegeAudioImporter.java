@@ -1,6 +1,7 @@
 package uy.santipdr.siege.client;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -44,9 +45,11 @@ public final class SiegeAudioImporter {
     }
 
     public enum State { IDLE, RUNNING, DONE, FAILED }
+    public enum Operation { DOWNLOAD, CONVERSION }
 
     public static final class Job {
         private volatile State state = State.IDLE;
+        private volatile Operation operation = Operation.DOWNLOAD;
         private volatile String message = "";
         private volatile String title = "";
         private volatile String fileName = "";
@@ -55,12 +58,38 @@ public final class SiegeAudioImporter {
         private volatile int percent = -1;
         private volatile long startedAt = System.currentTimeMillis();
         private volatile long finishedAt;
+        private volatile java.nio.file.attribute.BasicFileAttributes outputStamp;
+
+        private void captureOutput(Path path) throws IOException {
+            outputStamp = Files.readAttributes(path, java.nio.file.attribute.BasicFileAttributes.class,
+                    java.nio.file.LinkOption.NOFOLLOW_LINKS);
+            if (!outputStamp.isRegularFile() || outputStamp.fileKey() == null)
+                throw new IOException("cannot verify generated file identity");
+        }
+
+        public boolean ownsOutput(Path path) {
+            try {
+                var before = outputStamp;
+                var now = Files.readAttributes(path, java.nio.file.attribute.BasicFileAttributes.class,
+                        java.nio.file.LinkOption.NOFOLLOW_LINKS);
+                return before != null && before.fileKey() != null && now.isRegularFile()
+                        && java.util.Objects.equals(before.fileKey(), now.fileKey())
+                        && before.size() == now.size() && before.lastModifiedTime().equals(now.lastModifiedTime());
+            } catch (IOException | SecurityException unavailable) { return false; }
+        }
 
         public void markRunning() {
             state = State.RUNNING;
             message = "";
             percent = -1;
         }
+
+        public void markConverting() { markConverting(""); }
+        public void markConverting(String sourceFile) {
+            operation = Operation.CONVERSION;
+            fileName = sourceFile == null ? "" : sourceFile;
+        }
+        public boolean converting() { return operation == Operation.CONVERSION; }
 
         public State state() { return state; }
         public String message() { return message; }
@@ -139,7 +168,14 @@ public final class SiegeAudioImporter {
                 .replaceAll("\\p{M}+", "")
                 .replaceAll("[^a-z0-9]+", "-")
                 .replaceAll("(^-+|-+$)", "");
-        if (base.isEmpty()) base = "personal-" + (fallback == null ? "track" : fallback);
+        if (base.isEmpty()) {
+            String safeFallback = fallback == null ? "" : fallback.toLowerCase(Locale.ROOT);
+            safeFallback = java.text.Normalizer.normalize(safeFallback, java.text.Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}+", "")
+                    .replaceAll("[^a-z0-9]+", "-")
+                    .replaceAll("(^-+|-+$)", "");
+            base = "personal-" + (safeFallback.isEmpty() ? "track" : safeFallback);
+        }
         if (base.length() > 48) base = base.substring(0, 48).replaceAll("-+$", "");
         return base;
     }
@@ -159,7 +195,10 @@ public final class SiegeAudioImporter {
             job.message = "unsupported link";
             return job;
         }
-        Tools tools = detect();
+        // The screen/queue already gates imports on the cached asynchronous
+        // tool check. Reuse that result here instead of launching a second pair
+        // of version processes for every queued link.
+        Tools tools = SiegePersonalMusic.tools();
         if (!tools.canImportLinks()) {
             job.state = State.FAILED;
             job.message = tools.ytDlp ? "ffmpeg missing" : "yt-dlp + ffmpeg missing";
@@ -170,7 +209,7 @@ public final class SiegeAudioImporter {
         try {
             Files.createDirectories(musicRoot);
             tempDir = Files.createTempDirectory(musicRoot, ".import-");
-            String base = safeFileBase(title, SiegeMusicLink.linkId(link));
+            String base = safeFileBase(title, "track");
             Path outputBase = tempDir.resolve(base);
             List<String> command = linkCommand(outputBase, link);
             int exit = run(command, tempDir, line -> {
@@ -181,17 +220,25 @@ public final class SiegeAudioImporter {
             Path produced = findWav(tempDir);
             if (exit != 0 || produced == null) {
                 job.state = State.FAILED;
-                job.message = exit == 0 ? "no audio produced" : "exit " + exit;
+                job.message = exit == 0 ? "no audio produced"
+                        : exit == -1 ? "timed out after " + IMPORT_TIMEOUT_SECONDS + " seconds"
+                        : "exit " + exit;
                 return job;
             }
-            long duration = readWavDurationMs(produced);
+            SiegeWavDecoder.Info audio = SiegeWavDecoder.probe(produced);
+            if (!audio.playable()) {
+                job.state = State.FAILED;
+                job.message = "unsupported or invalid WAV output";
+                return job;
+            }
+            long duration = audio.durationMs();
             // Reservar el destino y mover en el mismo paso: antes se elegia un
             // nombre libre, otro import lo tomaba y REPLACE_EXISTING pisaba una
             // pista que ya estaba en la lista.
-            Path target = reserveTarget(musicRoot, base);
+            Path target = publishOutput(produced, musicRoot, base);
             String fileName = target.getFileName().toString();
-            Files.move(produced, target, StandardCopyOption.REPLACE_EXISTING);
             job.fileName = fileName;
+            job.captureOutput(target);
             job.durationMs = duration;
             job.percent = 100;
             job.state = State.DONE;
@@ -209,8 +256,12 @@ public final class SiegeAudioImporter {
     /** Normalises a local file (any ffmpeg-readable format) into a PCM WAV. */
     public static Job convertFile(Path musicRoot, Path source, String title, Consumer<String> logger) {
         Job job = new Job();
+        job.markConverting(source == null || source.getFileName() == null
+                ? "" : source.getFileName().toString());
         job.title = title == null ? "" : title;
-        if (!detect().canConvertFiles()) {
+        // Conversion is queued only after the cached tool check succeeds; do
+        // not probe ffmpeg again for every file in a batch.
+        if (!SiegePersonalMusic.tools().canConvertFiles()) {
             job.state = State.FAILED;
             job.message = "ffmpeg missing";
             return job;
@@ -226,20 +277,34 @@ public final class SiegeAudioImporter {
             // Un ffmpeg que ya tiene el audio en WAV no necesita nada: si no
             // produjo salida pero la fuente ya es PCM, se copia tal cual. Asi
             // "convertir" tambien funciona en un archivo que ya estaba listo.
+            boolean copiedOriginal = false;
             if ((exit != 0 || !Files.isRegularFile(output) || Files.size(output) < 44L)
                     && SiegeWavDecoder.probe(source).playable()) {
                 Files.copy(source, output, StandardCopyOption.REPLACE_EXISTING);
+                copiedOriginal = true;
             }
-            if (!Files.isRegularFile(output) || Files.size(output) < 44L) {
+            // A failed ffmpeg can leave a valid-looking but incomplete WAV.
+            // It is only safe to continue on failure when the known playable
+            // original itself was copied to the private work directory.
+            if (exit != 0 && !copiedOriginal) {
                 job.state = State.FAILED;
-                job.message = "exit " + exit;
+                job.message = exit == -1 ? "timed out after " + IMPORT_TIMEOUT_SECONDS + " seconds" : "exit " + exit;
                 return job;
             }
-            Path target = reserveTarget(musicRoot, base);
+            SiegeWavDecoder.Info audio = Files.isRegularFile(output)
+                    ? SiegeWavDecoder.probe(output) : SiegeWavDecoder.Info.invalid("no output");
+            if (!audio.playable()) {
+                job.state = State.FAILED;
+                job.message = exit == 0 ? "unsupported or invalid WAV output"
+                        : exit == -1 ? "timed out after " + IMPORT_TIMEOUT_SECONDS + " seconds"
+                        : "exit " + exit;
+                return job;
+            }
+            Path target = publishOutput(output, musicRoot, base);
             String fileName = target.getFileName().toString();
-            Files.move(output, target, StandardCopyOption.REPLACE_EXISTING);
             job.fileName = fileName;
-            job.durationMs = readWavDurationMs(target);
+            job.captureOutput(target);
+            job.durationMs = audio.durationMs();
             job.percent = 100;
             job.state = State.DONE;
             job.message = "ok";
@@ -305,38 +370,115 @@ public final class SiegeAudioImporter {
                     new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = lines.readLine()) != null) {
-                    if (logger != null) logger.accept(line);
+                    if (logger == null) continue;
+                    try { logger.accept(line); }
+                    catch (RuntimeException callbackFailure) { SiegeFaults.record("MUS", callbackFailure); }
                 }
             } catch (IOException ignored) { SiegeFaults.record("MUS", ignored); }
         }, "siege-import-log");
         reader.setDaemon(true);
         reader.start();
-        if (!process.waitFor(IMPORT_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            process.destroyForcibly();
-            return -1;
+        try {
+            if (!process.waitFor(IMPORT_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                if (destroyAndWait(process)) {
+                    Thread.currentThread().interrupt();
+                    throw new InterruptedException("interrupted while stopping timed-out importer");
+                }
+                reader.join(1_000L);
+                return -1;
+            }
+            reader.join(1_000L);
+            return process.exitValue();
+        } catch (InterruptedException interrupted) {
+            destroyAndWait(process);
+            Thread.currentThread().interrupt();
+            throw interrupted;
         }
-        reader.join(1_000L);
-        return process.exitValue();
+    }
+
+    /** Stop a child process completely before its temporary working directory is removed. */
+    private static boolean destroyAndWait(Process process) {
+        boolean interrupted = false;
+        List<ProcessHandle> descendants;
+        try { descendants = process.descendants().toList(); }
+        catch (RuntimeException unavailable) {
+            SiegeFaults.record("MUS", unavailable);
+            descendants = List.of();
+        }
+        for (ProcessHandle child : descendants) {
+            try { child.destroyForcibly(); }
+            catch (RuntimeException failure) { SiegeFaults.record("MUS", failure); }
+        }
+        process.destroyForcibly();
+        for (ProcessHandle child : descendants) {
+            while (child.isAlive()) {
+                try { child.onExit().get(1L, TimeUnit.SECONDS); }
+                catch (InterruptedException ignored) {
+                    interrupted = true;
+                    try { child.destroyForcibly(); }
+                    catch (RuntimeException failure) { SiegeFaults.record("MUS", failure); }
+                } catch (java.util.concurrent.TimeoutException timeout) {
+                    try { child.destroyForcibly(); }
+                    catch (RuntimeException failure) { SiegeFaults.record("MUS", failure); }
+                } catch (java.util.concurrent.ExecutionException ignored) { break; }
+            }
+        }
+        while (process.isAlive()) {
+            try { process.waitFor(); }
+            catch (InterruptedException ignored) { interrupted = true; }
+        }
+        return interrupted;
     }
 
     private static String probeVersion(List<String> command) {
+        Process process = null;
+        Thread reader = null;
+        ByteArrayOutputStream captured = new ByteArrayOutputStream(256);
         try {
             ProcessBuilder builder = new ProcessBuilder(command);
             builder.redirectErrorStream(true);
-            Process process = builder.start();
-            String output;
-            try (var stream = process.getInputStream()) {
-                output = new String(stream.readNBytes(256), StandardCharsets.UTF_8).trim();
-            }
+            process = builder.start();
+            InputStream stream = process.getInputStream();
+            reader = new Thread(() -> {
+                try (stream) {
+                    byte[] buffer = new byte[512];
+                    int count;
+                    while ((count = stream.read(buffer)) >= 0) {
+                        synchronized (captured) {
+                            int remaining = 256 - captured.size();
+                            if (remaining > 0) captured.write(buffer, 0, Math.min(count, remaining));
+                        }
+                    }
+                } catch (IOException ignored) { SiegeFaults.record("MUS", ignored); }
+            }, "siege-tool-version");
+            reader.setDaemon(true);
+            reader.start();
             if (!process.waitFor(5, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
+                boolean interrupted = destroyAndWait(process);
+                try { reader.join(1_000L); } catch (InterruptedException ignored) { interrupted = true; }
+                if (interrupted) Thread.currentThread().interrupt();
+                return "";
+            }
+            reader.join(1_000L);
+            if (reader.isAlive()) {
+                boolean interrupted = destroyAndWait(process);
+                try { reader.join(1_000L); } catch (InterruptedException ignored) { interrupted = true; }
+                if (interrupted) Thread.currentThread().interrupt();
                 return "";
             }
             if (process.exitValue() != 0) return "";
+            String output;
+            synchronized (captured) { output = captured.toString(StandardCharsets.UTF_8).trim(); }
             int newline = output.indexOf('\n');
             if (newline > 0) output = output.substring(0, newline);
             return output.length() > 48 ? output.substring(0, 48).trim() : output;
+        } catch (InterruptedException interrupted) {
+            if (process != null) destroyAndWait(process);
+            Thread.currentThread().interrupt();
+            return "";
         } catch (Exception missing) {
+            if (process != null && process.isAlive() && destroyAndWait(process))
+                Thread.currentThread().interrupt();
             return "";
         }
     }
@@ -346,11 +488,13 @@ public final class SiegeAudioImporter {
         int percent = line.indexOf('%');
         if (percent <= 0) return -1;
         int start = percent - 1;
-        while (start >= 0 && Character.isDigit(line.charAt(start))) start--;
+        while (start >= 0 && (Character.isDigit(line.charAt(start)) || line.charAt(start) == '.')) start--;
         String number = line.substring(start + 1, percent).trim();
         if (number.isEmpty()) return -1;
         try {
-            return Math.max(0, Math.min(100, Integer.parseInt(number)));
+            double value = Double.parseDouble(number);
+            if (!Double.isFinite(value)) return -1;
+            return (int)Math.round(Math.max(0.0D, Math.min(100.0D, value)));
         } catch (NumberFormatException ignored) {
             return -1;
         }
@@ -365,15 +509,53 @@ public final class SiegeAudioImporter {
         }
     }
 
+    /** Publish a validated WAV without ever replacing an existing path. */
+    private static Path publishOutput(Path output, Path root, String base) throws IOException {
+        requireSafeBase(base);
+        var stamp = Files.readAttributes(output, java.nio.file.attribute.BasicFileAttributes.class,
+                java.nio.file.LinkOption.NOFOLLOW_LINKS);
+        if (!stamp.isRegularFile() || stamp.fileKey() == null)
+            throw new IOException("cannot verify output identity on this filesystem");
+        for (int counter = 1; counter <= 999; counter++) {
+            String candidate = (counter == 1 ? base : base + "-" + counter) + ".wav";
+            Path target = root.resolve(candidate);
+            try {
+                // A hard link publishes the completed inode atomically where supported.
+                Files.createLink(target, output);
+                return target;
+            } catch (java.nio.file.FileAlreadyExistsException taken) {
+                continue;
+            } catch (UnsupportedOperationException | IOException linkUnavailable) {
+                try {
+                    // Copy without REPLACE_EXISTING; CREATE_NEW semantics prevent
+                    // a race from overwriting an unrelated file. A crash can leave
+                    // an unreferenced partial file on filesystems lacking links.
+                    Files.copy(output, target);
+                    return target;
+                } catch (java.nio.file.FileAlreadyExistsException taken) {
+                    continue;
+                }
+            }
+        }
+        throw new IOException("no free name for " + base);
+    }
+
+    /** A filename stem, never an absolute path or a cross-platform separator. */
+    private static void requireSafeBase(String base) throws IOException {
+        if (base == null || base.isBlank() || base.equals(".") || base.equals("..")
+                || base.indexOf('/') >= 0 || base.indexOf('\\') >= 0
+                || base.indexOf(':') >= 0 || base.indexOf('\0') >= 0) {
+            throw new IOException("invalid output filename");
+        }
+    }
+
     /**
-     * Crea el archivo destino de forma atomica y devuelve su ruta.
-     *
-     * {@code Files.createFile} falla si el nombre ya existe, asi que dos
-     * imports simultaneos no pueden quedarse con el mismo archivo: el segundo
-     * prueba el siguiente sufijo. El llamador escribe encima del archivo vacio
-     * que reservamos.
+     * Reserve an empty path atomically. The returned path is not a secure
+     * handle: another process could replace it, so the importer publishes a
+     * completed file with create-new semantics instead of writing over it.
      */
     public static Path reserveTarget(Path musicRoot, String base) throws IOException {
+        requireSafeBase(base);
         Files.createDirectories(musicRoot);
         for (int counter = 1; counter <= 999; counter++) {
             String candidate = (counter == 1 ? base : base + "-" + counter) + ".wav";

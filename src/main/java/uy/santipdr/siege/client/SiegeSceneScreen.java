@@ -16,14 +16,14 @@ public final class SiegeSceneScreen extends Screen {
     private final Screen parent;
     private int index, previousIndex, page;
     private long changedAt;
-    private boolean cleanView, menuPreview, undoAvailable;
+    private boolean cleanView, menuPreview, undoAvailable, favoritesOnly, compareView;
     private int undoScene;
     private boolean undoAnimated;
     private long cleanViewStartedAt;
     private double galleryWheel;
     private int wheelRegion;
     private int liveScene = -1;
-    private SiegeButton contrast, undo, current;
+    private SiegeButton contrast, undo, current, favorite, compare, favoritesFilter;
     private SiegeButton pin, auto, clean, previousPage, nextPage;
     private SiegeGalleryLayout layout;
     private final List<Thumbnail> thumbnails = new ArrayList<>();
@@ -54,19 +54,42 @@ public final class SiegeSceneScreen extends Screen {
                 Component.literal("←"), b -> changePage(-1), SiegeTheme.RED));
         nextPage = addRenderableWidget(new SiegeButton(width - 32, 36, 24, 20,
                 Component.literal("→"), b -> changePage(1), SiegeTheme.RED));
-        int optionWidth = (width - 24) / 3;
+        int optionWidth = Math.max(1, (width - 32) / 6);
         contrast = addRenderableWidget(new SiegeButton(8, 65, optionWidth, 18, text("CONTRASTE", "CONTRAST"), b -> {
             menuPreview = !menuPreview; refresh(); SiegeUiSounds.click();
-        }, SiegeTheme.RED));
+        }, SiegeTheme.RED).setCompactCenter(true));
         undo = addRenderableWidget(new SiegeButton(12 + optionWidth, 65, optionWidth, 18, text("DESHACER", "UNDO"), b -> {
             if (undoAvailable) {
+                int oldScene = SiegeConfig.selectedScene;
+                boolean oldAnimated = SiegeConfig.animatedBackgrounds;
                 SiegeConfig.selectedScene = undoScene; SiegeConfig.animatedBackgrounds = undoAnimated;
-                SiegeConfig.save(); undoAvailable = false;
+                SiegeConfig.save();
+                if (!SiegeConfig.lastSaveSucceeded) {
+                    SiegeConfig.selectedScene = oldScene; SiegeConfig.animatedBackgrounds = oldAnimated;
+                    showNotice(text("No se pudo guardar el fondo.", "Could not save the background."));
+                    SiegeUiSounds.warning();
+                    return;
+                }
+                undoAvailable = false;
                 select(SiegeBackgrounds.currentIndex(System.currentTimeMillis())); refresh(); SiegeUiSounds.click();
             }
-        }, SiegeTheme.GOLD));
+        }, SiegeTheme.GOLD).setCompactCenter(true));
         current = addRenderableWidget(new SiegeButton(16 + optionWidth * 2, 65, optionWidth, 18, text("ACTUAL", "CURRENT"),
-                b -> select(SiegeBackgrounds.currentIndex(System.currentTimeMillis())), SiegeTheme.GOLD));
+                b -> select(SiegeBackgrounds.currentIndex(System.currentTimeMillis())), SiegeTheme.GOLD).setCompactCenter(true));
+        favorite = addRenderableWidget(new SiegeButton(20 + optionWidth * 3, 65, optionWidth, 18,
+                Component.literal("★"), b -> toggleFavorite(), SiegeTheme.CYAN).setCompactCenter(true));
+        compare = addRenderableWidget(new SiegeButton(24 + optionWidth * 4, 65, optionWidth, 18,
+                Component.literal("A / B"), b -> { compareView = !compareView; refresh(); SiegeUiSounds.category(); },
+                SiegeTheme.GREEN).setCompactCenter(true));
+        favoritesFilter = addRenderableWidget(new SiegeButton(28 + optionWidth * 5, 65,
+                Math.max(1, width - 8 - (28 + optionWidth * 5)), 18, Component.literal("★ FILTRO"),
+                b -> toggleFavoritesFilter(), SiegeTheme.CYAN).setCompactCenter(true));
+        favorite.setTooltip(Tooltip.create(text("★ guarda esta escena; V alterna favorito y G filtra la galería.",
+                "★ save this scene; V toggles favorite and G filters the gallery.")));
+        compare.setTooltip(Tooltip.create(text("Comparar la selección con el fondo en uso sin aplicarla.",
+                "Compare the selection with the active background without applying it.")));
+        favoritesFilter.setTooltip(Tooltip.create(text("Mostrar todas las escenas o solo las favoritas (G).",
+                "Show all scenes or favorites only (G).")));
         current.setTooltip(Tooltip.create(text("Ver el fondo que está usando el menú", "Show the background currently used by the menu")));
         auto.setTooltip(Tooltip.create(text("Volver al cambio automático de fondos completos", "Resume automatic cycling of complete backgrounds")));
         pin.setTooltip(Tooltip.create(text("Usar esta imagen como fondo fijo", "Use this image as the fixed background")));
@@ -75,9 +98,57 @@ public final class SiegeSceneScreen extends Screen {
             Thumbnail tile = new Thumbnail(layout.tile(slot));
             thumbnails.add(addRenderableWidget(tile));
         }
-        page = Math.min((SiegeBackgrounds.count() - 1) / layout.capacity(), firstVisible / layout.capacity());
+        List<Integer> shownScenes = visibleScenes();
+        int selectedOrdinal = shownScenes.indexOf(index);
+        if (selectedOrdinal < 0 && !shownScenes.isEmpty()) selectedOrdinal = 0;
+        page = shownScenes.isEmpty() ? 0 : Math.min((shownScenes.size() - 1) / layout.capacity(),
+                Math.max(firstVisible / layout.capacity(), selectedOrdinal / layout.capacity()));
         refresh();
         applyVisibility();
+    }
+
+    private List<Integer> visibleScenes() {
+        List<Integer> scenes = new ArrayList<>();
+        for (int scene = 0; scene < SiegeBackgrounds.count(); scene++)
+            if (!favoritesOnly || SiegeConfig.isSceneFavorite(scene)) scenes.add(scene);
+        return scenes;
+    }
+
+    private void toggleFavorite() {
+        if (!SiegeConfig.toggleSceneFavorite(index)) {
+            showNotice(text("No se pudo guardar el favorito.", "Could not save the favorite."));
+            SiegeUiSounds.back();
+            return;
+        }
+        boolean nowFavorite = SiegeConfig.isSceneFavorite(index);
+        if (favoritesOnly && !nowFavorite) {
+            List<Integer> remaining = visibleScenes();
+            if (remaining.isEmpty()) favoritesOnly = false;
+            else if (!remaining.contains(index)) { index = remaining.get(0); page = 0; }
+        }
+        showNotice(text(nowFavorite ? "ESCENA GUARDADA" : "FAVORITO RETIRADO",
+                nowFavorite ? "SCENE SAVED" : "FAVORITE REMOVED"));
+        SiegeUiSounds.confirm();
+        refresh();
+    }
+
+    private String notice = "";
+    private long noticeUntil;
+    private void showNotice(Component value) {
+        notice = value == null ? "" : value.getString();
+        noticeUntil = System.currentTimeMillis() + 2_500L;
+    }
+
+    private void toggleFavoritesFilter() {
+        favoritesOnly = !favoritesOnly;
+        List<Integer> scenes = visibleScenes();
+        if (favoritesOnly && scenes.isEmpty()) showNotice(text("Aún no hay escenas favoritas · V guarda la actual.",
+                "No favorite scenes yet · press V to save the current one."));
+        int ordinal = scenes.indexOf(index);
+        if (ordinal < 0 && !scenes.isEmpty()) { index = scenes.get(0); ordinal = 0; }
+        page = scenes.isEmpty() ? 0 : ordinal / layout.capacity();
+        refresh();
+        SiegeUiSounds.category();
     }
 
     private SiegeButton addAction(int slot, Component label, Button.OnPress action, int color) {
@@ -86,21 +157,31 @@ public final class SiegeSceneScreen extends Screen {
     }
 
     private void refresh() {
+        List<Integer> scenes = visibleScenes();
+        page = Math.max(0, Math.min(Math.max(0, (scenes.size() - 1) / layout.capacity()), page));
         pin.setSelected(SiegeConfig.selectedScene == index);
         pin.active = SiegeConfig.selectedScene != index;
         pin.setMessage(SiegeConfig.selectedScene == index ? text("FIJADO", "PINNED") : text("FIJAR FONDO", "PIN BACKGROUND"));
         auto.setSelected(SiegeConfig.selectedScene < 0 && SiegeConfig.animatedBackgrounds);
         auto.active = !(SiegeConfig.selectedScene < 0 && SiegeConfig.animatedBackgrounds);
+        int start = page * layout.capacity();
         for (int i = 0; i < thumbnails.size(); i++) {
             Thumbnail tile = thumbnails.get(i);
-            tile.scene = page * layout.capacity() + i;
-            tile.active = tile.scene < SiegeBackgrounds.count();
+            int ordinal = start + i;
+            int nextScene = ordinal < scenes.size() ? scenes.get(ordinal) : -1;
+            // Thumbnail widgets are reused across pages and favorite filters.
+            // A focused tile must not silently become a different scene.
+            if (tile.scene != nextScene && getFocused() == tile) setFocused(null);
+            tile.scene = nextScene;
+            tile.active = tile.scene >= 0;
             tile.visible = tile.active && !cleanView;
             if (!tile.active && getFocused() == tile) setFocused(null);
-            tile.setMessage(tile.active ? Component.literal(SiegeBackgrounds.name(tile.scene, spanish())) : Component.empty());
+            tile.setMessage(tile.active ? Component.literal((SiegeConfig.isSceneFavorite(tile.scene) ? "★ " : "")
+                    + SiegeBackgrounds.name(tile.scene, spanish())) : Component.empty());
             if (tile.active) tile.setTooltip(Tooltip.create(Component.literal((tile.scene + 1) + " / " + SiegeBackgrounds.count()
                     + " · " + SiegeBackgrounds.sourceTag(tile.scene, spanish())
                     + " · " + SiegeBackgrounds.sceneTag(tile.scene, spanish())
+                    + (SiegeConfig.isSceneFavorite(tile.scene) ? " · ★ " + text("FAVORITA", "FAVORITE").getString() : "")
                     + " · " + tile.getMessage().getString())));
         }
         for (var child : children()) if (child instanceof AbstractWidget widget)
@@ -112,6 +193,20 @@ public final class SiegeSceneScreen extends Screen {
         undo.withIcon("settings");
         contrast.setTooltip(Tooltip.create(text("Previsualizar la oscuridad efectiva y el panel exactamente como los aplica el menú", "Preview effective darkness and panel exactly as the menu applies them")));
         undo.active = undoAvailable;
+        favorite.setSelected(SiegeConfig.isSceneFavorite(index));
+        favorite.setTooltip(Tooltip.create(text(SiegeConfig.isSceneFavorite(index)
+                        ? "Quitar esta escena de favoritos. V alterna; G muestra solo favoritos."
+                        : "Guardar esta escena en favoritos. V alterna; G muestra solo favoritos.",
+                SiegeConfig.isSceneFavorite(index)
+                        ? "Remove this scene from favorites. V toggles; G filters to favorites."
+                        : "Save this scene to favorites. V toggles; G filters to favorites.")));
+        compare.setSelected(compareView);
+        favoritesFilter.setSelected(favoritesOnly);
+        favoritesFilter.setMessage(text(favoritesOnly ? "★ SOLO" : "★ FILTRO", favoritesOnly ? "★ ONLY" : "★ FILTER"));
+        favoritesFilter.setTooltip(Tooltip.create(text("Mostrar todas las escenas o solo las favoritas (G).",
+                "Show all scenes or favorites only (G).")));
+        compare.setTooltip(Tooltip.create(text("Comparar la selección con el fondo en uso sin aplicarla.",
+                "Compare the selection with the active background without applying it.")));
         undo.setTooltip(Tooltip.create(undoAvailable ? text("Restaurar el fondo y la rotación anteriores", "Restore the previous background and rotation")
                 : text("Disponible después de fijar un fondo o reactivar la rotación", "Available after pinning a background or resuming rotation")));
         pin.setTooltip(Tooltip.create(SiegeConfig.selectedScene == index ? text("Este fondo ya está fijado", "This background is already pinned")
@@ -119,7 +214,7 @@ public final class SiegeSceneScreen extends Screen {
         auto.setTooltip(Tooltip.create(auto.active ? text("Reactivar los cambios automáticos de fondo", "Resume automatic background changes")
                 : text("La rotación automática ya está activa", "Automatic rotation is already active")));
         previousPage.active = page > 0;
-        nextPage.active = (page + 1) * layout.capacity() < SiegeBackgrounds.count();
+        nextPage.active = (page + 1) * layout.capacity() < scenes.size();
         previousPage.setTooltip(Tooltip.create(text("Página anterior de miniaturas", "Previous thumbnail page")));
         nextPage.setTooltip(Tooltip.create(text("Página siguiente de miniaturas", "Next thumbnail page")));
         clean.setSelected(cleanView);
@@ -128,25 +223,47 @@ public final class SiegeSceneScreen extends Screen {
 
     private void select(int next) {
         next = Math.floorMod(next, SiegeBackgrounds.count());
-        if (next == index) { page = index / layout.capacity(); refresh(); return; }
+        if (favoritesOnly && !SiegeConfig.isSceneFavorite(next)) favoritesOnly = false;
+        List<Integer> scenes = visibleScenes();
+        int ordinal = scenes.indexOf(next);
+        if (ordinal < 0) return;
+        if (next == index) { page = ordinal / layout.capacity(); refresh(); return; }
         previousIndex = index;
         index = next;
         changedAt = System.currentTimeMillis();
-        page = index / layout.capacity();
+        page = ordinal / layout.capacity();
         SiegeUiSounds.click();
         refresh();
     }
-    private void step(int direction) { select(index + direction); }
+    private void selectRandomScene() {
+        List<Integer> scenes = visibleScenes();
+        if (scenes.isEmpty()) return;
+        if (scenes.size() == 1) { select(scenes.get(0)); return; }
+        int ordinal = scenes.indexOf(index);
+        int offset = java.util.concurrent.ThreadLocalRandom.current().nextInt(
+                ordinal >= 0 ? scenes.size() - 1 : scenes.size());
+        if (ordinal >= 0 && offset >= ordinal) offset++;
+        select(scenes.get(offset));
+        showNotice(text("VISTA ALEATORIA · no se aplicó", "RANDOM PREVIEW · not applied"));
+    }
+
+    private void step(int direction) {
+        List<Integer> scenes = visibleScenes();
+        if (scenes.isEmpty()) { showNotice(text("No hay favoritos que recorrer.", "No favorite scenes to browse.")); return; }
+        int ordinal = scenes.indexOf(index);
+        if (ordinal < 0) ordinal = 0;
+        select(scenes.get(Math.floorMod(ordinal + direction, scenes.size())));
+    }
     private void changePage(int direction) {
-        int lastPage = (SiegeBackgrounds.count() - 1) / layout.capacity();
+        List<Integer> scenes = visibleScenes();
+        if (scenes.isEmpty()) return;
+        int lastPage = (scenes.size() - 1) / layout.capacity();
         int next = Math.max(0, Math.min(lastPage, page + direction));
         if (next == page) return;
         page = next;
-        // Cambiar de pagina con el teclado movia la ventana pero dejaba la
-        // seleccion en otra hoja: F fijaba algo que no se estaba viendo. La
-        // seleccion viaja con la pagina.
-        int first = next * layout.capacity();
-        if (first != index && first < SiegeBackgrounds.count()) {
+        // The highlighted scene follows the page, including favorites-only view.
+        int first = scenes.get(next * layout.capacity());
+        if (first != index) {
             previousIndex = index;
             index = first;
             changedAt = System.currentTimeMillis();
@@ -184,26 +301,53 @@ public final class SiegeSceneScreen extends Screen {
         float progress = Math.max(0F, Math.min(1F, (System.currentTimeMillis() - changedAt) / 260F));
         if (SiegeConfig.reducedMotion || !SiegeConfig.menuEffects) progress = 1F;
         g.fill(p.x(), p.y(), p.right(), p.bottom(), 0xFF0B0D10);
-        if (progress < 1F) renderPreviewImage(g, p.x(), p.y(), p.w(), p.h(), previousIndex, 1F);
-        renderPreviewImage(g, p.x(), p.y(), p.w(), p.h(), index, progress * progress * (3 - 2 * progress));
-        renderContrast(g, p.x(), p.y(), p.w(), p.h());
+        if (compareView) {
+            int gap = 3;
+            int half = Math.max(1, (p.w() - gap) / 2);
+            int rightX = p.x() + half + gap;
+            renderPreviewImage(g, p.x(), p.y(), half, p.h(), index, 1F);
+            renderPreviewImage(g, rightX, p.y(), p.right() - rightX, p.h(), liveScene, 1F);
+            renderContrastScene(g, p.x(), p.y(), half, p.h(), index);
+            renderContrastScene(g, rightX, p.y(), p.right() - rightX, p.h(), liveScene);
+            g.fill(p.x() + half, p.y(), rightX, p.bottom(), SiegeTheme.GOLD);
+            drawCompareTag(g, p.x() + 5, p.y() + 5, half - 10,
+                    label("SELECCIÓN · " + SiegeBackgrounds.name(index, true), "SELECTED · " + SiegeBackgrounds.name(index, false)));
+            drawCompareTag(g, rightX + 5, p.y() + 5, p.right() - rightX - 10,
+                    label("EN USO · " + SiegeBackgrounds.name(liveScene, true), "ACTIVE · " + SiegeBackgrounds.name(liveScene, false)));
+        } else {
+            if (progress < 1F) renderPreviewImage(g, p.x(), p.y(), p.w(), p.h(), previousIndex, 1F);
+            renderPreviewImage(g, p.x(), p.y(), p.w(), p.h(), index, progress * progress * (3 - 2 * progress));
+            renderContrast(g, p.x(), p.y(), p.w(), p.h());
+        }
         String state = !SiegeConfig.lastSaveSucceeded ? label("NO SE PUDO GUARDAR", "SAVE FAILED")
                 : SiegeConfig.selectedScene == index ? label("FIJADO", "PINNED")
                 : index == liveScene ? label("EN USO", "IN USE") : label("SIN APLICAR", "NOT APPLIED");
-        String heading = String.format("%02d / %02d  ·  %s", index + 1, SiegeBackgrounds.count(), SiegeBackgrounds.name(index, spanish()));
-        String keys = cleanView ? "" : label("   ·   ←→ ELEGIR · RE PÁG CAMBIA PÁGINA · F FIJA",
-                "   ·   ←→ PICK · PG DN CHANGES PAGE · F PINS");
+        String heading = String.format("%02d / %02d  ·  %s%s", index + 1, SiegeBackgrounds.count(),
+                SiegeBackgrounds.name(index, spanish()), SiegeConfig.isSceneFavorite(index) ? "  ★" : "");
+        String keys = cleanView ? "" : label("   ·   ←→ ELEGIR · R AZAR · V FAVORITO · G FILTRA · C COMPARA · F FIJA",
+                "   ·   ←→ PICK · R RANDOM · V FAVORITE · G FILTER · C COMPARE · F PIN");
         String line = SiegeTextFit.cutPlain(heading + keys, width - 82);
         g.drawString(font, line, 8, 36, 0xFFF0EEE8, false);
+        List<Integer> shownScenes = visibleScenes();
         String detail = state + "  ·  " + SiegeBackgrounds.sourceTag(index, spanish()) + "  ·  "
-                + SiegeBackgrounds.sceneTag(index, spanish()) + "  ·  " + label("GALERÍA", "GALLERY") + " " + (page + 1) + "/"
-                + ((SiegeBackgrounds.count() + layout.capacity() - 1) / layout.capacity());
+                + SiegeBackgrounds.sceneTag(index, spanish()) + (favoritesOnly ? label("  ·  SOLO ★", "  ·  ★ ONLY") : "")
+                + "  ·  " + label("GALERÍA", "GALLERY") + " " + (page + 1) + "/"
+                + Math.max(1, (shownScenes.size() + layout.capacity() - 1) / layout.capacity());
         g.drawString(font, SiegeTextFit.cutPlain(detail, width - 82), 8, 49, 0xFFBCA56D, false);
         super.render(g, mouseX, mouseY, partialTick);
+        if (System.currentTimeMillis() < noticeUntil && !notice.isBlank()) {
+            int toastW = Math.min(width - 16, font.width(notice) + 16);
+            int x = (width - toastW) / 2;
+            int y = height - 31;
+            g.fill(x, y, x + toastW, y + 16, 0xE8080B0E);
+            g.fill(x, y, x + 2, y + 16, SiegeTheme.GOLD);
+            g.drawString(font, SiegeTextFit.cutPlain(notice, toastW - 12), x + 6, y + 4, SiegeTheme.INK, false);
+        }
 
         if (mouseX >= 8 && mouseX < width - 70 && mouseY >= 34 && mouseY < 47 && font.width(heading) > width - 82)
             g.renderTooltip(font, Component.literal(heading), mouseX, mouseY);
         SiegeUiSounds.updateHover(children());
+        SiegeScreenChrome.renderOverlay(this, g);
     }
 
     /**
@@ -225,8 +369,16 @@ public final class SiegeSceneScreen extends Screen {
         if (key == GLFW.GLFW_KEY_RIGHT) { step(1); return true; }
         if (key == GLFW.GLFW_KEY_PAGE_UP) { changePage(-1); return true; }
         if (key == GLFW.GLFW_KEY_PAGE_DOWN) { changePage(1); return true; }
-        if (key == GLFW.GLFW_KEY_HOME) { select(0); return true; }
-        if (key == GLFW.GLFW_KEY_END) { select(SiegeBackgrounds.count() - 1); return true; }
+        if (key == GLFW.GLFW_KEY_HOME) {
+            List<Integer> scenes = visibleScenes(); if (!scenes.isEmpty()) select(scenes.get(0)); return true;
+        }
+        if (key == GLFW.GLFW_KEY_END) {
+            List<Integer> scenes = visibleScenes(); if (!scenes.isEmpty()) select(scenes.get(scenes.size() - 1)); return true;
+        }
+        if (key == GLFW.GLFW_KEY_V) { toggleFavorite(); return true; }
+        if (key == GLFW.GLFW_KEY_G) { toggleFavoritesFilter(); return true; }
+        if (key == GLFW.GLFW_KEY_C) { compareView = !compareView; refresh(); SiegeUiSounds.category(); return true; }
+        if (key == GLFW.GLFW_KEY_R) { selectRandomScene(); return true; }
         if (key == GLFW.GLFW_KEY_F) { pinCurrent(); return true; }
         return super.keyPressed(key, scanCode, modifiers);
     }
@@ -253,29 +405,50 @@ public final class SiegeSceneScreen extends Screen {
         SiegeBackgrounds.renderRegion(g, x, y, w, h, scene, alpha);
     }
     private void renderContrast(GuiGraphics g, int x, int y, int w, int h) {
+        renderContrastScene(g, x, y, w, h, index);
+    }
+    private void renderContrastScene(GuiGraphics g, int x, int y, int w, int h, int scene) {
         if (!menuPreview) return;
-        int darkness = SiegeBackgrounds.effectiveBackgroundDarkness(index);
+        int darkness = SiegeBackgrounds.effectiveBackgroundDarkness(scene);
         g.fill(x, y, x + w, y + h, (darkness * 255 / 100) << 24);
         SiegeBackgrounds.renderPanel(g, x, y, (int)Math.round(w * SiegeBackgrounds.panelFraction(width, height, minecraft.getWindow().getGuiScale())), h);
     }
-    private void rememberBackground() {
-        undoScene = SiegeConfig.selectedScene; undoAnimated = SiegeConfig.animatedBackgrounds; undoAvailable = true;
+    private void drawCompareTag(GuiGraphics g, int x, int y, int maxWidth, String text) {
+        if (maxWidth < 18) return;
+        String clipped = SiegeTextFit.cutPlain(text, maxWidth - 10);
+        g.fill(x, y, x + maxWidth, y + 13, 0xD5080B0E);
+        g.drawString(font, clipped, x + 5, y + 2, SiegeTheme.INK, false);
     }
     private void pinCurrent() {
-        SiegeUiSounds.click();
         if (SiegeConfig.selectedScene == index) return;
-        rememberBackground();
+        int oldScene = SiegeConfig.selectedScene;
         SiegeConfig.selectedScene = index;
         SiegeConfig.save();
+        if (!SiegeConfig.lastSaveSucceeded) {
+            SiegeConfig.selectedScene = oldScene;
+            showNotice(text("No se pudo guardar el fondo.", "Could not save the background."));
+            SiegeUiSounds.warning();
+            return;
+        }
+        undoScene = oldScene; undoAnimated = SiegeConfig.animatedBackgrounds; undoAvailable = true;
+        SiegeUiSounds.click();
         refresh();
     }
     private void resumeRotation() {
-        SiegeUiSounds.click();
         if (SiegeConfig.selectedScene < 0 && SiegeConfig.animatedBackgrounds) return;
-        rememberBackground();
+        int oldScene = SiegeConfig.selectedScene;
+        boolean oldAnimated = SiegeConfig.animatedBackgrounds;
         SiegeConfig.selectedScene = -1;
         SiegeConfig.animatedBackgrounds = true;
         SiegeConfig.save();
+        if (!SiegeConfig.lastSaveSucceeded) {
+            SiegeConfig.selectedScene = oldScene; SiegeConfig.animatedBackgrounds = oldAnimated;
+            showNotice(text("No se pudo guardar la rotación.", "Could not save rotation."));
+            SiegeUiSounds.warning();
+            return;
+        }
+        undoScene = oldScene; undoAnimated = oldAnimated; undoAvailable = true;
+        SiegeUiSounds.click();
         refresh();
     }
     private void toggleCleanView() {

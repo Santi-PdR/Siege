@@ -63,11 +63,10 @@ Esta tanda responde a una pregunta práctica: **¿qué cambia si activo esto?** 
 18. Mis Textos: volver y guardar cambios pendientes.
 19. Mis Textos: mostrar las ranuras anteriores.
 20. Mis Textos: mostrar las ranuras siguientes.
-21. Reel de evidencia: salir del visor.
-22. Visor de imágenes: volver al artículo de origen.
-23. Visor de imágenes: ver la captura anterior.
-24. Visor de imágenes: ver la captura siguiente.
-25. Archivo: volver a la biblioteca principal.
+21. Visor de imágenes: volver al artículo de origen.
+22. Visor de imágenes: ver la captura anterior.
+23. Visor de imágenes: ver la captura siguiente.
+24. Archivo: volver a la biblioteca principal.
 
 Además, la Sala Multimedia ya no permite desplazar la selección más allá de la última página completa; el título del pie acompaña al primer elemento realmente visible.
 

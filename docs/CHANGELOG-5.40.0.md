@@ -10,7 +10,6 @@ SIEGE 5.40 amplía 5.30 sin deshacer la corrección de Third Justice. La actuali
 - La rotación total del menú pasa de 15 a 18 escenas normales/especiales.
 - Tempest Jutcherson continúa fuera de la rotación normal y de la galería.
 - Se mantienen las reparaciones de sombras de Night Operation y Urban Rendezvous.
-- Third Justice conserva las capturas RGB corregidas y el reel completo de ~31 s.
 
 ## Música
 

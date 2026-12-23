@@ -36,13 +36,22 @@ public final class SiegeMenuThemeEvents {
         return s instanceof SiegeTitleScreen || s instanceof SiegeMultiplayerScreen
                 || s instanceof SiegeSettingsScreen || s instanceof SiegeSystemScreen || s instanceof SiegeDiagnosticsScreen
                 || s instanceof IntelScreenV3 || s instanceof SiegeArchiveScreen || s instanceof IntelPortraitScreen
-                || s instanceof SiegeSceneScreen || s instanceof SiegeGuideScreen || s instanceof SiegeGuideImageScreen
-                || s instanceof SiegeEvidenceReelScreen;
+                || s instanceof SiegeSceneScreen || s instanceof SiegeGuideScreen || s instanceof SiegeGuideImageScreen;
     }
 
     private static boolean nativeDialog(Screen s) {
         if (s == null) return false;
         return SiegeMenuPolicy.nativeDialog(s.getClass().getName(), Minecraft.getInstance().level != null, s == confirmedDialog);
+    }
+
+    /** All client-owned screens share readable EditBox text, including surfaces
+     * that paint their own navigation chrome rather than using this event layer. */
+    private static boolean siegeClientScreen(Screen s) {
+        return s != null && s.getClass().getName().startsWith("uy.santipdr.siege.client.");
+    }
+
+    private static boolean menuClientSurface(Screen s) {
+        return Minecraft.getInstance().level == null && siegeClientScreen(s);
     }
 
     private static boolean themed(Screen s) {
@@ -68,7 +77,7 @@ public final class SiegeMenuThemeEvents {
     @SubscribeEvent
     public static void opening(ScreenEvent.Opening event) {
         Screen next = event.getNewScreen();
-        boolean fromMenu = themed(event.getCurrentScreen());
+        boolean fromMenu = themed(event.getCurrentScreen()) || menuClientSurface(event.getCurrentScreen());
         confirmedDialog = next != null && next.getClass() == ConfirmScreen.class && fromMenu ? next : null;
         boundScreen = null;
         buttons.clear();
@@ -80,13 +89,14 @@ public final class SiegeMenuThemeEvents {
     @SubscribeEvent
     public static void initialized(ScreenEvent.Init.Post event) {
         Screen screen = event.getScreen();
-        if (!themed(screen)) return;
-
-        for (var listener : event.getListenersList()) if (listener instanceof EditBox field) {
-            field.setTextColor(SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK);
-            field.setTextColorUneditable(SiegeConfig.highContrast ? 0xFFD5D7D8 : SiegeTheme.MUTED);
+        boolean menuClientScreen = menuClientSurface(screen);
+        if (themed(screen) || menuClientScreen) {
+            for (var listener : event.getListenersList()) if (listener instanceof EditBox field) {
+                field.setTextColor(SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK);
+                field.setTextColorUneditable(SiegeConfig.highContrast ? 0xFFD5D7D8 : SiegeTheme.MUTED);
+            }
         }
-
+        if (!themed(screen)) return;
         if (!nativeDialog(screen)) return;
         boundScreen = screen;
         buttons.clear();
@@ -133,7 +143,9 @@ public final class SiegeMenuThemeEvents {
     @SubscribeEvent
     public static void afterRender(ScreenEvent.Render.Post event) {
         Screen screen = event.getScreen();
-        if (!themed(screen)) return;
+        boolean eventThemed = themed(screen);
+        boolean clientMenuSurface = menuClientSurface(screen);
+        if (!eventThemed && !clientMenuSurface) return;
         GuiGraphics g = event.getGuiGraphics();
 
         if (nativeDialog(screen)) {
@@ -153,7 +165,7 @@ public final class SiegeMenuThemeEvents {
             SiegeVanillaChrome.decorateWidgets(screen, g);
             SiegeUiSounds.updateHover(screen.children());
             SiegeVanillaChrome.renderOverlay(screen, g);
-        } else {
+        } else if (eventThemed) {
             for (var child : screen.children()) if (child instanceof EditBox field && field.visible) {
                 int color = field.isFocused() ? SiegeTheme.FOCUS
                         : SiegeConfig.highContrast ? 0xFF9AA1A6 : 0xFF656061;
@@ -168,7 +180,9 @@ public final class SiegeMenuThemeEvents {
             }
         }
 
-        SiegeScreenChrome.renderOverlay(screen, g);
+        // These menu surfaces paint their own chrome in render(); repeating the
+        // shared overlay here would draw their header/status a second time.
+        if (eventThemed) SiegeScreenChrome.renderOverlay(screen, g);
         // La tira de mando es de las pantallas de SIEGE. En un flujo nativo de
         // Minecraft ensuciaba Crear mundo y ademas se montaba sobre sus botones.
         if (owned(screen)) SiegeCommandStrip.render(screen, g);
@@ -191,10 +205,9 @@ public final class SiegeMenuThemeEvents {
 
     @SubscribeEvent
     public static void tooltip(RenderTooltipEvent.Color event) {
-        if (!themed(Minecraft.getInstance().screen)) return;
-        int accent = nativeDialog(Minecraft.getInstance().screen)
-                ? SiegeVanillaChrome.accent(Minecraft.getInstance().screen)
-                : SiegeTheme.CYAN;
+        Screen screen = Minecraft.getInstance().screen;
+        if (!themed(screen) && !menuClientSurface(screen)) return;
+        int accent = nativeDialog(screen) ? SiegeVanillaChrome.accent(screen) : SiegeTheme.CYAN;
         event.setBackgroundStart(SiegeConfig.highContrast ? 0xFF08090A : 0xFA191719);
         event.setBackgroundEnd(SiegeConfig.highContrast ? 0xFF08090A : 0xFA0F1011);
         event.setBorderStart(accent);

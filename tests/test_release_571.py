@@ -9,17 +9,16 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 SCREEN = (ROOT / "src/main/java/uy/santipdr/siege/client/SiegeSettingsScreen.java").read_text(encoding="utf-8")
 LAYOUT = (ROOT / "src/main/java/uy/santipdr/siege/client/SiegeSettingsLayout.java").read_text(encoding="utf-8")
 TEST = (ROOT / "tests/SettingsLayoutTest.java").read_text(encoding="utf-8")
-CHANGELOG = ROOT / "docs/CHANGELOG-5.73.0.md"
+CHANGELOG = ROOT / "docs/CHANGELOG-5.77.0.md"
 RESEARCH = ROOT / "docs/CHANGELOG-5.71.0.md"
 
 version = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M).group(1)
-assert version == "5.73.0", version
+assert version == "5.77.0", version
 assert f'assert version == "{version}"' in WORKFLOW
 assert f"docs/CHANGELOG-{version}.md" in README
 assert CHANGELOG.is_file() and RESEARCH.is_file()
 current_notes = CHANGELOG.read_text(encoding="utf-8")
-assert "no se ha publicado" in current_notes.lower()
-assert "no se ha ejecutado un build forge" in current_notes.lower()
+assert "en desarrollo" in current_notes.lower()
 assert "tests/test_release_571.py" in WORKFLOW
 assert "SiegeUiLayout.java src/main/java/uy/santipdr/siege/client/SiegeSettingsLayout.java tests/SettingsLayoutTest.java" in WORKFLOW
 

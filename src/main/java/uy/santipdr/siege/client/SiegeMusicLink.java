@@ -23,7 +23,7 @@ public final class SiegeMusicLink {
     public static String normalize(String raw) {
         if (raw == null) return "";
         String value = raw.trim();
-        if (value.length() > 512) value = value.substring(0, 512);
+        if (value.length() > 512) return ""; // Never turn two different long URLs into the same prefix.
         // Reject control characters outright; links are shown in the UI and handed to
         // a local process, so they must never smuggle anything else along.
         for (int i = 0; i < value.length(); i++) {
@@ -79,65 +79,73 @@ public final class SiegeMusicLink {
         };
     }
 
-    /**
-     * Deterministic, filesystem-safe identity for a link. Two pasted variants of
-     * the same track (with tracking parameters, mobile host, etc.) share an id.
-     *
-     * Ojo: no alcanza con tirar la query. En YouTube el tema vive justamente en
-     * {@code v=}, asi que dos videos distintos quedaban con el mismo id y el
-     * segundo se rechazaba como duplicado. Se conserva el identificador real del
-     * tema y se descarta todo lo decorativo (listas, tiempos, utm, etc.).
+    /** Full comparison key, separate from the durable per-track identifier.
+     * YouTube video IDs are case-sensitive; only well-known video URL forms
+     * are coalesced. Other URLs retain path and query to avoid guessing that
+     * distinct private links or playlists refer to the same item.
      */
     public static String linkId(String raw) {
         String value = normalize(raw);
-        if (value.isEmpty()) return "";
-        String key = value;
-        int cut = key.indexOf('#');
-        if (cut >= 0) key = key.substring(0, cut);
-        String track = trackKey(key);
-        if (!track.isEmpty()) {
-            // La familia y el tema, nada mas: el mismo video llega como
-            // youtu.be/<id>, watch?v=<id> o music.youtube.com/watch?v=<id>.
-            Kind kind = kind(key);
-            String family = (kind == Kind.YOUTUBE || kind == Kind.YOUTUBE_MUSIC) ? "youtube" : "soundcloud";
-            return Integer.toHexString((family + "/" + track).hashCode());
-        }
-        key = key.toLowerCase(Locale.ROOT).replace("https://", "").replace("http://", "");
-        key = key.replace("www.", "").replace("m.", "");
-        cut = key.indexOf('?');
-        if (cut >= 0) key = key.substring(0, cut);
-        return Integer.toHexString(key.hashCode());
-    }
-
-    /** El identificador del tema, si el enlace lo trae; vacio si no aplica. */
-    private static String trackKey(String link) {
+        if (value.isEmpty() || !supported(value)) return "";
         try {
-            URI uri = new URI(link);
-            String query = uri.getQuery();
-            Kind kind = kind(link);
-            if (kind == Kind.YOUTUBE || kind == Kind.YOUTUBE_MUSIC) {
-                String id = queryParameter(query, "v");
-                if (!id.isEmpty()) return id.toLowerCase(Locale.ROOT);
-                String path = uri.getPath() == null ? "" : uri.getPath();
-                // youtu.be/<id> — el identificador es el primer segmento del camino.
-                String trimmed = path.startsWith("/") ? path.substring(1) : path;
-                int slash = trimmed.indexOf('/');
-                return (slash >= 0 ? trimmed.substring(0, slash) : trimmed).toLowerCase(Locale.ROOT);
+            URI uri = new URI(value);
+            String host = host(uri);
+            String path = uri.getRawPath() == null ? "" : uri.getRawPath();
+            if ((kind(value) == Kind.YOUTUBE || kind(value) == Kind.YOUTUBE_MUSIC)
+                    && uri.getPort() < 0 && uri.getRawUserInfo() == null) {
+                String video = "";
+                boolean watch = "/watch".equals(path) && !"youtu.be".equals(host);
+                if ("youtu.be".equals(host) && path.startsWith("/")) {
+                    video = path.substring(1);
+                } else if (watch) {
+                    video = queryParameter(uri.getRawQuery(), "v");
+                } else if (path.startsWith("/shorts/") || path.startsWith("/embed/") || path.startsWith("/live/")) {
+                    video = path.substring(path.indexOf('/', 1) + 1);
+                }
+                // Only recognize an unambiguous video path. Never drop a second
+                // path segment, duplicate v parameter, playlist, or private token.
+                if (video.matches("[A-Za-z0-9_-]+")) {
+                    StringBuilder extra = new StringBuilder();
+                    String query = uri.getRawQuery();
+                    if (query != null) for (String pair : query.split("&", -1)) {
+                        int eq = pair.indexOf('=');
+                        String key = eq < 0 ? pair : pair.substring(0, eq);
+                        if ((watch && "v".equals(key)) || "t".equals(key)
+                                || "si".equals(key) || "feature".equals(key)) continue;
+                        if (extra.length() > 0) extra.append('&');
+                        extra.append(pair);
+                    }
+                    return "youtube:" + video + (extra.length() == 0 ? "" : "?" + extra)
+                            + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment());
+                }
             }
-        } catch (Exception ignored) {
+            String canonicalHost = host;
+            if ("www.soundcloud.com".equals(host) || "m.soundcloud.com".equals(host))
+                canonicalHost = "soundcloud.com";
+            else if ("www.youtube.com".equals(host) || "m.youtube.com".equals(host)
+                    || "music.youtube.com".equals(host)) canonicalHost = "youtube.com";
+            return "url:" + (uri.getRawUserInfo() == null ? "" : uri.getRawUserInfo() + "@")
+                    + canonicalHost + (uri.getPort() < 0 ? "" : ":" + uri.getPort())
+                    + path + (uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery())
+                    + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment());
+        } catch (Exception invalid) {
             return "";
         }
-        return "";
     }
 
     private static String queryParameter(String query, String name) {
         if (query == null || query.isEmpty()) return "";
-        for (String pair : query.split("&")) {
+        String found = "";
+        boolean seen = false;
+        for (String pair : query.split("&", -1)) {
             int eq = pair.indexOf('=');
             String key = eq >= 0 ? pair.substring(0, eq) : pair;
-            if (key.equalsIgnoreCase(name)) return eq >= 0 ? pair.substring(eq + 1) : "";
+            if (!key.equals(name)) continue;
+            if (seen) return "";
+            seen = true;
+            found = eq >= 0 ? pair.substring(eq + 1) : "";
         }
-        return "";
+        return found;
     }
 
     private static String host(URI uri) {

@@ -17,8 +17,11 @@ threat_board = read("SiegeThreatBoardScreen.java")
 briefing = read("SiegeBriefingScreen.java")
 chrome = read("SiegeScreenChrome.java")
 title = read("SiegeTitleScreen.java")
+main_menu = read("SiegeMainMenu.java")
 archive = read("SiegeArchiveScreen.java")
+nav_regression = (ROOT / "tests/NavigationIdentityTest.java").read_text(encoding="utf-8")
 guide = read("SiegeGuideScreen.java")
+intel = read("IntelScreenV3.java")
 media_room = read("SiegeMediaRoomScreen.java")
 portrait = read("IntelPortraitScreen.java")
 guide_image = read("SiegeGuideImageScreen.java")
@@ -68,6 +71,33 @@ assert "button.setTooltip(Tooltip.create(Component.literal(ref.title()" in threa
 assert "tooltipPreview(ref.body())" in threat_board
 for marker in ("back.setTooltip", "atlas.setTooltip"):
     assert marker in briefing, marker
+# Briefing scroll is confined to the card grid and ignores invalid/no-op wheel input.
+assert "int rows = (cards.size() + columns - 1) / columns;" in briefing
+assert "Double.isFinite(delta) && delta != 0.0D && max > 0" in briefing
+assert "return Math.max(0, rows - visibleRows) * columns;" in briefing
+assert "offset = Math.max(0, Math.min(max, (offset / columns) * columns));" in briefing
+assert "revealFocused(entries);" in briefing
+assert "slot < cards.size() && index < availableSteps().size()" in briefing, "Clicks below the visible grid must not select hidden cards"
+assert "offset - (int)Math.signum(delta) * columns" in briefing
+assert "@Override public void onClose() { SiegeUiSounds.back(); minecraft.setScreen(parent); }" in briefing
+assert 'entry.title(spanish()) + "\\n\\n"' in briefing, "The full Briefing title must remain available when a card label is clipped"
+assert "mouseX >= panelX + 10 && mouseX < panelX + panelW - 10" in briefing
+assert "mouseY >= startY && mouseY < listBottom" in briefing
+# Guide selection follows the clicked row, not a potentially duplicated/truncated label.
+assert "for (SiegeButton row : entryButtons) row.setSelected(row == b);" in guide
+# Encyclopedia's scroll hit-area and panel must match the real 24px row stride.
+assert "private int listViewportHeight()" in knowledge
+assert "(entryButtons.size() - 1) * ROW_STEP + ROW_H" in knowledge
+assert "int maxOffset = Math.max(0, visibleEntries.size() - entryButtons.size());" in knowledge
+assert "listOffset = Math.max(0, Math.min(maxOffset, i - 1));" in knowledge
+assert "mouseY < listY + listViewportHeight()" in knowledge
+assert "listW + 6, listViewportHeight() + 6" in knowledge
+for source in (knowledge, atlas, race_atlas, threat_board, intel):
+    assert "if (!Double.isFinite(delta) || delta == 0.0D) return false;" in source, "wheel input must be finite and nonzero"
+intel_close = intel.split("public void onClose()", 1)[1].split("public boolean isPauseScreen()", 1)[0]
+assert "rememberSelection();" in intel_close, "Intel must preserve the selected dossier/category when leaving"
+intel_guide = intel.split("Component.literal(label(\"GUÍA\", \"GUIDE\"))", 1)[1].split("}, SiegeTheme.GOLD)", 1)[0]
+assert "rememberSelection();" in intel_guide, "The Intel-to-Guide route must save its current dossier context"
 assert not (CLIENT / "SiegeCommandPaletteScreen.java").exists()
 assert "GLFW_KEY_K" not in read("SiegeMenuThemeEvents.java")
 for marker in ("entries.size() + \"/\" + totalEntries", "Keep the query while switching categories",
@@ -83,6 +113,16 @@ for marker in ("Inicio/Fin", "Home/End", "GLFW_KEY_HOME", "GLFW_KEY_END"):
 for marker in ("musicButtonTooltip()", "SiegeMusic.currentTrackName()", "Now playing:", "refreshMusicTooltip()"):
     assert marker in title, marker
 assert title.count("refreshMusicTooltip();") >= 3
+title_scroll = title.split("public boolean mouseScrolled(", 1)[1].split("public boolean isPauseScreen", 1)[0]
+assert "Double.isFinite(delta) && delta != 0.0D" in title_scroll
+assert "previewX >= 0" in title_scroll
+file_scroll = knowledge_file.split("public boolean mouseScrolled(", 1)[1].split("public void render(", 1)[0]
+assert "Double.isFinite(delta) && delta != 0.0D" in file_scroll
+assert "int maxOffset = Math.max(0, lineCount() - visibleLines);" in file_scroll
+assert "offset = Math.max(0, Math.min(maxOffset, next));" in file_scroll
+assert '.withShortcut(compact ? "" : SiegeMainMenu.shortcutFor(item))' in title
+assert 'return items.get(0).equals(item) ? Integer.toString(row + 1) : "";' in main_menu
+assert "Secondary action must not advertise a key that opens another destination" in nav_regression
 for marker in ("ENTRANCE_NS", "System.nanoTime()", "SiegeConfig.reducedMotion", "SiegeConfig.menuEffects", "renderEntrance(screen, g)"):
     assert marker in chrome, marker
 assert "workflow_dispatch:" in workflow

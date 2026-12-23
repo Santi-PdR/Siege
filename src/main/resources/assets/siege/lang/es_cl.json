@@ -29,5 +29,6 @@
   "siege.copypaste.open_key": "Tecla de apertura: %s",
   "siege.copypaste.open_key.change": "Cambiar tecla de apertura",
   "key.categories.siege": "SIEGE",
-  "key.siege.copypaste.open": "Abrir Mis Textos"
+  "key.siege.copypaste.open": "Abrir Mis Textos",
+  "key.siege.help": "Ayuda contextual"
 }

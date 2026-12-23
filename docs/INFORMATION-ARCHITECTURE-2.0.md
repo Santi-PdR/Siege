@@ -20,7 +20,7 @@ La versión 2.0 separa conocimiento del mundo, dossiers, equipo, manual de campo
 
 `PORTADA → ARCHIVO → artículo / inspiración / crónica`
 
-`PORTADA → ARSENAL → objeto → imágenes / reel de evidencia`
+`PORTADA → ARSENAL → objeto → fotografías de referencia`
 
 `ARCHIVO → MANUAL DE CAMPO → misión / estado / protocolo`
 

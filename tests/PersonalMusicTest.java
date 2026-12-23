@@ -13,8 +13,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * SIEGE 5.63 contract for player music: link validation, persistence,
- * healing of missing files, mode filtering and the import commands.
+ * SIEGE 5.77 contract for player music: local format integrity, mono/stereo
+ * PCM recovery, link validation, persistence, healing and import commands.
  *
  * Minecraft-free by design so CI can run it with plain javac/java.
  */
@@ -32,7 +32,7 @@ public final class PersonalMusicTest {
             System.setProperty("siege.test.config", "");
             deleteTree(sandbox);
         }
-        System.out.println("SIEGE 5.63 personal music: links, library, healing, modes, importers and PCM passed");
+        System.out.println("SIEGE 5.77 personal music: codec validation, recovery, library, modes, imports and PCM passed");
     }
 
     private static void run() throws Exception {
@@ -66,6 +66,24 @@ public final class PersonalMusicTest {
         check(SiegeMusicLink.linkId("https://youtu.be/abc123")
                 .equals(SiegeMusicLink.linkId("https://www.youtube.com/watch?v=abc123")), "youtu.be y watch?v= coinciden");
 
+        check(!SiegeMusicLink.linkId("https://youtu.be/AbC").equals(SiegeMusicLink.linkId("https://youtu.be/abc")), "video IDs preserve case");
+        check(!SiegeMusicLink.linkId("https://youtu.be/aan").equals(SiegeMusicLink.linkId("https://youtu.be/ac0")), "32-bit hash collision is not identity");
+        check(!SiegeMusicLink.linkId("https://soundcloud.com/Artist/Track").equals(SiegeMusicLink.linkId("https://soundcloud.com/artist/track")), "soundcloud paths preserve case");
+        check("aan".hashCode() == "ac0".hashCode(), "synthetic legacy 32-bit collision is genuine");
+        check(!SiegeMusicLink.linkId("https://youtube.com/watch?v=abc&list=one")
+                .equals(SiegeMusicLink.linkId("https://youtube.com/watch?v=abc&list=two")), "playlist parameters retained");
+        check(!SiegeMusicLink.linkId("https://youtu.be/abc?token=one")
+                .equals(SiegeMusicLink.linkId("https://youtu.be/abc?token=two")), "unknown content parameters retained");
+        check(SiegeMusicLink.linkId("https://youtu.be/abc?list=one&si=share")
+                .equals(SiegeMusicLink.linkId("https://youtube.com/watch?v=abc&list=one&t=3")), "equivalent playlist links coalesce");
+        check(!SiegeMusicLink.linkId("https://youtu.be/abc/other")
+                .equals(SiegeMusicLink.linkId("https://youtu.be/abc")), "additional path segments are retained");
+        check(!SiegeMusicLink.linkId("https://youtube.com/watch?v=abc&v=other")
+                .equals(SiegeMusicLink.linkId("https://youtube.com/watch?v=abc")), "ambiguous repeated video IDs are not merged");
+        check(!SiegeMusicLink.linkId("https://soundcloud.com/a/b?secret=one")
+                .equals(SiegeMusicLink.linkId("https://soundcloud.com/a/b?secret=two")), "private soundcloud parameters retained");
+        check(SiegeMusicLink.normalize("https://youtu.be/" + "a".repeat(513)).isEmpty(), "long links rejected, never truncated");
+
         SiegePersonalLibrary library = new SiegePersonalLibrary();
         check(library.addLink("Track", "https://youtu.be/abc", 1L), "first add");
         check(!library.addLink("Track again", "https://www.youtube.com/watch?v=abc&t=5", 2L), "duplicate link rejected");
@@ -92,6 +110,97 @@ public final class PersonalMusicTest {
         check(decoded.get(1).durationMs() == 65_000L, "duration survives");
         check(decoded.encode().equals(encoded), "encoding is stable");
 
+        String firstId = decoded.get(0).id();
+        String secondId = decoded.get(1).id();
+        check(!decoded.move(firstId, -1), "first entry cannot move above the list");
+        check(decoded.move(firstId, 1) && decoded.get(1).id().equals(firstId),
+                "manual playlist move changes the durable row order");
+        SiegePersonalLibrary reordered = new SiegePersonalLibrary();
+        reordered.decode(decoded.encode());
+        check(reordered.get(1).id().equals(firstId) && reordered.get(0).id().equals(secondId),
+                "manual playlist order survives persistence round-trip");
+
+        SiegePersonalLibrary converted = new SiegePersonalLibrary();
+        String link = "https://youtu.be/convert123";
+        check(converted.addLink("Recovery track", link, 12L), "link source created");
+        String id = converted.get(0).id();
+        check(converted.attachFile(id, "MASTER.ogg", 0L), "source audio attached");
+        check(converted.replaceFileReferences("master.OGG", "wrong.wav", 65_000L) == 0,
+                "case-distinct filenames are not merged");
+        check(converted.replaceFileReferences("MASTER.ogg", "recovery-track.wav", 65_000L) == 1,
+                "conversion updates only the exact source reference");
+        SiegePersonalTrack afterConversion = converted.tracks().get(0);
+        check(afterConversion.id().equals(id) && afterConversion.title().equals("Recovery track")
+                        && afterConversion.link().equals(SiegeMusicLink.normalize(link)),
+                "conversion preserves track identity, title and source link");
+        check(afterConversion.fileName().equals("recovery-track.wav") && afterConversion.durationMs() == 65_000L,
+                "conversion attaches prepared audio to the same record");
+        check(converted.replaceFileReferences("untracked.ogg", "other.wav", 1L) == 0,
+                "conversion does not invent duplicate library rows");
+
+        // Synthetic v1 example, not a real player library.
+        String legacy = "siege-personal-music/1\nOld title|https%3A%2F%2Fyoutu.be%2FAbC|old.wav|1234|42|yt-legacy-id\n";
+        SiegePersonalLibrary old = new SiegePersonalLibrary();
+        old.decode(legacy);
+        check(old.size() == 1 && old.indexOfLink("https://www.youtube.com/watch?v=AbC") == 0,
+                "old links resolve by equivalence without changing IDs");
+        SiegePersonalTrack preserved = old.get(0);
+        check(preserved.id().equals("yt-legacy-id") && preserved.title().equals("Old title")
+                && preserved.fileName().equals("old.wav") && preserved.durationMs() == 1234L,
+                "legacy metadata preserved");
+        check(!old.addLink("duplicate", "https://youtu.be/AbC", 43L), "legacy duplicate rejected");
+        check(old.addLink("distinct", "https://youtu.be/abc", 44L), "case distinct link accepted");
+        SiegePersonalLibrary oldRoundTrip = new SiegePersonalLibrary();
+        oldRoundTrip.decode(old.encode());
+        check(oldRoundTrip.get(0).id().equals("yt-legacy-id") && oldRoundTrip.get(0).fileName().equals("old.wav"),
+                "legacy ID and reference survive saving");
+        check(oldRoundTrip.rename("yt-legacy-id", "Renamed") && oldRoundTrip.get(0).id().equals("yt-legacy-id"),
+                "legacy ID survives editing");
+        check(oldRoundTrip.remove("yt-legacy-id") && oldRoundTrip.indexOf("yt-legacy-id") < 0,
+                "legacy ID still addresses deletion");
+
+        SiegeAudioImporter.Job ownership = new SiegeAudioImporter.Job();
+        Path owned = root.resolve("owned.wav");
+        Files.writeString(owned, "original");
+        java.lang.reflect.Method capture = SiegeAudioImporter.Job.class.getDeclaredMethod("captureOutput", Path.class);
+        capture.setAccessible(true);
+        Object fileKey = Files.readAttributes(owned, java.nio.file.attribute.BasicFileAttributes.class).fileKey();
+        if (fileKey != null) {
+            capture.invoke(ownership, owned);
+            check(ownership.ownsOutput(owned), "generated file identity captured");
+            Files.writeString(owned, "modified with a different length");
+            check(!ownership.ownsOutput(owned), "changed output is not deleted or attached");
+        }
+
+        SiegePersonalLibrary duplicates = new SiegePersonalLibrary();
+        duplicates.decode("siege-personal-music/1\none||one.wav|1|1|same\ntwo||two.wav|1|2|same\n");
+        check(duplicates.hasDuplicateIds(), "duplicate persisted IDs are detected before use");
+        SiegePersonalLibrary duplicateLinks = new SiegePersonalLibrary();
+        duplicateLinks.decode("siege-personal-music/1\none|https%3A%2F%2Fyoutu.be%2Fsame||0|1|id-one\n"
+                + "two|https%3A%2F%2Fyoutube.com%2Fwatch%3Fv%3Dsame||0|2|id-two\n");
+        check(duplicateLinks.indexOfLink("https://youtu.be/same") == -2,
+                "equivalent links on different IDs are reported as ambiguous");
+        check(!duplicateLinks.addLink("third", "https://youtu.be/same", 3),
+                "ambiguous links are not silently duplicated");
+
+
+        Path caseDir = Files.createDirectory(root.resolve("case-sensitive"));
+        Files.writeString(caseDir.resolve("song.wav"), "lower");
+        Files.writeString(caseDir.resolve("Song.wav"), "upper");
+        if (!Files.isSameFile(caseDir.resolve("song.wav"), caseDir.resolve("Song.wav"))) {
+            SiegePersonalLibrary twoFiles = new SiegePersonalLibrary();
+            check(twoFiles.addFile("lower", "song.wav", 1, 1), "lower file added");
+            check(twoFiles.addFile("upper", "Song.wav", 1, 2), "case-distinct file added");
+            SiegePersonalLibrary caseRoundTrip = new SiegePersonalLibrary();
+            caseRoundTrip.decode(twoFiles.encode());
+            check(!Files.isSameFile(caseRoundTrip.get(0).resolve(caseDir), caseRoundTrip.get(1).resolve(caseDir)),
+                    "new exact references resolve to different files");
+            SiegePersonalLibrary ambiguous = new SiegePersonalLibrary();
+            ambiguous.decode("siege-personal-music/1\nold||song.wav|1|1|old-id\n");
+            check(ambiguous.get(0).resolve(caseDir) == null && ambiguous.get(0).ambiguousLegacyFile(caseDir, null),
+                    "legacy lowercase reference is not guessed when two case variants exist");
+        }
+
         SiegePersonalLibrary corrupt = new SiegePersonalLibrary();
         corrupt.decode("siege-personal-music/1\nbroken|line\nalso|bad|values|x|y|z\ngood|aHR0cHM6Ly95b3V0dS5iZS9hYmM||||1\n");
         check(corrupt.size() <= 1, "malformed lines dropped without throwing");
@@ -105,10 +214,11 @@ public final class PersonalMusicTest {
 
     private static void healingAndOrphans() throws Exception {
         Path root = Files.createTempDirectory("siege-heal-");
-        Files.write(root.resolve("Existing.ogg"), new byte[]{1});
-        Files.write(root.resolve("second.wav"), new byte[]{1});
-        Files.write(root.resolve("ready.wav"), new byte[]{1});
+        SiegeAudioImporter.writeSilentWav(root.resolve("Existing.ogg"), 1, 44_100, 2);
+        SiegeAudioImporter.writeSilentWav(root.resolve("second.wav"), 1, 44_100, 2);
+        SiegeAudioImporter.writeSilentWav(root.resolve("ready.wav"), 1, 44_100, 2);
         Files.write(root.resolve("notes.txt"), new byte[]{1});
+        Files.write(root.resolve("library.flac"), new byte[]{1});
 
         SiegePersonalLibrary library = new SiegePersonalLibrary();
         // El archivo se llama Existing.ogg en disco; la entrada guarda el nombre
@@ -139,15 +249,36 @@ public final class PersonalMusicTest {
         check(withFile.get(0).hasLink(), "el enlace sobrevive a la curacion");
 
         SiegePersonalLibrary orphans = new SiegePersonalLibrary();
-        // En la carpeta hay Existing.ogg, second.wav, ready.wav y notes.txt:
-        // se adoptan los tres de audio y el .txt se ignora.
-        check(orphans.adoptOrphans(root, 5L) == 3, "only ogg/wav are adopted");
-        check(orphans.size() == 3, "orphans added");
+        // Se aceptan los formatos comunes para los que ffmpeg puede normalizar,
+        // pero el archivo de notas no se incorpora a la biblioteca.
+        check(orphans.adoptOrphans(root, 5L) == 4, "supported local formats are adopted");
+        check(orphans.size() == 4, "orphans added");
         check(orphans.adoptOrphans(root, 6L) == 0, "orphan adoption is idempotent");
+        Path audioDirectory = root.resolve("directory.ogg");
+        Files.createDirectory(audioDirectory);
+        check(orphans.adoptOrphans(root, 7L) == 0, "directories with audio extensions are not adopted");
+        Files.delete(audioDirectory);
 
         SiegePersonalLibrary escape = new SiegePersonalLibrary();
         escape.addFile("Escape", "../../secret.wav", 1L, 1L);
         check(escape.get(0).resolve(root) == null, "path traversal rejected");
+
+        Path outside = Files.createTempFile("siege-outside-", ".wav");
+        Path link = root.resolve("outside.wav");
+        try {
+            Files.createSymbolicLink(link, outside);
+            SiegePersonalLibrary linkedFile = new SiegePersonalLibrary();
+            linkedFile.addFile("Linked escape", "outside.wav", 1L, 1L);
+            check(linkedFile.get(0).resolve(root) == null,
+                    "symlinked audio outside the library root is rejected");
+            check(orphans.adoptOrphans(root, 8L) == 0,
+                    "orphan adoption rejects symlinks to files outside the library");
+        } catch (UnsupportedOperationException | java.io.IOException | SecurityException unavailable) {
+            // Some Windows/filesystem configurations do not permit symlinks.
+        } finally {
+            Files.deleteIfExists(link);
+            Files.deleteIfExists(outside);
+        }
         deleteTree(root);
     }
 
@@ -327,6 +458,10 @@ public final class PersonalMusicTest {
         check(queue.enqueue("A", "https://youtu.be/aaa", now), "primer link encolado");
         check(queue.enqueue("B", "https://youtu.be/bbb", now), "segundo link encolado");
         check(!queue.enqueue("A otra vez", "https://youtu.be/aaa", now), "el mismo link no se duplica");
+        check(!queue.enqueue("A variante", "https://www.youtube.com/watch?v=aaa&t=15", now),
+                "variantes de URL del mismo contenido no duplican la cola");
+        check(!queue.enqueue("Inválido", "https://example.com/audio", now),
+                "enlaces fuera de las plataformas admitidas no entran a la cola");
         check(queue.pending() == 2, "dos pendientes");
 
         SiegeImportQueue.Entry first = queue.takeNext(now);
@@ -336,7 +471,11 @@ public final class PersonalMusicTest {
 
         // Primer fallo: A vuelve a la cola con una espera por delante.
         queue.complete(first, false, "HTTP 429", now);
-        check(queue.pending() == 2, "el fallido sigue pendiente");
+        queue.complete(first, true, "late success", now + 1);
+        check(queue.pending() == 2 && queue.running() == 0,
+                "stale callback cannot overwrite a scheduled retry");
+        check(queue.snapshot().get(0).state() == SiegeImportQueue.State.WAITING,
+                "retry remains waiting after a stale completion");
 
         // Mientras A espera su reintento, la cola no se queda quieta: avanza con
         // B, que ya estaba listo. Un fallo no frena al siguiente.
@@ -365,12 +504,66 @@ public final class PersonalMusicTest {
         check(queue.size() >= 1, "los pendientes siguen en la cola");
         check(queue.takeNext(now + 80_000L) != null, "el reintentado vuelve a salir");
 
+        SiegeImportQueue clearing = new SiegeImportQueue();
+        clearing.enqueue("Active", "https://youtu.be/active", now);
+        clearing.enqueue("Waiting", "https://youtu.be/waiting", now);
+        SiegeImportQueue.Entry active = clearing.takeNext(now);
+        check(clearing.clearWaiting() == 1,
+                "clearing a playlist drops queued downloads without pretending to cancel the active child");
+        check(clearing.running() == 1 && clearing.size() == 1,
+                "the active worker remains tracked until its callback arrives");
+        clearing.complete(active, true, "", now + 1);
+        check(clearing.pending() == 0 && clearing.failed() == 0,
+                "active completion remains consistent after waiting work was cleared");
+
+        SiegeImportQueue repeat = new SiegeImportQueue();
+        check(repeat.enqueue("First", "https://youtu.be/repeat", now), "initial import queued");
+        SiegeImportQueue.Entry completed = repeat.takeNext(now);
+        repeat.complete(completed, true, "", now + 1);
+        check(repeat.enqueue("Again", "https://www.youtube.com/watch?v=repeat", now + 2),
+                "completed history does not block explicit reimport of the same identity");
+        check(repeat.pending() == 1 && repeat.size() == 1, "reimport replaces completed history");
+        check(!repeat.enqueue("Duplicate", "https://youtu.be/repeat", now + 3),
+                "an active or waiting duplicate remains rejected");
+
         SiegeImportQueue batch = new SiegeImportQueue();
         int added = batch.enqueueMissing(
                 java.util.List.of("https://youtu.be/x1", "https://youtu.be/x2"),
                 java.util.List.of("X1", "X2"), now);
         check(added == 2, "una libreta con dos links sin audio encola los dos");
         check(batch.size() == 2 && batch.failed() == 0, "estado inicial sano");
+        check(batch.enqueueMissing(null, null, now) == 0,
+                "missing-link import handles unavailable lists without crashing");
+        SiegeImportQueue sparseTitles = new SiegeImportQueue();
+        check(sparseTitles.enqueueMissing(java.util.List.of("https://youtu.be/title"), null, now) == 1
+                        && sparseTitles.snapshot().get(0).title().isEmpty(),
+                "missing title metadata defaults to an empty display title");
+
+        SiegeImportQueue clockEdge = new SiegeImportQueue();
+        check(clockEdge.enqueue("Clock", "https://youtu.be/clock", Long.MAX_VALUE - 5),
+                "valid link accepted near clock limit");
+        SiegeImportQueue.Entry clockJob = clockEdge.takeNext(Long.MAX_VALUE - 5);
+        clockEdge.complete(clockJob, false, "temporary", Long.MAX_VALUE - 5);
+        check(clockEdge.snapshot().get(0).dueAt() == Long.MAX_VALUE,
+                "retry deadline saturates instead of wrapping into the past");
+
+        SiegeImportQueue removed = new SiegeImportQueue();
+        check(removed.enqueue("Removed", "https://youtu.be/removed", now), "removed job queued");
+        SiegeImportQueue.Entry removedJob = removed.takeNext(now);
+        removed.discardRunning(removedJob);
+        check(removed.size() == 0, "removed track does not leave a successful history entry");
+        check(removed.enqueue("Again", "https://youtube.com/watch?v=removed", now + 1), "equivalent reimport allowed");
+        removed.discardRunning(removedJob);
+        check(removed.pending() == 1, "stale removal does not discard new work");
+
+        SiegeImportQueue cancellable = new SiegeImportQueue();
+        check(cancellable.enqueue("Cancel", "https://youtu.be/cancel", now), "queue cancellation fixture accepted");
+        SiegeImportQueue.Entry running = cancellable.takeNext(now);
+        check(!cancellable.remove(running.link()) && cancellable.running() == 1,
+                "active work cannot be removed while a worker owns it");
+        cancellable.complete(running, false, "temporary", now);
+        check(cancellable.remove(running.link()) && cancellable.size() == 0,
+                "waiting retry can be cancelled without clearing unrelated library data");
     }
 
     /**
@@ -406,7 +599,7 @@ public final class PersonalMusicTest {
             check(track.hasFile(), "el archivo queda en la libreta");
             convertible++;
         }
-        check(convertible == 1, "solo el ogg necesita conversion: " + convertible);
+        check(convertible == 2, "ogg and mp3 need conversion: " + convertible);
         check(library.size() == 3, "la libreta conserva las tres entradas");
         deleteTree(root);
     }
@@ -453,6 +646,72 @@ public final class PersonalMusicTest {
         Files.writeString(notWav, "this is not audio at all, not even close");
         check(!SiegeWavDecoder.probe(notWav).playable(), "fake wav rejected");
 
+        Path truncatedContainer = dir.resolve("truncated-container.wav");
+        SiegeAudioImporter.writeSilentWav(truncatedContainer, 1, 44_100, 2);
+        try (var file = new java.io.RandomAccessFile(truncatedContainer.toFile(), "rw")) {
+            file.seek(4L);
+            long declared = file.length() - 8L + 256L;
+            file.write((int) (declared & 0xFF));
+            file.write((int) ((declared >>> 8) & 0xFF));
+            file.write((int) ((declared >>> 16) & 0xFF));
+            file.write((int) ((declared >>> 24) & 0xFF));
+        }
+        check(!SiegeWavDecoder.probe(truncatedContainer).playable(),
+                "Truncated RIFF containers must not be advertised as playable");
+
+        Path badBlockAlign = dir.resolve("bad-block-align.wav");
+        SiegeAudioImporter.writeSilentWav(badBlockAlign, 1, 44_100, 2);
+        try (var file = new java.io.RandomAccessFile(badBlockAlign.toFile(), "rw")) {
+            file.seek(32L);
+            file.write(2); file.write(0);
+        }
+        check(!SiegeWavDecoder.probe(badBlockAlign).playable(),
+                "Inconsistent PCM block alignment must not be advertised as playable");
+
+        Path extensible = dir.resolve("extensible.wav");
+        writeExtensibleWav(extensible, true);
+        check(SiegeWavDecoder.probe(extensible).playable(),
+                "A complete WAVEFORMATEXTENSIBLE PCM GUID is accepted");
+        Path falseExtensiblePcm = dir.resolve("false-extensible-pcm.wav");
+        writeExtensibleWav(falseExtensiblePcm, false);
+        check(!SiegeWavDecoder.probe(falseExtensiblePcm).playable(),
+                "A non-PCM extensible subformat cannot masquerade as PCM");
+
+        Path mono = dir.resolve("mono.wav");
+        SiegeAudioImporter.writeSilentWav(mono, 1, 22_050, 1);
+        SiegeWavDecoder.Info monoInfo = SiegeWavDecoder.probe(mono);
+        check(monoInfo.playable() && monoInfo.channels() == 1,
+                "Supported mono PCM can be played after stereo expansion");
+        float[] dualMono = SiegePcmMixer.toStereo(new float[]{0.5F, -0.25F}, 1);
+        check(java.util.Arrays.equals(dualMono, new float[]{0.5F, 0.5F, -0.25F, -0.25F}),
+                "Mono samples are duplicated into the fixed stereo device layout");
+        check(SiegePcmMixer.toStereo(new float[]{0F, 1F}, 2).length == 2,
+                "Stereo input is not needlessly rewritten");
+        check(SiegePcmMixer.toStereo(new float[]{0F, 1F, 2F}, 3).length == 0,
+                "Multichannel WAV must be normalized rather than sent with a false stereo format");
+        check(SiegePcmMixer.toStereo(new float[]{0F}, 2).length == 0,
+                "Partial stereo frames are rejected rather than truncating channel alignment");
+
+        Path surround = dir.resolve("surround.wav");
+        SiegeAudioImporter.writeSilentWav(surround, 1, 44_100, 3);
+        check(!SiegeWavDecoder.probe(surround).playable(), "Multichannel PCM requires conversion");
+        Path oddDepth = dir.resolve("odd-depth.wav");
+        SiegeAudioImporter.writeSilentWav(oddDepth, 1, 44_100, 2);
+        try (var file = new java.io.RandomAccessFile(oddDepth.toFile(), "rw")) {
+            file.seek(34L);
+            file.write(12); file.write(0);
+        }
+        check(!SiegeWavDecoder.probe(oddDepth).playable(), "Unsupported packed PCM depth requires conversion");
+
+        Path uppercase = dir.resolve("UPPER.WAV");
+        SiegeAudioImporter.writeSilentWav(uppercase, 1, 44_100, 2);
+        SiegePersonalTrack direct = new SiegePersonalTrack("id-upper", "Upper", "", "UPPER.WAV", 0L, 1L);
+        check(direct.fileName().equals("upper.wav") && direct.state(dir) == SiegePersonalTrack.State.READY,
+                "Case-insensitive WAV lookup remains streamable on case-sensitive filesystems");
+        SiegePersonalTrack unsupported = new SiegePersonalTrack("id-surround", "Surround", "", "surround.wav", 0L, 1L);
+        check(unsupported.state(dir) == SiegePersonalTrack.State.NEEDS_CONVERSION,
+                "Unsupported WAVs must be offered for normalization, not marked READY");
+
         float[] half = SiegePcmMixer.toFloat(new byte[]{0, 0, (byte) 0xFF, 0x7F}, 16);
         check(half.length == 2 && Math.abs(half[1] - 0.99997F) < 0.001F, "16-bit conversion");
 
@@ -475,6 +734,21 @@ public final class PersonalMusicTest {
         check(Math.abs(mix[0] - 0.25F) < 0.0001F, "mixInto applies gain");
         check(SiegePcmMixer.peak(new float[]{0.2F, -0.9F}) == 0.9F, "peak meter");
         deleteTree(dir);
+    }
+
+    private static void writeExtensibleWav(Path path, boolean pcmGuid) throws Exception {
+        java.nio.ByteBuffer wav = java.nio.ByteBuffer.allocate(72)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        wav.put("RIFF".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(64);
+        wav.put("WAVEfmt ".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(40);
+        wav.putShort((short) 0xFFFE).putShort((short) 2).putInt(44_100).putInt(176_400);
+        wav.putShort((short) 4).putShort((short) 16).putShort((short) 22).putShort((short) 16).putInt(3);
+        byte[] guid = {
+                (byte) (pcmGuid ? 1 : 3), 0, 0, 0, 0, 0, 0x10, 0,
+                (byte) 0x80, 0, 0, (byte) 0xAA, 0, 0x38, (byte) 0x9B, 0x71
+        };
+        wav.put(guid).put("data".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(4).putInt(0);
+        Files.write(path, wav.array());
     }
 
     private static String read(String path) {

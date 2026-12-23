@@ -28,10 +28,15 @@ public final class SiegeMediaPresets {
             if (!preset.id().equalsIgnoreCase(id)) continue;
             int scene = SiegeSceneCatalog.indexOfId(preset.sceneId());
             if (scene < 0) return false;
+            int oldScene = SiegeConfig.selectedScene;
+            boolean oldAnimated = SiegeConfig.animatedBackgrounds;
             SiegeConfig.selectedScene = scene;
             SiegeConfig.animatedBackgrounds = true;
             SiegeConfig.save();
-            return true;
+            if (SiegeConfig.lastSaveSucceeded) return true;
+            SiegeConfig.selectedScene = oldScene;
+            SiegeConfig.animatedBackgrounds = oldAnimated;
+            return false;
         }
         return false;
     }

@@ -18,7 +18,8 @@ TITLE = read("src/main/java/uy/santipdr/siege/client/SiegeTitleScreen.java")
 MENU = read("src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java")
 EVENTS = read("src/main/java/uy/santipdr/siege/client/Siege250MenuEvents.java")
 THEME_EVENTS = read("src/main/java/uy/santipdr/siege/client/SiegeMenuThemeEvents.java")
-CLEANUP = read("src/main/java/uy/santipdr/siege/client/SiegeNavigationCleanupEvents.java")
+CLEANUP_PATH = ROOT / "src/main/java/uy/santipdr/siege/client/SiegeNavigationCleanupEvents.java"
+INTEL = read("src/main/java/uy/santipdr/siege/client/IntelScreenV3.java")
 SETTINGS = read("src/main/java/uy/santipdr/siege/client/SiegeSettingsScreen.java")
 MEDIA = read("src/main/java/uy/santipdr/siege/client/SiegeMediaRoomScreen.java")
 CONFIG = read("src/main/java/uy/santipdr/siege/client/SiegeConfig.java")
@@ -46,9 +47,9 @@ assert "Action.COPYPE" in MENU, "CopyPasteMod keeps its own door"
 assert "public static boolean hasNoDuplicateActions()" in MENU
 assert "public static Layout layout(int width, int height, int margin, boolean compact)" in MENU
 # 5.67: ARCHIVE y ARMORY se fusionan en LIBRARY (una sola biblioteca).
-for action in ("BRIEFING", "DEPLOYMENT", "OPERATIONS", "INTEL", "LIBRARY", "SETTINGS", "QUIT"):
+for action in ("BRIEFING", "DEPLOYMENT", "INTEL", "LIBRARY", "SETTINGS", "QUIT"):
     assert f"Action.{action}" in MENU, action
-assert "Action.ARCHIVE" not in MENU and "Action.ARMORY" not in MENU, "las tres puertas viejas siguen"
+assert "Action.ARCHIVE" not in MENU and "Action.ARMORY" not in MENU and "Action.OPERATIONS" not in MENU, "las puertas unificadas siguen"
 assert "SiegeMainMenu.layout(width, height, margin, compact)" in TITLE
 assert "openMenuAction(item.action())" in TITLE
 # The old listener surgery that re-cut rows after the fact must stay gone.
@@ -68,9 +69,11 @@ assert 'label("DIAGNÓSTICO Y RECUPERACIÓN", "DIAGNOSTICS & RECOVERY")' in SETT
 assert "SiegePersonalMusicScreen" in SETTINGS
 assert "SiegeMenuAudio.cycleMode()" in SETTINGS
 assert "SiegePersonalMusicScreen" in MEDIA
-# The cleanup listener may only guard retired shortcuts, never delete new ones.
-assert 'removeByLabel(event, "GUÍA", "GUIDE")' in CLEANUP
-assert "removeContaining" not in CLEANUP
+# Intel's original Guide destination must remain visible and actionable; the
+# retired cleanup hook must not remove the screen's own button.
+assert not CLEANUP_PATH.exists()
+assert 'Component.literal(label("GUÍA", "GUIDE"))' in INTEL
+assert 'new SiegeGuideScreen(this)' in INTEL
 
 # ------------------------------------------------------------ personal music
 assert "enum MusicSource { MIX, PERSONAL_ONLY, BUNDLED_ONLY" in CONFIG
@@ -90,8 +93,8 @@ assert "public static void refreshPersonal()" in ENGINE
 
 assert "public static final int MAX_TRACKS = 64;" in LIBRARY
 assert "public static final String HEADER = \"siege-personal-music/1\";" in LIBRARY
-assert "public boolean heal(Path musicRoot)" in LIBRARY
-assert "public int adoptOrphans(Path musicRoot, long now)" in LIBRARY
+assert "public synchronized boolean heal(Path musicRoot)" in LIBRARY
+assert "public synchronized int adoptOrphans(Path musicRoot, long now)" in LIBRARY
 assert "URLEncoder.encode" in LIBRARY
 assert "if (candidate.startsWith(musicRoot.normalize()))" not in LIBRARY  # lives in the record
 assert "playableName" in read("src/main/java/uy/santipdr/siege/client/SiegePersonalTrack.java")
@@ -143,8 +146,8 @@ for required in ("PersonalMusicTest", "MenuAudioEngineTest", "NavigationIdentity
     assert required in WORKFLOW, f"CI lost {required}"
 assert "tests/stubs" in WORKFLOW, "The compile-check scaffolding must be built in CI"
 # CI runs 5.62, which chains this gate; that chain must stay intact.
-assert "python3 tests/test_release_562.py" in WORKFLOW
-assert "tests/test_release_563.py" in read("tests/test_release_562.py")
+assert "python3 tests/test_release_577.py" in WORKFLOW
+assert "SIEGE 5.77" in read("tests/test_release_577.py")
 
 print("SIEGE 5.63 uniform navigation, personal music and single audio engine contracts passed")
 

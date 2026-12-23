@@ -11,8 +11,8 @@ public final class SiegeTheme {
     public static final int ORANGE = 0xFFE89B59;
     public static final int GREEN = 0xFF72C98B;
     public static final int INK = 0xFFF0EDEA;
-    public static final int MUTED = 0xFFA4A3A1;
-    public static final int SURFACE = 0xF018181A;
+    public static final int MUTED = 0xFFADB8BC;
+    public static final int SURFACE = 0xF0172024;
     public static final int FOCUS = 0xFFF2D36F;
     private SiegeTheme() { }
 
@@ -27,9 +27,11 @@ public final class SiegeTheme {
     public static void panel(GuiGraphics g, int x, int y, int w, int h, int accent) {
         if (w < 6 || h < 6) return;
         g.fill(x, y, x + w, y + h, SURFACE);
-        frame(g, x, y, w, h, 0xFF424044);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFF666166);
-        g.fill(x + 2, y + 2, x + w - 2, y + 3, 0x185F5B5F);
+        // Muted graphite edging and a restrained registration rule tie the
+        // different records together without changing their section accents.
+        frame(g, x, y, w, h, 0xFF4D4C49);
+        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFF77716A);
+        g.fill(x + 2, y + 2, x + w - 2, y + 3, 0x185F747B);
         g.fill(x + 1, y + h - 3, x + w - 1, y + h - 2, 0x26000000);
         g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0xFF0B0B0C);
         g.fill(x + 1, y + 3, x + 2, y + h - 3, 0x205F5B5F);

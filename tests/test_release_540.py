@@ -14,7 +14,7 @@ MEDIA = read("src/main/java/uy/santipdr/siege/client/SiegeMediaReferenceData.jav
 KNOWLEDGE = read("src/main/java/uy/santipdr/siege/client/SiegeKnowledgePlayer540.java")
 REGISTRY = read("src/main/java/uy/santipdr/siege/client/SiegeKnowledgeRegistry.java")
 BRIEFING = read("src/main/java/uy/santipdr/siege/client/SiegeBriefingScreen.java")
-PREP_TJ = read("scripts/prepare-third-justice-media.py")
+PREP_TJ = read("scripts/prepare-third-justice-images.py")
 
 match = re.search(r"version\s*=\s*'([0-9]+)\.([0-9]+)\.([0-9]+)'", BUILD)
 assert match
@@ -53,9 +53,7 @@ for briefing_id in ("el-nucleo", "stronghold-55", "factions-current-front", "war
 # Known visual/media safety rules remain mandatory.
 assert "TEMPEST_JUTCHERSON" not in SCENES
 assert "tempest_jutcherson" not in read("scripts/prepare-backgrounds-hd.py")
-assert "restore_static_captures" in PREP_TJ
-assert '"-nostdin"' in PREP_TJ
-assert "regenerating full-color reel previews" in PREP_TJ
+assert "restore" in PREP_TJ and "PHOTOGRAPHS" in PREP_TJ
 
 for forbidden in ("mi inventario", "mi personaje", "mi partida actual", "player notebook", "private build"):
     assert forbidden.lower() not in KNOWLEDGE.lower(), forbidden

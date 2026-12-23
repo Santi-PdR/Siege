@@ -73,6 +73,14 @@ public final class SiegeUiLayout {
         return 4;
     }
 
+    /** Number of compact list rows that leave a usable detail panel below. */
+    public static int compactListRows(int bodyTop, int contentBottom, int rowStep,
+                                      int separation, int minimumDetail, int maximumRows) {
+        int available = contentBottom - bodyTop - Math.max(0, separation) - Math.max(0, minimumDetail);
+        int rows = available / Math.max(1, rowStep);
+        return Math.max(1, Math.min(Math.max(1, maximumRows), rows));
+    }
+
     public static int clampScroll(int value, int maximum) {
         return Math.max(0, Math.min(Math.max(0, maximum), value));
     }

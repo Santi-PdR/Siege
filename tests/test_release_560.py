@@ -129,7 +129,7 @@ assert "SIEGE 1.25" not in SETTINGS
 
 # Gallery "contrast" is a real menu preview: it must use scene bias + auto/high
 # contrast through the same effective-darkness path used by the main renderer.
-assert "SiegeBackgrounds.effectiveBackgroundDarkness(index)" in SCENE_SCREEN
+assert re.search(r"SiegeBackgrounds\.effectiveBackgroundDarkness\((?:index|scene)\)", SCENE_SCREEN)
 assert "SiegeBackgrounds.panelFraction" in SCENE_SCREEN
 assert "SiegeBackgrounds.sceneTag(tile.scene, spanish())" in SCENE_SCREEN
 assert "SiegeBackgrounds.sceneTag(index, spanish())" in SCENE_SCREEN

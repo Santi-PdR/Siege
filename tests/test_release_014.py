@@ -8,7 +8,7 @@ read = lambda path: (ROOT / path).read_text(encoding="utf-8")
 
 # This 2014-era generation checked a standalone Operations Hub that SIEGE 5.67
 # retired. Keep a live guard for its replacement instead of loading deleted files.
-if "version = '5.73.0'" in read("build.gradle"):
+if "version = '5.77.0'" in read("build.gradle"):
     client = ROOT / "src/main/java/uy/santipdr/siege/client"
     assert not (client / "SiegeOperationsHubScreen.java").exists()
     assert (client / "SiegeOperationsIndex.java").is_file()

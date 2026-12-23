@@ -16,6 +16,7 @@ public final class SiegeRaceVariantsScreen extends Screen {
     private final List<SiegeKnowledgeData.Entry> paths = new ArrayList<>();
     private final List<SiegeButton> buttons = new ArrayList<>();
     private int offset;
+    private String selectedEntryId;
     private int rowsVisible = 1;
 
     public SiegeRaceVariantsScreen(Screen parent, String raceId) {
@@ -51,7 +52,7 @@ public final class SiegeRaceVariantsScreen extends Screen {
         // Antes se apilaban todos los botones: con una ventana baja el ultimo
         // quedaba fuera del panel y del area visible. Ahora se calcula cuantos
         // caben y el resto se alcanza con la ventana.
-        rowsVisible = Math.max(1, Math.min(paths.size(), Math.max(1, (listBottom - listTop) / step)));
+        rowsVisible = Math.min(paths.size(), Math.max(1, (listBottom - listTop) / step));
         for (int i = 0; i < rowsVisible; i++) {
             int slot = i;
             SiegeButton button = new SiegeButton(panelX + 12, listTop + i * step, panelW - 24, 22,
@@ -59,13 +60,22 @@ public final class SiegeRaceVariantsScreen extends Screen {
                     SiegeTheme.GOLD).withIcon("intel");
             buttons.add(addRenderableWidget(button));
         }
-        offset = 0;
+        offset = Math.max(0, Math.min(maxOffset(), offset));
+        int selected = -1;
+        for (int i = 0; i < paths.size(); i++) {
+            if (paths.get(i).id().equals(selectedEntryId)) { selected = i; break; }
+        }
+        if (selected >= 0) offset = SiegeListKeys.reveal(offset, selected, buttons.size());
         refreshRows();
-        if (!buttons.isEmpty()) setFocused(buttons.get(0));
+        if (!buttons.isEmpty()) {
+            setFocused(buttons.get(selected >= 0 ? selected - offset : 0));
+            refreshRows();
+        }
     }
 
     private void open(SiegeKnowledgeData.Entry entry) {
         if (entry == null) return;
+        selectedEntryId = entry.id();
         SiegeUiSounds.confirm();
         minecraft.setScreen(new SiegeKnowledgeFileScreen(this, entry));
     }
@@ -108,32 +118,36 @@ public final class SiegeRaceVariantsScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (SiegeListKeys.confirm(keyCode)) {
-            int slot = Math.max(0, focusedSlot());
-            if (!paths.isEmpty()) open(paths.get(Math.min(paths.size() - 1, offset + slot)));
-            return true;
+            int slot = focusedSlot();
+            if (slot >= 0 && offset + slot < paths.size()) {
+                open(paths.get(offset + slot));
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
         }
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (paths.isEmpty()) return true;
         int current = offset + Math.max(0, focusedSlot());
-        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
-            int next = Math.max(0, Math.min(paths.size() - 1,
-                    current + (action == SiegeListKeys.Action.NEXT ? 1 : -1)));
-            offset = SiegeListKeys.reveal(offset, next, buttons.size());
-            refreshRows();
-            if (!buttons.isEmpty()) setFocused(buttons.get(Math.max(0, next - offset)));
-            SiegeUiSounds.selection();
-            return true;
-        }
-        offset = SiegeListKeys.apply(offset, maxOffset(), action, buttons.size());
+        int next = SiegeListKeys.apply(current, paths.size() - 1, action, buttons.size());
+        selectedEntryId = paths.get(next).id();
+        offset = SiegeListKeys.reveal(offset, next, buttons.size());
         refreshRows();
+        if (!buttons.isEmpty()) setFocused(buttons.get(Math.max(0, next - offset)));
+        refreshRows();
+        SiegeUiSounds.selection();
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (maxOffset() > 0 && mouseY >= panelY && mouseY <= panelY + panelH) {
-            offset = Math.max(0, Math.min(maxOffset(), offset - (int) Math.signum(delta)));
+        if (!Double.isFinite(delta) || delta == 0.0D) return false;
+        if (maxOffset() > 0 && mouseX >= panelX && mouseX < panelX + panelW
+                && mouseY >= panelY && mouseY < panelY + panelH) {
+            int nextOffset = Math.max(0, Math.min(maxOffset(), offset - (int) Math.signum(delta)));
+            if (nextOffset != offset && focusedSlot() >= 0) setFocused(null);
+            offset = nextOffset;
             refreshRows();
             return true;
         }

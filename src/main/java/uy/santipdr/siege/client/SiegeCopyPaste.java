@@ -31,8 +31,11 @@ public final class SiegeCopyPaste {
     private static SiegeCopyPasteLibrary LIBRARY = new SiegeCopyPasteLibrary();
     private static final List<Runnable> LISTENERS = new ArrayList<>();
     private static boolean loaded;
+    private static boolean loadFailed;
     private static boolean dirty;
     private static boolean lastSaveSucceeded = true;
+    private static String persistedContent = "";
+    private static boolean persistedFileExists;
     private static String importedFrom = "";
 
     private SiegeCopyPaste() { }
@@ -54,14 +57,28 @@ public final class SiegeCopyPaste {
         if (loaded) return;
         loaded = true;
         Path own = file();
-        if (Files.isRegularFile(own)) {
-            try {
-                LIBRARY.decode(Files.readString(own, StandardCharsets.UTF_8));
+        loadFailed = false;
+        try {
+            if (Files.isRegularFile(own)) {
+                String content = Files.readString(own, StandardCharsets.UTF_8);
+                if (!SiegeCopyPasteLibrary.safelyDecodable(content))
+                    throw new java.io.IOException("CopyPaste file has ambiguous or malformed entries");
+                LIBRARY.decode(content);
+                persistedContent = content;
+                persistedFileExists = true;
+                lastSaveSucceeded = true;
                 return;
-            } catch (Exception unreadable) {
-                // Archivo roto: se intenta el import de CopyL y se reescribe sano.
             }
+            if (!Files.notExists(own)) throw new java.io.IOException("CopyPaste file is inaccessible");
+        } catch (Exception unreadable) {
+            loadFailed = true;
+            lastSaveSucceeded = false;
+            SiegeFaults.record("CPS", unreadable);
+            return; // Never import over, or overwrite, an unreadable existing file.
         }
+        persistedContent = "";
+        persistedFileExists = false;
+        lastSaveSucceeded = true;
         importLegacy();
     }
 
@@ -158,22 +175,56 @@ public final class SiegeCopyPaste {
 
     public static synchronized boolean save() {
         ensureLoaded();
+        if (loadFailed) { lastSaveSucceeded = false; return false; }
         Path target = file();
         Path temporary = null;
         try {
             Files.createDirectories(target.getParent());
-            temporary = Files.createTempFile(target.getParent(), "siege-copypaste", ".tmp");
-            Files.writeString(temporary, LIBRARY.encode(), StandardCharsets.UTF_8);
-            try {
-                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
-                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            if (Files.isRegularFile(target)) {
+                String current = Files.readString(target, StandardCharsets.UTF_8);
+                if (!persistedFileExists || !current.equals(persistedContent)) {
+                    loadFailed = true;
+                    throw new java.io.IOException("CopyPaste file changed externally; reload required");
+                }
+            } else if (!Files.notExists(target)) {
+                throw new java.io.IOException("CopyPaste file is inaccessible");
+            } else if (persistedFileExists) {
+                loadFailed = true;
+                throw new java.io.IOException("CopyPaste file disappeared externally; reload required");
             }
+            String content = LIBRARY.encode();
+            temporary = Files.createTempFile(target.getParent(), "siege-copypaste", ".tmp");
+            Files.writeString(temporary, content, StandardCharsets.UTF_8);
+            try (var channel = java.nio.channels.FileChannel.open(temporary, java.nio.file.StandardOpenOption.WRITE)) {
+                channel.force(true);
+            }
+            // Recheck after preparing the temporary file; other processes can
+            // still race between this comparison and the atomic move.
+            if (Files.isRegularFile(target)) {
+                if (!persistedFileExists || !Files.readString(target, StandardCharsets.UTF_8).equals(persistedContent)) {
+                    loadFailed = true;
+                    throw new java.io.IOException("CopyPaste file changed externally; reload required");
+                }
+            } else if (!Files.notExists(target) || persistedFileExists) {
+                loadFailed = true;
+                throw new java.io.IOException("CopyPaste file disappeared externally; reload required");
+            }
+            if (!persistedFileExists) {
+                try { Files.createLink(target, temporary); }
+                catch (UnsupportedOperationException | java.io.IOException unsupported) {
+                    Files.move(temporary, target); // never replace a concurrent creator
+                }
+            } else {
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            }
+            persistedContent = content;
+            persistedFileExists = true;
             dirty = false;
             lastSaveSucceeded = true;
             return true;
         } catch (Exception failure) {
             lastSaveSucceeded = false;
+            SiegeFaults.record("CPS", failure);
             return false;
         } finally {
             if (temporary != null) {
@@ -195,10 +246,14 @@ public final class SiegeCopyPaste {
      */
     public static synchronized Path exportBackup() {
         ensureLoaded();
-        Path target = configDir().resolve("siege-copypaste-backup-" + System.currentTimeMillis() + ".txt");
+        Path target = configDir().resolve("siege-copypaste-backup-" + System.currentTimeMillis()
+                + "-" + java.util.UUID.randomUUID() + ".txt");
         try {
             Files.createDirectories(target.getParent());
-            Files.writeString(target, describeBackup(), StandardCharsets.UTF_8);
+            // This is an explicit export. Never truncate a previous export,
+            // even when requests share a timestamp or the destination exists.
+            Files.writeString(target, describeBackup(), StandardCharsets.UTF_8,
+                    java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE);
             lastBackup = target.getFileName().toString();
             return target;
         } catch (Exception failure) {
@@ -307,18 +362,27 @@ public final class SiegeCopyPaste {
     }
 
     /**
-     * Vuelve a leer el archivo del disco (boton RECARGAR de la ficha).
+     * Vuelve a leer el archivo del disco cuando lo solicita el llamador.
      *
      * Se parte de una biblioteca vacia a proposito: decodificar sobre la que ya
      * estaba dejaria vivos los mensajes que el jugador acaba de borrar desde
      * otro editor.
      */
     public static synchronized void reload() {
+        SiegeCopyPasteLibrary previous = LIBRARY;
+        boolean previousDirty = dirty;
+        String previousImport = importedFrom;
         LIBRARY = new SiegeCopyPasteLibrary();
         loaded = false;
         importedFrom = "";
         dirty = false;
         ensureLoaded();
+        if (loadFailed) {
+            LIBRARY = previous;
+            dirty = previousDirty;
+            importedFrom = previousImport;
+            return;
+        }
         onChange();
     }
 
