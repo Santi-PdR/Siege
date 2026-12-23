@@ -1,0 +1,213 @@
+# Inventario del árbol al cierre documental
+
+Instantánea informativa, no un manifiesto de archivos que deban revertirse, eliminarse o añadirse a Git. El contenido puede cambiar tras este cierre; consultar `git status --short -uall` de nuevo. Se incluyen todos los archivos no ignorados conocidos a este punto, incluidos los documentos de cierre. Las rutas ignoradas no aparecen; los OGG preparados son ignorados y pueden faltar en otro entorno. Las eliminaciones son preexistentes. Este documento y otros archivos no seguidos también deben trasladarse.
+
+- Rama: `arena/726d64a1-siege`
+- HEAD: `f3f86d9a60c34e588f785feb3e1282e48b63cfdc`
+- Rutas preparadas para commit (staged): 0.
+- Conteo por estado: ` D`: 24, ` M`: 125, `??`: 51 (total 200).
+
+En el campo de dos caracteres de `git status --porcelain`, ` M` indica modificación sin preparar, ` D` eliminación sin preparar y `??` archivo sin seguimiento. La lista siguiente se generó con `git status --porcelain=v1 -uall` y no implica que todos los cambios correspondan a una misma etapa.
+
+```text
+ M .github/workflows/build.yml
+ M .gitignore
+ M README.md
+ D assets-source/third-justice/chunks/part_000.b64
+ D assets-source/third-justice/chunks/part_001.b64
+ D assets-source/third-justice/chunks/part_002.b64
+ D assets-source/third-justice/chunks/part_003.b64
+ D assets-source/third-justice/chunks/part_004.b64
+ D assets-source/third-justice/chunks/part_005.b64
+ D assets-source/third-justice/chunks/part_006.b64
+ D assets-source/third-justice/chunks/part_007.b64
+ D assets-source/third-justice/chunks/part_008.b64
+ D assets-source/third-justice/chunks/part_009.b64
+ D assets-source/third-justice/third_justice_full.b64
+ D assets-source/third-justice/third_justice_full.mp4
+ M build.gradle
+ M docs/CHANGELOG-2.0.0.md
+ M docs/CHANGELOG-5.30.0.md
+ M docs/CHANGELOG-5.40.0.md
+ M docs/CHANGELOG-5.62.0.md
+ M docs/INFORMATION-ARCHITECTURE-2.0.md
+ M docs/MEJORAS-5.67.0.md
+ M docs/MEJORAS-5.71.0.md
+ M docs/OPERATIONS-HUB-2.50.md
+ M docs/QA-2.0.0.md
+ M docs/README.md
+ M docs/RECONSTRUCTION.md
+ M scripts/fetch-dvn-media-510.sh
+ M scripts/prepare-backgrounds-hd.py
+ M scripts/prepare-music.sh
+ D scripts/prepare-third-justice-media.py
+ M scripts/write-sounds-json.py
+ M src/main/java/uy/santipdr/siege/client/IntelScreenV3.java
+ M src/main/java/uy/santipdr/siege/client/Siege250MenuEvents.java
+ M src/main/java/uy/santipdr/siege/client/SiegeArchiveScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeAtlasScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeAudioHealth.java
+ M src/main/java/uy/santipdr/siege/client/SiegeAudioImporter.java
+ M src/main/java/uy/santipdr/siege/client/SiegeAudioToolchain.java
+ M src/main/java/uy/santipdr/siege/client/SiegeBackgrounds.java
+ M src/main/java/uy/santipdr/siege/client/SiegeBriefingScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeButton.java
+ M src/main/java/uy/santipdr/siege/client/SiegeClientEvents.java
+ D src/main/java/uy/santipdr/siege/client/SiegeCommandPalette.java
+ D src/main/java/uy/santipdr/siege/client/SiegeCommandPaletteScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeConfig.java
+ M src/main/java/uy/santipdr/siege/client/SiegeCopyPaste.java
+ M src/main/java/uy/santipdr/siege/client/SiegeCopyPasteHotkeys.java
+ M src/main/java/uy/santipdr/siege/client/SiegeCopyPasteLibrary.java
+ M src/main/java/uy/santipdr/siege/client/SiegeCopyPasteScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeCopyPasteSetup.java
+ M src/main/java/uy/santipdr/siege/client/SiegeDiagnosticReport.java
+ M src/main/java/uy/santipdr/siege/client/SiegeDiagnosticsScreen.java
+ D src/main/java/uy/santipdr/siege/client/SiegeEvidenceReelScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeGuideScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeGuideSupplemental.java
+ M src/main/java/uy/santipdr/siege/client/SiegeImportQueue.java
+ M src/main/java/uy/santipdr/siege/client/SiegeKnowledgeFileScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeKnowledgeScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeListKeys.java
+ M src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java
+ M src/main/java/uy/santipdr/siege/client/SiegeMediaPresets.java
+ M src/main/java/uy/santipdr/siege/client/SiegeMediaReferenceData.java
+ M src/main/java/uy/santipdr/siege/client/SiegeMediaRoomScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeMenuAudio.java
+ M src/main/java/uy/santipdr/siege/client/SiegeMenuThemeEvents.java
+ M src/main/java/uy/santipdr/siege/client/SiegeMusic.java
+ M src/main/java/uy/santipdr/siege/client/SiegeMusicLink.java
+ D src/main/java/uy/santipdr/siege/client/SiegeNavigationCleanupEvents.java
+ M src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java
+ D src/main/java/uy/santipdr/siege/client/SiegePaletteLayout.java
+ M src/main/java/uy/santipdr/siege/client/SiegePcmMixer.java
+ M src/main/java/uy/santipdr/siege/client/SiegePcmSink.java
+ M src/main/java/uy/santipdr/siege/client/SiegePcmStream.java
+ M src/main/java/uy/santipdr/siege/client/SiegePersonalLibrary.java
+ M src/main/java/uy/santipdr/siege/client/SiegePersonalMusic.java
+ M src/main/java/uy/santipdr/siege/client/SiegePersonalMusicScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegePersonalTrack.java
+ M src/main/java/uy/santipdr/siege/client/SiegeProgressionMapScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeRaceAtlasScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeRaceVariantsScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeRouteHistory.java
+ M src/main/java/uy/santipdr/siege/client/SiegeRuntimeStatus.java
+ M src/main/java/uy/santipdr/siege/client/SiegeSceneSchedule.java
+ M src/main/java/uy/santipdr/siege/client/SiegeSceneScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeScreenChrome.java
+ M src/main/java/uy/santipdr/siege/client/SiegeSettingsScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeTheme.java
+ D src/main/java/uy/santipdr/siege/client/SiegeThirdJusticeVideo.java
+ M src/main/java/uy/santipdr/siege/client/SiegeThreatBoardScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeTitleScreen.java
+ M src/main/java/uy/santipdr/siege/client/SiegeUiLayout.java
+ M src/main/java/uy/santipdr/siege/client/SiegeUiSounds.java
+ M src/main/java/uy/santipdr/siege/client/SiegeWavDecoder.java
+ M src/main/resources/assets/siege/lang/en_au.json
+ M src/main/resources/assets/siege/lang/en_ca.json
+ M src/main/resources/assets/siege/lang/en_gb.json
+ M src/main/resources/assets/siege/lang/en_nz.json
+ M src/main/resources/assets/siege/lang/en_pt.json
+ M src/main/resources/assets/siege/lang/en_ud.json
+ M src/main/resources/assets/siege/lang/en_us.json
+ M src/main/resources/assets/siege/lang/es_ar.json
+ M src/main/resources/assets/siege/lang/es_cl.json
+ M src/main/resources/assets/siege/lang/es_ec.json
+ M src/main/resources/assets/siege/lang/es_es.json
+ M src/main/resources/assets/siege/lang/es_mx.json
+ M src/main/resources/assets/siege/lang/es_uy.json
+ M src/main/resources/assets/siege/lang/es_ve.json
+ M src/main/resources/assets/siege/sounds.json
+ D src/main/resources/assets/siege/textures/gui/guide/third_justice_reel_01.png
+ D src/main/resources/assets/siege/textures/gui/guide/third_justice_reel_02.png
+ D src/main/resources/assets/siege/textures/gui/guide/third_justice_reel_03.png
+ D src/main/resources/assets/siege/third_justice_video.properties
+ D tests/CommandPaletteTest.java
+ M tests/ConfigRegressionTest.java
+ M tests/GuideMediaRegressionTest.java
+ M tests/MediaReferenceRegressionTest.java
+ M tests/MenuAudioEngineTest.java
+ M tests/NavigationIdentityTest.java
+ M tests/OperationsIndexTest.java
+ M tests/PersonalMusicTest.java
+ M tests/SceneScheduleTest.java
+ M tests/stubs/com/mojang/blaze3d/audio/Channel.java
+ M tests/stubs/net/minecraft/client/Minecraft.java
+ M tests/stubs/net/minecraftforge/fml/util/ObfuscationReflectionHelper.java
+ M tests/stubs/org/lwjgl/glfw/GLFW.java
+ M tests/stubs/org/slf4j/Logger.java
+ M tests/test_media_search.py
+ M tests/test_palette_visibility.py
+ M tests/test_release_014.py
+ M tests/test_release_040.py
+ M tests/test_release_050.py
+ M tests/test_release_510.py
+ M tests/test_release_530.py
+ M tests/test_release_540.py
+ M tests/test_release_560.py
+ M tests/test_release_562.py
+ M tests/test_release_563.py
+ M tests/test_release_564.py
+ M tests/test_release_565.py
+ M tests/test_release_566.py
+ M tests/test_release_567.py
+ M tests/test_release_568.py
+ M tests/test_release_569.py
+ M tests/test_release_570.py
+ M tests/test_release_571.py
+ M tests/test_screen_quality.py
+ M tests/test_surface_tooltips.py
+ M tests/test_ui_simplification.py
+?? docs/AUDITORIA-5.77.0-ETAPA3.md
+?? docs/AUDITORIA-5.77.0-ETAPA4.md
+?? docs/AUDITORIA-5.77.0-ETAPA5.md
+?? docs/CHANGELOG-5.73.0.md
+?? docs/CHANGELOG-5.74.0.md
+?? docs/CHANGELOG-5.75.0.md
+?? docs/CHANGELOG-5.76.0.md
+?? docs/CHANGELOG-5.77.0.md
+?? docs/CONTINUIDAD-5.77.0.md
+?? docs/ESTADO-TRABAJO-5.77.0.md
+?? docs/RENOVACION-5.77.0-AVANCE.md
+?? scripts/audit-built-jar.py
+?? scripts/audit-dvn-source-media.py
+?? scripts/prepare-backgrounds-output.py
+?? scripts/prepare-third-justice-images.py
+?? src/main/java/uy/santipdr/siege/client/SiegeCopyPasteKeys.java
+?? src/main/java/uy/santipdr/siege/client/SiegeSettingsScroll.java
+?? src/main/resources/assets/siege/textures/gui/backgrounds/dvn_official_01.png
+?? src/main/resources/assets/siege/textures/gui/backgrounds/dvn_official_02.png
+?? src/main/resources/assets/siege/textures/gui/backgrounds/dvn_official_03.png
+?? src/main/resources/assets/siege/textures/gui/backgrounds/dvn_official_04.png
+?? src/main/resources/assets/siege/textures/gui/backgrounds/dvn_official_05.png
+?? src/main/resources/assets/siege/textures/gui/backgrounds/dvn_official_06.png
+?? src/main/resources/assets/siege/textures/gui/backgrounds/nucleus_interference.png
+?? src/main/resources/assets/siege/textures/gui/backgrounds/stronghold_red_alert.png
+?? src/main/resources/assets/siege/textures/gui/backgrounds/tesla_breach.png
+?? tests/SessionRegressionTest.java
+?? tests/SettingsScrollRegressionTest.java
+?? tests/Stage4AudioHealthTest.java
+?? tests/Stage4ConfigConflictTest.java
+?? tests/Stage4PcmLifecycleTest.java
+?? tests/Stage4QueueTest.java
+?? tests/Stage5ConfigVersionTest.java
+?? tests/Stage5PcmAvailabilityTest.java
+?? tests/Stage5PlatformTest.java
+?? tests/stubs/net/minecraft/client/sounds/ChannelAccess.java
+?? tests/stubs/uy/santipdr/siege/client/SiegeCopyPasteScreen.java
+?? tests/test_audit_regressions_577.py
+?? tests/test_integration_quality_577.py
+?? tests/test_interaction_stability_577.py
+?? tests/test_iteration_577_additions.py
+?? tests/test_new_iteration_features.py
+?? tests/test_reconciliation_577.py
+?? tests/test_release_577.py
+?? tests/test_renewal_review_577.py
+?? tests/test_session_regressions_577.py
+?? tests/test_settings_scroll_contract.py
+?? tests/test_stage3_review_577.py
+?? tests/test_stage4_development_577.py
+?? tests/test_stage5_review_577.py
+?? tests/test_visual_interaction_577.py
+```

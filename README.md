@@ -4,7 +4,7 @@ Mod cliente para **Minecraft Forge 1.20.1**, compilado con Java 17. SIEGE reempl
 
 ## Estado de esta rama
 
-**SIEGE 5.73.0 — en desarrollo, no publicada** · [Notas de trabajo](docs/CHANGELOG-5.73.0.md) · [Historial completo](docs/README.md)
+**SIEGE 5.77.0 — en desarrollo, no publicada** · [Continuidad y estado actual](docs/CONTINUIDAD-5.77.0.md) · [Notas de trabajo](docs/CHANGELOG-5.77.0.md) · [Historial completo](docs/README.md)
 
 La última versión publicada que documenta este README sigue siendo **SIEGE 5.71.0**. Los enlaces de descarga y los datos de verificación que siguen pertenecen exclusivamente a esa publicación previa; no describen ni validan el estado de esta rama.
 
@@ -35,14 +35,16 @@ El instalador automatizado del repositorio se alimenta de la distribución valid
 
 El detalle y el historial de cada tanda están en los [changelogs](docs/README.md). Los detalles concretos de 5.71 están en [CHANGELOG-5.71.0](docs/CHANGELOG-5.71.0.md) y [MEJORAS-5.71.0](docs/MEJORAS-5.71.0.md).
 
-## Desarrollo y compilación
+## Desarrollo y comprobaciones
 
-El workflow de validación de Forge es manual y no se ha ejecutado para este trabajo. Si se ejecuta en el futuro, prepara los recursos, corre las verificaciones, compila Forge, audita el JAR construido y lo adjunta como artefacto de esa ejecución. No contiene pasos de publicación de releases ni de escritura en el repositorio.
+La renovación está incompleta. El estado, las restricciones y los resultados vigentes se reúnen en [Continuidad 5.77.0](docs/CONTINUIDAD-5.77.0.md); las cifras de tandas anteriores no validan el árbol actual.
 
-- [Workflow de validación Forge](https://github.com/Santi-PdR/Siege/actions/workflows/build.yml)
-- Esta rama no tiene una compilación de Forge ni un JAR validado; no uses los datos de la publicación 5.71 como evidencia para 5.73.
-- Para obtener el JAR de desarrollo de una rama con una build verde, usa `scripts/fetch-branch-jar.sh [rama] [carpeta-destino]`. El artefacto de GitHub se empaqueta como ZIP.
+- Última batería registrada, anterior a este cierre documental: **29 scripts Python pasan y 11 fallan**, excluyendo `test_installer.py`; `test_release_577.py` pasa tras preparar los OGG ignorados. Las causas concretas y sus límites están en el documento de continuidad.
+- Tree-sitter analizó 114 fuentes Java y 103 pruebas/stubs sin errores sintácticos. No equivale a compilar ni a ejecutar código.
+- Existen registros históricos de pruebas Java con ECJ, dobles y FFmpeg en el [changelog](docs/CHANGELOG-5.77.0.md), correspondientes a un estado anterior. **No validan los cambios posteriores**; las pruebas Java preparadas durante las últimas etapas no se compilaron ni ejecutaron.
+- No se validaron el build Forge, el cliente, la salida OpenAL/PCM ni las interfaces de la versión actual. La prohibición vigente incluye compilar, generar JAR, iniciar Minecraft y ejecutar Actions.
+- Las dos imágenes originales Third Justice se conservaron; los OGG generados se ignoran en Git y pueden faltar en otra sesión. No se deben modificar los masters.
 
 ## Documentación
 
-El [índice de documentación](docs/README.md) reúne changelogs históricos, registros de QA, arquitectura, políticas de fuentes y documentación de medios. Los documentos históricos se conservan como referencia; el README resume solo el estado vigente.
+El [índice de documentación](docs/README.md) reúne changelogs históricos, registros de QA, arquitectura, políticas de fuentes y documentación de medios. Los documentos históricos se conservan como referencia; el documento de continuidad identifica el estado vigente y las limitaciones.
