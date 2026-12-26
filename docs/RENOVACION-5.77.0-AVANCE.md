@@ -448,5 +448,13 @@ biblioteca, para que ambas pantallas hablen del mismo reproductor.
 Cada copia declara su colección con un canto de color, y bajo el visor aparece la cartela de
 la diapositiva: registro, colección, tipo y estado, con su carátula al costado.
 
-Pendiente de prueba en el juego: el aspecto de las carátulas y de la cartela en escalas de
-GUI distintas. La compilación se valida con el CI del repositorio.
+### Índice del atlas de razas
+
+Cada fila del índice se tiñe con el acento de su rareza (`SiegeButton.setAccent`), de modo
+que la clase de una raza se ve antes de leer su nombre y la columna deja de ser uniforme.
+La rareza desconocida conserva el cian de la sección para no inventar una clase.
+
+Pendiente de prueba en el juego: el aspecto de las carátulas, de la cartela y de los acentos
+del índice en escalas de GUI distintas. La compilación se valida con el CI del repositorio
+(run [52019162103](https://github.com/Santi-PdR/Siege/actions/runs/52019162103) en verde para
+el primer bloque de la etapa).

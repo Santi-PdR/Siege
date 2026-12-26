@@ -182,6 +182,10 @@ public final class SiegeRaceAtlasScreen extends Screen {
                     + race.rarity().label(spanish()) + " · " + race.progression().label(spanish())
                     + "\n\n" + race.summary(spanish()))));
             button.setSelected(selected != null && selected.id().equals(race.id()));
+            // Cada raza lleva el acento de su rareza: el indice deja de ser una
+            // columna uniforme y la clase de la raza se lee antes que su nombre.
+            button.setAccent(race.rarity() == SiegeRaceAtlasData.Rarity.UNKNOWN
+                    ? SiegeTheme.CYAN : race.rarity().accent());
             // La marca dice si la busqueda pego en el nombre, en el resumen o en
             // las etiquetas de la raza: son tres formas distintas de encontrarla.
             button.withBadge(matchBadge(race));

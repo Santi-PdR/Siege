@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
  * language at every GUI scale.
  */
 public class SiegeButton extends Button {
-    private final int accent;
+    private int accent;
     private String icon = "";
     private String badge = "";
     /** Tecla que activa el boton, dibujada como pista en el borde (5.70). */
@@ -66,6 +66,14 @@ public class SiegeButton extends Button {
         super(x, y, Math.max(1, width), Math.max(1, height), message, onPress, DEFAULT_NARRATION);
         this.accent = accent;
     }
+
+    /**
+     * Acento de la fila segun su coleccion o su clase.
+     *
+     * Los botones se reciclan al desplazar una lista, asi que el color de la fila
+     * tiene que poder cambiar con el contenido que le toca.
+     */
+    public SiegeButton setAccent(int value) { accent = value; return this; }
 
     public SiegeButton withIcon(String icon) {
         this.icon = icon == null ? "" : icon;
