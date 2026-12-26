@@ -45,25 +45,31 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   } >>"${GITHUB_STEP_SUMMARY}"
 fi
 
+# La causa real no siempre esta en la misma linea que la palabra clave: Gradle
+# escribe el encabezado ("What went wrong") y la causa debajo, y puede cambiar
+# mayusculas. Se recolectan coincidencias sin distinguir mayusculas junto con
+# dos lineas de contexto y, si aun asi no alcanza, la cola del log.
+mapfile -t clues < <(awk '
+  { low = tolower($0) }
+  low ~ /error|failed|failure|what went wrong|caused by|exception|could not|not found|missing/ { print; context = 2; next }
+  context > 0 { print; context-- }
+' "${log}" | head -n 10)
+
 line_count=0
-while IFS= read -r line; do
+for line in "${clues[@]}"; do
   [ -z "${line}" ] && continue
-  case "${line}" in
-    *error:*|*Error*|*FAILED*|*FAILURE*|*"what went wrong"*) ;;
-    *) continue ;;
-  esac
   printf '::error title=CI %s::%s\n' "${label}" "${line:0:900}"
   line_count=$((line_count + 1))
-  [ "${line_count}" -ge 8 ] && break
-done <"${log}"
-# Incluso errores del lanzador (por ejemplo, `java: command not found`) deben
-# dejar una pista visible en el check, no solo el resumen genérico del job.
-if [ "${line_count}" -lt 8 ]; then
+  [ "${line_count}" -ge 10 ] && break
+done
+if [ "${line_count}" -lt 6 ]; then
+  # Incluso errores del lanzador (`java: command not found`) o un fallo sin
+  # palabras clave deben dejar una pista visible en el check.
   while IFS= read -r line; do
     [ -z "${line}" ] && continue
     printf '::error title=CI %s (salida)::%s\n' "${label}" "${line:0:900}"
     line_count=$((line_count + 1))
-    [ "${line_count}" -ge 8 ] && break
+    [ "${line_count}" -ge 6 ] && break
   done < <(tail -n 80 "${log}")
 fi
 echo "[${label}] log completo en ${log} y en el resumen del paso"
