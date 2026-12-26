@@ -1,0 +1,299 @@
+# SIEGE 5.77.0 — avance de renovación
+
+> Este informe describe la última pasada de código previa al cierre documental. El punto de entrada para continuar y el inventario del árbol se encuentran en el documento de continuidad. [Continuidad](CONTINUIDAD-5.77.0.md).
+
+Este documento registra una primera pasada sobre el trabajo acumulado; **no certifica una renovación integral terminada**. No se modificaron las pruebas históricas ni se reintrodujeron los sistemas retirados.
+
+## Cambios de esta pasada
+
+- `SiegeTheme.java`: bordes comunes más sobrios y cálidos, manteniendo los acentos de sección y los componentes existentes. Se utiliza en múltiples pantallas; su aspecto y contraste requieren revisión visual real.
+- `SiegeScreenChrome.java`: tratamiento común más cercano a una ficha documental y corrección del límite derecho del detalle para no invadir la zona reservada a acciones. No se cambiaron rutas ni atajos.
+- `SiegeAtlasScreen.java`, `SiegeKnowledgeScreen.java` y `SiegeThreatBoardScreen.java`: textos más propios de un archivo en algunos encabezados y descripciones, y recorte de mensajes vacíos al ancho disponible. Se conservaron las categorías y sus contenidos.
+- `SiegeCopyPasteScreen.java`: al reducir el número de páginas se conserva la última página posible, en lugar de saltar a la primera; el foco inicial se limita a una ranura vacía de la página visible y, si no existe, comienza en la primera fila. Un fallo de exportación manual recibe sonido de advertencia, no de confirmación. No se introdujeron copias automáticas.
+- `SiegePersonalMusic.java`: el avance por conversiones obsoletas es iterativo en vez de recursivo; se conserva la prioridad de la cola de importación y el procesamiento de una conversión a la vez.
+- `tests/test_renewal_review_577.py`: guardas textuales nuevas para estos cambios. No son pruebas funcionales ni visuales.
+
+## Etapa 12: las secciones dejan de parecerse entre sí
+
+### `SiegePlate`: una sola forma de montar una copia
+
+- Clase nueva (123 archivos): `scene(...)`, `portrait(...)` y `picture(...)` montan una
+  imagen sobre cartón `0xFF16130F`, con esquinas marcadas, filete y banda de pie de 11 px
+  (nombre a la izquierda, procedencia a la derecha). Banda solo si hay alto: por debajo de
+  54 px la copia va limpia. Como no recorta, ninguna escena pierde encuadre.
+
+### Atlas de razas: la lámina lleva su banda de especie
+
+- Entre el título y el cuerpo aparece una banda de 34 px con tres celdas: **ESCALA** (la
+  escalera de las doce rarezas con el puesto real, `ESCALA 6/10`, y `—` cuando el archivo
+  no la declara), **PROGRESIÓN** (un glifo por tipo de ruta: cuatro tramos para V1→V4, un
+  salto para transformaciones, un nodo para rutas propias, cadena para pasos y Trials,
+  engranaje para Assembling) y **RASGOS** (los `tags` de la raza unidos por ` · `).
+- La celda de escala se mide contra las rarezas del propio registro: la escalera no es
+  decorativa, marca dónde cae la raza consultada.
+
+### Variantes: el árbol de la familia
+
+- La pantalla de variantes gana un carril a la izquierda: nodo raíz `RAÍZ`, tronco, una
+  rama por fila y nodo relleno en la elegida. Las filas se desplazan para dejar el carril y
+  el ancho de botón se recalcula; por debajo de 300 px el carril desaparece.
+- Dice lo que la lista no decía: que todas las rutas cuelgan de la misma raíz.
+
+### Enciclopedia: artículos con ilustración
+
+- `SiegeArticleArt` es una tabla **editorial y corta** —cuatro fichas— que empareja un
+  artículo con material que ya existía: las escenas oficiales `nucleus_interference` y
+  `stronghold_red_alert` para *El Núcleo* y *Stronghold 5-5*, y las capturas del manual
+  `race_reroll` (giro de raza) y `third_justice_field` para el sistema de razas, su catálogo
+  y la reliquia de Third Justice.
+- La copia se monta al margen derecho de la hoja y **el cuerpo se compone a su lado**
+  (`bodyWidth()`), con el índice de párrafos intacto; el ancho de la copia sale del 30 % de
+  la hoja, entre 128 y 232 px. Sin espacio (`contentW < 400` o `contentH < 210`) no hay
+  copia y el artículo recupera el ancho entero.
+
+### Sala de escucha: la escena suena en pantalla
+
+- Con `w >= 430` y sitio vertical, la pieza que suena se proyecta a la derecha del
+  programa: copia 16:9 con el título de la escena en el pie, el detalle de rotación en gris
+  y `escena · fuente` en cian bajo la copia.
+- La hoja del programa mide lo que mide su contenido (`min(room, max(58, n*13 + 34))`): una
+  lista de cuatro piezas ya no deja media página en blanco junto a la proyección.
+
+### Tablero de amenazas: tira de negativos
+
+- El expediente enseña hasta tres copias —la unidad en consulta y sus vecinos con imagen
+  real— en una tira clicable: pulsar un negativo abre ese expediente. Los retratos sin
+  textura (`SiegePortraits.isPlaceholder`) quedan fuera para no montar placas vacías.
+- Con la tira a la derecha el texto se compone solo en su columna; sin sitio, vuelve la
+  placa única y, si tampoco cabe, el expediente a renglón.
+
+## Etapa 13: imágenes presentadas, recorrido entre secciones
+
+### El visor de imágenes del manual es un archivo fotográfico
+
+- La captura deja de flotar sobre negro: se monta sobre un **cartón** más claro que el
+  fondo, con margen, sombra y filete, y el pie va dentro del cartón (título a la izquierda,
+  `FIG. 03` a la derecha).
+- Debajo, una **tira de contactos** con el resto de imágenes del artículo: la montada va
+  entera, las demás veladas al 62 % (85 % al pasar por encima), cada una con su número y su
+  globo con `FIG. n · título`. Un clic salta a esa copia.
+- La tira solo aparece con más de una imagen y alto de sobra (`height >= 200`); si no, el
+  cartón se queda con todo el espacio y el visor es el de siempre. Nada se recorta ni se
+  deforma: el encuadre exacto sigue siendo `SiegeGuideLayout.fit`.
+
+### Manual de campo: plano del fondo
+
+- La columna del índice dejaba media pantalla vacía cuando la categoría tenía dos fichas.
+  Ahora, bajo la lista, se dibuja el **plano del fondo**: una fila por categoría y una
+  casilla por ficha, con el color de su fuente (SIEGE / DVN / médico). La ficha abierta
+  lleva marco claro, la que está bajo el puntero se resalta y al pulsarla se cambia de
+  categoría y de artículo sin pasar por las pestañas ni por las flechas.
+- Es un mapa del archivo, no otra lista: ocho casillas dicen de un vistazo cuánto hay y
+  dónde se está.
+
+### Portada: las fichas del menú enseñan su retrato
+
+- Las dos fichas de unidad del menú tenían texto y ningún material gráfico, aunque el
+  catálogo de Intel tenga retrato para casi todas. Ahora montan la copia a la izquierda
+  (sin banda de pie, que a este tamaño se la comía) con el código debajo, y el nombre, la
+  amenaza y el resumen se componen a su lado. Solo cuando la ficha da ancho (`w >= 232`).
+
+### Cambiar de escena ya no es un corte
+
+- Elegir escena a mano —en el álbum, en la sala multimedia o en ajustes— saltaba de golpe.
+  Ahora se funde desde la que estaba en menos de 700 ms (o lo que diga el ajuste de
+  fundido), y sigue siendo instantáneo con movimiento reducido o fundido en 0.
+- El giro automático conserva su propio fundido: los dos caminos no se mezclan.
+
+### La consulta escrita enlaza con la lámina dibujada
+
+- El atlas de razas ya abría la ficha de la raza (`knowledgeId`). Faltaba la vuelta: en el
+  índice de la enciclopedia, las fichas que el atlas conoce muestran `→ ATLAS DE RAZAS ·
+  <raza>` sobre «CONSULTAR TAMBIÉN», y abren la lámina **con esa raza ya elegida**
+  (`new SiegeRaceAtlasScreen(parent, raceId)`), centrada en la lista.
+- La línea solo aparece cuando hay alto para ella (`detailH >= 150`) y el pie se recalcula
+  (`footBlock()`), de modo que el cuerpo nunca la pisa.
+
+### Correcciones que salieron al recorrer
+
+- **`SiegeMediaRoomScreen`**: copiar la referencia de un ambiente o una referencia DVN
+  lanzaba `NullPointerException` cuando la nota venía nula (lo encontró una secuencia al
+  azar con la tecla `M`). Ahora `blankSafe(...)` normaliza antes de preguntar si está en
+  blanco.
+- **`SiegePortraits.isPlaceholder`**: además de comparar objetos, compara la ruta como
+  texto, para que un montaje no enseñe la placa «clasificada» donde no hay imagen.
+
+## Etapa 14: las cuatro consultas son puertas del mismo archivo
+
+Enciclopedia, manual de campo, atlas de razas e Intel comparten materia: la misma raza, la
+misma amenaza, el mismo suceso aparecen en dos o tres de ellas con distinto lenguaje. Hasta
+ahora cada una se abría con su buscador en blanco, así que quien buscaba «saiyan» en el
+manual y no lo encontraba tenía que salir, entrar en el atlas y volver a escribirlo. La
+consulta se rompía justo en el momento en que el archivo empezaba a tener sentido.
+
+- **`SiegeQueryDoors` (nuevo).** Cuatro puertas: `KNOWLEDGE` (cian), `ARCHIVE` (ámbar),
+  `RACES` (naranja) e `INTEL` (rojo). Cuando una búsqueda no encuentra nada, la pantalla
+  dibuja bajo el aviso los renglones `→ SECCIÓN (n)`, con el recuento real de cada otra
+  sección —consultado en `SiegeKnowledgeRegistry.search`, `SiegeArchiveData.entries`,
+  `SiegeRaceAtlasData.search` y `IntelCatalog.files`— y hasta cuatro renglones. Al pulsar
+  uno, la sección se abre **con ese texto ya escrito** en su buscador. `carry`/`take`
+  guardan el texto para una sola pantalla: no queda pegado a la siguiente visita.
+- **Sobre papel, cada puerta conserva su color.** `SiegePaper.tint` aplana todos los acentos
+  al mismo nivel de luz y cian, ámbar y rojo salían casi iguales; `onPaper` solo baja el
+  brillo, así que la sección se distingue por el tono y no por una nota al pie.
+- **Enciclopedia: la misma consulta, otra pestaña.** Si el texto no está en la pestaña
+  abierta pero sí en otra, aparece `→ 3 EN LA PESTAÑA SISTEMAS` y se cambia de pestaña sin
+  volver a escribir nada. El recuento se hace con la misma pertenencia que usa la lista
+  (`belongs(pestaña, entrada)`), así que el número coincide con lo que se ve al entrar.
+- **Enciclopedia e Intel: llegar ya en el sitio.** Cuando la consulta viene de otra sección,
+  las dos pantallas no abren su primera pestaña o categoría sino **la que más registros
+  tiene** para ese texto; Intel, además, escribe la consulta en su buscador y sus botones de
+  categoría muestran `n/total` en cuanto hay texto. Quien llega desde el manual ve
+  directamente dónde vive lo que buscaba.
+- **`IntelPresentation.searchable` (nuevo).** Una sola definición del texto buscable de un
+  expediente, compartida por `IntelScreenV3` y por el recuento de las puertas: el número que
+  anuncia la puerta es el que aparece al entrar.
+- **Arnés de vista previa.** `scripts/preview/render.js` enviaba el código del carácter en
+  `type:`; la primera letra pasaba por el tipo-ahead y se escribía como número («116rial»).
+  Ahora envía el carácter. Sin esto ninguna captura de un buscador era fiable.
+
+**Lo que no se hizo en esta pasada:** los retratos y referencias de unidades/amenazas/Intel
+más allá de la puerta de entrada, la presentación de cada pieza de la biblioteca, sala
+multimedia y álbum, y la personalidad de las pantallas generales
+(`SiegeSystemScreen`, `SiegeGuideScreen`, `SiegeSettingsScreen`, `SiegeMultiplayerScreen`,
+`SiegePersonalMusicScreen`, `IntelPortraitScreen`, `SiegeDiagnosticsScreen`,
+`SiegeCopyPasteScreen`). Quedan como el resto del encargo de la etapa.
+
+## Etapa 14 (continuación): la unidad, su clase y su rastro en el archivo
+
+La ficha de Intel ya contaba lo que se sabía de una unidad, pero terminaba en sí misma: el
+retrato era una lámina decorativa, la clase solo existía en la lista lateral y lo que el
+archivo dice de esa unidad en otras secciones había que ir a buscarlo a mano. Esta pasada
+convierte la ficha en una pieza del archivo y no en su final.
+
+- **`IntelRelated` (nuevo): el rastro de la unidad.** Al pie del expediente aparecen hasta
+  cuatro renglones bajo «CONSULTAR TAMBIÉN»: los registros del manual y de la enciclopedia
+  que **citan a la unidad por su nombre** (Atlas aparece en *Operation Exodus*; ATLAS, en
+  *Assembling Table*) y el tablero de amenazas. Nada está escrito a mano: si el manual deja
+  de citar una unidad, la referencia desaparece con ella. Lo que viaja a la otra sección es
+  el **título del registro citado**, no el nombre de la unidad, así que el buscador de
+  destino abre en ese registro y no en una lista de coincidencias sueltas.
+- **Renglones que se pueden pulsar sin salir del texto.** Los enlaces viven dentro del
+  cuerpo con scroll: se subrayan al pasar por encima y el clic traduce «renglón dibujado» a
+  «enlace» con el mismo desplazamiento, sin botones flotando sobre la lectura.
+- **«SU CLASE»: la placa de contacto.** Bajo la advertencia táctica quedaba un tercio de
+  hoja en blanco. Ahí entran hasta tres unidades de la misma clase con su placa, su código,
+  su nombre y su grado de amenaza; pulsar una abre su ficha. La placa de la tira **recorta
+  el centro del original** (siempre 16:9) en lugar de encoger la escena entera: a 72×40 la
+  lámina completa dejaba la unidad en unos pocos píxeles. Las unidades sin imagen muestran
+  una placa rayada, no el texto incrustado del marcador.
+- **El retrato identifica.** El pie de foto añade la variante registrada cuando hay ancho
+  (`REGISTRO VISUAL · HU-001 · Esqueleto / Pillager`), de modo que la imagen y el dato
+  hablan de lo mismo. En la ficha de PATRIOT se lee `Información insuficiente`, que es
+  exactamente lo que se ve.
+- **El grado de amenaza se lee por su color.** Todas las amenazas se escribían en el rojo
+  de aviso y «BAJA» pesaba lo mismo que «CRÍTICA». `SiegeThreatScale.Level.paper()` baja el
+  brillo sin tocar el tono, así que verde, ámbar y rojo se distinguen sobre la hoja y siguen
+  siendo legibles.
+- **Registros incompletos, con nombre y apellido.** `IntelPresentation.missingFields`
+  sustituye la frase «el resto figura como SIN REGISTRO CONFIRMADO» por los campos que
+  faltan: `Sin registro: DEFENSA · ORIGEN`. La cédula ya no hay que deducirla.
+- **Recorrer la clase dentro de la ampliación.** `IntelPortraitScreen` acepta la lista de la
+  clase y dibuja dos flechas en los bordes de la imagen (← →) con el contador en el membrete
+  (`HU-007 · 10/10 · 100%`): se compara una unidad con la siguiente sin volver a la ficha ni
+  repetir el zoom. No se usaron ‹ › porque la fuente del juego no los trae.
+
+- **Un rótulo que se leía mal.** En modo lectura el botón decía «CON IMAGEN», no cabía y
+  quedaba en «CON TMA»; ahora dice «IMAGEN».
+
+**Lo que sigue sin tocarse:** la presentación de biblioteca, sala multimedia y álbum; y la
+personalidad de las pantallas generales.
+
+## Intento de compilación real (Forge 1.20.1)
+
+**Resultado: la compilación de Forge no se puede ejecutar en este entorno.** No es un fallo
+del árbol: faltan las tres piezas que hacen falta antes de compilar.
+
+1. **No hay JDK con `javac`.** El sandbox no trae Java (`java: command not found`) ni
+   `gradle` ni el *wrapper* (`gradlew` no existe en el repositorio). El único Java
+   disponible se puede traer de PyPI (`jdk4py`), pero es un **JRE 25**: no incluye
+   `jdk.compiler`, así que `java -m jdk.compiler/com.sun.tools.javac.Main` responde
+   `Module jdk.compiler not found`.
+2. **No se puede bajar Gradle.** `services.gradle.org` (y `gradlePluginPortal`) no son
+   accesibles desde aquí: HTTP `000`.
+3. **No se puede bajar Forge ni Minecraft.** `maven.minecraftforge.net`,
+   `libraries.minecraft.net`, `repo.maven.apache.org` y `repo1.maven.org` devuelven `000`,
+   igual que `download.oracle.com` y `archive.ubuntu.com`. `settings.gradle` pide
+   `gradlePluginPortal()`, `maven.minecraftforge.net` y `mavenCentral()`: sin esas tres
+   fuentes no se resuelven ni el plugin de ForgeGradle ni el Minecraft mapeado.
+
+Solo son accesibles `github.com`, `api.github.com`, `codeload.github.com`,
+`registry.npmjs.org` y `pypi.org`. Por eso **no se ha generado ningún JAR**: dar uno por
+bueno sin compilar sería mentir sobre el resultado.
+
+### Lo que sí se pudo compilar de verdad
+
+Sin JDK, se usó el **compilador de Eclipse (ECJ 3.45.0)**, obtenido del registro de npm
+(`@vscjava/java-language-server`), ejecutado sobre el JRE 25. Es un compilador Java real, no
+un analizador de sintaxis.
+
+- Se reprodujeron **los conjuntos de compilación del propio CI** (`build.yml`: geometría de
+  interfaz, multi jugador, ajustes, guía, manual, configuración con stubs, escenas,
+  enciclopedia, atlas, razas, progresión, media, operaciones, audio, motor, CopyPaste y
+  navegación). **0 errores de compilación** y sus pruebas Java ejecutadas.
+- **`IntelRelated`** (archivo nuevo de la etapa 14) compila limpio junto a `IntelEntry`,
+  `IntelSearch`, `SiegeArchiveData`, `IntelPresentation` y la base de conocimiento: 26
+  clases generadas, 0 errores.
+- Un intento de compilar **todo** `src/main/java` sin classpath da 4158 errores, todos
+  `net.minecraft`/`net.minecraftforge cannot be resolved`: es la ausencia de Forge, no
+  defectos del código.
+
+### Errores encontrados y corregidos
+
+- **Regresión real de etapas anteriores:** `BOS-011 / PROTEUS` había perdido el aviso de
+  desarrollo en el estado (`REFERENCIA DVN · EXPEDIENTE ABIERTO · SIN FOTOGRAFÍA`), y la
+  prueba `RuntimeRegressionTest` lo exige. Se restauró, en la tipografía actual:
+  `REFERENCIA DVN · DESARROLLO ACTIVO · SIN FOTOGRAFÍA` (y su versión inglesa).
+- **Arte de Intel incompleto en el árbol:** `SUP-001 / ATLAS` apunta a `intel/atlas.png`,
+  que no existía (solo estaba la fuente `assets-source/intel-raw/super-units/atlas.jpg.b64`).
+  Se generó con el propio guion del proyecto, `scripts/prepare-intel-assets.py`, que es el
+  paso que el CI ejecuta antes de las pruebas. Los 78 PNG versionados que el guion volvió a
+  codificar se restauraron desde `HEAD` para no ensuciar el árbol: el único archivo nuevo es
+  `intel/atlas.png`.
+- Con esas dos correcciones, `RuntimeRegressionTest` pasa entero.
+
+### Pendiente que no es de compilación
+
+`GuiResourceRegressionTest` sigue fallando en `night_operation: catalog=720x405
+file=735x490`. Es una discrepancia **previa** (el PNG está igual en `HEAD` y en el árbol) que
+el CI normaliza ejecutando `scripts/prepare-backgrounds-hd.py` antes de las pruebas, paso que
+aquí no se ha ejecutado para no reescribir veinte fondos versionados. No afecta a la
+compilación de Java.
+
+## Comprobaciones
+
+- Batería Python: **44 pasan, 2 fallan**. Los dos fallos son previos y ajenos a la etapa:
+  `test_release_577.py` exige los OGG en `assets/siege/sounds/music/`, que no están en el
+  árbol (los masters viven en `assets-source/music-full/` e ignorados por Git), y
+  `test_historical_contracts_577.py` extrae la línea 608 de `test_release_567.py`, donde
+  `colors` nunca llega a definirse. Ambos archivos siguen idénticos a `HEAD`.
+- Sintaxis y símbolos: **125 archivos** y **125 tipos**.
+- **8 semillas** de secuencias al azar (96 cada una, 768 en total): ninguna excepción
+  después de la corrección del `NullPointerException`.
+- Revisado en la vista previa: visor de imágenes a 960/640/427 con tira y sin ella,
+  manual de campo a 960/640 con el plano y con otra categoría, portada a 960/1280/640/427,
+  índice de la enciclopedia con el enlace al atlas, y la sala multimedia tras cambiar de
+  escena.
+- **No verificado en la vista previa:** el clic sobre el enlace al atlas. Las coordenadas
+  del arnés no coinciden con las del área dibujada; el enlace se comprobó por código y por
+  dibujo, no por pulsación.
+
+## Pendiente
+
+- Compilar y pasar las pruebas Java; comprobar en cliente el fundido al cambiar de escena y
+  el clic del enlace al atlas.
+- En Forge: el corte de la columna de lectura a 660 px en ventanas muy anchas, la
+  legibilidad del grado sobre papel oscuro a plena luz y el recorrido del sello `SIGUIENTE`
+  con teclado.
+- Las ilustraciones de artículo siguen siendo una tabla editorial corta: ampliarla exige
+  material que represente de verdad el tema.

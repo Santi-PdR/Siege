@@ -8,6 +8,18 @@ public final class SceneScheduleTest {
     private static void check(boolean b, String message) { if (!b) throw new AssertionError(message); }
 
     public static void main(String[] args) {
+        check(SiegeSceneSchedule.crossfadeDuration(5_000, 24_000, false) == 5_000,
+                "Configured scene dissolve should be retained");
+        check(SiegeSceneSchedule.crossfadeDuration(20_000, 24_000, false) == 12_000,
+                "Dissolve must not exceed half of a scene slot");
+        check(SiegeSceneSchedule.crossfadeDuration(5_000, 24_000, true) == 0,
+                "Reduced Motion must suppress scene dissolves");
+        check(SiegeSceneSchedule.crossfadeDuration(5_000, 24_000, false) == 5_000,
+                "Turning Reduced Motion off must restore the saved dissolve");
+        check(SiegeSceneSchedule.crossfadeDuration(-1, 24_000, false) == 0
+                        && SiegeSceneSchedule.crossfadeDuration(5_000, 0, false) == 0,
+                "Invalid/zero timing must not animate");
+
         int anomalyIndex = SiegeSceneCatalog.anomalyIndex();
         int featuredIndex = SiegeSceneCatalog.featuredIndex();
         int standardCount = SiegeSceneCatalog.standardCount();

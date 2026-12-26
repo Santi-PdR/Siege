@@ -11,6 +11,7 @@ public final class GLFW {
     public static final int GLFW_MOD_SHIFT = 0x1;
     public static final int GLFW_MOD_CONTROL = 0x2;
     public static final int GLFW_MOD_ALT = 0x4;
+    public static final int GLFW_MOD_SUPER = 0x8;
 
     public static final int GLFW_KEY_SPACE = 32;
     public static final int GLFW_KEY_APOSTROPHE = 39;

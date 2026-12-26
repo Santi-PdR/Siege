@@ -5,9 +5,9 @@ import java.util.List;
 /** Natural-language progression map for SIEGE 5.00. */
 public final class SiegeProgressionData {
     public enum Status {
-        CONFIRMED("CONOCIDO", "KNOWN", 0xFF72C98B),
-        PARTIAL("INCOMPLETO", "INCOMPLETE", 0xFFD6AE65),
-        VARIABLE("DEPENDE DE LA RAZA", "RACE-DEPENDENT", 0xFF68C6D8);
+        CONFIRMED("CONOCIDO", "KNOWN", 0xFF9DB583),
+        PARTIAL("INCOMPLETO", "INCOMPLETE", 0xFFD2AC68),
+        VARIABLE("DEPENDE DE LA RAZA", "RACE-DEPENDENT", 0xFF93B7B0);
         private final String es, en;
         private final int accent;
         Status(String es, String en, int accent) { this.es = es; this.en = en; this.accent = accent; }
@@ -41,8 +41,8 @@ public final class SiegeProgressionData {
                     "La raza se resuelve primero. La ruta a seguir es la que esa raza realmente usa.",
                     "Understand your race first. Then follow the path that race actually uses.",
                     List.of(
-                            n("race", "Conocer tu raza", "Know your race",
-                                    "Averiguá qué hace al empezar y si tiene V1→V4, transformaciones u otra evolución.",
+                            n("race", "Conocer la raza", "Know the race",
+                                    "Averigua qué hace al empezar y si tiene V1→V4, transformaciones u otra evolución.",
                                     "Learn what it does at the start and whether it uses V1→V4, transformations or another evolution.", Status.CONFIRMED, "race-system"),
                             n("abilities", "Aprender habilidades", "Learn abilities",
                                     "No todas aparecen de golpe; algunas llegan con versiones, entrenamiento o sistemas aparte.",

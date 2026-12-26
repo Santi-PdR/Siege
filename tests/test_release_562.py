@@ -12,13 +12,18 @@ SCHEDULE = read("src/main/java/uy/santipdr/siege/client/SiegeSceneSchedule.java"
 SCENE_TEST = read("tests/SceneScheduleTest.java")
 CATALOG = read("src/main/java/uy/santipdr/siege/client/SiegeSceneCatalog.java")
 BACKGROUNDS = read("src/main/java/uy/santipdr/siege/client/SiegeBackgrounds.java")
-OPERATIONS = read("src/main/java/uy/santipdr/siege/client/SiegeOperationsHubScreen.java")
 EASTER = read("src/main/java/uy/santipdr/siege/client/SiegeEasterEggVault.java")
 
 import re
 _version = re.search(r"version = '(\d+)\.(\d+)\.(\d+)'", BUILD)
 assert _version, "Missing semantic version in build.gradle"
 major, minor, patch = (int(x) for x in _version.groups())
+if (major, minor, patch) >= (5, 67, 0):
+    assert not (ROOT / "src/main/java/uy/santipdr/siege/client/SiegeOperationsHubScreen.java").exists()
+    assert "SceneScheduleTest.java" in read(".github/workflows/build.yml")
+    print("SIEGE 5.62 Operations workspace superseded by the 5.67 reference library; rotation contracts retained")
+    raise SystemExit(0)
+OPERATIONS = read("src/main/java/uy/santipdr/siege/client/SiegeOperationsHubScreen.java")
 assert (major, minor, patch) >= (5, 62, 0), "Durable 5.62 contracts need SIEGE 5.62+"
 
 # Six featured slots stay deterministic, but they are inserts rather than replacements.

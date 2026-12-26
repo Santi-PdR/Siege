@@ -11,28 +11,88 @@ import net.minecraft.client.gui.screens.Screen;
  * authoritative while navigation remains focused on the current screen.
  */
 public final class SiegeScreenChrome {
+    /**
+     * Pantalla que sabe de qué carpeta sale aunque su clase no lo diga: una ficha
+     * abierta desde otra ficha encadena el camino en el membrete.
+     */
+    public interface Trail {
+        String trail(boolean spanish);
+    }
+
     private static final long ENTRANCE_NS = 180_000_000L;
-    private static final int ENTRANCE_ALPHA = 34;
-    private static final Map<Screen, Long> ENTRANCE_STARTS = new WeakHashMap<>();
+    /** Opacidad del folio que entra: cubre lo justo para que se lea el movimiento. */
+    private static final int ENTRANCE_ALPHA = 0xDE;
+    /** Entrada de una pantalla: cuando empezo y de que lado llega la hoja. */
+    private record Entrance(long startNs, int direction) { }
+    private static final Map<Screen, Entrance> ENTRANCES = new WeakHashMap<>();
+    /** Ultima pantalla dibujada: sirve para saber si se baja o se vuelve. */
+    private static Screen lastRendered;
 
     private SiegeScreenChrome() { }
 
     /** Shared, low-opacity entrance transition for every custom SIEGE surface. */
+    /**
+     * Entrada de la hoja: sube desde el pie, como un folio que se coloca sobre la
+     * mesa, con el canto de la sección marcando el borde. Antes era un velo
+     * parejo y la pantalla no daba sensación de llegar de ninguna parte.
+     */
     private static void renderEntrance(Screen screen, GuiGraphics g) {
-        if (screen == null || SiegeConfig.reducedMotion || !SiegeConfig.menuEffects) {
-            ENTRANCE_STARTS.remove(screen);
+        if (screen == null || SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes || !SiegeConfig.menuEffects) {
+            ENTRANCES.remove(screen);
             return;
         }
+        Screen previous = lastRendered;
+        lastRendered = screen;
         long now = System.nanoTime();
-        long start = ENTRANCE_STARTS.computeIfAbsent(screen, ignored -> now);
-        float progress = Math.max(0.0F, Math.min(1.0F, (now - start) / (float)ENTRANCE_NS));
-        if (progress >= 1.0F) {
-            ENTRANCE_STARTS.remove(screen);
+        Entrance entry = ENTRANCES.computeIfAbsent(screen, ignored -> new Entrance(now, direction(screen, previous)));
+        float progress = Math.max(0.0F, Math.min(1.0F, (now - entry.startNs()) / (float)ENTRANCE_NS));
+        // Keep the completed timestamp while this screen instance lives.
+        // Removing it here would make computeIfAbsent restart the transition on
+        // the next frame; weak keys still release closed screens naturally.
+        if (progress >= 1.0F) return;
+        float eased = progress * progress * (3.0F - 2.0F * progress);
+        // El canto: una linea del color de la seccion que viaja con el borde del folio.
+        int accent = SiegeVanillaChrome.accent(screen);
+        int edge = (Math.min(0xFF, ENTRANCE_ALPHA + 120) << 24) | (accent & 0x00FFFFFF);
+        if (entry.direction() == 0) {
+            // Portada de seccion: la hoja sube desde el pie.
+            int cover = Math.round(screen.height * (1.0F - eased));
+            if (cover <= 0) return;
+            int top = screen.height - cover;
+            g.fill(0, top, screen.width, screen.height, ENTRANCE_ALPHA << 24 | 0x000C0A08);
+            g.fill(0, Math.max(0, top - 1), screen.width, top, edge);
             return;
         }
-        float eased = progress * progress * (3.0F - 2.0F * progress);
-        int alpha = Math.round(ENTRANCE_ALPHA * (1.0F - eased));
-        if (alpha > 0) g.fill(0, 0, screen.width, screen.height, (alpha << 24));
+        // Dentro de una seccion la hoja entra de costado —derecha al bajar a un
+        // expediente, izquierda al volver—, como se pasa una hoja de una carpeta
+        // encima de otra.
+        int cover = Math.round(screen.width * (1.0F - eased));
+        if (cover <= 0) return;
+        int sheetColor = ENTRANCE_ALPHA << 24 | 0x000C0A08;
+        if (entry.direction() > 0) {
+            g.fill(screen.width - cover, 0, screen.width, screen.height, sheetColor);
+            g.fill(screen.width - cover - 1, 0, screen.width - cover, screen.height, edge);
+        } else {
+            g.fill(0, 0, cover, screen.height, sheetColor);
+            g.fill(cover, 0, cover + 1, screen.height, edge);
+        }
+    }
+
+    /**
+     * Hacia donde entra la hoja nueva: 0 desde el pie (portada), 1 desde la
+     * derecha (se baja a un expediente) y -1 desde la izquierda (se vuelve).
+     * Se deduce de la seccion del destino y de la pantalla que se acaba de ver,
+     * sin que cada pantalla tenga que declarar su intencion.
+     */
+    private static int direction(Screen screen, Screen previous) {
+        if (screen == null) return 0;
+        String current = screen.getClass().getName();
+        if (previous != null && !previous.getClass().getName().equals(current)) {
+            SiegeNavigationModel.Descriptor parent = SiegeNavigationModel.parentOf(previous.getClass().getName());
+            SiegeNavigationModel.Descriptor here = SiegeNavigationModel.forClassName(current);
+            if (parent != null && parent.section() == here.section()) return -1;
+        }
+        return SiegeNavigationModel.parentOf(current) != null ? 1 : 0;
     }
 
     public static void renderOverlay(Screen screen, GuiGraphics g) {
@@ -65,10 +125,13 @@ public final class SiegeScreenChrome {
         int reserved = actionWidth <= 0 ? 8 : Math.min(width / 2, actionWidth + 8);
         int usable = Math.max(1, width - reserved);
         int ink = SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK;
-        int panel = SiegeConfig.highContrast ? 0xF708090B : 0xE70B0D10;
+        int panel = SiegeConfig.highContrast ? 0xF70A0907 : 0xE70E0D0A;
+        // A quiet document tab rather than a floating software toolbar. Keep
+        // all marks inside the header and preserve the full-contrast surface.
         g.fill(x, y, x + width, y + 18, panel);
         g.fill(x, y, x + Math.min(3, width), y + 18, accent);
-        g.fill(x + 7, y + 16, x + width - 5, y + 17, 0xFF30373C);
+        g.fill(x + 7, y + 16, x + width - 5, y + 17, 0xFF49443E);
+        g.fill(x + 7, y + 16, x + Math.min(width - 5, 27), y + 17, accent);
         // Alcance a la izquierda del detalle: el titulo se recorta ahi y nunca
         // se dibuja debajo de el, tenga el largo que tenga.
         int leftRoom = usable;
@@ -76,7 +139,7 @@ public final class SiegeScreenChrome {
             // El detalle se recorta a la mitad del ancho disponible: si fuera
             // mas largo se comeria el titulo y volveriamos al texto encimado.
             String clipped = fit(right, Math.max(1, usable / 2));
-            int rightStart = x + 6 + usable - font.width(clipped);
+            int rightStart = x + usable - font.width(clipped);
             g.drawString(font, clipped, rightStart, y + 4, accent, false);
             leftRoom = Math.max(1, rightStart - 10 - (x + 9));
         }
@@ -91,6 +154,182 @@ public final class SiegeScreenChrome {
         g.drawString(font, fit(title, leftRoom), x + 9, y + 4, ink, false);
     }
 
+    /** Escritorio comun: la escena queda detras, en penumbra, y no compite con el papel. */
+    public static void renderDesk(GuiGraphics g, int width, int height) {
+        SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
+        g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xE0070605 : 0xB40D0A07);
+        int band = Math.min(64, height / 4);
+        g.fillGradient(0, height - band, width, height, 0x00070504, 0x90070504);
+    }
+
+    /**
+     * Membrete de la pantalla: titulo del archivo a la izquierda, junto al
+     * regreso, y el recuento de registros a la derecha.
+     *
+     * {@code left} y {@code right} son los limites libres entre los botones de la
+     * banda superior; el titulo se reduce o se recorta antes de tocarlos.
+     */
+    public static void renderLetterhead(GuiGraphics g, int width, int left, int right,
+                                        String title, String detail, int accent) {
+        renderLetterhead(g, null, width, left, right, title, detail, accent);
+    }
+
+    /** La misma cabecera con la pantalla al final, para no alterar llamadas ya fijadas. */
+    public static void renderLetterhead(GuiGraphics g, int width, int left, int right,
+                                        String title, String detail, int accent, Screen screen) {
+        renderLetterhead(g, screen, width, left, right, title, detail, accent);
+    }
+
+    /**
+     * Membrete de expediente: pestaña de la sección, camino desde el índice y
+     * título de la ficha, con el recuento a la derecha.
+     *
+     * Con {@code screen} se dibuja además el camino —«ENCICLOPEDIA / INFIERNO»—
+     * que dice de qué carpeta sale la hoja. Cuando la ventana es estrecha se
+     * retira en este orden: el camino, el recuento, la pestaña y el cuerpo
+     * grande, para que nunca falte el nombre de la ficha.
+     */
+    public static void renderLetterhead(GuiGraphics g, Screen screen, int width, int left, int right,
+                                        String title, String detail, int accent) {
+        var font = Minecraft.getInstance().font;
+        g.fill(0, 0, width, 29, SiegeConfig.highContrast ? 0xFF0A0806 : 0xD8120F0B);
+        // Un degradado corto da el relieve de una carpeta abierta sin cargar la banda.
+        g.fillGradient(0, 1, width, 28, 0x14FFFFFF, 0x00000000);
+        g.fill(0, 28, width, 29, SiegeTheme.RULE);
+        int room = right - left;
+        if (room < 24) return;
+        // El membrete de un archivo va en versales: los nombres de ficha llegan en
+        // minusculas y al lado de un camino en mayusculas parecian otro programa.
+        String heading = title == null ? "" : title.toUpperCase(java.util.Locale.ROOT);
+        String note = detail == null ? "" : detail;
+        SiegeNavigationModel.Descriptor own = screen == null ? null
+                : SiegeNavigationModel.forClassName(screen.getClass().getName());
+        SiegeNavigationModel.Descriptor parent = screen == null ? null
+                : SiegeNavigationModel.parentOf(screen.getClass().getName());
+        boolean spanish = spanish();
+        String chained = screen instanceof Trail linked ? linked.trail(spanish) : "";
+        String acronym = own == null ? "" : own.acronym();
+        String trail = chained != null && !chained.isBlank() ? chained.toUpperCase(java.util.Locale.ROOT)
+                : parent == null ? "" : parent.label(spanish).toUpperCase(java.util.Locale.ROOT);
+
+        int tabWidth = acronym.isEmpty() || room < 150 ? 0 : 8 + font.width(acronym);
+        int trailWidth = trail.isEmpty() ? 0 : font.width(trail) + font.width(" / ");
+        int noteWidth = note.isBlank() ? 0 : font.width(note);
+        int beside = noteWidth == 0 ? 0 : noteWidth + 12;
+        int titleBig = font.width(heading) * 3 / 2;
+        int lead = 2 + 5 + tabWidth + (tabWidth > 0 ? 6 : 0);
+        // 1) camino, 2) recuento, 3) pestaña, 4) cuerpo grande: en ese orden se cede.
+        boolean large = lead + trailWidth + titleBig + beside <= room;
+        if (!large) {
+            trailWidth = 0;
+            large = lead + titleBig + beside <= room;
+        }
+        // El recuento se repite en la lista; la pestaña dice dónde estamos. Antes cae el
+        // recuento, aunque la regla de abajo quede como última garantía.
+        if (!large && lead + titleBig > room - beside) {
+            noteWidth = 0;
+            beside = 0;
+            large = lead + titleBig <= room;
+        }
+        // Sin sitio para ambos manda el titulo: el recuento se repite en la lista.
+        if (!large && 10 + font.width(heading) + beside > room) {
+            noteWidth = 0;
+            beside = 0;
+        }
+        if (lead + titleBig + beside > room && tabWidth > 0) {
+            tabWidth = 0;
+            lead = 2 + 5;
+        }
+        boolean big = lead + titleBig + beside <= room;
+
+        int ink = SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK;
+        int x = left;
+        g.fill(x, 9, x + 2, 23, accent);
+        x += 7;
+        if (tabWidth > 0) {
+            int tabFill = (accent & 0x00FFFFFF) | (SiegeConfig.highContrast ? 0x66000000 : 0x40000000);
+            g.fill(x, 7, x + tabWidth, 22, tabFill);
+            SiegeTheme.frame(g, x, 7, tabWidth, 15, accent);
+            g.drawString(font, acronym, x + 4, 11, accent, false);
+            x += tabWidth + 6;
+        }
+        int titleWidth = big ? titleBig : font.width(heading);
+        int reserved = noteWidth == 0 ? 0 : noteWidth + 12;
+        // El camino solo se dibuja si el titulo conserva su cuerpo grande: en
+        // cuerpo pequeno se leia como una sola frase larga y el nombre de la
+        // ficha perdia peso frente a la carpeta de la que viene.
+        if (trailWidth > 0 && big && x + trailWidth + titleWidth + reserved <= right) {
+            g.drawString(font, trail, x, 11, SiegePaper.dark() ? SiegeTheme.MUTED : 0xFF8A7A62, false);
+            g.drawString(font, " / ", x + font.width(trail), 11,
+                    SiegePaper.dark() ? SiegeTheme.MUTED : 0xFFB0A38E, false);
+            x += trailWidth;
+        }
+        if (noteWidth > 0) g.drawString(font, note, right - noteWidth, 13, accent, false);
+        if (big) {
+            g.pose().pushPose();
+            g.pose().translate(x, 10, 0);
+            g.pose().scale(1.5F, 1.5F, 1.0F);
+            g.drawString(font, heading, 0, 0, ink, false);
+            g.pose().popPose();
+        } else {
+            g.drawString(font, fit(heading, Math.max(1, right - x - reserved)), x, 12, ink, false);
+        }
+    }
+
+    /** Asiento de registro: concepto al margen, linea de puntos y dato. Devuelve el alto usado. */
+    public static int renderLedger(GuiGraphics g, int x, int y, int width, String concept, String value, int accent) {
+        return renderLedger(g, x, y, width, concept, value, accent, false);
+    }
+
+    /** Con {@code wrap}, un dato largo baja a un segundo renglon en vez de perder el final. */
+    public static int renderLedger(GuiGraphics g, int x, int y, int width, String concept, String value, int accent,
+                                   boolean wrap) {
+        var font = Minecraft.getInstance().font;
+        int margin = Math.min(118, Math.max(78, width * 26 / 100));
+        String left = fit(concept, margin - 10);
+        int right = x + margin;
+        g.drawString(font, left, x, y, SiegePaper.tint(accent), false);
+        for (int dot = x + font.width(left) + 4; dot < right - 4; dot += 4)
+            g.fill(dot, y + 7, dot + 1, y + 8, SiegePaper.rule());
+        if (wrap && font.width(value) > width - margin) {
+            String[] lines = SiegeTextFit.twoLines(font, value, width - margin);
+            for (int i = 0; i < lines.length; i++)
+                g.drawString(font, lines[i], right, y + i * 10, SiegePaper.ink(), false);
+            return font.lineHeight + 4 + (lines.length - 1) * 10;
+        }
+        g.drawString(font, SiegeTextFit.records(value, width - margin), right, y, SiegePaper.ink(), false);
+        return font.lineHeight + 4;
+    }
+
+    /** Cinta de avance: solo aparece cuando queda texto o filas fuera de la hoja. */
+    public static void renderScroll(GuiGraphics g, int x, int y, int height, int offset,
+                                    int visible, int total, int accent) {
+        if (total <= visible || height < 14 || visible <= 0) return;
+        g.fill(x, y, x + 1, y + height, SiegeTheme.RULE);
+        int thumb = Math.max(10, height * visible / total);
+        int travel = Math.max(0, height - thumb);
+        int top = y + travel * Math.max(0, Math.min(total - visible, offset)) / Math.max(1, total - visible);
+        g.fill(x - 1, top, x + 2, top + thumb, accent);
+    }
+
+    /** Renglon de escritura: papel oscuro, filete y una linea de base al enfocarlo. */
+    public static void renderField(GuiGraphics g, int x, int y, int width, int height,
+                                   boolean focused, boolean hovered) {
+        if (width < 2 || height < 2) return;
+        g.fill(x, y, x + width, y + height, SiegeConfig.highContrast ? 0xFF050403 : focused ? 0xF6161209 : 0xF0120F0B);
+        g.fill(x + 1, y + 1, x + width - 1, y + 2, 0x50000000);
+        renderFieldFrame(g, x, y, width, height, focused, hovered);
+    }
+
+    /** Solo el filete: sirve tambien para los campos nativos, que ya pintan su fondo. */
+    public static void renderFieldFrame(GuiGraphics g, int x, int y, int width, int height,
+                                        boolean focused, boolean hovered) {
+        if (width < 2 || height < 2) return;
+        int edge = focused ? 0xFFA88A55 : SiegeConfig.highContrast ? 0xFFB9AF9D : hovered ? 0xFF7A6C56 : 0xFF534838;
+        SiegeTheme.frame(g, x, y, width, height, edge);
+        if (focused) g.fill(x, y + height - 1, x + width, y + height, SiegeTheme.FOCUS);
+    }
+
     private static void renderSceneTag(Screen screen, GuiGraphics g, boolean spanish) {
         if (screen.width < 520 || screen.height < 300) return;
         long now = System.currentTimeMillis();
@@ -100,13 +339,13 @@ public final class SiegeScreenChrome {
         String name = SiegeBackgrounds.name(index, spanish);
         long remaining = SiegeBackgrounds.rotationRemainingMs(now);
         String countdown = remaining < 0L ? "" : " · " + Math.max(0L, (remaining + 999L) / 1_000L) + "s";
-        String text = kind + " // " + name + countdown;
+        String text = kind + " · " + name + countdown;
         int accent = SiegeBackgrounds.isAnomaly(index) ? SiegeTheme.GOLD
                 : SiegeBackgrounds.isFeatured(index) ? SiegeTheme.CYAN : SiegeTheme.MUTED;
         int w = Math.min(screen.width / 3, Math.max(128, font.width(text) + 14));
         int x = screen.width - w - 7;
         int y = 34;
-        g.fill(x, y, x + w, y + 13, SiegeConfig.highContrast ? 0xF708090B : 0xD90B0D10);
+        g.fill(x, y, x + w, y + 13, SiegeConfig.highContrast ? 0xF70A0907 : 0xD90E0D0A);
         g.fill(x, y, x + 2, y + 13, accent);
         g.drawString(font, fit(text, w - 10), x + 6, y + 2,
                 SiegeBackgrounds.isAnomaly(index) ? SiegeTheme.GOLD : SiegeTheme.MUTED, false);

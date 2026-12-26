@@ -53,8 +53,14 @@ approved = (
 for constant, key, title in approved:
     assert constant in MOD
     assert f"SiegeMod.{constant}" in MUSIC
-    assert f'"music.{key}"' in SOUNDS
-    assert key in PREP
+    master_files = list((ROOT / "assets-source/music-full").glob(key + ".*"))
+    # Optional tracks stay in the catalog but are not registered or announced
+    # until exactly one local master exists and an OGG has been prepared.
+    if len(master_files) == 1 and master_files[0].stat().st_size > 0:
+        assert f'"music.{key}"' in SOUNDS
+        assert key in PREP
+    else:
+        assert f'"music.{key}"' not in SOUNDS
     assert title in MUSIC
     assert title in APPROVED
 
@@ -72,7 +78,10 @@ assert "public static boolean shuffleEnabled()" in MUSIC
 assert "public static int pinnedTrackNumber()" in MUSIC
 assert "public static long currentElapsedMs()" in MUSIC
 assert "public static String currentTimeLabel()" in MUSIC
-assert "source master not supplied yet" in PREP
+assert "source master not supplied" in PREP
+assert "SiegeConfig.Graphics.PERFORMANCE" not in BACKGROUNDS
+assert "SiegeConfig.Graphics.PERFORMANCE" not in RUNTIME
+assert "SiegeConfig.Graphics" not in CONFIG
 assert "no descarga ni ripea audio" in APPROVED
 
 # The rejected alternatives from the preview round must remain outside the integration.
@@ -113,14 +122,14 @@ assert "fadeDuration > 0L" in BACKGROUNDS, "zero-crossfade mode must avoid divis
 assert "overscan" in BACKGROUNDS and "backgroundMotionIntensity / 100.0D" in BACKGROUNDS
 assert "SiegeConfig.reducedMotion" in BACKGROUNDS
 assert "SiegeConfig.reduceFlashes" in BACKGROUNDS
-assert "SiegeConfig.Graphics.PERFORMANCE" in BACKGROUNDS
+assert "SiegeConfig.Graphics.PERFORMANCE" not in BACKGROUNDS
 assert "Math.max(w / (double)sourceW, h / (double)sourceH)" in BACKGROUNDS
-assert '" // SIEGE " + SiegeRuntimeStatus.version()' in SETTINGS
+assert '" · SIEGE " + SiegeRuntimeStatus.version()' in SETTINGS
 assert "SIEGE 1.25" not in SETTINGS
 
 # Gallery "contrast" is a real menu preview: it must use scene bias + auto/high
 # contrast through the same effective-darkness path used by the main renderer.
-assert "SiegeBackgrounds.effectiveBackgroundDarkness(index)" in SCENE_SCREEN
+assert re.search(r"SiegeBackgrounds\.effectiveBackgroundDarkness\((?:index|scene)\)", SCENE_SCREEN)
 assert "SiegeBackgrounds.panelFraction" in SCENE_SCREEN
 assert "SiegeBackgrounds.sceneTag(tile.scene, spanish())" in SCENE_SCREEN
 assert "SiegeBackgrounds.sceneTag(index, spanish())" in SCENE_SCREEN
@@ -152,7 +161,7 @@ assert "RETURN TO SHUFFLE" in MEDIA_ROOM
 assert "SiegeMusic.selectTrack(-1)" in MEDIA_ROOM
 assert "SiegeMusic.shuffleEnabled()" in MEDIA_ROOM
 assert "SiegeMusic.currentTimeLabel()" in MEDIA_ROOM
-assert 'label("SALA MULTIMEDIA", "MEDIA ROOM") + " // " + SiegeRuntimeStatus.version()' in MEDIA_ROOM
+assert 'label("SALA MULTIMEDIA", "MEDIA ROOM"), modeLabel(mode)' in MEDIA_ROOM
 assert "prepared master exists" in MEDIA_ROOM
 assert "MEDIA ROOM 5.60" not in MEDIA_ROOM
 
@@ -160,12 +169,12 @@ assert "MEDIA ROOM 5.60" not in MEDIA_ROOM
 # config values: sanitized pin/shuffle audio and motion overrides are visible.
 assert "SiegeMusic.shuffleEnabled()" in RUNTIME
 assert "SiegeMusic.pinnedTrackNumber()" in RUNTIME
-assert 'spanish ? "ALEATORIO" : "SHUFFLE"' in RUNTIME
-assert 'spanish ? "FIJA " : "PINNED "' in RUNTIME
+assert 'spanish ? "orden aleatorio" : "shuffled"' in RUNTIME
+assert 'spanish ? "pista fijada: " : "pinned track: "' in RUNTIME
 assert "motionSuppressed" in RUNTIME
 assert "SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes" in RUNTIME
-assert "SiegeConfig.Graphics.PERFORMANCE" in RUNTIME
-assert 'spanish ? "MOV OFF" : "MOTION OFF"' in RUNTIME
+assert "SiegeConfig.Graphics.PERFORMANCE" not in RUNTIME
+assert 'spanish ? "sin movimiento" : "no motion"' in RUNTIME
 
 # CI itself must execute the 5.60 contract, avoid deleted generators and run on the
 # current Node-24-compatible major releases instead of deprecated v4 action majors.

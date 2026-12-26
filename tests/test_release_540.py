@@ -14,7 +14,7 @@ MEDIA = read("src/main/java/uy/santipdr/siege/client/SiegeMediaReferenceData.jav
 KNOWLEDGE = read("src/main/java/uy/santipdr/siege/client/SiegeKnowledgePlayer540.java")
 REGISTRY = read("src/main/java/uy/santipdr/siege/client/SiegeKnowledgeRegistry.java")
 BRIEFING = read("src/main/java/uy/santipdr/siege/client/SiegeBriefingScreen.java")
-PREP_TJ = read("scripts/prepare-third-justice-media.py")
+PREP_TJ = read("scripts/prepare-third-justice-images.py")
 
 match = re.search(r"version\s*=\s*'([0-9]+)\.([0-9]+)\.([0-9]+)'", BUILD)
 assert match
@@ -28,11 +28,13 @@ for index in range(1, 7):
     assert f'"{scene}"' in SCENES, scene
     assert f'"{scene}": (768, 432)' in AUDIT, scene
     assert f'"{visual}"' in MEDIA, visual
-assert "urls[:6]" in FETCH
-assert "need 6" in FETCH
-assert "for index in 01 02 03 04 05 06" in FETCH
-assert 'rgb.size != (768, 432)' in FETCH
-assert "Do not invent detail through upscaling" in FETCH
+# The six source images are pinned, validated, and not refreshed from a
+# mutable external gallery during a release build.
+AUDIT_DVN = read("scripts/audit-dvn-source-media.py")
+assert "OFFICIAL_SHA256" in AUDIT_DVN and "hashlib.sha256" in AUDIT_DVN
+assert "768, 432" in AUDIT_DVN
+assert "audit-dvn-source-media.py" in FETCH
+assert "thumbnails.roblox.com" not in FETCH
 
 # The 5.40 current knowledge override remains active even as later releases change
 # audiovisual material. A historical experiment in music must never be a permanent
@@ -51,9 +53,7 @@ for briefing_id in ("el-nucleo", "stronghold-55", "factions-current-front", "war
 # Known visual/media safety rules remain mandatory.
 assert "TEMPEST_JUTCHERSON" not in SCENES
 assert "tempest_jutcherson" not in read("scripts/prepare-backgrounds-hd.py")
-assert "restore_static_captures" in PREP_TJ
-assert '"-nostdin"' in PREP_TJ
-assert "regenerating full-color reel previews" in PREP_TJ
+assert "restore" in PREP_TJ and "PHOTOGRAPHS" in PREP_TJ
 
 for forbidden in ("mi inventario", "mi personaje", "mi partida actual", "player notebook", "private build"):
     assert forbidden.lower() not in KNOWLEDGE.lower(), forbidden

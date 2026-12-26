@@ -40,6 +40,10 @@ public class SiegeButton extends Button {
     private boolean compactCenter;
     private boolean fullHoverFrame;
     private int textOffsetY;
+    private boolean heading;
+    private boolean twoLine;
+    private boolean onPaper;
+    private boolean form, formValue;
 
     public SiegeButton(int x, int y, int width, int height, Component message, OnPress onPress, int accent) {
         super(x, y, Math.max(1, width), Math.max(1, height), message, onPress, DEFAULT_NARRATION);
@@ -49,6 +53,15 @@ public class SiegeButton extends Button {
     public SiegeButton withIcon(String icon) {
         this.icon = icon == null ? "" : icon;
         return this;
+    }
+
+    /**
+     * Suelta el foco de un boton al que Intro ya no puede pedirle nada: el que quedo fuera de la
+     * pantalla al reconstruirla, o la pestana o fila que ya esta elegida. Asi Intro abre la ficha.
+     */
+    static void releaseSpent(net.minecraft.client.gui.screens.Screen screen) {
+        if (screen.getFocused() instanceof SiegeButton button
+                && (button.selected || !screen.children().contains(button))) screen.setFocused(null);
     }
 
     public SiegeButton setSelected(boolean selected) {
@@ -71,6 +84,31 @@ public class SiegeButton extends Button {
         return this;
     }
 
+    /** Epigrafe de un bloque: se lee como titulo, no como un boton apagado. */
+    public SiegeButton setHeading(boolean heading) {
+        this.heading = heading;
+        return this;
+    }
+
+    /** Fila de indice: el nombre largo baja a un segundo renglon en vez de cortarse. */
+    public SiegeButton setTwoLine(boolean twoLine) {
+        this.twoLine = twoLine;
+        return this;
+    }
+
+    /** Control escrito sobre una hoja: tinta, filete y sello en vez de placa oscura. */
+    public SiegeButton onPaper() {
+        onPaper = true;
+        return this;
+    }
+
+    /** Renglon de formulario: el nombre a la izquierda y las dos casillas, SI y NO, a la derecha. */
+    public SiegeButton setFormValue(boolean value) {
+        form = true;
+        formValue = value;
+        return this;
+    }
+
     public SiegeButton setTextOffsetY(int textOffsetY) {
         this.textOffsetY = textOffsetY;
         return this;
@@ -83,6 +121,14 @@ public class SiegeButton extends Button {
         int y = getY();
         int w = getWidth();
         int h = getHeight();
+        if (heading) {
+            String title = fit(font, getMessage().getString(), Math.max(1, w - 8));
+            int textY = y + Math.max(0, h - font.lineHeight - 1);
+            g.drawString(font, title, x + 2, textY, onPaper ? SiegePaper.tint(accent) : accent, false);
+            int rule = x + font.width(title) + 9;
+            if (rule < x + w) g.fill(rule, textY + 4, x + w, textY + 5, onPaper ? SiegePaper.rule() : SiegeTheme.RULE);
+            return;
+        }
         boolean pointerHot = active && isHovered();
         boolean focused = active && isFocused();
         boolean hot = pointerHot || focused;
@@ -110,89 +156,73 @@ public class SiegeButton extends Button {
             pressAmount = pressTarget;
         }
 
+        if (onPaper) {
+            renderPaperWidget(g, font, x, y, w, h, hot, focused);
+            return;
+        }
+
         if (mainMenuStyle) {
             renderMainMenuWidget(g, font, x, y, w, h, hot, focused, effects, nowMs);
             return;
         }
 
         boolean pressed = pressAmount > 0.03F;
-        int idleBody = selected ? 0xF02F2528 : blend(0xF01B1B1D, 0xFA302A2C, hoverAmount);
-        int body = !active ? 0xE0151516 : blend(idleBody, 0xFF221D20, pressAmount);
-        int edge = !active ? 0xFF41464C : focused ? SiegeTheme.FOCUS
-                : selected || fullHoverFrame && hot ? accent : hot ? accent : 0xFF4C555E;
+        int idleBody = selected ? 0xF43A3022 : blend(0xF0231F19, 0xFA362D21, hoverAmount);
+        int body = !active ? 0xE0191613 : blend(idleBody, 0xFF15120F, pressAmount);
+        int edge = !active ? 0xFF3B352C : focused ? SiegeTheme.FOCUS : selected || hot ? accent : 0xFF6E624F;
 
-        // Depth never escapes the widget bounds: compact/high-scale button rows
-        // can sit directly beside each other without one control painting over another.
+        // Ficha de archivo: canto de color a la izquierda, filete fino alrededor.
+        // Nada sale del recuadro, asi que las filas pueden tocarse entre si.
         g.fill(x, y, x + w, y + h, body);
-        if (w >= 4 && h >= 4) {
-            g.fill(x + w - 2, y + 2, x + w, y + h, 0x42000000);
-            g.fill(x + 2, y + h - 2, x + w, y + h, 0x42000000);
+        SiegeTheme.frame(g, x, y, w, h, selected ? blend(0xFF4A4236, accent, 0.55F)
+                : blend(0xFF443C31, 0xFF7A6C56, hoverAmount));
+        if (w > 4 && h > 4) {
+            g.fill(x + 1, y + 1, x + w - 1, y + 2, blend(0x10FFF0D0, 0x24FFF0D0, hoverAmount));
+            g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0x40000000);
         }
-        SiegeTheme.frame(g, x, y, w, h, selected ? accent : 0xFF454044);
-        if (h >= 18 && w >= 48) {
-            int sheen = blend(0x185D5859, 0x2A8A8185, hoverAmount);
-            g.fill(x + 3, y + 2, x + w - 3, y + 3, sheen);
-        }
-        g.fill(x, y, x + Math.min(2, w), y + h, edge);
-        if (w > 2) {
-            g.fill(x + 2, y, x + w, y + 1, hot ? edge : 0xFF293038);
-            g.fill(x + 2, y + h - 1, x + w, y + h, selected ? edge : 0xFF20262C);
-        }
+        g.fill(x, y, x + Math.min(selected ? 3 : 2, w), y + h, edge);
 
-        if (hoverAmount > 0.02F) {
-            int alpha = Math.min(164, Math.max(0, Math.round(hoverAmount * 164.0F)));
-            if (icon.isEmpty() && w > 40 && h >= 14)
-                g.fill(x + 5, y + 3, x + 7, y + h - 3, (alpha << 24) | (accent & 0x00FFFFFF));
-
-            if (effects && w > 4 && h > 3 && nowMs - hoverStartedAt < 480L) {
-                // One clipped sweep gives feedback without texture sampling or noise loops.
-                int sweepRange = Math.max(1, w + 48);
-                int sweepX = x - 24 + (int) ((nowMs - hoverStartedAt) * sweepRange / 480L);
-                g.enableScissor(x + 2, y + 1, x + w - 1, y + h - 1);
-                g.fill(sweepX, y + 2, sweepX + 1, y + h - 2,
-                        (Math.min(72, alpha) << 24) | 0x00FFFFFF);
-                g.fill(sweepX + 1, y + 2, sweepX + 5, y + h - 2,
-                        (Math.min(26, alpha / 2) << 24) | (accent & 0x00FFFFFF));
-                g.disableScissor();
-            }
-
-            int bracket = Math.max(4, Math.min(9, h / 3));
-            g.fill(x + Math.max(0, w - bracket), y, x + w, y + 1, edge);
-            g.fill(x + w - 1, y, x + w, y + Math.min(bracket, h), edge);
-            g.fill(x + Math.max(0, w - bracket), y + h - 1, x + w, y + h, edge);
-            g.fill(x + w - 1, y + Math.max(0, h - bracket), x + w, y + h, edge);
+        if (effects && hoverAmount > 0.02F && w > 8 && h > 3 && nowMs - hoverStartedAt < 320L) {
+            // La luz recorre la ficha una sola vez, sin texturas ni bucles.
+            int reach = x + 2 + (int)((nowMs - hoverStartedAt) * (w - 4) / 320L);
+            g.enableScissor(x + 2, y + 1, x + w - 1, y + h - 1);
+            g.fill(Math.max(x + 2, reach - 18), y + 1, reach, y + h - 1, 0x10FFF0D0);
+            g.disableScissor();
         }
 
-        if (selected && badge.isEmpty() && w > 40 && h >= 13)
+        int nameWidth = font.width(faceLabel == null ? getMessage().getString() : faceLabel);
+        // La marca cede ante el nombre: canto, filete y fondo ya dicen que esta elegido.
+        boolean mark = selected && badge.isEmpty() && w > 40 && h >= 13
+                && nameWidth <= SiegeControlLayout.of(w, false, true, 0).labelWidth();
+        if (mark)
             SiegeTheme.icon(g, x + w - 13, y + (h - 9) / 2, "check", active ? accent : SiegeTheme.MUTED);
-
-        // La pista de tecla vive en el borde superior derecho, fuera del texto:
-        // si no entra, no se dibuja en vez de pisar la etiqueta.
-        if (!shortcut.isEmpty() && h >= 13 && w > 44) {
-            String hint = fit(font, shortcut, Math.max(8, w / 3));
-            int hx = x + w - 6 - font.width(hint);
-            if (hx > x + 10) {
-                g.fill(hx - 3, y + 2, hx + font.width(hint) + 2, y + 3 + font.lineHeight, 0x8C0C0F12);
-                g.drawString(font, hint, hx, y + 3, hot ? SiegeTheme.FOCUS : 0xFF7E878E, false);
-            }
-        }
 
         if (focused) SiegeTheme.focusCorners(g, x, y, w, h, SiegeTheme.FOCUS);
         else if (fullHoverFrame && hot) SiegeTheme.focusCorners(g, x, y, w, h, edge);
 
-        int underlineWidth = Math.round(Math.max(0, w - 4) * hoverAmount);
-        if (underlineWidth > 0 && h >= 2) g.fill(x + 2, y + h - 2, x + 2 + underlineWidth, y + h - 1, accent);
+        int underlineWidth = Math.round(Math.max(0, w - 3) * hoverAmount);
+        if (underlineWidth > 0 && h >= 2) g.fill(x + 2, y + h - 1, x + 2 + underlineWidth, y + h, accent);
 
         boolean showIcon = !icon.isEmpty() && w >= 96 && h >= 11;
         int stateWidth = h >= 8 && !badge.isEmpty() ? font.width(badge) : 0;
-        SiegeControlLayout positions = SiegeControlLayout.of(w, showIcon, selected, stateWidth);
+        SiegeControlLayout positions = SiegeControlLayout.of(w, showIcon, mark, stateWidth);
+        // Si el nombre solo cabe sin el simbolo, sobra el simbolo.
+        if (nameWidth > positions.labelWidth()) {
+            SiegeControlLayout bare = SiegeControlLayout.of(w, false, mark, stateWidth);
+            if (compactCenter && !mark && stateWidth == 0 && nameWidth > bare.labelWidth())
+                bare = new SiegeControlLayout(6, Math.max(0, w - 11), 0, 0);
+            if (nameWidth <= bare.labelWidth()) {
+                showIcon = false;
+                positions = bare;
+            }
+        }
         int left = positions.labelX();
         int badgeWidth = positions.badgeWidth();
         int usable = positions.labelWidth();
         String text = fit(font, faceLabel == null ? getMessage().getString() : faceLabel, usable);
         if (badgeWidth > 0) {
             int bx = x + positions.badgeX();
-            int badgeEdge = active && selected ? accent : hot ? 0xFF8A8387 : 0xFF777174;
+            int badgeEdge = active && selected ? accent : hot ? 0xFF9A8B72 : 0xFF6E624F;
             SiegeTheme.frame(g, bx, y + 3, badgeWidth, Math.max(2, h - 6), badgeEdge);
             String state = fit(font, badge, Math.max(1, badgeWidth - 6));
             g.drawString(font, state, bx + (badgeWidth - font.width(state)) / 2, y + Math.max(1, (h - font.lineHeight) / 2),
@@ -201,84 +231,171 @@ public class SiegeButton extends Button {
         if (w <= 40 || compactCenter)
             left = Math.max(positions.labelX(), positions.labelX() + (positions.labelWidth() - font.width(text)) / 2);
 
-        int textColor = !active ? 0xFF6F767D : hot || selected ? 0xFFF5F3EC : 0xFFD8DDE1;
+        // Filas de indice: todas arrancan en el mismo margen, tengan uno o dos renglones.
+        if (twoLine && !showIcon && !compactCenter) left = Math.min(left, 8);
+
+        int textColor = !active ? 0xFF7F766A : hot || selected ? 0xFFFBF4E4 : 0xFFDDD4C3;
         if (pressed && w > 3 && h > 3) {
             int pressedEdge = blend(edge, 0xFFFFFFFF, Math.min(0.35F, pressAmount * 0.35F));
             g.fill(x + 2, y + 1, x + w - 1, y + 2, pressedEdge);
-            g.fill(x + 2, y + h - 2, x + w - 1, y + h - 1, 0xFF171417);
+            g.fill(x + 2, y + h - 2, x + w - 1, y + h - 1, 0xFF0E0C0A);
         }
 
         int pressOffset = pressAmount >= 0.45F ? 1 : 0;
         int textY = y + Math.max(1, (h - font.lineHeight) / 2) + textOffsetY;
         if (showIcon)
             SiegeTheme.icon(g, x + 11, y + Math.max(0, (h - 9) / 2) + pressOffset, icon,
-                    !active ? 0xFF777174 : hot ? blend(accent, 0xFFFFFFFF, 0.18F) : accent);
+                    !active ? 0xFF6E6557 : hot ? blend(accent, 0xFFFFFFFF, 0.18F) : accent);
+        if (twoLine && h >= 19 && nameWidth > usable && faceLabel == null) {
+            int room = badgeWidth > 0 ? positions.badgeX() - left - 3 : w - left - 3;
+            String[] lines = SiegeTextFit.twoLines(font, getMessage().getString(), room);
+            int top = y + (h - lines.length * 9 + 1) / 2 + pressOffset;
+            for (int i = 0; i < lines.length; i++)
+                g.drawString(font, lines[i], compactCenter ? x + left + Math.max(0, room - font.width(lines[i])) / 2 : x + left,
+                        top + i * 9, textColor, false);
+            return;
+        }
         g.drawString(font, text, x + left, textY + pressOffset, textColor, false);
+
+        // Hints share the right edge with state badges and the selection mark.
+        // Omit them when there is no genuinely clear space, rather than obscuring
+        // the label or drawing over a status indicator on compact controls.
+        if (!shortcut.isEmpty() && h >= 13 && w > 44 && badgeWidth == 0 && !selected) {
+            String hint = fit(font, shortcut, Math.max(8, w / 3));
+            int hx = x + w - 6 - font.width(hint);
+            if (!hint.isEmpty() && hx - 3 >= x + left + font.width(text) + pressOffset + 3) {
+                g.fill(hx - 3, y + 2, hx + font.width(hint) + 2, y + 3 + font.lineHeight, 0x8C0E0C0A);
+                g.drawString(font, hint, hx, y + 3, hot ? SiegeTheme.FOCUS : 0xFFA89C88, false);
+            }
+        }
+    }
+
+    /**
+     * El mismo control sobre papel. Una preferencia es un renglon del impreso
+     * con sus casillas; una accion es un recuadro sellado.
+     */
+    private void renderPaperWidget(GuiGraphics g, Font font, int x, int y, int w, int h, boolean hot, boolean focused) {
+        int ink = active ? SiegePaper.ink() : SiegePaper.muted();
+        int tone = active ? SiegePaper.tint(accent) : SiegePaper.rule();
+        int wash = SiegePaper.dark() ? 0xFFF1E2CF : 0xFF5A4630;
+        String name = faceLabel == null ? getMessage().getString() : faceLabel;
+        int press = pressAmount >= 0.45F ? 1 : 0;
+        int textY = y + Math.max(1, (h - 8) / 2) + press;
+        int alpha = Math.round((form ? 0 : 12) + hoverAmount * 26);
+        if (alpha > 0) g.fill(x, y, x + w, y + h, alpha << 24 | wash & 0xFFFFFF);
+
+        if (form) {
+            g.fill(x, y + h - 1, x + w, y + h, hot ? SiegePaper.muted() : SiegePaper.rule());
+            if (focused) SiegeTheme.frame(g, x, y, w, h, SiegePaper.ink());
+            String yes = SiegeUiText.of("SÍ", "YES"), no = "NO";
+            int noBox = x + w - 15;
+            int noText = noBox - 4 - font.width(no);
+            int yesBox = noText - 20;
+            int yesText = yesBox - 4 - font.width(yes);
+            String label = fit(font, name, Math.max(1, yesText - x - 14));
+            g.drawString(font, label, x + 6, textY, ink, false);
+            int dots = x + 6 + font.width(label) + 6;
+            for (int i = dots + (4 - dots % 4) % 4; i < yesText - 5; i += 4) g.fill(i, textY + 6, i + 1, textY + 7, SiegePaper.rule());
+            formBox(g, yesBox, textY - 1, formValue, tone);
+            formBox(g, noBox, textY - 1, !formValue, SiegePaper.muted());
+            g.drawString(font, yes, yesText, textY, formValue ? ink : SiegePaper.muted(), false);
+            g.drawString(font, no, noText, textY, formValue ? SiegePaper.muted() : ink, false);
+            return;
+        }
+
+        SiegeTheme.frame(g, x, y, w, h, focused ? SiegePaper.ink() : hot || selected ? tone : SiegePaper.rule());
+        if (selected) g.fill(x, y, x + Math.min(3, w), y + h, tone);
+        int right = x + w - 6;
+        if (!badge.isEmpty()) {
+            String state = fit(font, badge, Math.max(1, w / 2));
+            int width = font.width(state) + 8;
+            right -= width;
+            SiegeTheme.frame(g, right, y + 3, width, Math.max(2, h - 6), selected ? tone : SiegePaper.rule());
+            g.drawString(font, state, right + 4, textY, selected ? tone : SiegePaper.muted(), false);
+            right -= 5;
+        }
+        int left = x + 8;
+        boolean symbol = !icon.isEmpty() && w >= 96 && font.width(name) <= right - left - 15;
+        if (symbol) {
+            SiegeTheme.icon(g, left, y + Math.max(0, (h - 9) / 2) + press, icon, tone);
+            left += 15;
+        }
+        if (twoLine && h >= 19 && !symbol && faceLabel == null && font.width(name) > right - left) {
+            int room = right - x - 4;
+            String[] lines = SiegeTextFit.twoLines(font, name, room);
+            int top = y + (h - lines.length * 9 + 1) / 2 + press;
+            for (int i = 0; i < lines.length; i++)
+                g.drawString(font, lines[i], x + 4 + (compactCenter ? Math.max(0, room - font.width(lines[i])) / 2 : 4),
+                        top + i * 9, ink, false);
+            return;
+        }
+        String text = fit(font, name, Math.max(1, right - left));
+        if (compactCenter || w <= 40) left += Math.max(0, (right - left - font.width(text)) / 2);
+        g.drawString(font, text, left, textY, ink, false);
+    }
+
+    /** Casilla de impreso con su aspa. */
+    private static void formBox(GuiGraphics g, int x, int y, boolean marked, int tone) {
+        SiegeTheme.frame(g, x, y, 9, 9, marked ? tone : SiegePaper.rule());
+        if (!marked) return;
+        for (int i = 2; i < 7; i++) {
+            g.fill(x + i, y + i, x + i + 1, y + i + 1, tone);
+            g.fill(x + 8 - i, y + i, x + 9 - i, y + i + 1, tone);
+        }
     }
 
     private void renderMainMenuWidget(GuiGraphics g, Font font, int x, int y, int w, int h,
                                       boolean hot, boolean focused, boolean effects, long nowMs) {
-        boolean pressed = pressAmount > 0.03F;
-        int baseFace = selected ? 0xFF686367 : blend(0xFF555357, 0xFF70696D, hoverAmount);
-        int face = !active ? 0xFF49484A : blend(baseFace, 0xFF403B3E, pressAmount);
-        int baseInset = selected ? 0xFF757074 : blend(0xFF5E5B60, 0xFF777174, hoverAmount);
-        int inset = !active ? 0xFF504D50 : blend(baseInset, 0xFF494246, pressAmount);
-        int rim = focused && active ? SiegeTheme.FOCUS : pressed ? accent : hot || selected ? 0xFFF0F0EC : 0xFF9A9C9E;
-
-        // Solid grey plate with depth contained inside the allocated hit box.
-        g.fill(x, y, x + w, y + h, 0xFF26282A);
-        if (w >= 4 && h >= 4) {
-            g.fill(x + w - 2, y + 2, x + w, y + h, 0x70000000);
-            g.fill(x + 2, y + h - 2, x + w, y + h, 0x70000000);
-        }
-        if (w >= 5 && h >= 5) g.fill(x + 2, y + 2, x + w - 2, y + h - 2, face);
-        if (w >= 9 && h >= 9) g.fill(x + 4, y + 4, x + w - 4, y + h - 4, inset);
+        // Separador de carpeta: la portada es el indice del archivo.
+        int face = !active ? 0xD81A1714 : blend(selected ? 0xF0372D20 : 0xE6211D17, 0xF43E3323, hoverAmount);
+        g.fill(x, y, x + w, y + h, blend(face, 0xFF120F0C, pressAmount));
+        SiegeTheme.frame(g, x, y, w, h, !active ? 0xFF38322A
+                : blend(0xFF5A4F40, accent, Math.max(selected ? 0.5F : 0.0F, hoverAmount * 0.7F)));
         if (w > 4 && h > 4) {
-            g.fill(x + 2, y + 2, x + w - 2, y + 3, rim);
-            g.fill(x + 2, y + h - 3, x + w - 2, y + h - 2,
-                    blend(0xFF4A4C4E, 0xFF393638, pressAmount));
-            g.fill(x + 2, y + 2, x + 3, y + h - 2,
-                    blend(0xFF8B8D8F, 0xFFA5A1A3, hoverAmount * 0.25F));
+            g.fill(x + 1, y + 1, x + w - 1, y + 2, blend(0x18FFF0D0, 0x30FFF0D0, hoverAmount));
+            g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0x55000000);
         }
-
+        int spine = Math.min(w, 2 + Math.round(3 * hoverAmount));
+        g.fill(x, y, x + spine, y + h, !active ? 0xFF4A4236 : hot || selected ? accent : 0xFF8C7D64);
         if (focused && active) SiegeTheme.focusCorners(g, x, y, w, h, SiegeTheme.FOCUS);
-        if (hot || selected) {
-            int cy = y + h / 2;
-            int ax = x + 9;
-            if (icon.isEmpty() && w >= 20 && h >= 10) {
-                g.fill(ax, cy - 4, ax + 3, cy + 5, accent);
-                g.fill(ax + 3, cy - 3, ax + 6, cy + 4, accent);
-                g.fill(ax + 6, cy - 1, ax + 9, cy + 2, accent);
-            }
-            if (w > 4 && h > 4) g.fill(x + 2, y + 2, x + 4, y + h - 2, accent);
-            if (effects && w > 9 && h > 9 && hoverAmount > 0.05F && nowMs - hoverStartedAt < 480L) {
-                int shineX = x + 5 + (int) ((nowMs - hoverStartedAt) * Math.max(1, w - 12) / 480L);
-                g.enableScissor(x + 4, y + 4, x + w - 4, y + h - 4);
-                g.fill(shineX, y + 4, shineX + 2, y + h - 4, 0x24FFFFFF);
-                g.disableScissor();
-            }
+        if (effects && w > 12 && h > 6 && hoverAmount > 0.05F && nowMs - hoverStartedAt < 320L) {
+            int reach = x + 4 + (int)((nowMs - hoverStartedAt) * (w - 6) / 320L);
+            g.enableScissor(x + 3, y + 1, x + w - 1, y + h - 1);
+            g.fill(Math.max(x + 3, reach - 24), y + 1, reach, y + h - 1, 0x12FFF0D0);
+            g.disableScissor();
         }
 
         int pressOffset = pressAmount >= 0.45F ? 1 : 0;
-        if (!icon.isEmpty() && w >= 24 && h >= 11)
+        boolean showIcon = !icon.isEmpty() && w >= 60 && h >= 11;
+        if (showIcon)
             SiegeTheme.icon(g, x + 10, y + Math.max(0, (h - 9) / 2) + pressOffset, icon,
-                    !active ? 0xFF8B8587 : hot ? accent : 0xFFD4CBCD);
+                    !active ? 0xFF6E6557 : hot ? blend(accent, 0xFFFFFFFF, 0.18F) : 0xFFB9A684);
 
+        // El numero de atajo ocupa siempre el mismo canto derecho, como el
+        // numero de folio de un indice; el texto se ajusta a lo que queda.
+        String hint = !shortcut.isEmpty() && h >= 13 && w >= 72 ? fit(font, shortcut, Math.max(8, w / 4)) : "";
+        int hintRoom = hint.isEmpty() ? 6 : font.width(hint) + 14;
+        int labelLeft = showIcon ? 25 : 11;
         String label = getMessage().getString();
-        int labelWidth = Math.max(1, w - 42);
-        float labelScale = Math.max(0.85F, Math.min(1.0F,
-                labelWidth / (float)Math.max(1, font.width(label))));
+        int labelWidth = Math.max(1, w - labelLeft - hintRoom);
+        float labelScale = Math.max(0.8F, Math.min(1.0F, labelWidth / (float)Math.max(1, font.width(label))));
         String text = fit(font, label, (int)(labelWidth / labelScale));
-        int textX = x + (w - Math.round(font.width(text) * labelScale)) / 2;
-        int textY = y + Math.max(1, (h - Math.round(font.lineHeight * labelScale)) / 2);
-        int textColor = !active ? 0xFFAAAAA7 : hot || selected ? 0xFFFFFFFF : 0xFFF0F0ED;
+        int textColor = !active ? 0xFF857B6C : hot || selected ? 0xFFFFF8E8 : 0xFFE9E0CE;
 
         g.pose().pushPose();
-        g.pose().translate(textX + pressOffset, textY + pressOffset, 0);
+        g.pose().translate(x + labelLeft + pressOffset,
+                y + Math.max(1, (h - Math.round((font.lineHeight - 1) * labelScale)) / 2) + pressOffset, 0);
         g.pose().scale(labelScale, labelScale, 1);
-        g.drawString(font, text, 1, 1, 0xB0303030, false);
         g.drawString(font, text, 0, 0, textColor, false);
         g.pose().popPose();
+
+        int labelRight = x + labelLeft + Math.round(font.width(text) * labelScale) + pressOffset;
+        int hx = x + w - 6 - font.width(hint);
+        if (!hint.isEmpty() && hx - 3 >= labelRight + 4) {
+            g.fill(hx - 5, y + 4, hx - 4, y + h - 4, 0x60A08F70);
+            g.drawString(font, hint, hx, y + Math.max(1, (h - font.lineHeight + 1) / 2) + pressOffset,
+                    !active ? 0xFF6E6557 : hot ? SiegeTheme.FOCUS : 0xFFA89C88, false);
+        }
     }
 
     @Override

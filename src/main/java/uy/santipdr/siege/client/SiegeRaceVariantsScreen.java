@@ -16,7 +16,12 @@ public final class SiegeRaceVariantsScreen extends Screen {
     private final List<SiegeKnowledgeData.Entry> paths = new ArrayList<>();
     private final List<SiegeButton> buttons = new ArrayList<>();
     private int offset;
+    private String selectedEntryId;
     private int rowsVisible = 1;
+    private int previewTop;
+    // Esquema de ramas: carril, eje y paso entre filas.
+    private int branchGutter, branchX, branchTop, branchStep = 27;
+    private final SiegeSheet sheet = new SiegeSheet();
 
     public SiegeRaceVariantsScreen(Screen parent, String raceId) {
         super(Component.literal("SIEGE // RACE PATHS"));
@@ -29,15 +34,15 @@ public final class SiegeRaceVariantsScreen extends Screen {
         SiegeUiSounds.resetHover();
         int margin = width < 520 ? 8 : Math.max(14, width / 70);
         panelX = margin;
-        panelY = 36;
+        panelY = 34;
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - 24);
 
         SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, 82, 19, Component.literal(label("VOLVER", "BACK")),
                 b -> onClose(), SiegeTheme.RED).withShortcut("Esc").withIcon("back").setCompactCenter(true));
         back.setTooltip(Tooltip.create(Component.literal(label(
-                "Vuelve al Atlas de Razas sin alterar tu personaje.",
-                "Return to the Race Atlas; this does not change your character."))));
+                "Vuelve al Atlas de Razas; el personaje no se altera.",
+                "Return to the Race Atlas; the character is not altered."))));
 
         paths.clear();
         buttons.clear();
@@ -45,27 +50,44 @@ public final class SiegeRaceVariantsScreen extends Screen {
             SiegeKnowledgeData.Entry entry = SiegeKnowledgeRegistry.get(id);
             if (entry != null) paths.add(entry);
         }
-        int listTop = panelY + 58;
-        int listBottom = panelY + panelH - 10;
+        int listTop = panelY + 28;
+        int listBottom = panelY + panelH - 10 - (panelH >= 190 ? 104 : 0);
         int step = 27;
         // Antes se apilaban todos los botones: con una ventana baja el ultimo
         // quedaba fuera del panel y del area visible. Ahora se calcula cuantos
         // caben y el resto se alcanza con la ventana.
-        rowsVisible = Math.max(1, Math.min(paths.size(), Math.max(1, (listBottom - listTop) / step)));
+        rowsVisible = Math.min(paths.size(), Math.max(1, (listBottom - listTop) / step));
+        previewTop = listTop + rowsVisible * step + 8;
+        // Las variantes cuelgan de la raíz: el carril de la izquierda lleva el
+        // tronco y cada fila su rama, como el esquema de una familia de razas.
+        branchGutter = panelW >= 300 ? 18 : 0;
         for (int i = 0; i < rowsVisible; i++) {
             int slot = i;
-            SiegeButton button = new SiegeButton(panelX + 12, listTop + i * step, panelW - 24, 22,
+            SiegeButton button = new SiegeButton(panelX + 12 + branchGutter, listTop + i * step,
+                    panelW - 24 - branchGutter, 22,
                     Component.empty(), b -> open(paths.get(Math.min(paths.size() - 1, offset + slot))),
                     SiegeTheme.GOLD).withIcon("intel");
             buttons.add(addRenderableWidget(button));
         }
-        offset = 0;
+        branchX = panelX + 12 + Math.max(0, branchGutter / 2 - 1);
+        branchTop = listTop;
+        branchStep = step;
+        offset = Math.max(0, Math.min(maxOffset(), offset));
+        int selected = -1;
+        for (int i = 0; i < paths.size(); i++) {
+            if (paths.get(i).id().equals(selectedEntryId)) { selected = i; break; }
+        }
+        if (selected >= 0) offset = SiegeListKeys.reveal(offset, selected, buttons.size());
         refreshRows();
-        if (!buttons.isEmpty()) setFocused(buttons.get(0));
+        if (!buttons.isEmpty()) {
+            setFocused(buttons.get(selected >= 0 ? selected - offset : 0));
+            refreshRows();
+        }
     }
 
     private void open(SiegeKnowledgeData.Entry entry) {
         if (entry == null) return;
+        selectedEntryId = entry.id();
         SiegeUiSounds.confirm();
         minecraft.setScreen(new SiegeKnowledgeFileScreen(this, entry));
     }
@@ -108,32 +130,36 @@ public final class SiegeRaceVariantsScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (SiegeListKeys.confirm(keyCode)) {
-            int slot = Math.max(0, focusedSlot());
-            if (!paths.isEmpty()) open(paths.get(Math.min(paths.size() - 1, offset + slot)));
-            return true;
+            int slot = focusedSlot();
+            if (slot >= 0 && offset + slot < paths.size()) {
+                open(paths.get(offset + slot));
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
         }
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (paths.isEmpty()) return true;
         int current = offset + Math.max(0, focusedSlot());
-        if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
-            int next = Math.max(0, Math.min(paths.size() - 1,
-                    current + (action == SiegeListKeys.Action.NEXT ? 1 : -1)));
-            offset = SiegeListKeys.reveal(offset, next, buttons.size());
-            refreshRows();
-            if (!buttons.isEmpty()) setFocused(buttons.get(Math.max(0, next - offset)));
-            SiegeUiSounds.selection();
-            return true;
-        }
-        offset = SiegeListKeys.apply(offset, maxOffset(), action, buttons.size());
+        int next = SiegeListKeys.apply(current, paths.size() - 1, action, buttons.size());
+        selectedEntryId = paths.get(next).id();
+        offset = SiegeListKeys.reveal(offset, next, buttons.size());
         refreshRows();
+        if (!buttons.isEmpty()) setFocused(buttons.get(Math.max(0, next - offset)));
+        refreshRows();
+        SiegeUiSounds.selection();
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (maxOffset() > 0 && mouseY >= panelY && mouseY <= panelY + panelH) {
-            offset = Math.max(0, Math.min(maxOffset(), offset - (int) Math.signum(delta)));
+        if (!Double.isFinite(delta) || delta == 0.0D) return false;
+        if (maxOffset() > 0 && mouseX >= panelX && mouseX < panelX + panelW
+                && mouseY >= panelY && mouseY < panelY + panelH) {
+            int nextOffset = Math.max(0, Math.min(maxOffset(), offset - (int) Math.signum(delta)));
+            if (nextOffset != offset && focusedSlot() >= 0) setFocused(null);
+            offset = nextOffset;
             refreshRows();
             return true;
         }
@@ -180,29 +206,72 @@ public final class SiegeRaceVariantsScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
-        SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
-        g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xC7000000 : 0x9B000000);
+        SiegeScreenChrome.renderDesk(g, width, height);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, SiegeTheme.GOLD);
-        g.drawString(font, fit(title(), panelW - 24),
-                panelX + 12, panelY + 10, SiegeTheme.INK, false);
-        g.drawString(font, fit(description(), panelW - 24), panelX + 12, panelY + 25, SiegeTheme.MUTED, false);
-        SiegeTheme.divider(g, panelX + 10, panelY + 46, panelW - 20, SiegeTheme.GOLD);
+        SiegeScreenChrome.renderLetterhead(g, this, width, 100, width - 10, title(),
+                paths.size() + " " + label(paths.size() == 1 ? "REGISTRO" : "REGISTROS",
+                        paths.size() == 1 ? "RECORD" : "RECORDS"), SiegeTheme.GOLD);
+        g.drawString(font, SiegeTextFit.sentences(description(), panelW - 24), panelX + 12, panelY + 9, SiegeTheme.MUTED, false);
         if (paths.isEmpty()) {
             g.drawString(font, label("Sin rutas conocidas para esta raza.", "No known paths for this race."),
-                    panelX + 12, panelY + 60, SiegeTheme.MUTED, false);
+                    panelX + 12, panelY + 32, SiegeTheme.MUTED, false);
         } else if (maxOffset() > 0) {
             String pages = (offset + 1) + "-" + (offset + buttons.size()) + "/" + paths.size();
-            g.drawString(font, pages, panelX + panelW - 12 - font.width(pages), panelY + panelH - 22,
+            g.drawString(font, pages, panelX + panelW - 12 - font.width(pages), panelY + 9,
                     SiegeTheme.MUTED, false);
         }
+        renderBranches(g);
+        renderPreview(g);
         super.render(g, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
 
     }
 
+    /**
+     * Esquema de la familia: tronco, ramas y nodos.
+     *
+     * La pantalla era una lista de botones sin decir que todas las rutas salen de
+     * la misma raíz. El trazo lo dice sin una sola palabra más: un tronco que baja
+     * del nodo raíz y una rama por variante, con el nodo relleno en la elegida.
+     */
+    private void renderBranches(GuiGraphics g) {
+        if (branchGutter <= 0 || buttons.isEmpty()) return;
+        int ink = 0xCC8C7D64;
+        int last = -1;
+        for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).visible) last = i;
+        if (last < 0) return;
+        int firstY = branchTop + 11;
+        int lastY = branchTop + last * branchStep + 11;
+        g.fill(branchX, firstY - 6, branchX + 1, lastY, ink);
+        g.fill(branchX - 2, firstY - 8, branchX + 3, firstY - 5, SiegeTheme.GOLD);
+        g.drawString(font, label("RAÍZ", "ROOT"), branchX + 5, firstY - 15, SiegeTheme.MUTED, false);
+        int focused = Math.max(0, focusedSlot());
+        for (int i = 0; i <= last; i++) {
+            int y = branchTop + i * branchStep + 11;
+            g.fill(branchX, y, branchX + branchGutter / 2 + 2, y + 1, ink);
+            int node = i == focused ? SiegeTheme.GOLD : 0xFF8C7D64;
+            g.fill(branchX + branchGutter / 2, y - 2, branchX + branchGutter / 2 + 3, y + 3, node);
+        }
+    }
+
+    /** Extracto del registro senalado, para decidir sin abrir cada ficha. */
+    private void renderPreview(GuiGraphics g) {
+        if (paths.isEmpty() || panelY + panelH - previewTop < 60) return;
+        int slot = Math.max(0, focusedSlot());
+        for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).visible && buttons.get(i).isHovered()) slot = i;
+        SiegeKnowledgeData.Entry entry = paths.get(Math.min(paths.size() - 1, offset + slot));
+        int top = previewTop;
+        SiegePaper.sheet(g, panelX + 10, top - 8, panelW - 20, panelY + panelH - top - 1, SiegeTheme.GOLD);
+        int x = panelX + 22;
+        int w = panelW - 44;
+        SiegePaper.title(g, x, top, w, entry.title(spanish()), entry.domain().label(spanish()), SiegeTheme.GOLD);
+        sheet.set(font, entry.summary(spanish()) + "\n\n" + entry.body(spanish()), w)
+                .render(g, font, x, top + 34, w, panelY + panelH - 14, 0, SiegeTheme.GOLD);
+    }
+
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
-    @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
+    @Override public void onClose() { SiegeUiSounds.back(); if (minecraft != null) minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
 
     /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */

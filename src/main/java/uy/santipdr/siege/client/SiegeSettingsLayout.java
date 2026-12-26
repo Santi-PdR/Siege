@@ -15,7 +15,7 @@ public final class SiegeSettingsLayout {
     public static final int NAV_BUTTON_HEIGHT = 17;
     public static final int NAV_GAP = 3;
     public static final int NAV_TO_INTRO_GAP = 13;
-    public static final int INTRO_PROFILE_ROW = 24;
+    public static final int INTRO_PROFILE_ROW = 12;
     public static final int NARROW_INTRO_WIDTH = 420;
 
     private SiegeSettingsLayout() { }

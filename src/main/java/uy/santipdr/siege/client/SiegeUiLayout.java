@@ -6,6 +6,32 @@ public final class SiegeUiLayout {
 
     private SiegeUiLayout() { }
 
+    /**
+     * Anchos de una fila de pestanas. Iguales mientras todos los nombres quepan;
+     * si no, cada una recibe lo que pide su nombre y se reparte lo que sobra. Si
+     * ni asi caben, vuelven a ser iguales y la pantalla usa su nombre corto.
+     */
+    public static int[] tabWidths(int[] names, int total, int gap) {
+        int count = names.length;
+        int[] widths = new int[count];
+        if (count == 0) return widths;
+        int free = Math.max(count, total - gap * (count - 1));
+        int asked = 0;
+        boolean even = true;
+        for (int name : names) {
+            asked += name + 11;
+            if (name + 11 > free / count) even = false;
+        }
+        boolean proportional = !even && asked <= free;
+        int used = 0;
+        for (int i = 0; i < count; i++) {
+            widths[i] = i == count - 1 ? free - used
+                    : proportional ? names[i] + 11 + (free - asked) / count : free / count;
+            used += widths[i];
+        }
+        return widths;
+    }
+
     public static Density density(int width, int height) {
         if (width < 380 || height < 270) return Density.ULTRA_COMPACT;
         if (width < 600 || height < 350) return Density.COMPACT;
@@ -63,14 +89,21 @@ public final class SiegeUiLayout {
     /**
      * Columnas de la navegacion de Ajustes.
      *
-     * 5.67 junta ocho secciones en cinco; con menos etiquetas la rejilla puede
-     * usar cuatro columnas antes sin apretar los textos, y en paneles angostos
-     * tres alcanzan para que no queden dos filas casi vacias.
+     * Son cinco secciones: con ancho suficiente van en una sola fila, sin dejar
+     * una pestana suelta debajo; en paneles angostos se reparten en tres columnas.
      */
     public static int settingsSectionColumns(int panelWidth) {
         if (panelWidth < 320) return 2;
-        if (panelWidth < 470) return 3;
-        return 4;
+        if (panelWidth < 400) return 3;
+        return 5;
+    }
+
+    /** Number of compact list rows that leave a usable detail panel below. */
+    public static int compactListRows(int bodyTop, int contentBottom, int rowStep,
+                                      int separation, int minimumDetail, int maximumRows) {
+        int available = contentBottom - bodyTop - Math.max(0, separation) - Math.max(0, minimumDetail);
+        int rows = available / Math.max(1, rowStep);
+        return Math.max(1, Math.min(Math.max(1, maximumRows), rows));
     }
 
     public static int clampScroll(int value, int maximum) {

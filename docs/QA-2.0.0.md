@@ -22,10 +22,8 @@ Esta lista complementa CI. Un build verde no sustituye abrir el mod en Minecraft
 - Abrir Arsenal → Third Justice.
 - Confirmar ventana de parry 0,1 s, cooldown 1 s, −15% movimiento y consumo de hambre ×2 según el registro visual aportado.
 - Confirmar que no se inventan daño, durabilidad, alcance ni estadísticas ausentes.
-- Confirmar las dos capturas del objeto.
-- Abrir REEL y comprobar anterior/siguiente, reproducción/pausa y cierre.
-- Con Reducir movimiento activo, el reel debe iniciar pausado y no avanzar solo.
-- Confirmar que el JAR no incluye el MP4 original de ~78 MB: sólo material visual preparado.
+- Confirmar que la ficha presenta únicamente las dos fotografías originales y que ambas conservan sus proporciones.
+- Usar el control de imágenes para abrir las fotografías a tamaño completo y volver al artículo.
 
 ## Fondos 2.0
 - Revisar las 13 escenas a pantalla completa y en Galería.
@@ -72,14 +70,14 @@ Esta lista complementa CI. Un build verde no sustituye abrir el mod en Minecraft
 - Diagnóstico muestra estado, impacto, recomendación y sólo reparaciones explícitamente seguras.
 - La interfaz ordinaria no muestra readiness numérico.
 - Alto contraste mantiene texto legible.
-- Reducir movimiento pausa/reduce animaciones, reel y paneo de fondos según contrato.
+- Reducir movimiento pausa/reduce animaciones y paneo de fondos según contrato.
 - Reducir destellos tiene prioridad sobre interferencia.
 - Rendimiento elimina costes visuales innecesarios sin romper navegación.
 
 ## Recursos y release
 - `GuiResourceRegressionTest`: todos los PNG/JPG GUI decodifican.
 - Fondos preparados: 1920×1080 exactos, 16:9.
-- `GuideMediaRegressionTest`: material Third Justice existe y coincide con metadatos.
+- `GuideMediaRegressionTest`: las dos fotografías de Third Justice existen, mantienen su orden y dimensiones originales.
 - Pruebas de Intel existentes continúan verdes.
 - `gradle clean build` en Java 17 / Forge 1.20.1.
 - PR verde antes de merge.

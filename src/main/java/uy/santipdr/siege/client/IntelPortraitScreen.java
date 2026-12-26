@@ -10,19 +10,35 @@ import uy.santipdr.siege.SiegeMod;
 /** Original-art inspector with pointer-centered zoom and an interactive overview map. */
 public final class IntelPortraitScreen extends Screen {
     private final Screen parent;
-    private final IntelEntry entry;
+    private IntelEntry entry;
     private final SiegeImageViewport camera = new SiegeImageViewport();
-    private final ResourceLocation texture;
+    private ResourceLocation texture;
+    /** Fichas de la misma clase por las que se puede seguir con las flechas. */
+    private final java.util.List<IntelEntry> siblings;
+    private int index;
     private SiegeButton minus, plus, fitButton, backgroundButton, mapButton, zoomPresetButton, centerButton;
     private final int top = 64;
     private int bottom;
     private boolean draggingImage, draggingMap;
 
     public IntelPortraitScreen(Screen parent, IntelEntry entry) {
-        super(Component.literal(entry.name()));
+        this(parent, java.util.List.of(entry), 0);
+    }
+
+    /**
+     * Inspector que puede seguir con la clase abierta.
+     *
+     * Ampliar una unidad y querer compararla con la siguiente obligaba a volver a
+     * la ficha, salir de la ampliación y repetir el zoom. Con la lista de la clase
+     * el registro se cambia sin mover la ventana ni el encuadre.
+     */
+    public IntelPortraitScreen(Screen parent, java.util.List<IntelEntry> siblings, int index) {
+        super(Component.literal(siblings.isEmpty() ? "" : siblings.get(Math.max(0, Math.min(index, siblings.size() - 1))).name()));
         this.parent = parent;
-        this.entry = entry;
-        texture = SiegePortraits.resolve(entry.image());
+        this.siblings = siblings == null || siblings.isEmpty() ? java.util.List.of() : java.util.List.copyOf(siblings);
+        this.index = this.siblings.isEmpty() ? 0 : Math.max(0, Math.min(index, this.siblings.size() - 1));
+        this.entry = this.siblings.isEmpty() ? null : this.siblings.get(this.index);
+        texture = entry == null ? SiegePortraits.resolve("placeholder/classified") : SiegePortraits.resolve(entry.image());
     }
     @Override
     protected void init() {
@@ -30,14 +46,14 @@ public final class IntelPortraitScreen extends Screen {
         draggingImage = draggingMap = false;
         bottom = Math.max(top + 1, height - 35);
         camera.resize(width - 16, bottom - top);
-        int w = Math.min(110, (width - 28) / 4);
-        int x = (width - w * 4 - 12) / 2;
-        minus = addRenderableWidget(new SiegeButton(x, height - 27, w, 19, Component.literal("−"), b -> changeZoom(camera.zoom() / 1.25, width / 2.0, (top + bottom) / 2.0), SiegeTheme.RED));
-        plus = addRenderableWidget(new SiegeButton(x + w + 4, height - 27, w, 19, Component.literal("+"), b -> changeZoom(camera.zoom() * 1.25, width / 2.0, (top + bottom) / 2.0), SiegeTheme.RED));
+        int w = Math.min(92, (width - 28) / 4);
+        int x = 8;
+        minus = addRenderableWidget(new SiegeButton(x, height - 27, w, 19, Component.literal("−"), b -> changeZoom(camera.zoom() / 1.25, width / 2.0, (top + bottom) / 2.0), SiegeTheme.RED).setCompactCenter(true));
+        plus = addRenderableWidget(new SiegeButton(x + w + 4, height - 27, w, 19, Component.literal("+"), b -> changeZoom(camera.zoom() * 1.25, width / 2.0, (top + bottom) / 2.0), SiegeTheme.RED).setCompactCenter(true));
         fitButton = addRenderableWidget(new SiegeButton(x + (w + 4) * 2, height - 27, w, 19,
                 text("AJUSTAR", "FIT"), b -> { camera.reset(); refresh(); SiegeUiSounds.click(); }, SiegeTheme.GOLD));
-        SiegeButton back = addRenderableWidget(new SiegeButton(x + (w + 4) * 3, height - 27, w, 19,
-                text("VOLVER", "BACK"), b -> onClose(), 0xFFD65A4B));
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, 64, 19,
+                text("VOLVER", "BACK"), b -> onClose(), SiegeTheme.RED).setCompactCenter(true));
         back.setTooltip(Tooltip.create(text("Cierra el visor y vuelve a la ficha.",
                 "Close the viewer and return to the dossier.")));
         int optionW = (width - 28) / 4;
@@ -45,11 +61,12 @@ public final class IntelPortraitScreen extends Screen {
             SiegeConfig.inspectorBackground = (SiegeConfig.inspectorBackground + 1) % 3; SiegeConfig.save(); SiegeUiSounds.click(); refresh();
         }, SiegeTheme.GOLD));
         backgroundButton.setTooltip(Tooltip.create(text("Alternar fondo negro, gris o papel", "Cycle black, gray or paper background")));
-        mapButton = addRenderableWidget(new SiegeButton(12 + optionW, 39, optionW, 18, text("MINIMAPA", "MINIMAP"), b -> {
+        mapButton = addRenderableWidget(new SiegeButton(12 + optionW, 39, optionW, 18, text(width < 480 ? "MAPA" : "MINIMAPA", width < 480 ? "MAP" : "MINIMAP"), b -> {
             SiegeConfig.inspectorMap = !SiegeConfig.inspectorMap; SiegeConfig.save();
             ((SiegeButton)b).setSelected(SiegeConfig.inspectorMap); refresh(); SiegeUiSounds.click();
         }, SiegeTheme.RED).setSelected(SiegeConfig.inspectorMap));
-        mapButton.withIcon("overview"); backgroundButton.withIcon("image");
+        // Con poco ancho el rotulo vale mas que el icono: "FONDO N…" no decia nada.
+        if (optionW >= 116) { mapButton.withIcon("overview"); backgroundButton.withIcon("image"); }
         zoomPresetButton = addRenderableWidget(new SiegeButton(16 + optionW * 2, 39, optionW, 18, text("ZOOM 2×", "ZOOM 2×"), b -> {
             changeZoom(camera.zoom() < 1.99 || camera.zoom() >= 3.99 ? 2 : 4, width / 2.0, (top + bottom) / 2.0);
         }, SiegeTheme.RED));
@@ -58,9 +75,9 @@ public final class IntelPortraitScreen extends Screen {
             camera.centerOn(0.5, 0.5); refresh(); SiegeUiSounds.click();
         }, SiegeTheme.RED));
         centerButton.setTooltip(Tooltip.create(text("Centrar sin cambiar el zoom", "Center without changing zoom")));
-        fitButton.withIcon("image"); centerButton.withIcon("overview");
-        minus.withShortcut("−").setTooltip(Tooltip.create(text("Alejar la imagen", "Zoom out")));
-        plus.withShortcut("+").setTooltip(Tooltip.create(text("Ampliar la imagen", "Zoom in")));
+        if (optionW >= 116) { fitButton.withIcon("image"); centerButton.withIcon("overview"); }
+        minus.setTooltip(Tooltip.create(text("Alejar la imagen", "Zoom out")));
+        plus.setTooltip(Tooltip.create(text("Ampliar la imagen", "Zoom in")));
         fitButton.setTooltip(Tooltip.create(text("Centrar y mostrar el expediente completo", "Center and show the complete artwork")));
         refresh();
     }
@@ -87,6 +104,39 @@ public final class IntelPortraitScreen extends Screen {
     }
     private boolean hasMap() { return SiegeConfig.inspectorMap && camera.zoom() > 1.001 && width >= 500 && height >= 300; }
     private SiegeGalleryLayout.Rect map() { return new SiegeGalleryLayout.Rect(width - 120, top + 8, 104, 59); }
+    /** Zona de la flecha «anterior» sobre el borde izquierdo de la imagen. */
+    private int[] stepLeft() { return new int[]{10, (top + bottom - 46) / 2, 18, 46}; }
+
+    /** Zona de la flecha «siguiente» sobre el borde derecho de la imagen. */
+    private int[] stepRight() { return new int[]{width - 28, (top + bottom - 46) / 2, 18, 46}; }
+
+    private boolean stepAvailable() { return siblings.size() > 1; }
+
+    /** Cambia de ficha dentro de la clase, conservando el encuadre y el fondo. */
+    private void step(int direction) {
+        if (!stepAvailable()) return;
+        index = Math.floorMod(index + direction, siblings.size());
+        entry = siblings.get(index);
+        texture = SiegePortraits.resolve(entry.image());
+        SiegeUiSounds.click();
+    }
+
+    private void renderStepArrows(GuiGraphics g, int accent, int mouseX, int mouseY) {
+        if (!stepAvailable()) return;
+        int[] left = stepLeft();
+        int[] right = stepRight();
+        boolean hotLeft = mouseX >= left[0] && mouseX < left[0] + left[2] && mouseY >= left[1] && mouseY < left[1] + left[3];
+        boolean hotRight = mouseX >= right[0] && mouseX < right[0] + right[2] && mouseY >= right[1] && mouseY < right[1] + right[3];
+        g.fill(left[0], left[1], left[0] + left[2], left[1] + left[3], hotLeft ? 0xF0181512 : 0xB8100E0C);
+        g.fill(right[0], right[1], right[0] + right[2], right[1] + right[3], hotRight ? 0xF0181512 : 0xB8100E0C);
+        g.fill(left[0], left[1], left[0] + left[2], left[1] + 1, hotLeft ? SiegeTheme.GOLD : accent);
+        g.fill(right[0], right[1], right[0] + right[2], right[1] + 1, hotRight ? SiegeTheme.GOLD : accent);
+        // La fuente del juego no trae comillas angulares: se usan las flechas del
+        // archivo, que ya se leen en el resto de la interfaz.
+        g.drawCenteredString(font, "\u2190", left[0] + left[2] / 2, left[1] + left[3] / 2 - 4, hotLeft ? SiegeTheme.GOLD : 0xFFF1E2CF);
+        g.drawCenteredString(font, "\u2192", right[0] + right[2] / 2, right[1] + right[3] / 2 - 4, hotRight ? SiegeTheme.GOLD : 0xFFF1E2CF);
+    }
+
     private boolean inImage(double x, double y) { return x >= 8 && x < width - 8 && y >= top && y < bottom; }
     private void moveMap(double x, double y) {
         var map = map();
@@ -152,20 +202,21 @@ public final class IntelPortraitScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
-        g.fill(0, 0, width, height, 0xFF0B0D10);
+        g.fill(0, 0, width, height, 0xFF0E0D0A);
         int accent = IntelPresentation.accent(entry.category());
-        g.drawCenteredString(font, SiegeTextFit.cutPlain(entry.code() + " · " + entry.name(), width - 16), width / 2, 7, 0xFFE7DFC9);
+        String amount = Math.round(camera.zoom() * 100) + "%";
+        String sub = entry.code() + (stepAvailable() ? " · " + (index + 1) + "/" + siblings.size() : "") + " · " + amount;
+        SiegeScreenChrome.renderLetterhead(g, this, width, 82, width - 10, entry.name(), sub, accent);
         String hint = draggingImage || draggingMap ? label("MOVIENDO IMAGEN · Flechas también exploran", "PANNING IMAGE · Arrow keys also pan")
                 : camera.zoom() <= 1.001 ? label("IMAGEN COMPLETA · Rueda o +/- amplía · 0 ajusta",
                         "FULL IMAGE · Wheel or +/- zooms · 0 fits")
                 : label("+/- zoom · Flechas exploran · Mayús acelera · 0 ajusta",
                         "+/- zoom · Arrows pan · Shift speeds up · 0 fits");
-        String amount = Math.round(camera.zoom() * 100) + "%";
-        g.drawString(font, SiegeTextFit.cutPlain(hint, width - font.width(amount) - 34), 8, 23, 0xFF9CA7AE, false);
-        g.drawString(font, amount, width - font.width(amount) - 8, 23, 0xFFF0CE74, false);
-        g.fill(8, 34, width - 8, 35, accent);
+        int hintX = 8 + (Math.min(92, (width - 28) / 4) + 4) * 3 + 6;
+        int hintW = width - 10 - hintX;
+        if (hintW >= 150) g.drawString(font, SiegeTextFit.cutPlain(hint, hintW), hintX, height - 21, 0xFFADA294, false);
         int backdrop = switch (SiegeConfig.inspectorBackground) {
-            case 1 -> 0xFF777777; case 2 -> 0xFFE7DFC9; default -> 0xFF08090A;
+            case 1 -> 0xFF7D756B; case 2 -> 0xFFE7DFC9; default -> 0xFF0A0907;
         };
         g.fill(8, top, width - 8, bottom, backdrop);
         g.fill(8, top, width - 8, top + 1, accent);
@@ -176,9 +227,10 @@ public final class IntelPortraitScreen extends Screen {
         g.blit(texture, 8 + (int)Math.round(camera.x()), top + (int)Math.round(camera.y()),
                 (int)Math.round(camera.imageWidth()), (int)Math.round(camera.imageHeight()), 0, 0, 640, 360, 640, 360);
         g.disableScissor();
+        renderStepArrows(g, accent, mouseX, mouseY);
         if (hasMap()) {
             var m = map();
-            g.fill(m.x() - 3, m.y() - 3, m.right() + 3, m.bottom() + 3, 0xEE0B0D10);
+            g.fill(m.x() - 3, m.y() - 3, m.right() + 3, m.bottom() + 3, 0xEE0E0D0A);
             g.fill(m.x() - 2, m.y() - 2, m.right() + 2, m.y() - 1, accent);
             g.blit(texture, m.x(), m.y(), m.w(), m.h(), 0, 0, 640, 360, 640, 360);
             int x1 = m.x() + (int)(camera.visibleLeft() * m.w());
@@ -201,7 +253,7 @@ public final class IntelPortraitScreen extends Screen {
             g.fill(cx, cy - 2, cx + 1, cy + 3, accent);
         }
         int zoomBar = Math.max(1, Math.round((float)((camera.zoom() - 1) / 3.0) * (width - 16)));
-        g.fill(8, bottom + 2, width - 8, bottom + 3, 0xFF494044);
+        g.fill(8, bottom + 2, width - 8, bottom + 3, 0xFF46423C);
         if (camera.zoom() > 1.001) g.fill(8, bottom + 2, 8 + zoomBar, bottom + 3, accent);
         for (int mark = 0; mark < 4; mark++) {
             int mx = 8 + (width - 17) * mark / 3;
@@ -209,13 +261,10 @@ public final class IntelPortraitScreen extends Screen {
         }
         super.render(g, mouseX, mouseY, partialTick);
 
-        if (mouseY >= 5 && mouseY < 19 && font.width(entry.code() + " · " + entry.name()) > width - 16)
+        if (mouseY >= 5 && mouseY < 28 && mouseX >= 82 && font.width(entry.name()) > width - 110)
             g.renderTooltip(font, Component.literal(entry.code() + " · " + entry.name()), mouseX, mouseY);
-        else if (mouseY >= 20 && mouseY < 34 && mouseX < width - font.width(amount) - 20
-                && font.width(hint) > width - font.width(amount) - 34)
+        else if (mouseY >= height - 27 && mouseX >= hintX && hintW >= 150 && font.width(hint) > hintW)
             g.renderTooltip(font, Component.literal(hint), mouseX, mouseY);
-        else if (mouseY >= 20 && mouseY < 34 && mouseX >= width - font.width(amount) - 12)
-            g.renderTooltip(font, text("Ampliación respecto del ajuste completo (100–400%)", "Magnification relative to full fit (100–400%)"), mouseX, mouseY);
         SiegeUiSounds.updateHover(children());
     }
     @Override
@@ -230,6 +279,12 @@ public final class IntelPortraitScreen extends Screen {
     }
     @Override
     public boolean mouseClicked(double x, double y, int button) {
+        if (button == 0 && stepAvailable()) {
+            int[] left = stepLeft();
+            int[] right = stepRight();
+            if (x >= left[0] && x < left[0] + left[2] && y >= left[1] && y < left[1] + left[3]) { step(-1); return true; }
+            if (x >= right[0] && x < right[0] + right[2] && y >= right[1] && y < right[1] + right[3]) { step(1); return true; }
+        }
         if (button == 0 && hasMap() && map().contains(x, y)) {
             draggingMap = true;
             moveMap(x, y);
@@ -260,10 +315,10 @@ public final class IntelPortraitScreen extends Screen {
     private Component text(String es, String en) { return Component.literal(label(es, en)); }
     private String label(String es, String en) { return SiegeUiText.of(es, en); }
     private String backgroundLabelEs() {
-        return switch (SiegeConfig.inspectorBackground) { case 1 -> "FONDO GRIS"; case 2 -> "FONDO PAPEL"; default -> "FONDO NEGRO"; };
+        return switch (SiegeConfig.inspectorBackground) { case 1 -> width < 480 ? "GRIS" : "FONDO GRIS"; case 2 -> width < 480 ? "PAPEL" : "FONDO PAPEL"; default -> width < 480 ? "NEGRO" : "FONDO NEGRO"; };
     }
     private String backgroundLabelEn() {
-        return switch (SiegeConfig.inspectorBackground) { case 1 -> "GRAY BACKGROUND"; case 2 -> "PAPER BACKGROUND"; default -> "BLACK BACKGROUND"; };
+        return switch (SiegeConfig.inspectorBackground) { case 1 -> width < 480 ? "GRAY" : "GRAY BACKGROUND"; case 2 -> width < 480 ? "PAPER" : "PAPER BACKGROUND"; default -> width < 480 ? "BLACK" : "BLACK BACKGROUND"; };
     }
 }
 

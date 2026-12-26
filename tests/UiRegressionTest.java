@@ -49,6 +49,9 @@ public class UiRegressionTest {
                 "Categories overlap navigator");
         check(intel.contentTop() >= 50 + 22 + 18 + 6, "Tools overlap paper");
         check(intel.contentTop() + 34 + 55 < h - 24, "Intel reading area lost at " + w + "x" + h);
+        var dossiers = SiegeIntelLayout.of(w, h, 7);
+        check(dossiers.listTop() + 22 + 22 * 2 - 3 <= dossiers.listBottom() && dossiers.listBottom() <= h,
+                "Seven categories must still leave two dossier rows at " + w + "x" + h);
         check(intel.listTop() + 44 <= intel.listBottom(), "Wide list cannot fit one entry");
     }
 

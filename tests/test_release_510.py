@@ -60,20 +60,30 @@ for scene in ("dvn_official_01", "dvn_official_02"):
     assert f'"{scene}"' in SCENES
 assert "DVN_W = 768" in SCENES and "DVN_H = 432" in SCENES
 assert "fake-upscaled" in SCENES
-assert "thumbnails.roblox.com/v1/games/multiget/thumbnails" in FETCH
-assert "DVN_UNIVERSE_ID='3293525400'" in FETCH
-assert 'for index in 01 02 03' in FETCH
-assert 'dvn_official_${index}.png' in FETCH
-assert "Keep the official source at native size" in FETCH
+# Pinned source provenance replaces unstable live thumbnail discovery. The
+# CI entry point is network-free and verifies all six original hashes plus the
+# three deterministic treatments rather than changing scenes with upstream order.
+assert "audit-dvn-source-media.py" in FETCH
+assert "do not refresh/reorder them from a live thumbnail endpoint" in FETCH
+assert "thumbnails.roblox.com" not in FETCH
+AUDIT_DVN = read("scripts/audit-dvn-source-media.py")
+for source in range(1, 7):
+    assert f"dvn_official_{source:02d}.png" in AUDIT_DVN
+assert "OFFICIAL_SHA256" in AUDIT_DVN and "hashlib.sha256" in AUDIT_DVN
+assert "nucleus_interference.png" in AUDIT_DVN
+assert "tesla_breach.png" in AUDIT_DVN
+assert "stronghold_red_alert.png" in AUDIT_DVN
 
-# Arc - Enemy remains a verified noncommercial DVN addition with attribution in the jar.
-assert "soundcloud.com/potoe-50708490/arc-enemy" in FETCH
+# Arc - Enemy remains discoverable in the catalog, but no compressed substitute
+# is fetched or registered when the original master is absent.
 assert "arc_enemy" in PREP
 assert "ARC_ENEMY" in MOD
-assert '"music.arc_enemy"' in SOUNDS
 assert "SiegeMod.ARC_ENEMY" in MUSIC
 assert '"Arc - Enemy · Potoe"' in MUSIC
 assert "CC BY-NC-SA" in LICENSE and "Potoe" in LICENSE
+assert not list((ROOT / "assets-source/music-full").glob("arc_enemy.*"))
+assert '"music.arc_enemy"' not in SOUNDS
+assert "arc_enemy" not in FETCH and "yt-dlp" not in FETCH
 assert 'new Track("Arc - Enemy"' in MEDIA
 assert 'new Visual("official-gallery-01"' in MEDIA
 assert 'new Visual("official-gallery-02"' in MEDIA

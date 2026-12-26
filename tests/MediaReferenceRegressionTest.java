@@ -44,6 +44,10 @@ public final class MediaReferenceRegressionTest {
                 "Approved MGR track must be part of Media Room direction");
         check(moods.stream().anyMatch(m -> m.referenceTracks().contains("Receive You The Hyperactive")),
                 "Approved Yakuza track must be part of Media Room direction");
+        check(SiegeMediaReferenceData.sceneIdForMood("stronghold").equals("stronghold_red_alert")
+                        && SiegeMediaReferenceData.sceneIdForMood("tesla-front").equals("tesla_breach")
+                        && SiegeMediaReferenceData.sceneIdForMood("unknown").isEmpty(),
+                "Mood activation maps only known tactical scenes");
         check(moods.stream().noneMatch(m -> m.bundledTrack().equals("Stronghold 5-5 · Black Signal")
                         || m.bundledTrack().equals("Nucleus · Silent Carrier")
                         || m.bundledTrack().equals("Tesla Breach")),
@@ -72,6 +76,12 @@ public final class MediaReferenceRegressionTest {
         check(visuals.stream().filter(v -> !v.rotationReady())
                         .noneMatch(v -> v.id().startsWith("official-gallery-")),
                 "All six sourced official-gallery visuals must remain rotation-ready");
+        check(SiegeMediaReferenceData.sceneIdForVisual(visuals.stream()
+                        .filter(v -> v.id().equals("official-gallery-01")).findFirst().orElseThrow())
+                        .equals("dvn_official_01"), "Installed visual refs resolve to their gallery scene");
+        check(visuals.stream().filter(v -> v.id().equals("stronghold-defense")).findFirst()
+                        .map(SiegeMediaReferenceData::sceneIdForVisual).orElse("not found").isEmpty(),
+                "Uninstalled concepts cannot accidentally pin a scene");
         check(new HashSet<>(visuals.stream().map(SiegeMediaReferenceData.Visual::id).toList()).size() == visuals.size(),
                 "Visual IDs must remain unique");
         System.out.println("SIEGE 5.60 media direction, approved music, nine rotation visuals and references passed");

@@ -22,6 +22,6 @@ public record SiegeIntelLayout(boolean wide, boolean ultraCompact, int sidebarWi
         int h = shortWindow ? 13 : 18;
         int top = shortWindow ? 40 : 64;
         int list = top + categories * (h + (shortWindow ? 2 : 3)) + (shortWindow ? 18 : 30);
-        return new SiegeIntelLayout(true, shortWindow, sidebar, 1, h, top, list, height - 37, 96);
+        return new SiegeIntelLayout(true, shortWindow, sidebar, 1, h, top, list, height - 10, 96);
     }
 }

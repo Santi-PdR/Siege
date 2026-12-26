@@ -40,6 +40,19 @@ public final class SiegePcmMixer {
         return out;
     }
 
+    /** Converts mono to dual-mono for Minecraft's fixed stereo OpenAL stream. */
+    public static float[] toStereo(float[] input, int channels) {
+        if (input == null || input.length == 0 || (channels != 1 && channels != 2)
+                || input.length % channels != 0) return new float[0];
+        if (channels == 2) return input;
+        float[] stereo = new float[Math.multiplyExact(input.length, 2)];
+        for (int frame = 0; frame < input.length; frame++) {
+            stereo[frame * 2] = input[frame];
+            stereo[frame * 2 + 1] = input[frame];
+        }
+        return stereo;
+    }
+
     /**
      * Linear-interpolating resampler. Returns the input unchanged when no
      * conversion is needed, and never explodes on tiny/empty buffers.
@@ -64,6 +77,57 @@ public final class SiegePcmMixer {
             }
         }
         return out;
+    }
+
+    /**
+     * Remuestreo continuo para una pista que se lee por tramos.
+     *
+     * Convertir cada tramo por separado reinicia la posicion y repite el cuadro
+     * del borde: con un WAV de 48 kHz eso deja una costura cada 50 ms. Aqui el
+     * ultimo cuadro y la fraccion pendiente pasan al tramo siguiente.
+     */
+    public static final class Resampler {
+        private final int channels;
+        private final double step;
+        private final boolean direct;
+        private float[] tail;
+        private double position;
+
+        public Resampler(int channels, int fromRate, int toRate) {
+            this.channels = Math.max(1, channels);
+            this.direct = fromRate <= 0 || toRate <= 0 || fromRate == toRate;
+            this.step = direct ? 1.0D : fromRate / (double) toRate;
+        }
+
+        public float[] process(float[] input) {
+            if (input == null || input.length < channels) return new float[0];
+            if (direct) return input;
+            int fresh = input.length / channels;
+            int held = tail == null ? 0 : 1;
+            int last = fresh + held - 1;
+            int count = position >= last ? 0 : (int) Math.ceil((last - position) / step);
+            float[] out = new float[count * channels];
+            int written = 0;
+            while (written < count && position < last) {
+                int base = (int) position;
+                float fraction = (float) (position - base);
+                for (int channel = 0; channel < channels; channel++) {
+                    float a = sample(input, held, base, channel);
+                    float b = sample(input, held, base + 1, channel);
+                    out[written * channels + channel] = a + (b - a) * fraction;
+                }
+                written++;
+                position += step;
+            }
+            position -= last;
+            if (tail == null) tail = new float[channels];
+            System.arraycopy(input, (fresh - 1) * channels, tail, 0, channels);
+            return written == count ? out : java.util.Arrays.copyOf(out, written * channels);
+        }
+
+        private float sample(float[] input, int held, int frame, int channel) {
+            return frame < held ? tail[channel] : input[(frame - held) * channels + channel];
+        }
     }
 
     /**

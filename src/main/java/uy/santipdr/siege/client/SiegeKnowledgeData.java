@@ -22,17 +22,17 @@ public final class SiegeKnowledgeData {
         EXECUTORS("EJECUTORES", "EXECUTORS"),
         TRIALS("TRIALS", "TRIALS"),
         STRUCTURES("ESTRUCTURAS", "STRUCTURES"),
-        BOSSES("BOSSES", "BOSSES"),
-        MISSIONS("MISIONES / NPC", "MISSIONS / NPCS"),
+        BOSSES("JEFES", "BOSSES"),
+        MISSIONS("MISIONES Y PERSONAJES", "MISSIONS AND NPCS"),
         RACES("RAZAS", "RACES"),
         ABILITIES("HABILIDADES", "ABILITIES"),
-        MEDITATION("ENERGÍA / MEDITACIÓN", "ENERGY / MEDITATION"),
+        MEDITATION("ENERGÍA Y MEDITACIÓN", "ENERGY AND MEDITATION"),
         ITEMS("OBJETOS", "ITEMS"),
-        ASSEMBLING("ASSEMBLING / CYBORGS", "ASSEMBLING / CYBORGS"),
+        ASSEMBLING("ASSEMBLING Y CYBORGS", "ASSEMBLING AND CYBORGS"),
         RELICS("RELIQUIAS", "RELICS"),
         DIMENSIONS("DIMENSIONES", "DIMENSIONS"),
-        DEATH_REVIVE("MUERTE / REVIVE", "DEATH / REVIVE"),
-        RAIDS_EVENTS("RAIDS / EVENTOS", "RAIDS / EVENTS"),
+        DEATH_REVIVE("HERIDAS Y REANIMACIÓN", "INJURIES AND REVIVAL"),
+        RAIDS_EVENTS("RAIDS Y EVENTOS", "RAIDS AND EVENTS"),
         FACTIONS("FACCIONES", "FACTIONS"),
         ECONOMY("ECONOMÍA", "ECONOMY"),
         PROMPTS("PROMPTS / ACCIONES", "PROMPTS / ACTIONS"),
@@ -172,10 +172,10 @@ public final class SiegeKnowledgeData {
 
         e("race-hacker", Zone.SERVER, Domain.RACES,
             "Hacker", "Hacker",
-            "Raza centrada en energía, Room, Gate, sabotaje y progresión propia; los dones pueden cambiar costes/capacidades.",
+            "Raza centrada en energía, Room, Gate, sabotaje y progresión propia; los dones pueden cambiar sus costes y capacidades.",
             "Race centered on energy, Room, Gate, sabotage and its own progression; gifts can alter costs/capabilities.",
-            "La meditación Hacker puede concentrarse en una capacidad concreta, como Room, en vez de repartir mejora entre varios aspectos. Hay referencias a V1–V4. Gate fue descrito con alcance espacial en V2, pero distancia/coste completos siguen sin reconstruirse. No asumir que todos los usuarios de Hacker tienen los mismos costes.",
-            "Hacker meditation can focus on one capability, such as Room, instead of spreading improvement across several aspects. V1–V4 are referenced. Gate was described as reaching space at V2, but full distance/cost remain unreconstructed. Do not assume every Hacker user has identical costs.",
+            "La meditación Hacker puede concentrarse en una capacidad concreta, como Room, en vez de repartir mejora entre varios aspectos. Hay referencias a V1–V4. Gate fue descrito con alcance espacial en V2, aunque su distancia y su coste siguen sin aclararse. Los costes varían de un Hacker a otro.",
+            "Hacker meditation can focus on one capability, such as Room, instead of spreading improvement across several aspects. V1–V4 are referenced. Gate was described as reaching space at V2, but its full distance and cost remain unclear. Costs vary from one Hacker to another.",
             false, List.of("ability-room", "ability-gate", "meditation-levels"),
             src(Confidence.STAFF_CONFIRMED, "2026", "08 - Razas / 10 - Habilidades", "Mecánicas generales de Hacker.", "General Hacker mechanics.")),
 
@@ -201,8 +201,8 @@ public final class SiegeKnowledgeData {
             "Deteriorer", "Deteriorer",
             "Raza Obsainan basada en deterioro/oxidación progresiva y bloqueo o degradación de capacidades.",
             "Obsainan race based on progressive deterioration/oxidation and capability degradation or blocking.",
-            "La identidad mecánica documentada es desgaste progresivo, no daño instantáneo. En versiones antiguas hubo efectos de bloqueo extremadamente largos; esa duración se considera histórica y no debe usarse como valor actual. Los requisitos actuales de V2/V3/V4 no están reconstruidos en la enciclopedia.",
-            "The documented mechanical identity is progressive wear rather than instant damage. Old versions included extremely long disable effects; that duration is historical and must not be used as a current value. Current V2/V3/V4 requirements are not reconstructed in the encyclopedia.",
+            "Desgasta poco a poco; no hace daño instantáneo. Hubo un tiempo en que los bloqueos duraban muchísimo más; esos plazos ya no rigen. Sin constancia de los requisitos de V2, V3 y V4.",
+            "It wears its target down over time; it does not deal instant damage. Disable effects once lasted far longer; those durations no longer apply. No record of the V2, V3 and V4 requirements.",
             true, List.of("rarity-order", "race-deteriorer-old-debuff"),
             src(Confidence.STAFF_CONFIRMED, "2026", "08 - Razas", "Identidad general de la raza.", "General race identity.")),
 
@@ -228,8 +228,8 @@ public final class SiegeKnowledgeData {
             "Apotheosis", "Apotheosis",
             "Raza Eternal vinculada a la fe; faltan reglas completas, costes y límites.",
             "Eternal-rarity race linked to faith; complete rules, costs and limits are missing.",
-            "La descripción disponible vincula sus efectos con la fe del personaje en una deidad. No existe en el material revisado una fórmula universal, lista completa de dioses ni garantía de que cualquier deseo o expectativa se cumpla.",
-            "Available descriptions link its effects to the character's faith in a deity. The reviewed material does not provide a universal formula, complete god list or guarantee that any wish/expectation is fulfilled.",
+            "La descripción disponible vincula sus efectos con la fe del personaje en una deidad. No consta una fórmula general ni una lista de deidades, y nada asegura que un deseo se cumpla.",
+            "Available descriptions link its effects to the character's faith in a deity. There is no general formula or list of deities on record, and nothing guarantees that a wish is granted.",
             false, List.of("rarity-order"),
             src(Confidence.STAFF_CONFIRMED, "06/08–23/08/2026", "08 - Razas", "Rareza y concepto general.", "Rarity and general concept.")),
 
@@ -237,8 +237,8 @@ public final class SiegeKnowledgeData {
             "Muerte", "Death",
             "Raza relacionada con absorber almas de bosses.",
             "Race related to absorbing boss souls.",
-            "La revisión confirma la función general de absorber almas de bosses. 'Muerte' también aparece como nombre de estados, eventos y otras entidades; hay que desambiguar el contexto antes de atribuirle una mecánica racial.",
-            "The review confirms the general function of absorbing boss souls. 'Death' also appears as the name of states, events and other entities; context must be disambiguated before assigning a racial mechanic.",
+            "Absorbe las almas de los bosses que caen. Conviene no confundirla: 'Muerte' también da nombre a estados, eventos y otras entidades que nada tienen que ver con la raza.",
+            "It absorbs the souls of fallen bosses. It should not be confused with the states, events and other entities also called 'Death', which have nothing to do with the race.",
             false, List.of("bosses-basics"),
             src(Confidence.STAFF_CONFIRMED, "28/07/2026", "08 - Razas", "Función racial general.", "General racial function.")),
 
@@ -271,10 +271,10 @@ public final class SiegeKnowledgeData {
 
         e("race-terrarian", Zone.SERVER, Domain.RACES,
             "Terrariano", "Terrarian",
-            "Raza recomendada para enfrentamientos contra bosses; stats/progresión completa no reconstruidos.",
-            "Race recommended for boss encounters; complete stats/progression not reconstructed.",
-            "La utilidad contra bosses está documentada, pero la enciclopedia todavía no tiene requisitos, stats ni árbol de progresión suficientes para una ficha más detallada.",
-            "Its usefulness against bosses is documented, but the encyclopedia still lacks enough requirements, stats and progression data for a fuller entry.",
+            "Raza recomendada para enfrentamientos contra bosses; progresión todavía sin registrar.",
+            "Race recommended for boss encounters; progression still unrecorded.",
+            "Su utilidad contra bosses está documentada. Requisitos, estadísticas y progresión siguen sin registrar.",
+            "Its usefulness against bosses is documented. Requirements, stats and progression remain unrecorded.",
             false, List.of("bosses-basics"),
             src(Confidence.STAFF_CONFIRMED, "06/08/2026", "08 - Razas", "Utilidad general confirmada.", "General utility confirmed.")),
 
@@ -289,28 +289,28 @@ public final class SiegeKnowledgeData {
 
         e("race-dragon", Zone.SERVER, Domain.RACES,
             "Dragon", "Dragon",
-            "Se documentaron tres variantes; una de ellas relacionada con Blox Fruits. Las otras dos siguen sin nombre en la ficha revisada.",
-            "Three variants were documented; one relates to Blox Fruits. The other two remain unnamed in the reviewed entry.",
-            "La existencia de varias variantes está confirmada, pero no hay datos suficientes para asignarles stats o progresiones sin inventar.",
-            "The existence of multiple variants is confirmed, but there is not enough data to assign stats or progression without inventing them.",
+            "Se documentaron tres variantes; una de ellas relacionada con Blox Fruits. Las otras dos siguen sin nombre registrado.",
+            "Three variants were documented; one relates to Blox Fruits. The other two have no recorded name.",
+            "Se sabe que hay varias variantes; de sus estadísticas y su progresión no hay datos.",
+            "Several variants are known to exist; there is no data on their stats or progression.",
             false, List.of("race-catalog"),
             src(Confidence.STAFF_CONFIRMED, "06/08/2026", "08 - Razas", "Tres variantes mencionadas.", "Three variants mentioned.")),
 
         e("race-shinigami", Zone.SERVER, Domain.RACES,
             "Shinigami", "Shinigami",
-            "Raza confirmada por mención directa; habilidades y progresión todavía no reconstruidas.",
-            "Race confirmed by direct mention; abilities and progression not yet reconstructed.",
-            "La enciclopedia la incluye porque su existencia aparece confirmada, pero no completa una ficha mecánica sin evidencia adicional.",
-            "The encyclopedia includes it because its existence is confirmed, but does not create a mechanical profile without additional evidence.",
+            "Raza confirmada por mención directa; habilidades y progresión sin registrar.",
+            "Race confirmed by direct mention; abilities and progression unrecorded.",
+            "Su existencia está confirmada; de sus capacidades no hay constancia.",
+            "Its existence is confirmed; nothing is on record about its capabilities.",
             false, List.of("race-catalog"),
             src(Confidence.STAFF_CONFIRMED, "06/08/2026", "08 - Razas", "Existencia confirmada.", "Existence confirmed.")),
 
         e("race-majin", Zone.SERVER, Domain.RACES,
             "Majin", "Majin",
-            "Raza confirmada por mención directa; no hay una ficha mecánica completa en la revisión.",
-            "Race confirmed by direct mention; the review does not yet contain a complete mechanical profile.",
-            "Se conserva el nombre como raza existente y se dejan vacíos stats, requisitos y habilidades que no han sido reconstruidos con evidencia suficiente.",
-            "The name is preserved as an existing race while stats, requirements and abilities not reconstructed with enough evidence remain unstated.",
+            "Raza confirmada por mención directa.",
+            "Race confirmed by direct mention.",
+            "Sólo consta el nombre. Requisitos y habilidades, sin registrar.",
+            "Only the name is on record. Requirements and abilities, unrecorded.",
             false, List.of("race-catalog"),
             src(Confidence.STAFF_CONFIRMED, "06/08/2026", "08 - Razas", "Existencia confirmada.", "Existence confirmed.")),
 
@@ -327,8 +327,8 @@ public final class SiegeKnowledgeData {
             "Slots de raza", "Race slots",
             "Permiten guardar una raza extra; no se plantean como cambio libre de raza durante combate.",
             "Allow storing an extra race; not described as free mid-combat race switching.",
-            "La revisión distingue guardar una raza en slot de poder equipar/desequipar razas libremente en combate. También documenta que varias razas se consiguen mediante pasos y no sólo mediante giros.",
-            "The review distinguishes storing a race in a slot from freely equipping/unequipping races during combat. It also documents that several races are obtained through steps rather than only rolls.",
+            "Un slot sirve para guardar una raza, no para cambiar de raza en mitad de un combate. Varias razas se consiguen siguiendo sus pasos y no solo con giros.",
+            "A slot stores a race; it does not allow switching race in the middle of a fight. Several races are obtained by following their steps and not only through rolls.",
             false, List.of("fabled-acquisition", "race-catalog"),
             src(Confidence.STAFF_CONFIRMED, "06/08–21/08/2026", "08 - Razas", "Uso general de slots y obtención.", "General slot use and acquisition.")),
 
@@ -336,8 +336,8 @@ public final class SiegeKnowledgeData {
             "Fabled · obtención", "Fabled · acquisition",
             "Las razas Fabled usan pasos y spins especiales, no giros comunes.",
             "Fabled races use steps and special spins, not common rolls.",
-            "Consejo práctico: no gastar giros comunes esperando una Fabled. Los pasos exactos dependen de la raza y todavía no están reconstruidos como catálogo completo.",
-            "Practical rule: do not spend common rolls expecting a Fabled. Exact steps depend on the race and are not yet reconstructed as a complete catalog.",
+            "Los giros comunes nunca dan una Fabled. Los pasos exactos dependen de la raza y todavía no están reconstruidos como catálogo completo.",
+            "Common rolls never give a Fabled. Exact steps depend on the race and are not yet reconstructed as a complete catalog.",
             true, List.of("rarity-order", "race-slots"),
             src(Confidence.STAFF_CONFIRMED, "23/08/2026", "08 - Razas", "Método general de obtención.", "General acquisition method.")),
 
@@ -399,7 +399,7 @@ public final class SiegeKnowledgeData {
             "Estructuras · reglas básicas", "Structures · basic rules",
             "Saquear NPCs puede volverlos hostiles; shrines, puertas y paneles pueden exigir condiciones específicas.",
             "Looting NPCs may make them hostile; shrines, doors and panels may require specific conditions.",
-            "Las estructuras de Trials suelen poder pedir raza, nivel, kills u objetos. Si una entrada no responde, primero identificar requisito en vez de forzarla. Antes de activar un shrine conviene conocer condición de activación y forma de salida.",
+            "Las estructuras de Trials pueden pedir raza, nivel, bajas u objetos. Si una entrada no responde, falta un requisito: forzarla no la abre. Antes de activar un santuario conviene saber qué lo activa y por dónde se sale.",
             "Trial structures may ask for race, level, kills or items. If an entrance does not respond, identify the requirement rather than forcing it. Before activating a shrine, know its trigger condition and exit method.",
             true, List.of("trials-basics", "missions-npcs", "dimensions-basics"),
             src(Confidence.SYSTEM_OBSERVED, "22/09/2026", "05 - Estructuras", "Síntesis general no personal.", "Non-personal general synthesis.")),
@@ -417,8 +417,8 @@ public final class SiegeKnowledgeData {
             "Misiones y NPC", "Missions and NPCs",
             "Algunos NPC actúan de forma competitiva: pueden engañar, fingir cooperación o atacar.",
             "Some NPCs act competitively: they may deceive, fake cooperation or attack.",
-            "Una misión puede exigir abandonar base, explorar o cumplir condiciones que no aparecen de inmediato. No entregar objetos raros sin comprobar recompensa y siguiente paso. Algunas funciones de NPC históricos pueden cambiar y deben verificarse antes de usarlas como guía actual.",
-            "A mission may require leaving base, exploring or meeting conditions that do not appear immediately. Do not hand over rare items without checking reward and next step. Some historical NPC functions may change and should be verified before being used as current guidance.",
+            "Una misión puede exigir abandonar base, explorar o cumplir condiciones que no aparecen de inmediato. Los objetos raros no se entregan sin saber antes qué se recibe a cambio. Las funciones de los NPC más antiguos pueden haber cambiado; conviene comprobarlas en el sitio.",
+            "A mission may require leaving base, exploring or meeting conditions that do not appear immediately. Do not hand over rare items without checking reward and next step. The duties of older NPCs may have changed; check them on site.",
             true, List.of("structures-basics", "trials-basics"),
             src(Confidence.SYSTEM_OBSERVED, "22/09/2026", "07 - Misiones y NPC", "Reglas generales de interacción.", "General interaction rules.")),
 
@@ -489,7 +489,7 @@ public final class SiegeKnowledgeData {
             "Improbability Scroll", "Improbability Scroll",
             "Puede vincular Assembling u otras mesas de Steel y permitir usarlas sin colocarlas.",
             "Can link Assembling or other Steel tables and allow using them without placing them.",
-            "La explicación disponible habla de guardar mesas vinculadas en una mochila telepática. Obtención, coste, consumo y límites siguen por verificar.",
+            "Las mesas vinculadas pueden guardarse en una mochila telepática. Obtención, coste, consumo y límites siguen por verificar.",
             "The available explanation mentions storing linked tables in a telepathic backpack. Acquisition, cost, consumption and limits remain unconfirmed.",
             false, List.of("assembling-table"),
             src(Confidence.STAFF_CONFIRMED, "05/08/2026", "13 - Objetos / 14 - Assembling", "Función general; procedimiento incompleto.", "General function; incomplete procedure.")),
@@ -498,8 +498,8 @@ public final class SiegeKnowledgeData {
             "Reliquias · conceptos básicos", "Relics · basics",
             "Investigar efectos ocultos antes de equipar, vender o extraer; Geography Table y Daemonium Kit cubren funciones distintas.",
             "Research hidden effects before equipping, selling or extracting; Geography Table and Daemonium Kit serve different roles.",
-            "Geography Table sirve para descubrir información oculta; Daemonium Kit para extracción de materiales. También se documentaron reliquias con counters, parry, rutas mediante Blood Moon/Trials y otros efectos. No se asume que una reliquia muestre todo lo que hace en su descripción inicial.",
-            "Geography Table is used to discover hidden information; Daemonium Kit for material extraction. Relics with counters, parry, Blood Moon/Trial routes and other effects were also documented. Do not assume a relic's initial description shows everything it does.",
+            "Geography Table sirve para descubrir información oculta; Daemonium Kit para extracción de materiales. También se documentaron reliquias con counters, parry, rutas mediante Blood Moon/Trials y otros efectos. La descripción de una reliquia rara vez cuenta todo lo que hace.",
+            "Geography Table is used to discover hidden information; Daemonium Kit for material extraction. Relics with counters, parry, Blood Moon/Trial routes and other effects were also documented. A relic's description seldom tells everything it does.",
             true, List.of("item-geography-table", "item-daemonium-kit", "relic-third-justice"),
             src(Confidence.SYSTEM_OBSERVED, "22/09/2026", "15 - Reliquias", "Resumen general no personal.", "Non-personal general summary.")),
 
@@ -552,16 +552,16 @@ public final class SiegeKnowledgeData {
             "Facciones y enemigos · seguridad operacional", "Factions and enemies · operational security",
             "Pueden adaptarse, sabotear tecnología y atacar bases/recursos; variar métodos y proteger infraestructura.",
             "May adapt, sabotage technology and attack bases/resources; vary methods and protect infrastructure.",
-            "No revelar una estrategia completa a entidades desconocidas. Variar armas, tiempos y métodos ayuda frente a counters. Proteger energía, inventarios, infraestructura y rutas de escape. El lore sólo se trata como regla jugable cuando hay explicación directa o resultado observado.",
+            "No revelar una estrategia completa a entidades desconocidas. Variar armas, tiempos y métodos ayuda frente a counters. Proteger energía, inventarios, infraestructura y rutas de escape.",
             "Do not reveal a full strategy to unknown entities. Varying weapons, timing and methods helps against counters. Protect energy, inventories, infrastructure and escape routes. Lore becomes gameplay guidance only when backed by direct explanation or observed result.",
             true, List.of("raids-basics", "bosses-basics"),
             src(Confidence.SYSTEM_OBSERVED, "22/09/2026", "21 - Facciones y enemigos", "Síntesis operacional.", "Operational synthesis.")),
 
         e("economy-basics", Zone.SERVER, Domain.ECONOMY,
             "Economía · conceptos básicos", "Economy · basics",
-            "Precios, wins y trades cambian; guardar siempre fecha de una referencia económica.",
+            "Los precios cambian; una referencia sin fecha no sirve.",
             "Prices, wins and trades change; always keep the date of an economic reference.",
-            "Los trabajos iniciales de ladrillos fueron descritos como poco rentables; exploración, minerales, fabricación y servicios especializados aparecen como mejores fuentes en distintas etapas. Dinero, carga y mercancías pueden ser físicos y robables. Priorizar supervivencia/movilidad antes de compras marginales.",
+            "Los trabajos iniciales de ladrillos fueron descritos como poco rentables; exploración, minerales, fabricación y servicios especializados aparecen como mejores fuentes en distintas etapas. Dinero, carga y mercancías pueden ser físicos y robables. Primero, lo necesario para sobrevivir y moverse; lo demás puede esperar.",
             "Early brick jobs were described as low-profit; exploration, minerals, crafting and specialized services appear as better sources across different eras. Money, cargo and goods may be physical and stealable. Prioritize survival/mobility before marginal purchases.",
             true, List.of("item-geography-table", "server-exploration"),
             src(Confidence.SYSTEM_OBSERVED, "22/09/2026", "22 - Economía y precios", "Reglas generales no ligadas a cuentas personales.", "General rules not tied to personal accounts.")),
@@ -570,8 +570,8 @@ public final class SiegeKnowledgeData {
             "Prompts / acciones · cómo limitar riesgos", "Prompts / actions · limiting risk",
             "Definir objetivo, gasto, radio, duración, blancos válidos, protección del entorno y apagado.",
             "Define objective, cost, radius, duration, valid targets, environmental protection and shutdown.",
-            "La revisión de acciones escritas muestra que una frase vaga no permite inferir resultado y que ausencia de respuesta tampoco equivale a fallo. Para acciones complejas conviene especificar intención, límites y condición de finalización y después observar el resultado real.",
-            "Review of written actions shows that vague wording does not establish an outcome and lack of a response does not equal failure. For complex actions, specify intent, limits and termination condition, then observe the actual result.",
+            "Una acción escrita con vaguedad puede acabar en cualquier cosa, y que no haya respuesta no significa que haya fallado. En las complejas conviene precisar intención, límites y final, y después observar qué ocurre.",
+            "A vaguely worded action can end in anything, and the lack of a response does not mean it failed. For complex ones, state intent, limits and an end, then watch what happens.",
             true, List.of("meditation-levels", "raids-basics"),
             src(Confidence.SYSTEM_OBSERVED, "22/09/2026", "23/24 - Prompts", "Principio general derivado de la revisión contextual.", "General principle from contextual review.")),
 
@@ -586,6 +586,26 @@ public final class SiegeKnowledgeData {
     );
 
     public static List<Entry> entries() { return ENTRIES; }
+
+    /**
+     * Expedientes que cita una ficha, en el orden del registro y sin repetir.
+     *
+     * El dato ya estaba en cada entrada, pero la ficha solo ofrecia una cadena fija
+     * de «siguiente». La existencia y la visibilidad las comprueba el registro, que
+     * reune todos los archivos de datos; aqui solo se limpia la lista.
+     */
+    public static List<String> citedIds(Entry entry, int limit) {
+        if (entry == null || entry.related() == null || limit <= 0) return List.of();
+        List<String> out = new ArrayList<>();
+        for (String id : entry.related()) {
+            if (id == null) continue;
+            String clean = id.trim();
+            if (clean.isEmpty() || clean.equals(entry.id()) || out.contains(clean)) continue;
+            out.add(clean);
+            if (out.size() >= limit) break;
+        }
+        return List.copyOf(out);
+    }
 
     public static Entry get(String id) {
         if (id == null) return null;
@@ -653,13 +673,13 @@ public final class SiegeKnowledgeData {
     }
 
     public static int confidenceAccent(Confidence confidence) {
-        if (confidence == null) return 0xFF9AA4AB;
+        if (confidence == null) return 0xFFAA9F92;
         return switch (confidence) {
-            case STAFF_CONFIRMED -> 0xFF68C6D8;
-            case SYSTEM_OBSERVED -> 0xFF72C98B;
-            case HISTORICAL -> 0xFFE89B59;
-            case UNCONFIRMED -> 0xFF9AA4AB;
-            case CONTRADICTION -> 0xFFE54852;
+            case STAFF_CONFIRMED -> 0xFF93B7B0;
+            case SYSTEM_OBSERVED -> 0xFF9DB583;
+            case HISTORICAL -> 0xFFD9935A;
+            case UNCONFIRMED -> 0xFFAA9F92;
+            case CONTRADICTION -> 0xFFD85A4A;
         };
     }
 

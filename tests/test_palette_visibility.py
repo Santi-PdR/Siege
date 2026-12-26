@@ -1,21 +1,18 @@
-"""Player-facing regression: command palette search never hides matches silently."""
+"""Regression gate: the retired command palette and its shortcut stay absent."""
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SCREEN = (ROOT / "src/main/java/uy/santipdr/siege/client/SiegeCommandPaletteScreen.java").read_text(encoding="utf-8")
-LAYOUT = (ROOT / "src/main/java/uy/santipdr/siege/client/SiegePaletteLayout.java").read_text(encoding="utf-8")
+ROOT = Path(__file__).resolve().parents[1]
+CLIENT = ROOT / "src/main/java/uy/santipdr/siege/client"
+THEME_EVENTS = (CLIENT / "SiegeMenuThemeEvents.java").read_text(encoding="utf-8")
+MENU = (CLIENT / "SiegeMainMenu.java").read_text(encoding="utf-8")
+DIAGNOSTICS = (CLIENT / "SiegeDiagnosticsScreen.java").read_text(encoding="utf-8")
 
-assert "int cap = SiegeCommandPalette.all().size();" in SCREEN
-assert "toggleBadge(command.id())" in SCREEN
-assert 'case "music-toggle" -> SiegeConfig.music;' in SCREEN
-assert "Math.min(ROWS + 4" not in SCREEN
-assert "offset + layout.visibleRows" in SCREEN
-assert '" / " + visible.size()' in SCREEN
-assert 'label("ACCIONES", "ACTIONS")' in SCREEN
-assert "Re/Av Pág o rueda mover" in SCREEN and "PgUp/PgDn or wheel scroll" in SCREEN
-assert "selected = null;" in SCREEN and "refresh();" in SCREEN
-assert "layout.rowsTop - 11" in SCREEN
-assert "mouseX < layout.x" in SCREEN and "mouseY >= layout.y + layout.height" in SCREEN
-assert "footerReserve = 14" in LAYOUT
-assert "rowsTop + count * ROW_HEIGHT + (count - 1) * ROW_GAP" in LAYOUT
-print("Command palette shows all matches, explains the selection and preserves clear layout lanes")
+assert not (CLIENT / "SiegeCommandPaletteScreen.java").exists()
+assert not (CLIENT / "SiegeCommandPalette.java").exists()
+assert not (CLIENT / "SiegePaletteLayout.java").exists()
+assert "SiegeCommandPaletteScreen" not in THEME_EVENTS
+assert "paletteShortcut" not in THEME_EVENTS
+assert "GLFW_KEY_K" not in THEME_EVENTS
+assert "SiegeCommandPaletteScreen" not in MENU
+assert "quickPalette" not in DIAGNOSTICS
+print("Retired command palette and Ctrl+K shortcut remain absent from player surfaces")

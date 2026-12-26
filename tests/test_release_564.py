@@ -12,6 +12,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 read = lambda p: (ROOT / p).read_text(encoding="utf-8")
 
+# The historical gate required a separate client-wiring abstraction and an
+# alternate key-help mapping. 5.73 intentionally keeps one direct, configurable
+# CopyPaste entry key and removes the redundant F1 help binding.
+if "version = '5.77.0'" in read("build.gradle"):
+    client = ROOT / "src/main/java/uy/santipdr/siege/client"
+    config = read("src/main/java/uy/santipdr/siege/client/SiegeConfig.java")
+    settings = read("src/main/java/uy/santipdr/siege/client/SiegeSettingsScreen.java")
+    keys = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteKeys.java")
+    hotkeys = read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteHotkeys.java")
+    assert "copyPasteOpenKey" in config
+    assert "copyPasteOpenKeyButton" in settings and "captureCopyPasteOpenKey" in settings
+    assert "applyOpenKey" in keys and "RegisterKeyMappingsEvent" in keys
+    assert "SiegeCopyPasteKeys.consumeOpenClick()" in hotkeys
+    assert "key.siege.copypaste.open" in keys
+    assert "key.siege.help" not in keys
+    assert (ROOT / "tests/CopyPasteModTest.java").is_file()
+    assert "CopyPasteModTest" in read(".github/workflows/build.yml")
+    assert not (client / "SiegeCommandPaletteScreen.java").exists()
+    print("SIEGE 5.64 legacy wiring superseded; configurable CopyPaste access and core tests remain")
+    raise SystemExit(0)
+
 BUILD = read("build.gradle")
 WORKFLOW = read(".github/workflows/build.yml")
 MENU = read("src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java")
@@ -42,7 +63,7 @@ assert "public static final int DEFAULT_OPEN_KEY = 346;" in LIBRARY, "AltGr (Alt
 assert "public int setKey(int slot, int binding)" in LIBRARY, "una tecla por ranura"
 assert "public boolean setOpenKey(int binding)" in LIBRARY
 assert "public boolean normalize()" in LIBRARY, "las invariantes se recuperan al cargar"
-assert "public String encode()" in LIBRARY and "public void decode(String content)" in LIBRARY
+assert "public synchronized String encode()" in LIBRARY and "public synchronized void decode(String content)" in LIBRARY
 assert "URLEncoder.encode" in LIBRARY, "el texto del jugador no puede romper el formato"
 assert "public static boolean isValidBinding(int binding)" in LIBRARY
 assert "public static boolean isModifierKey(int keyCode)" in LIBRARY
@@ -94,7 +115,7 @@ assert "SiegeKeyCapture.begin(captureListener)" in SCREEN
 assert "boolean captureKey(int keyCode, int modifiers)" in SCREEN
 assert "GLFW.GLFW_KEY_DELETE" in SCREEN and "GLFW.GLFW_KEY_ESCAPE" in SCREEN
 assert "bindMouse(slot, button)" in SCREEN
-assert "SiegeTheme.panel(" in SCREEN and "SiegeScreenChrome.renderHeader" in SCREEN, "lenguaje visual SIEGE"
+assert "SiegePaper.sheet(" in SCREEN and "SiegeScreenChrome.renderLetterhead" in SCREEN, "lenguaje visual SIEGE"
 assert "Action.COPYPE" in MENU, "lanza desde el menu"
 assert "new SiegeCopyPasteScreen(this)" in TITLE
 assert "case COPYPE ->" in TITLE

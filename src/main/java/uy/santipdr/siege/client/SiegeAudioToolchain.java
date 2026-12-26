@@ -143,8 +143,8 @@ public final class SiegeAudioToolchain {
     private static Download expectedDownload(Tool tool) {
         String os = lower(System.getProperty("os.name", ""));
         String arch = lower(System.getProperty("os.arch", ""));
-        boolean arm = arch.contains("aarch64") || arch.contains("arm64");
-        boolean x64 = !arm && (arch.contains("64") || arch.contains("amd64") || arch.contains("x86_64"));
+        boolean arm = arch.equals("aarch64") || arch.equals("arm64");
+        boolean x64 = isX64(arch);
         return tool == Tool.YT_DLP ? ytDlp(os, arm, x64) : ffmpeg(os, arm, x64);
     }
 
@@ -170,8 +170,8 @@ public final class SiegeAudioToolchain {
     public static List<Download> plan() {
         String os = lower(System.getProperty("os.name", ""));
         String arch = lower(System.getProperty("os.arch", ""));
-        boolean arm = arch.contains("aarch64") || arch.contains("arm64");
-        boolean x64 = !arm && (arch.contains("64") || arch.contains("amd64") || arch.contains("x86_64"));
+        boolean arm = arch.equals("aarch64") || arch.equals("arm64");
+        boolean x64 = isX64(arch);
         List<Download> out = new ArrayList<>();
         if (managed(Tool.YT_DLP) == null) out.add(ytDlp(os, arm, x64));
         if (managed(Tool.FFMPEG) == null) out.add(ffmpeg(os, arm, x64));
@@ -180,14 +180,14 @@ public final class SiegeAudioToolchain {
     }
 
     private static Download ytDlp(String os, boolean arm, boolean x64) {
-        if (os.contains("win")) {
+        if (isWindows(os)) {
             if (arm) return new Download(Tool.YT_DLP, YTDLP_BASE + "yt-dlp_arm64.exe", "yt-dlp.exe", false,
                     "c573b573e0a12d6889ab9c39a96377026cfb31b50503499f9793cca69c0f6c82", 22_827_788L);
             if (x64) return new Download(Tool.YT_DLP, YTDLP_BASE + "yt-dlp.exe", "yt-dlp.exe", false,
                     "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5", 23_634_477L);
             return null;
         }
-        if (os.contains("mac")) {
+        if (isMac(os)) {
             if (!arm && !x64) return null;
             return new Download(Tool.YT_DLP, YTDLP_BASE + "yt-dlp_macos", "yt-dlp", false,
                     "4cc85940e10e5d7f8705d1461dba87fda6d9f703fc3ea3de978349c4492c1417", 37_491_008L);
@@ -213,12 +213,12 @@ public final class SiegeAudioToolchain {
     private static Download ffmpeg(String os, boolean arm, boolean x64) {
         String platform;
         String fileName;
-        if (os.contains("win")) {
+        if (isWindows(os)) {
             if (!arm && !x64) return null;
             // x64 builds run under Windows on ARM's supported emulation layer.
             platform = "win32-x64";
             fileName = "ffmpeg.exe";
-        } else if (os.contains("mac")) {
+        } else if (isMac(os)) {
             if (!arm && !x64) return null;
             platform = arm ? "darwin-arm64" : "darwin-x64";
             fileName = "ffmpeg";
@@ -300,7 +300,11 @@ public final class SiegeAudioToolchain {
         STATUS.message = "";
         Thread thread = new Thread(() -> run(immutable, log), "siege-tools");
         thread.setDaemon(true);
-        thread.start();
+        try { thread.start(); }
+        catch (RuntimeException startFailure) {
+            fail("could not start installer: " + safe(startFailure.getMessage()));
+            return false;
+        }
         return true;
     }
 
@@ -323,10 +327,16 @@ public final class SiegeAudioToolchain {
             return;
         }
         int total = downloads.size();
-        HttpClient client = HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .connectTimeout(Duration.ofSeconds(30))
-                .build();
+        HttpClient client;
+        try {
+            client = HttpClient.newBuilder()
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .connectTimeout(Duration.ofSeconds(30))
+                    .build();
+        } catch (RuntimeException unavailable) {
+            fail("could not initialize downloader: " + safe(unavailable.getMessage()));
+            return;
+        }
         for (int i = 0; i < total; i++) {
             Download download = downloads.get(i);
             int base = i * 1000 / total;
@@ -336,6 +346,7 @@ public final class SiegeAudioToolchain {
                     STATUS.message = download.label();
                 }, log);
             } catch (Exception error) {
+                if (error instanceof InterruptedException) Thread.currentThread().interrupt();
                 fail(label(download.tool()) + ": " + safe(error.getMessage()));
                 return;
             }
@@ -433,7 +444,10 @@ public final class SiegeAudioToolchain {
             }
             synchronized (SiegeAudioToolchain.class) { VERIFIED.remove(target); }
             markExecutable(target);
-            if (log != null) log.accept("installed verified " + target.getFileName());
+            if (log != null) {
+                try { log.accept("installed verified " + target.getFileName()); }
+                catch (RuntimeException callbackFailure) { SiegeFaults.record("MUS", callbackFailure); }
+            }
         } finally {
             Files.deleteIfExists(rawTemp);
             Files.deleteIfExists(installTemp);
@@ -528,7 +542,15 @@ public final class SiegeAudioToolchain {
     }
 
     private static boolean isWindows() {
-        return lower(System.getProperty("os.name", "")).contains("win");
+        return isWindows(lower(System.getProperty("os.name", "")));
+    }
+
+    private static boolean isWindows(String os) { return os.startsWith("windows"); }
+
+    private static boolean isMac(String os) { return os.contains("mac") || os.startsWith("darwin"); }
+
+    private static boolean isX64(String arch) {
+        return arch.equals("amd64") || arch.equals("x86_64") || arch.equals("x86-64") || arch.equals("x64");
     }
 
     private static String lower(String value) {

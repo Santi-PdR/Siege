@@ -68,13 +68,16 @@ public final class SiegeDiagnosticReport {
      * porque esas rutas no pasan por aqui.
      */
     private static String configFingerprint() {
+        SiegeAudioImporter.Tools tools = SiegePersonalMusic.tools();
+        String toolState = SiegePersonalMusic.toolsChecking() ? "checking"
+                : tools.canImportLinks() + "/" + tools.canConvertFiles();
         return (SiegeConfig.lastSaveSucceeded ? '1' : '0')
                 + (SiegeConfig.highContrast ? '1' : '0')
                 + (SiegeConfig.autoContrast ? '1' : '0')
                 + (SiegeConfig.reduceFlashes ? '1' : '0')
                 + (SiegeConfig.music ? '1' : '0')
                 + (SiegeConfig.uiSounds ? '1' : '0')
-                + SiegeConfig.musicVolume + "," + SiegeConfig.uiVolume;
+                + SiegeConfig.musicVolume + "," + SiegeConfig.uiVolume + "/" + toolState;
     }
 
     private static List<Entry> build(boolean spanish) {
@@ -88,28 +91,30 @@ public final class SiegeDiagnosticReport {
                 "Check permissions and free space; a corrupt file is never overwritten automatically.",
                 Severity.ERROR, Recovery.NONE));
         else out.add(e("CFG", spanish, "CONFIGURACIÓN", "CONFIGURATION",
-                "Lectura y guardado disponibles.", "Read and save paths are available.",
-                "Las preferencias pueden persistir normalmente.", "Preferences can persist normally.",
+                "Los ajustes se leen y se guardan.", "Settings are read and saved.",
+                "Los cambios se conservan al cerrar.", "Changes are kept on exit.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
 
         if (SiegeConfig.music && SiegeConfig.musicVolume == 0) out.add(e("MUS", spanish,
-                "MÚSICA", "MUSIC", "La música está habilitada con volumen 0%.", "Music is enabled at 0% volume.",
-                "El canal trabaja pero no produce salida audible.", "The channel remains active but produces no audible output.",
-                "Restaurá un nivel audible o desactivá el canal.", "Restore an audible level or disable the channel.",
+                "MÚSICA", "MUSIC", "La música está habilitada con volumen al 0 %.", "Music is enabled at 0% volume.",
+                "Si hay reproducción, el volumen configurado la deja muda.", "If audio is playing, the configured volume makes it inaudible.",
+                "Restaurar un nivel audible o apagar la música.", "Restore an audible level or turn the music off.",
                 Severity.WARNING, Recovery.RESTORE_MUSIC_VOLUME));
         else out.add(e("MUS", spanish, "MÚSICA", "MUSIC",
                 SiegeRuntimeStatus.audioLabel(spanish), SiegeRuntimeStatus.audioLabel(false),
-                "El canal de música responde a la configuración actual.", "The music channel follows the current configuration.",
-                "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
+                "El estado refleja ajustes y reproducción observada; no verifica la salida audible.",
+                "The status reflects settings and observed playback; it does not verify audible output.",
+                "Si no se oye música, revisar el dispositivo de sonido.",
+                "If no music is heard, check the audio device.", Severity.OK, Recovery.NONE));
 
         if (SiegeConfig.uiSounds && SiegeConfig.uiVolume == 0) out.add(e("SFX", spanish,
-                "EFECTOS UI", "UI EFFECTS", "Los efectos están habilitados con volumen 0%.", "UI effects are enabled at 0% volume.",
+                "SONIDOS DE INTERFAZ", "INTERFACE SOUNDS", "Los efectos están habilitados con volumen al 0 %.", "UI effects are enabled at 0% volume.",
                 "Confirmaciones, avisos y navegación quedan mudos.", "Confirmations, warnings and navigation are silent.",
-                "Restaurá un nivel audible o desactivá los efectos.", "Restore an audible level or disable effects.",
+                "Restaurar un nivel audible o apagar los sonidos.", "Restore an audible level or disable effects.",
                 Severity.NOTICE, Recovery.RESTORE_UI_VOLUME));
-        else out.add(e("SFX", spanish, "EFECTOS UI", "UI EFFECTS",
-                SiegeConfig.uiSounds ? "CANAL ACTIVO" : "CANAL DESACTIVADO",
-                SiegeConfig.uiSounds ? "CHANNEL ACTIVE" : "CHANNEL OFF",
+        else out.add(e("SFX", spanish, "SONIDOS DE INTERFAZ", "INTERFACE SOUNDS",
+                SiegeConfig.uiSounds ? "Sonidos activados." : "Sonidos desactivados.",
+                SiegeConfig.uiSounds ? "Sounds on." : "Sounds off.",
                 "El estado coincide con la preferencia actual.", "State matches the current preference.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
 
@@ -127,43 +132,43 @@ public final class SiegeDiagnosticReport {
                 Severity.OK, Recovery.NONE));
         else if (SiegeConfig.titleInterference && SiegeConfig.interferenceIntensity == 0) out.add(e("VIS", spanish,
                 "EFECTOS VISUALES", "VISUAL EFFECTS",
-                "INTERFERENCIA ACTIVA CON INTENSIDAD 0%", "INTERFERENCE ENABLED AT 0% INTENSITY",
-                "El interruptor está activo, pero el renderer no dibuja el efecto a intensidad cero.",
-                "The toggle is enabled, but the renderer draws no effect at zero intensity.",
-                "Subí la intensidad o desactivá el interruptor para que la configuración sea más clara.",
-                "Raise the intensity or disable the toggle to make the configuration clearer.",
+                "Interferencia activada con intensidad al 0 %.", "Interference is on at 0% intensity.",
+                "A intensidad cero el efecto no se dibuja aunque esté activado.",
+                "At zero intensity the effect is not drawn even when it is on.",
+                "Subir la intensidad o apagar la interferencia.",
+                "Raise the intensity or turn the interference off.",
                 Severity.NOTICE, Recovery.NONE));
         else out.add(e("VIS", spanish, "EFECTOS VISUALES", "VISUAL EFFECTS",
-                "EFECTOS COHERENTES", "EFFECTS COHERENT",
+                "Movimiento, destellos e interferencia concuerdan.", "Motion, flashes and interference agree.",
                 "No hay conflicto entre movimiento, destellos e interferencia.", "Motion, flash and interference settings do not conflict.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
 
-        boolean heavyPerformance = SiegeConfig.graphics == SiegeConfig.Graphics.PERFORMANCE
+        boolean heavyPerformance = !SiegeConfig.reducedMotion && !SiegeConfig.reduceFlashes
                 && (SiegeConfig.animatedBackgrounds || SiegeConfig.animatedIntel || SiegeConfig.menuEffects
                 || SiegeConfig.scanlines || SiegeConfig.titleInterference);
-        if (heavyPerformance) out.add(e("GPU", spanish, "RENDER", "RENDER",
-                "El modo gráfico está en Rendimiento, pero siguen activos efectos costosos.",
-                "Graphics mode is Performance while expensive effects remain enabled.",
-                "El modo pierde parte de su objetivo de reducir trabajo visual por frame.",
-                "The mode loses part of its goal of reducing per-frame visual work.",
-                "Aplicá la reparación de rendimiento para apagar únicamente los efectos ambientales.",
-                "Apply the performance repair to disable ambient effects only.",
-                Severity.WARNING, Recovery.PERFORMANCE_SAFE));
-        else out.add(e("GPU", spanish, "RENDER", "RENDER",
+        if (heavyPerformance) out.add(e("GPU", spanish, "IMAGEN", "IMAGE",
+                "Fondos, expedientes y efectos animados.",
+                "Backgrounds, dossiers and effects are animated.",
+                "En un equipo justo de potencia pueden restar fluidez a los menús.",
+                "On a modest machine they may make the menus less fluid.",
+                "Sólo si los menús van lentos: este parte puede reducir el movimiento.",
+                "Only if the menus feel slow: this report can reduce the motion.",
+                Severity.OK, Recovery.PERFORMANCE_SAFE));
+        else out.add(e("GPU", spanish, "IMAGEN", "IMAGE",
                 SiegeRuntimeStatus.renderBackend(), SiegeRuntimeStatus.renderBackend(),
-                "Backend detectado: " + SiegeRuntimeStatus.renderBackend(),
-                "Detected backend: " + SiegeRuntimeStatus.renderBackend(),
+                "Motor de imagen: " + SiegeRuntimeStatus.renderBackend(),
+                "Image engine: " + SiegeRuntimeStatus.renderBackend(),
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
 
         if (!SiegeConfig.autoContrast && !SiegeConfig.highContrast) out.add(e("CON", spanish,
                 "CONTRASTE", "CONTRAST", "Contraste automático desactivado.", "Automatic contrast is disabled.",
                 "Fondos muy claros pueden reducir legibilidad según la escena.", "Bright backgrounds may reduce readability depending on the scene.",
-                "Activá contraste automático para imponer mínimos de lectura sin cambiar el fondo.",
+                "Activar el contraste automático para imponer mínimos de lectura sin cambiar el fondo.",
                 "Enable automatic contrast to enforce readability minimums without changing the background.",
                 Severity.NOTICE, Recovery.ENABLE_AUTO_CONTRAST));
         else out.add(e("CON", spanish, "CONTRASTE", "CONTRAST",
-                SiegeConfig.highContrast ? "ALTO CONTRASTE" : "CONTRASTE AUTOMÁTICO",
-                SiegeConfig.highContrast ? "HIGH CONTRAST" : "AUTO CONTRAST",
+                SiegeConfig.highContrast ? "Alto contraste activado." : "Contraste automático activado.",
+                SiegeConfig.highContrast ? "High contrast is on." : "Automatic contrast is on.",
                 "La capa de lectura mantiene mínimos de contraste.", "The reading layer maintains contrast minimums.",
                 "Sin acción necesaria.", "No action required.", Severity.OK, Recovery.NONE));
 
@@ -173,22 +178,31 @@ public final class SiegeDiagnosticReport {
         // e() recibe exactamente: codigo, idioma, titulo (es/en), detalle (es/en),
         // impacto (es/en), recomendacion (es/en), gravedad y reparacion.
         SiegeAudioToolchain.Status install = SiegeAudioToolchain.status();
+        SiegePersonalMusic.tools(); // Starts a cached background probe; diagnostics must not probe on the render thread.
         if (install.busy()) {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
                     SiegeAudioToolchain.describe(true), SiegeAudioToolchain.describe(false),
                     "La instalación corre en segundo plano; el menú sigue usable.",
                     "The installation runs in the background; the menu stays usable.",
-                    "Sin acción necesaria; esperá a que termine.",
+                    "Sin acción necesaria; termina sola.",
                     "No action required; wait for it to finish.",
                     Severity.OK, Recovery.NONE));
         } else if (install.state() == SiegeAudioToolchain.State.FAILED) {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
                     SiegeAudioToolchain.describe(true), SiegeAudioToolchain.describe(false),
-                    "Sin yt-dlp/ffmpeg no se pueden bajar links; los archivos locales sí se reproducen.",
-                    "Without yt-dlp/ffmpeg links cannot be fetched; local files still play.",
+                    "Sin yt-dlp/ffmpeg no se pueden descargar enlaces; los WAV compatibles no necesitan esas herramientas.",
+                    "Without yt-dlp/ffmpeg links cannot be fetched; compatible WAV files do not need those tools.",
                     "La instalación se reintenta cuando la conexión se restablece.",
                     "Check the connection and try the installation again.",
                     Severity.WARNING, Recovery.INSTALL_MUSIC_TOOLS));
+        } else if (SiegePersonalMusic.toolsChecking()) {
+            out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
+                    "Comprobando las herramientas de descarga.", "CHECKING TOOLS",
+                    "La comprobación de yt-dlp y ffmpeg continúa en segundo plano; no comprueba la salida de audio.",
+                    "The yt-dlp and ffmpeg check continues in the background; it does not check audio output.",
+                    "Sin acción necesaria; el resultado aparece en este mismo parte.",
+                    "No action required; the result appears in this same report.",
+                    Severity.OK, Recovery.NONE));
         } else if (!SiegePersonalMusic.tools().canImportLinks()) {
             boolean anyLinks = false;
             for (SiegePersonalTrack track : SiegePersonalMusic.library().tracks()) {
@@ -196,36 +210,36 @@ public final class SiegeDiagnosticReport {
             }
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
                     anyLinks ? "Hay pistas con enlace que no pueden descargarse todavía."
-                            : "No hay herramientas para bajar links de YouTube o SoundCloud.",
+                            : "No hay herramientas para descargar enlaces de YouTube o SoundCloud.",
                     anyLinks ? "Some tracks have a link that cannot be fetched yet."
                             : "There are no tools to fetch YouTube or SoundCloud links.",
-                    "Los archivos que ya están en la carpeta se reproducen igual.",
-                    "Files already in the folder keep playing.",
-                    "Instalá las herramientas desde esta misma pantalla; ocupan ~110 MB en config/siege/tools.",
-                    "Install the tools from this screen; they take ~110 MB in config/siege/tools.",
+                    "Los WAV compatibles no necesitan herramientas de descarga; otros formatos requieren conversión.",
+                    "Compatible WAV files do not need download tools; other formats require conversion.",
+                    "Instalar las herramientas desde esta misma pantalla; ocupan unos 110 MB en config/siege/tools.",
+                    "Install the tools from this screen; they take about 110 MB in config/siege/tools.",
                     anyLinks ? Severity.WARNING : Severity.NOTICE, Recovery.INSTALL_MUSIC_TOOLS));
         } else if (SiegePersonalMusic.queue().failed() > 0) {
             int failed = SiegePersonalMusic.queue().failed();
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
-                    "DESCARGAS FALLIDAS · " + failed, "FAILED DOWNLOADS · " + failed,
+                    "Descargas fallidas: " + failed, "Failed downloads: " + failed,
                     "La lista no muestra audio que no exista en disco, así que esas entradas quedan sin sonar.",
                     "The list never shows audio that is not on disk, so those entries stay silent.",
-                    "Reintentá: la cola vuelve a encolarlos y avisa el resultado.",
+                    "Reintentar las devuelve a la cola y avisa del resultado.",
                     "Retry: the queue enqueues them again and reports the result.",
                     Severity.WARNING, Recovery.RETRY_MUSIC_IMPORTS));
         } else if (SiegePersonalMusic.queue().pending() > 0) {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
-                    "DESCARGAS EN COLA · " + SiegePersonalMusic.queue().pending(),
-                    "QUEUED DOWNLOADS · " + SiegePersonalMusic.queue().pending(),
+                    "Descargas en cola: " + SiegePersonalMusic.queue().pending(),
+                    "Queued downloads: " + SiegePersonalMusic.queue().pending(),
                     "Cerrar el juego interrumpe la descarga en curso.",
                     "Closing the game interrupts the current download.",
-                    "Sin acción necesaria; esperá a que termine la cola.",
+                    "Sin acción necesaria; la cola termina sola.",
                     "No action required; wait for the queue to drain.",
                     Severity.OK, Recovery.NONE));
         } else {
             out.add(e("MUS", spanish, "MÚSICA PERSONAL", "PERSONAL MUSIC",
-                    SiegePersonalMusic.readyCount() + (spanish ? " PISTAS LISTAS" : " READY TRACKS"),
-                    SiegePersonalMusic.readyCount() + (spanish ? " PISTAS LISTAS" : " READY TRACKS"),
+                    SiegePersonalMusic.readyCount() + (spanish ? " pistas listas." : " tracks ready."),
+                    SiegePersonalMusic.readyCount() + (spanish ? " pistas listas." : " tracks ready."),
                     "El audio local se reproduce aunque no haya herramientas de descarga.",
                     "Local audio plays even without the download tools.",
                     "Sin acción necesaria.", "No action required.",
@@ -243,7 +257,7 @@ public final class SiegeDiagnosticReport {
                 SiegeRuntimeStatus.backgroundLabel(true), SiegeRuntimeStatus.backgroundLabel(false),
                 "La anomalía está fijada manualmente; los modos de confort solo la excluyen de la rotación automática.",
                 "The anomaly is manually pinned; comfort modes only exclude it from automatic rotation.",
-                "Seleccione otra escena o reanude la rotación para que el ajustes de confort la excluyan.",
+                "Elegir otra escena o reanudar la rotación para que los ajustes de confort la excluyan.",
                 "Select another scene or resume rotation so the comfort settings exclude it.",
                 Severity.NOTICE, Recovery.NONE));
         else out.add(e("BG", spanish, "FONDOS", "BACKGROUNDS", SiegeRuntimeStatus.backgroundLabel(true), SiegeRuntimeStatus.backgroundLabel(false),

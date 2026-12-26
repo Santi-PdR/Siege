@@ -19,7 +19,7 @@ import java.util.List;
 public final class SiegeMainMenu {
     /** What a slot opens. Kept free of Minecraft types so it stays testable. */
     public enum Action {
-        BRIEFING, DEPLOYMENT, MINECRAFT_SETTINGS, INTEL, LIBRARY, COPYPE, SETTINGS, QUIT
+        BRIEFING, DEPLOYMENT, MINECRAFT_SETTINGS, INTEL, RESUME, LIBRARY, MEDIA, COPYPE, SETTINGS, QUIT
     }
 
     public record Item(Action action, String labelEs, String labelEn,
@@ -42,27 +42,29 @@ public final class SiegeMainMenu {
     private static final List<Row> ROWS = List.of(
             // Deploy is the main surface: the pair reads "where do I go" and "take me there".
             new Row(List.of(
-                    new Item(Action.BRIEFING, "INFORMACIÓN", "INTELLIGENCE", "INFO", "INTEL", "shield", SiegeTheme.ORANGE),
+                    new Item(Action.BRIEFING, "INFORMACIÓN", "BRIEFING", "INFO", "BRIEF", "shield", SiegeTheme.ORANGE),
                     // 5.67: el subtitulo de esta fila lo escribe la portada con el
                     // destino real; aqui queda solo el destino de la accion.
-                    new Item(Action.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DEP", "DEP", "connect", SiegeTheme.RED))),
+                    new Item(Action.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DESTINOS", "DEPLOY", "connect", SiegeTheme.RED))),
             // The library holds entry, archive, operational procedures, difficulty, chronicles,
             // inspiration and items: the three former doors are one now.
             new Row(List.of(
-                    new Item(Action.LIBRARY, "BIBLIOTECA", "LIBRARY", "BIBL.", "LIB.", "package", SiegeTheme.GOLD))),
+                    new Item(Action.LIBRARY, "BIBLIOTECA", "LIBRARY", "ARCHIVO", "LIBRARY", "package", SiegeTheme.GOLD),
+                    new Item(Action.MEDIA, "SALA MULTIMEDIA", "MEDIA ROOM", "MULTIMEDIA", "MEDIA", "music", SiegeTheme.CYAN))),
             // Native game options are directly available from the title screen.
             new Row(List.of(
-                    new Item(Action.MINECRAFT_SETTINGS, "CONFIG. MINECRAFT", "MINECRAFT OPTIONS", "MC CFG", "MC CFG", "settings", SiegeTheme.CYAN))),
+                    new Item(Action.MINECRAFT_SETTINGS, "OPCIONES DE MINECRAFT", "MINECRAFT OPTIONS", "MINECRAFT", "MINECRAFT", "settings", SiegeTheme.CYAN))),
             // Unit dossiers keep their own door: one card per threat, not an article.
             new Row(List.of(
-                    new Item(Action.INTEL, "INTEL", "INTEL", "INTEL", "INTEL", "intel", SiegeTheme.GOLD))),
+                    new Item(Action.INTEL, "INTEL", "INTEL", "INTEL", "INTEL", "intel", SiegeTheme.GOLD),
+                    new Item(Action.RESUME, "RETOMAR SECCIÓN", "RESUME SECTION", "RETOMAR", "RESUME", "connect", SiegeTheme.GREEN))),
             // CopyPasteMod keeps its own door: it is used in game, not in settings,
             // and hiding it there would make the feature undiscoverable.
             new Row(List.of(
-                    new Item(Action.COPYPE, "ATAJOS", "HOTKEYS", "COPIAR", "COPY", "intel", SiegeTheme.CYAN))),
+                    new Item(Action.COPYPE, "MIS TEXTOS · ATAJOS", "MY TEXTS · HOTKEYS", "MIS TEXTOS", "MY TEXTS", "intel", SiegeTheme.CYAN))),
             // Settings and Quit share the last row so the block always ends aligned.
             new Row(List.of(
-                    new Item(Action.SETTINGS, "AJUSTES", "SETTINGS", "AJ.", "CFG", "settings", SiegeTheme.RED),
+                    new Item(Action.SETTINGS, "CONFIGURACIÓN", "SETTINGS", "AJUSTES", "SETTINGS", "settings", SiegeTheme.RED),
                     new Item(Action.QUIT, "SALIR", "QUIT", "SALIR", "QUIT", "", SiegeTheme.RED)))
     );
 
@@ -130,17 +132,24 @@ public final class SiegeMainMenu {
 
     public static int buttonHeight(boolean compact) { return compact ? 19 : 22; }
 
-    /**
-     * Numero visible de cada fila (5.70).
-     *
-     * Las puertas de la portada se abren con 1 a 6 y hasta ahora nada lo decia:
-     * el atajo existia solo en la cabeza de quien lo habia escrito. La fila
-     * hereda el numero de su posicion, que es lo que dibuja la portada y lo que
-     * lee el teclado, y sale de la misma tabla para que no puedan discrepar.
-     */
+    /** Numeric row identifier (not a shortcut for every item in a paired row). */
     public static String rowNumber(Item item) {
         for (int row = 0; row < ROWS.size(); row++) {
             if (ROWS.get(row).items().contains(item)) return Integer.toString(row + 1);
+        }
+        return "";
+    }
+
+    /**
+     * Number-key hint that matches the actual key router. Only the first item
+     * in a row is activated by that row's digit; later items must not advertise
+     * a shortcut that opens a different destination.
+     */
+    public static String shortcutFor(Item item) {
+        if (item == null) return "";
+        for (int row = 0; row < ROWS.size(); row++) {
+            List<Item> items = ROWS.get(row).items();
+            if (items.contains(item)) return items.get(0).equals(item) ? Integer.toString(row + 1) : "";
         }
         return "";
     }
@@ -160,9 +169,13 @@ public final class SiegeMainMenu {
         String full = spanish ? item.labelEs() : item.labelEn();
         String shortLabel = spanish ? item.shortEs() : item.shortEn();
         if (measure == null) return full;
-        int usable = Math.max(1, width - 30); // icon + inner padding
+        // Bajo 100 px el boton va sin simbolo: el nombre entero vale mas que un
+        // icono al lado de una abreviatura.
+        int usable = Math.max(1, width - (showsIcon(width) ? 30 : 17));
         return measure.width(full) <= usable ? full : shortLabel;
     }
+
+    public static boolean showsIcon(int width) { return width >= 100; }
 
     public interface WidthMeasure { int width(String text); }
 }

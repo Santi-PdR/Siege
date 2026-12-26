@@ -10,8 +10,7 @@ foreground is never upscaled.
 SIEGE 5.50 keeps six official DVN thumbnails at native 768x432 and then generates
 three clearly-labelled tactical treatments from those verified sources. They are
 variants, not fake new official screenshots. Tempest Jutcherson remains an easter egg
-and is never processed by this normal-background pipeline. Third Justice is prepared
-at the end so corrected full-color captures and the complete reel remain protected.
+and is never processed by this normal-background pipeline. The two original Third Justice photographs are restored at the end of preparation.
 """
 from pathlib import Path
 from PIL import Image, ImageFilter, ImageStat
@@ -131,6 +130,5 @@ if __name__ == "__main__":
     # SIEGE-specific variants from them while preserving their native resolution.
     runpy.run_path("scripts/generate-siege-backgrounds-550.py", run_name="__main__")
 
-    # Keep player-facing visual repair in one CI stage. Third Justice restores the
-    # canonical full-color screenshots and prepares the complete supplied video reel.
-    runpy.run_path("scripts/prepare-third-justice-media.py", run_name="__main__")
+    # Restore the two original, full-colour Third Justice photographs.
+    runpy.run_path("scripts/prepare-third-justice-images.py", run_name="__main__")

@@ -42,7 +42,6 @@ El contrato durable de 5.61 pasa a aceptar versiones posteriores y, durante la t
 
 ## Lo que no cambia
 
-- Third Justice sigue usando capturas full-color y su reel completo.
 - Las seis escenas oficiales DVN siguen diferenciadas de los tratamientos SIEGE.
 - `Tempest Jutcherson` continúa fuera de la rotación y galería normales.
 - Las pistas sintéticas rechazadas no regresan.

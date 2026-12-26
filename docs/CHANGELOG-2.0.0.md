@@ -1,8 +1,8 @@
 # SIEGE 2.0.0 — reconstrucción generacional
 
-SIEGE 2.0.0 reorganiza el cliente alrededor de una arquitectura de información explícita, convierte Arsenal y Archivo en destinos reales, integra evidencia multimedia de Third Justice, endurece la cadena de recursos y corrige la presentación de los fondos recientes. No cambia Minecraft 1.20.1, Forge, reglas de servidor ni gameplay por cuenta propia.
+SIEGE 2.0.0 reorganiza el cliente alrededor de una arquitectura de información explícita, convierte Arsenal y Archivo en destinos reales, integra fotografías de referencia de Third Justice, endurece la cadena de recursos y corrige la presentación de los fondos recientes. No cambia Minecraft 1.20.1, Forge, reglas de servidor ni gameplay por cuenta propia.
 
-## 80 cambios concretos
+## 74 cambios concretos
 
 ### Portada y navegación
 1. La versión del proyecto pasa a `2.0.0`.
@@ -57,44 +57,38 @@ SIEGE 2.0.0 reorganiza el cliente alrededor de una arquitectura de información 
 44. Se documenta el cooldown de 1 s mostrado en la captura.
 45. Se documenta la reducción de movimiento del 15% mientras se sostiene.
 46. Se documenta el consumo de hambre ×2 mientras permanece en inventario.
-47. El comportamiento observado en el video se distingue de estadísticas no confirmadas.
+47. La ficha limita sus afirmaciones al material que consta en el registro.
 48. No se inventan daño, durabilidad ni alcance ausentes del material.
-49. Se añade la captura original del tooltip de Third Justice.
-50. Se añade la captura de Third Justice equipada durante la prueba de campo.
-51. Se extraen tres fotogramas representativos del video suministrado.
-52. Los fotogramas se almacenan como recursos GUI ligeros en lugar de empaquetar el MP4 completo.
-53. Se crea `SiegeEvidenceReelScreen` para recorrer la evidencia.
-54. El reel incluye anterior, reproducción/pausa y siguiente.
-55. El reel respeta Reducir movimiento e inicia pausado cuando corresponde.
-56. Arsenal muestra un control MEDIA sólo cuando la ficha dispone del reel correspondiente.
-57. `GuideMediaRegressionTest` comprueba que la ficha y los cinco recursos existan.
-58. El test multimedia comprueba dimensiones declaradas y decodificación ImageIO.
+49. Se añade la fotografía original del tooltip de Third Justice.
+50. Se añade la fotografía de Third Justice equipada durante la prueba de campo.
+51. La ficha se conserva como una colección de esas dos fotografías, con proporciones intactas.
+52. `GuideMediaRegressionTest` comprueba ambas imágenes, su orden y dimensiones.
 
 ### Fondos y presentación visual
-59. `SiegeSceneCatalog` normaliza la salida preparada de las 13 escenas a 1920×1080.
-60. La salida preparada de fondos usa una relación 16:9 consistente.
-61. Se añade `prepare-backgrounds-hd.py` como pipeline único de preparación visual.
-62. El escalado controlado utiliza LANCZOS en lugar de depender sólo de ampliación runtime.
-63. Se aplica un enfoque de sharpening moderado después del único resample controlado.
-64. Operación nocturna elimina barras de captura antes de preparar su master 16:9.
-65. Escuadrón en azotea conserva su ilustración 4:3 completa mediante extensión desenfocada, sin estirar personajes.
-66. Las escenas estándar conservan sus etiquetas y sesgo de oscuridad existentes.
-67. Rooftop Squad continúa marcado como FEATURED.
-68. Tempest Jutcherson continúa marcado como ANOMALY.
-69. Tempest Jutcherson continúa excluido de la rotación de confort.
-70. El pipeline no afirma recuperar detalle inexistente: los originales de baja resolución siguen limitando el detalle real disponible.
+53. `SiegeSceneCatalog` normaliza la salida preparada de las 13 escenas a 1920×1080.
+54. La salida preparada de fondos usa una relación 16:9 consistente.
+55. Se añade `prepare-backgrounds-hd.py` como pipeline único de preparación visual.
+56. El escalado controlado utiliza LANCZOS en lugar de depender sólo de ampliación runtime.
+57. Se aplica un enfoque de sharpening moderado después del único resample controlado.
+58. Operación nocturna elimina barras de captura antes de preparar su master 16:9.
+59. Escuadrón en azotea conserva su ilustración 4:3 completa mediante extensión desenfocada, sin estirar personajes.
+60. Las escenas estándar conservan sus etiquetas y sesgo de oscuridad existentes.
+61. Rooftop Squad continúa marcado como FEATURED.
+62. Tempest Jutcherson continúa marcado como ANOMALY.
+63. Tempest Jutcherson continúa excluido de la rotación de confort.
+64. El pipeline no afirma recuperar detalle inexistente: los originales de baja resolución siguen limitando el detalle real disponible.
 
 ### Recursos, CI y regresiones
-71. El workflow prepara los masters visuales antes de ejecutar los gates de recursos.
-72. CI decodifica PNG y JPG GUI, no sólo Intel.
-73. Todos los recursos GUI deben tener dimensiones válidas y seguras.
-74. Los 13 fondos del artefacto deben coincidir exactamente con el catálogo 1920×1080.
-75. Los fondos deben cumplir 16:9 antes de permitir la compilación final.
-76. Continúan los checks estrictos de Intel y los seis frames por Boss.
-77. Los controles retirados de Intel (Favoritos, Índice, Guardar y Copiar) tienen gate para impedir su regreso.
-78. CI verifica que el chrome ordinario no vuelva a invocar readiness numérico.
-79. CI verifica las rutas Archivo/Arsenal/Manual/Media y que conocimiento del mundo no vuelva a System.
-80. La publicación final mantiene el flujo rama → PR → Forge CI → merge → CI de `main` → JAR validado + manifest SHA-256.
+65. El workflow prepara los masters visuales antes de ejecutar los gates de recursos.
+66. CI decodifica PNG y JPG GUI, no sólo Intel.
+67. Todos los recursos GUI deben tener dimensiones válidas y seguras.
+68. Los 13 fondos del artefacto deben coincidir exactamente con el catálogo 1920×1080.
+69. Los fondos deben cumplir 16:9 antes de permitir la compilación final.
+70. Continúan los checks estrictos de Intel y los seis frames por Boss.
+71. Los controles retirados de Intel (Favoritos, Índice, Guardar y Copiar) tienen gate para impedir su regreso.
+72. CI verifica que el chrome ordinario no vuelva a invocar readiness numérico.
+73. CI verifica las rutas Archivo/Arsenal/Manual/Media y que conocimiento del mundo no vuelva a System.
+74. La publicación final mantiene el flujo rama → PR → Forge CI → merge → CI de `main` → JAR validado + manifest SHA-256.
 
 ## Calidad de los fondos
 

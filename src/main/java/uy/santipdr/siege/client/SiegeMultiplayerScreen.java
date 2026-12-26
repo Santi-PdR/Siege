@@ -19,7 +19,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
  * LAN discovery, entry input, confirmation dialogs and the connection lifecycle.
  */
 public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
-    private static final int RED = 0xFFE54852;
+    private static final int RED = 0xFFD85A4A;
     private static final String OFFICIAL_ADDRESS = "SiegeTercero.exaroton.me:18736";
     private final Screen parent;
     private final List<Control> controls = new ArrayList<>();
@@ -65,20 +65,23 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
                 default -> -1;
             };
             if (slot < 0) continue;
-            int count = slot < 3 ? 3 : 4;
+            // VOLVER va arriba a la izquierda, como en todas las demas pantallas.
+            int count = 3;
             int index = slot < 3 ? slot : slot - 3;
             Component message = Component.literal(switch (slot) {
                 case 0 -> label("CONECTAR", "CONNECT");
-                case 1 -> label("CONEXIÓN DIRECTA", "DIRECT CONNECTION");
+                case 1 -> layout.buttonWidth(index, count) < 102 ? label("DIRECCIÓN IP", "BY ADDRESS")
+                        : label("CONEXIÓN DIRECTA", "DIRECT CONNECTION");
                 case 2 -> label("AGREGAR", "ADD");
                 case 3 -> label("EDITAR", "EDIT");
                 case 4 -> label("ELIMINAR", "DELETE");
                 case 5 -> label("ACTUALIZAR", "REFRESH");
                 default -> label("VOLVER", "BACK");
             });
-            SiegeButton button = new SiegeButton(layout.buttonX(index, count),
-                    slot < 3 ? layout.firstRow() : layout.secondRow(),
-                    layout.buttonWidth(index, count), 20, message, b -> {
+            boolean back = slot == 6;
+            SiegeButton button = new SiegeButton(back ? 8 : layout.buttonX(index, count),
+                    back ? 7 : slot < 3 ? layout.firstRow() : layout.secondRow(),
+                    back ? backWidth() : layout.buttonWidth(index, count), back ? 19 : 20, message, b -> {
                 if (!original.active || (selectedServerIsOfficial() && (slot == 3 || slot == 4))) return;
                 if (slot == 6) onClose();
                 else {
@@ -89,7 +92,8 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
             }, slot == 4 ? 0xFFCA7777 : RED)
                     .setCompactCenter(true)
                     .setFullHoverFrame(true)
-                    .setTextOffsetY(-1);
+                    .setTextOffsetY(back ? 0 : -1);
+            if (back) button.withShortcut("Esc");
             button.active = original.active;
             button.setTooltip(Tooltip.create(Component.literal(switch (slot) {
                 case 0 -> label("Conectar al servidor seleccionado.", "Connect to the selected server.");
@@ -99,7 +103,7 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
                 case 4 -> label("Eliminar el servidor seleccionado.", "Delete the selected server.");
                 case 5 -> label("Volver a consultar los servidores manteniendo selección y desplazamiento. Atajo: F5.",
                         "Query servers again while preserving selection and scroll. Shortcut: F5.");
-                default -> message.getString();
+                default -> label("Regresa a la portada.", "Return to the title screen.");
             })));
             removeWidget(original);
             addRenderableWidget(button);
@@ -143,10 +147,6 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         for (Control control : controls) {
             boolean protectedAction = locked && (control.slot == 3 || control.slot == 4);
             control.view.active = control.original.active && !protectedAction;
-            if (control.slot == 0) {
-                ServerData server = selectedServer();
-                control.view.withBadge(server == null ? "" : shortState(server));
-            }
             if (updateTips && (control.slot == 3 || control.slot == 4)) {
                 String explanation = protectedAction
                         ? control.slot == 3
@@ -161,6 +161,8 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
             }
         }
     }
+
+    private int backWidth() { return Math.min(88, Math.max(58, width / 7)); }
 
     private ServerData selectedServer() {
         var selected = serverSelectionList.getSelected();
@@ -260,30 +262,27 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         syncControls();
         entryTooltip = null;
         int x = layout.x();
-        int right = x + layout.width();
-        g.fill(x, 8, right, layout.top() - 5, 0xEB101113);
-        g.fill(x, 8, x + 3, layout.top() - 5, RED);
-        String consoleTitle = "SIEGE / " + label("CONTROL DE DESPLIEGUE", "DEPLOYMENT CONTROL")
-               ;
-        g.drawString(font, fit(consoleTitle, layout.width() - 24), x + 12, 15, 0xFFF0EDEA, false);
-
         int saved = getServers().size();
         ServerData selectedServer = selectedServer();
         String count = saved + " " + label(saved == 1 ? "SERVIDOR" : "SERVIDORES",
                 saved == 1 ? "SERVER" : "SERVERS");
         String headerStatus = selectedServer == null
                 ? count
-                : count + "  ·  " + SiegeDeploymentStatus.deploymentLabel(selectedServer, spanish());
-        g.drawString(font, fit(headerStatus, layout.width() - 24), x + 12, 29,
-                selectedServer == null ? 0xFFADB1B5 : SiegeDeploymentStatus.accent(selectedServer), false);
+                : SiegeDeploymentStatus.deploymentLabel(selectedServer, spanish());
+        SiegeScreenChrome.renderLetterhead(g, this, width, backWidth() + 18, width - 10,
+                label("CONTROL DE DESPLIEGUE", "DEPLOYMENT CONTROL"), count, RED);
+        g.drawString(font, fit(selectedServer == null
+                        ? label("Destinos autorizados y partidas de la red local.",
+                                "Authorised destinations and local network games.") : headerStatus, layout.width() - 4),
+                x + 2, layout.top() - 13,
+                selectedServer == null ? 0xFFB9AE9F : SiegeDeploymentStatus.accent(selectedServer), false);
 
-        panel(g, x, layout.top(), layout.listWidth(), layout.bottom() - layout.top());
-        renderRowPlates(g);
+        SiegePaper.sheet(g, x, layout.top() - 3, layout.listWidth(), layout.bottom() - layout.top() + 6, 0xFF865055);
         for (var child : children()) if (child instanceof Renderable renderable)
             renderable.render(g, mouseX, mouseY, partialTick);
 
         g.enableScissor(layout.x(), layout.top(), layout.x() + layout.listWidth(), layout.bottom());
-        renderLanScanner(g);
+        renderRegister(g);
         g.disableScissor();
         renderEmptyState(g);
 
@@ -303,50 +302,85 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         }
     }
 
-    private void renderRowPlates(GuiGraphics g) {
-        g.enableScissor(layout.x(), layout.top(), layout.x() + layout.listWidth(), layout.bottom());
+    /**
+     * El registro de destinos.
+     *
+     * La lista sigue siendo la de Minecraft: seleccion, doble clic, orden y
+     * consulta son suyos. Lo que escribe en blanco y gris no se lee sobre papel,
+     * asi que cada renglon se vuelve a escribir encima con sus mismos datos. El
+     * icono del servidor y las flechas que aparecen sobre el quedan a la vista.
+     */
+    private void renderRegister(GuiGraphics g) {
         var entries = serverSelectionList.children();
+        int left = serverSelectionList.getRowLeft() - 2;
+        int right = left + serverSelectionList.getRowWidth();
         for (int i = 0; i < entries.size(); i++) {
-            if (entries.get(i) instanceof ServerSelectionList.LANHeader) continue;
+            var entry = entries.get(i);
             int y = layout.top() + 4 + i * 36 - (int)serverSelectionList.getScrollAmount();
-            if (y + 36 < layout.top() || y >= layout.bottom()) continue;
-            boolean selected = entries.get(i) == serverSelectionList.getSelected();
-            int left = serverSelectionList.getRowLeft() - 2;
-            g.fill(left, y, left + serverSelectionList.getRowWidth(), y + 34,
-                    selected ? 0xD52F2226 : (i % 2 == 0 ? 0xA21F1D20 : 0xA218181B));
-            if (selected) {
-                int rowRight = left + serverSelectionList.getRowWidth();
-                int accent = selectedServer() == null ? RED : SiegeDeploymentStatus.accent(selectedServer());
-                g.fill(left - 3, y, rowRight, y + 1, accent);
-                g.fill(left - 3, y + 33, rowRight, y + 34, accent);
-                g.fill(left - 3, y, left - 2, y + 34, accent);
-                g.fill(rowRight - 1, y, rowRight, y + 34, accent);
+            if (y + 34 < layout.top() || y - 2 >= layout.bottom()) continue;
+            if (entry instanceof ServerSelectionList.LANHeader) {
+                registerPaper(g, Math.min(left, layout.x() + 8), y - 2, layout.x() + layout.listWidth() - 1, y + 34, false);
+                String dots = SiegeConfig.reducedMotion ? "" : ".".repeat((int)(System.nanoTime() / 450_000_000L % 4L));
+                g.drawString(font, label("RED LOCAL", "LOCAL NETWORK"), left + 8, y + 5, SiegePaper.tint(RED), false);
+                g.drawString(font, fit(label("Buscando partidas abiertas en esta red", "Looking for open games on this network"),
+                        right - left - 30) + dots, left + 8, y + 17, SiegePaper.muted(), false);
+                g.fill(left + 4, y + 32, right - 4, y + 33, SiegePaper.rule());
+                continue;
             }
+            boolean chosen = entry == serverSelectionList.getSelected();
+            if (entry instanceof ServerSelectionList.NetworkServerEntry local) {
+                registerPaper(g, left, y - 2, right, y + 34, chosen);
+                if (chosen) g.fill(left, y - 2, left + 3, y + 34, SiegePaper.tint(SiegeTheme.GREEN));
+                String address = minecraft.options.hideServerAddress
+                        ? label("Dirección oculta", "Address hidden") : local.getServerData().getAddress();
+                g.drawString(font, label("PARTIDA EN LA RED LOCAL", "GAME ON THE LOCAL NETWORK"), left + 8, y + 1, SiegePaper.ink(), false);
+                g.drawString(font, fit(SiegeDeploymentStatus.plain(local.getServerData().getMotd()), right - left - 16), left + 8, y + 12, SiegePaper.muted(), false);
+                g.drawString(font, fit(address, right - left - 16), left + 8, y + 22, SiegePaper.muted(), false);
+                g.fill(left + 4, y + 33, right - 4, y + 34, SiegePaper.rule());
+                continue;
+            }
+            if (!(entry instanceof ServerSelectionList.OnlineServerEntry online)) continue;
+            ServerData server = online.getServerData();
+            int tone = SiegePaper.tint(SiegeDeploymentStatus.accent(server));
+            // Todo el renglon menos el cuadro de 32 px del icono.
+            registerPaper(g, left, y - 2, left + 2, y + 34, chosen);
+            registerPaper(g, left + 2, y - 2, left + 34, y, chosen);
+            registerPaper(g, left + 2, y + 32, left + 34, y + 34, chosen);
+            registerPaper(g, left + 34, y - 2, right, y + 34, chosen);
+            // El juego no recorta un nombre largo: se sale del renglon hasta el canto de la hoja.
+            registerPaper(g, right, y - 2, layout.x() + layout.listWidth() - 1, y + 34, false);
+            if (chosen) g.fill(left - 1, y - 2, left + 2, y + 34, tone);
+            g.fill(left + 4, y + 33, right - 4, y + 34, SiegePaper.rule());
+
+            int x = left + 40, w = right - x - 6;
+            String players = SiegeDeploymentStatus.plain(server.status);
+            boolean live = SiegeDeploymentStatus.state(server) == SiegeDeploymentStatus.State.ONLINE;
+            if (live && !players.isEmpty()) players += label(" jugadores", " players");
+            if (font.width(players) > w / 2) players = "";
+            g.drawString(font, players, right - 6 - font.width(players), y + 1, SiegePaper.muted(), false);
+            g.drawString(font, fit(SiegeDeploymentStatus.plain(server.name), w - font.width(players) - 8), x, y + 1, SiegePaper.ink(), false);
+            // Mientras consulta, el juego repite "Consultando" en ese renglon: la direccion dice mas.
+            String motd = SiegeDeploymentStatus.state(server) != SiegeDeploymentStatus.State.QUERYING
+                    ? SiegeDeploymentStatus.plain(server.motd) : minecraft.options.hideServerAddress ? "" : server.ip;
+            g.drawString(font, fit(motd, w), x, y + 12, SiegePaper.muted(), false);
+            g.drawString(font, fit(SiegeDeploymentStatus.label(server, spanish()), w - 24), x, y + 23, tone, false);
+            signal(g, right - 21, y + 22, server, tone);
         }
-        g.disableScissor();
+        int content = entries.size() * 36 + 4, room = layout.bottom() - layout.top();
+        if (content > room) SiegeScreenChrome.renderScroll(g, layout.x() + layout.listWidth() - 4, layout.top(), room,
+                (int)serverSelectionList.getScrollAmount(), room, content, SiegePaper.tint(RED));
     }
 
-    private void renderLanScanner(GuiGraphics g) {
-        var entries = serverSelectionList.children();
-        for (int i = 0; i < entries.size(); i++) {
-            if (!(entries.get(i) instanceof ServerSelectionList.LANHeader)) continue;
-            int y = layout.top() + 4 + i * 36 - (int)serverSelectionList.getScrollAmount();
-            if (y + 34 < layout.top() || y >= layout.bottom()) return;
-            int left = layout.x() + 4;
-            int right = layout.x() + layout.listWidth() - 4;
-            int bottom = Math.min(y + 34, layout.bottom());
-            g.fill(left, y, right, bottom, 0xFF181A1D);
-            g.fill(left, y, left + 2, bottom, 0xFF8A4148);
-            g.fill(left + 8, bottom - 1, right - 8, bottom, 0xFF383A3E);
+    private static void registerPaper(GuiGraphics g, int left, int top, int right, int bottom, boolean chosen) {
+        g.fill(left, top, right, bottom, !chosen ? SiegePaper.face() : SiegePaper.dark() ? 0xFF3A3329 : 0xFFD8C8B2);
+    }
 
-            String title = label("RED LOCAL", "LOCAL NETWORK");
-            String dots = SiegeConfig.reducedMotion ? "…" : ".".repeat((int)(System.nanoTime() / 450_000_000L % 4L));
-            g.drawString(font, fit(title, Math.max(1, right - left - 42)), left + 10, y + 13,
-                    0xFFBFC3C6, false);
-            if (!dots.isEmpty())
-                g.drawString(font, dots, right - 10 - font.width(dots), y + 13, 0xFFE1C579, false);
-            return;
-        }
+    /** Barras de senal con la misma escala que usa el juego. */
+    private static void signal(GuiGraphics g, int x, int y, ServerData server, int tone) {
+        boolean live = server.pinged && server.ping >= 0;
+        int bars = !live ? 0 : server.ping < 150 ? 5 : server.ping < 300 ? 4 : server.ping < 600 ? 3 : server.ping < 1000 ? 2 : 1;
+        for (int i = 0; i < 5; i++)
+            g.fill(x + i * 3, y + 6 - i, x + i * 3 + 2, y + 8, i < bars ? tone : SiegePaper.rule());
     }
 
     private void renderEmptyState(GuiGraphics g) {
@@ -355,15 +389,15 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         int start = layout.top() + 68;
         int available = layout.bottom() - start;
         if (available < 42) return;
-        g.drawCenteredString(font, label("SIN DESTINOS GUARDADOS", "NO SAVED DESTINATIONS"),
-                center, start, 0xFFB8BBBE);
+        centered(g, label("SIN DESTINOS GUARDADOS", "NO SAVED DESTINATIONS"),
+                center, start, SiegePaper.ink());
         int textWidth = Math.min(layout.listWidth() - 40, 220);
-        String help = label("Un servidor guardado queda en la lista; Conexión directa despliega una sola vez.",
-                "Add a server to save it or use Direct Connection for a one-time deployment.");
+        String help = label("Los servidores que se agregan quedan en esta lista. Conexión directa entra sin guardar la dirección.",
+                "Added servers stay on this list. Direct Connection joins without saving the address.");
         int y = start + 18;
         for (var line : font.split(Component.literal(help), Math.max(1, textWidth))) {
             if (y + font.lineHeight > layout.bottom() - 10) break;
-            g.drawCenteredString(font, line, center, y, 0xFF858A90);
+            centered(g, line, center, y, SiegePaper.muted());
             y += font.lineHeight + 3;
         }
     }
@@ -373,19 +407,20 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         ServerData server = selectedServer();
         String status = server == null
                 ? selected instanceof ServerSelectionList.NetworkServerEntry ? label("RED LOCAL", "LOCAL NETWORK")
-                    : label("Sin servidor seleccionado", "No server selected")
+                    : label("Sin destino elegido", "No destination chosen")
                 : SiegeDeploymentStatus.label(server, spanish());
-        int color = server == null ? 0xFFADB1B5 : SiegeDeploymentStatus.accent(server);
+        int color = server == null ? 0xFFB9AE9F : SiegeDeploymentStatus.accent(server);
 
         // Compact layouts have no detail panel, so they receive a concise operational footer.
         if (layout.detailWidth() <= 0) {
-            int footerY = layout.bottom() + 5;
+            int footerY = layout.bottom() + 13;
             String summary = server == null ? status
-                    : server.name + " · " + status + (SiegeDeploymentStatus.state(server) == SiegeDeploymentStatus.State.ONLINE
-                        ? " · " + SiegeDeploymentStatus.latencyLabel(server, spanish()) : "");
-            g.fill(layout.x(), layout.bottom() + 2, layout.x() + layout.width(),
-                    layout.firstRow() - 4, 0xF2101113);
-            g.drawString(font, fit(summary, layout.width() - 16), layout.x() + 8, footerY, color, false);
+                    : SiegeDeploymentStatus.plain(server.name) + " · " + (SiegeDeploymentStatus.state(server) == SiegeDeploymentStatus.State.ONLINE
+                        ? SiegeDeploymentStatus.latencyLabel(server, spanish()) : status)
+                        + (minecraft.options.hideServerAddress ? "" : " · " + server.ip);
+            SiegePaper.sheet(g, layout.x(), layout.bottom() + 7, layout.width(), 19, server == null ? 0xFF865055 : color);
+            g.drawString(font, SiegeTextFit.records(summary, layout.width() - 16), layout.x() + 8, footerY,
+                    server == null ? SiegePaper.muted() : SiegePaper.tint(color), false);
             if (mouseX >= layout.x() && mouseX < layout.x() + layout.width()
                     && mouseY >= footerY && mouseY < footerY + 12
                     && font.width(summary) > layout.width() - 16)
@@ -396,76 +431,90 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         int x = layout.detailX();
         int y = layout.top();
         int w = layout.detailWidth();
-        panel(g, x, y, w, layout.bottom() - y);
-        g.drawString(font, label("CONTROL DE DESPLIEGUE", "DEPLOYMENT CONTROL"), x + 10, y + 10, 0xFFAAAEB3, false);
-        g.fill(x + 10, y + 24, x + w - 10, y + 25, 0xFF5C363B);
+        int accent = server == null ? 0xFF865055 : color;
+        SiegePaper.sheet(g, x, y - 3, w - 2, layout.bottom() - y + 6, accent);
+        color = SiegePaper.tint(color);
+        g.drawString(font, label("FICHA DE DESTINO", "DESTINATION RECORD"), x + 13, y + 10, SiegePaper.muted(), false);
+        g.fill(x + 13, y + 24, x + w - 10, y + 25, SiegePaper.rule());
         if (server == null) {
-            g.drawString(font, fit(label("Seleccionar un destino muestra su estado operativo.",
-                    "Select a destination to view its operational state."), w - 20),
-                    x + 10, y + 36, 0xFFADB1B5, false);
-            g.drawString(font, fit(label("La conexión, ping y lista siguen siendo gestionados por Minecraft.",
-                    "Connection, ping and server list remain managed by Minecraft."), w - 20),
-                    x + 10, y + 52, 0xFF777F85, false);
+            int noteY = drawWrapped(g, label("Sin destino elegido. La ficha se completa al señalar uno de la lista.",
+                    "No destination chosen. This record fills in when one is picked from the list."),
+                    x + 13, y + 36, w - 27, layout.bottom() - 8, SiegePaper.ink());
+            drawWrapped(g, label("El estado se consulta al abrir esta hoja y otra vez con ACTUALIZAR.",
+                    "The status is queried when this sheet opens and again with REFRESH."),
+                    x + 13, noteY + 6, w - 27, layout.bottom() - 8, SiegePaper.muted());
             return;
         }
 
-        int next = drawWrapped(g, server.name, x + 10, y + 36, w - 20, y + 66, 0xFFF0EDEA);
+        int next = drawWrapped(g, SiegeDeploymentStatus.plain(server.name), x + 13, y + 36, w - 27, y + 66, SiegePaper.ink());
         boolean official = sameAddress(server.ip, OFFICIAL_ADDRESS);
         if (official) {
-            SiegeTheme.icon(g, x + 10, next + 3, "pin", SiegeTheme.GOLD);
+            SiegeTheme.icon(g, x + 13, next + 3, "pin", SiegePaper.tint(SiegeTheme.GOLD));
             g.drawString(font, label("DESTINO OFICIAL FIJADO", "PINNED OFFICIAL DESTINATION"),
-                    x + 24, next + 3, SiegeTheme.GOLD, false);
+                    x + 26, next + 3, SiegePaper.tint(SiegeTheme.GOLD), false);
             next += 15;
         }
 
         String deployment = SiegeDeploymentStatus.deploymentLabel(server, spanish());
-        g.drawString(font, fit(deployment, w - 20), x + 10, next + 4, color, false);
+        g.drawString(font, fit(deployment, w - 27), x + 13, next + 4, color, false);
         next += 14;
-        g.drawString(font, fit(status, w - 20), x + 10, next + 2, color, false);
+        // En linea ya lo dice el renglon anterior: aqui interesa cuanta gente hay.
+        String players = SiegeDeploymentStatus.plain(server.status);
+        String second = switch (SiegeDeploymentStatus.state(server)) {
+            case ONLINE -> players.isEmpty() ? status : players + label(" jugadores", " players");
+            case QUERYING -> minecraft.options.hideServerAddress ? "" : server.ip;
+            default -> status;
+        };
+        g.drawString(font, fit(second, w - 27), x + 13, next + 2, color, false);
         next += 16;
 
-        int meterW = Math.max(1, w - 20);
-        g.fill(x + 10, next, x + 10 + meterW, next + 3, 0xFF292D31);
+        int meterW = Math.max(1, w - 27);
+        g.fill(x + 13, next, x + 13 + meterW, next + 3, SiegePaper.rule());
         int fill = SiegeDeploymentStatus.latencyFill(server, meterW);
-        if (fill > 0) g.fill(x + 10, next, x + 10 + fill, next + 3, color);
+        if (fill > 0) g.fill(x + 13, next, x + 13 + fill, next + 3, color);
         next += 7;
-        g.drawString(font, fit(SiegeDeploymentStatus.latencyLabel(server, spanish()), w - 20),
-                x + 10, next, 0xFF92979C, false);
+        g.drawString(font, fit(SiegeDeploymentStatus.latencyLabel(server, spanish()), w - 27),
+                x + 13, next, SiegePaper.muted(), false);
         next += 15;
 
         if (official) {
-            g.drawString(font, fit(OFFICIAL_ADDRESS, w - 20), x + 10, next, 0xFF92979C, false);
-            if (mouseX >= x + 10 && mouseX < x + w - 10 && mouseY >= next && mouseY < next + font.lineHeight)
+            g.drawString(font, fit(OFFICIAL_ADDRESS, w - 27), x + 13, next, SiegePaper.muted(), false);
+            if (mouseX >= x + 13 && mouseX < x + w - 10 && mouseY >= next && mouseY < next + font.lineHeight)
                 entryTooltip = List.of(Component.literal(OFFICIAL_ADDRESS));
             next += 16;
         }
 
+        String mods = SiegeDeploymentStatus.modsNotice(server, spanish());
+        if (!mods.isEmpty()) next = drawWrapped(g, mods, x + 13, next, w - 27, layout.bottom() - 48, SiegePaper.tint(SiegeTheme.ORANGE)) + 4;
+
         if (server.pinged && server.ping >= 0 && !SiegeDeploymentStatus.offlineMarker(server)
                 && server.protocol != SharedConstants.getCurrentVersion().getProtocolVersion()) {
-            String version = server.version.getString().trim();
+            String version = SiegeDeploymentStatus.plain(server.version);
             if (!version.isEmpty()) {
-                g.drawString(font, fit(label("SERVIDOR: ", "SERVER: ") + version, w - 20),
-                        x + 10, next, 0xFFFFA0A5, false);
+                g.drawString(font, fit(label("SERVIDOR: ", "SERVER: ") + version, w - 27),
+                        x + 13, next, SiegePaper.tint(RED), false);
                 next += 15;
             }
             String client = label("CLIENTE: ", "CLIENT: ") + SharedConstants.getCurrentVersion().getName();
-            g.drawString(font, fit(client, w - 20), x + 10, next, 0xFFFFA0A5, false);
+            g.drawString(font, fit(client, w - 27), x + 13, next, SiegePaper.tint(RED), false);
             next += 16;
         }
 
         int routeY = Math.max(next + 3, layout.bottom() - 42);
         if (routeY + 24 < layout.bottom()) {
-            g.fill(x + 10, routeY, x + w - 10, routeY + 1, 0xFF353A3E);
-            String route = label("DESTINO → ESTADO → CONECTAR", "DESTINATION → STATUS → CONNECT");
-            g.drawString(font, fit(route, w - 20), x + 10, routeY + 6, color, false);
-            String source = label("Red y conexión: Minecraft / Forge", "Network and connection: Minecraft / Forge");
-            g.drawString(font, fit(source, w - 20), x + 10, routeY + 18, 0xFF777F85, false);
+            g.fill(x + 13, routeY, x + w - 10, routeY + 1, SiegePaper.rule());
+            String route = label("Doble clic o CONECTAR para entrar.", "Double-click or CONNECT to join.");
+            g.drawString(font, fit(route, w - 27), x + 13, routeY + 6, color, false);
+            String source = label("ACTUALIZAR repite la consulta.", "REFRESH repeats the query.");
+            g.drawString(font, fit(source, w - 27), x + 13, routeY + 18, SiegePaper.muted(), false);
         }
 
-        String motd = server.motd.getString().trim();
+        // Sin consultar todavia, el juego deja este dato en null.
+        String motd = SiegeDeploymentStatus.plain(server.motd);
         int motdBottom = Math.min(layout.bottom() - 48, routeY - 4);
-        if (SiegeDeploymentStatus.usefulMotd(server, motd) && next + font.lineHeight < motdBottom)
-            drawWrapped(g, motd, x + 10, next, w - 20, motdBottom, 0xFFC4C6C9);
+        if (SiegeDeploymentStatus.state(server) != SiegeDeploymentStatus.State.QUERYING
+                && SiegeDeploymentStatus.usefulMotd(server, motd) && next + font.lineHeight < motdBottom)
+            drawWrapped(g, motd, x + 13, next, w - 27, motdBottom, SiegePaper.ink());
     }
 
     private void renderLockedActionTooltip(int mouseX, int mouseY) {
@@ -485,14 +534,12 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         }
     }
 
-    private String shortState(ServerData server) {
-        return switch (SiegeDeploymentStatus.state(server)) {
-            case ONLINE -> label("LISTO", "READY");
-            case QUERYING -> label("PING", "PING");
-            case OFFLINE -> label("OFF", "OFF");
-            case NO_RESPONSE -> label("SIN RED", "NO NET");
-            case INCOMPATIBLE -> label("VERSIÓN", "VERSION");
-        };
+    private void centered(GuiGraphics g, String text, int center, int y, int color) {
+        g.drawString(font, text, center - font.width(text) / 2, y, color, false);
+    }
+
+    private void centered(GuiGraphics g, net.minecraft.util.FormattedCharSequence text, int center, int y, int color) {
+        g.drawString(font, text, center - font.width(text) / 2, y, color, false);
     }
 
     private int drawWrapped(GuiGraphics g, String value, int x, int y, int w, int bottom, int color) {
@@ -505,10 +552,6 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
     }
 
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
-
-    private void panel(GuiGraphics g, int x, int y, int w, int h) {
-        SiegeTheme.panel(g, x, y, w, h, 0xFF865055);
-    }
 
     private record Control(int slot, Button original, SiegeButton view) {}
 

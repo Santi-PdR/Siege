@@ -28,9 +28,9 @@ public final class SettingsLayoutTest {
                         "tabs overlap the introduction");
 
                 var narrow = SiegeSettingsLayout.intro(320, 190);
-                check(narrow.centerProfile() && narrow.profileY() >= 20,
+                check(narrow.centerProfile() && narrow.profileY() >= 11,
                         "narrow profile should use a separate row");
-                check(narrow.profileY() + 9 < 34,
+                check(narrow.profileY() + 9 < 26,
                         "narrow profile overlaps the first control row");
 
                 var wide = SiegeSettingsLayout.intro(560, 240);

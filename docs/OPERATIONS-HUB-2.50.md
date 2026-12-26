@@ -5,7 +5,7 @@ El Centro de Operaciones no crea un nuevo depósito de datos. Funciona como capa
 ## Dominios
 - **Intel:** dossiers de unidades, categorías, amenaza, HP, armamento y UNKNOWN.
 - **Archivo:** qué es SIEGE/Eternal Craft, 2044, facciones, El Núcleo, Gates/Rifts, dificultad, crónicas e inspiraciones.
-- **Arsenal:** objetos, equipamiento y evidencia multimedia; Third Justice permanece aquí.
+- **Arsenal:** objetos y equipamiento; Third Justice se conserva como referencia de dos fotografías.
 - **Manual de Campo:** estados de muerte/heridas, trauma, misiones y protocolos.
 - **Despliegue:** servidor oficial, estado, compatibilidad, latencia y conexión.
 - **Centro de Comando:** perfil y estado general del cliente.

@@ -1,0 +1,232 @@
+{
+ "retirados": [
+  "SiegeOperationsHubScreen",
+  "SiegeClientProfile",
+  "SiegeProfileSpec",
+  "SiegeCommandPalette",
+  "SiegeCommandPaletteScreen",
+  "SiegePaletteLayout",
+  "SiegeKeyHints",
+  "SiegeClientWiring"
+ ],
+ "superadas": [
+  {
+   "motivo": "Datos de publicaciones cerradas: version, recuento y pasos de workflow de entregas anteriores a 5.77.0.",
+   "claves": [
+    "014:79",
+    "014:83",
+    "014:214",
+    "040:122",
+    "050:161",
+    "050:162",
+    "050:163",
+    "564:143",
+    "564:145",
+    "566:162",
+    "567:115",
+    "567:714"
+   ]
+  },
+  {
+   "motivo": "Centro de Operaciones retirado: la portada, el indice y el Manual llevan directamente a cada seccion.",
+   "claves": [
+    "014:110[1]",
+    "014:113",
+    "014:115",
+    "014:116",
+    "014:189",
+    "014:190",
+    "040:102",
+    "040:107",
+    "567:470[2]"
+   ]
+  },
+  {
+   "motivo": "Perfiles operativos retirados por decision del proyecto; Estado del puesto es un acta sin nada que elegir ni recorrer con flechas.",
+   "claves": [
+    "567:393",
+    "567:394",
+    "567:395",
+    "567:396",
+    "567:430",
+    "567:627",
+    "567:630",
+    "567:632",
+    "567:633"
+   ]
+  },
+  {
+   "motivo": "Paleta de comandos y Ctrl+K retirados por decision del proyecto.",
+   "claves": [
+    "567:542",
+    "567:543"
+   ]
+  },
+  {
+   "motivo": "Ayuda F1 retirada; las teclas se indican en el control que las usa.",
+   "claves": [
+    "570:73",
+    "570:74",
+    "570:75",
+    "570:76",
+    "570:93[0]",
+    "570:93[1]",
+    "570:93[2]",
+    "570:93[3]",
+    "570:93[4]",
+    "570:93[5]",
+    "570:93[6]",
+    "570:93[9]",
+    "570:93[10]",
+    "570:93[11]",
+    "570:93[12]",
+    "570:93[13]",
+    "570:93[14]",
+    "570:93[15]",
+    "570:93[16]",
+    "570:93[17]",
+    "570:93[18]",
+    "570:93[19]",
+    "570:93[20]",
+    "570:93[21]",
+    "570:93[22]"
+   ]
+  },
+  {
+   "motivo": "El porcentaje de preparacion se retiro de la interfaz; el estado se nombra con palabras.",
+   "claves": [
+    "014:129",
+    "014:130",
+    "570:136",
+    "570:137"
+   ]
+  },
+  {
+   "motivo": "La tira inferior dejo de dibujarse en toda pantalla (SiegeCommandStrip.render vacio), y con ella los tramos que resumia; el Parte de revision muestra los puntos completos.",
+   "claves": [
+    "566:125",
+    "567:559",
+    "570:139",
+    "570:141[0]"
+   ]
+  },
+  {
+   "motivo": "La Enciclopedia separa ahora Progresion y Objetos; el indice toma las fichas de SiegeKnowledgeRegistry, que ya une los suplementos.",
+   "claves": [
+    "014:157",
+    "014:158",
+    "014:159",
+    "014:177",
+    "014:178"
+   ]
+  },
+  {
+   "motivo": "La tecla de Mis textos es una KeyMapping de Minecraft y se cambia desde Controles o desde Atajos; el disparador propio de AltGr ya no existe. El cambio lo vigila test_release_564.py antes de su salida.",
+   "claves": [
+    "564:62",
+    "564:64",
+    "564:86",
+    "564:88",
+    "564:97",
+    "564:98",
+    "564:100",
+    "564:101",
+    "564:108",
+    "564:135[7]",
+    "564:138",
+    "564:139"
+   ]
+  },
+  {
+   "motivo": "Misma conducta con otra firma: la sincronizacion vive en SiegeCopyPaste, que es quien carga y guarda la biblioteca.",
+   "claves": [
+    "564:66"
+   ]
+  },
+  {
+   "motivo": "Tecla global de silencio: figuraba en la prueba, pero nunca llego a main ni a la rama recuperada. SiegeMenuAudio.toggleSilence existe, pero hoy ningun control lo llama.",
+   "claves": [
+    "566:108",
+    "566:114",
+    "566:115",
+    "566:117",
+    "566:118[0]",
+    "566:118[1]",
+    "566:118[2]",
+    "566:118[3]",
+    "566:118[4]",
+    "566:118[5]",
+    "566:118[6]",
+    "566:118[7]",
+    "566:118[8]",
+    "566:118[9]",
+    "566:118[10]",
+    "566:118[11]",
+    "566:118[12]",
+    "566:118[13]",
+    "566:137[1]"
+   ]
+  },
+  {
+   "motivo": "Misma conducta con otra redaccion: la cola compara por identidad del enlace, la escucha se identifica por clave de pista y la conversion pendiente la reparte SiegePersonalMusic.",
+   "claves": [
+    "566:72",
+    "566:78",
+    "566:102",
+    "566:148",
+    "566:149",
+    "566:150"
+   ]
+  },
+  {
+   "motivo": "Misma conducta con otra redaccion: al pasar de pagina la escena elegida acompana (tambien en favoritas) y la biblioteca usa SiegeListKeys con SiegeSettingsScroll, exigido por test_visual_interaction_577.py.",
+   "claves": [
+    "567:407",
+    "567:676",
+    "567:677"
+   ]
+  },
+  {
+   "motivo": "Rotulos reescritos en la renovacion documental; el dato sigue en pantalla.",
+   "claves": [
+    "014:108",
+    "050:75",
+    "567:208[2]",
+    "567:339",
+    "567:340",
+    "567:406"
+   ]
+  },
+  {
+   "motivo": "Geometria sustituida por la hoja de papel; los limites actuales los fijan test_ui_simplification.py y test_visual_interaction_577.py.",
+   "claves": [
+    "567:377",
+    "567:480"
+   ]
+  },
+  {
+   "motivo": "Prohibido hoy por test_ui_simplification.py: Configuracion nombra el enlace OPCIONES DE MINECRAFT.",
+   "claves": [
+    "567:435"
+   ]
+  },
+  {
+   "motivo": "Contraste y destellos se ajustan en Lectura, no en Visuales; el acta enlaza a esa seccion.",
+   "claves": [
+    "567:649"
+   ]
+  },
+  {
+   "motivo": "El numero de fila lo entrega SiegeMainMenu.shortcutFor, que tambien cubre la fila doble.",
+   "claves": [
+    "570:110"
+   ]
+  },
+  {
+   "motivo": "Escribir para buscar quedo siempre activo; no hay interruptor que consultar.",
+   "claves": [
+    "570:119"
+   ]
+  }
+ ]
+}

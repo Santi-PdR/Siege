@@ -23,7 +23,7 @@ public record SiegeGuideLayout(int width, int height, int columns, int tabWidth,
         int tabCount = Math.max(1, sections);
         // Seven families keep one row on normal menu widths. Narrow logical
         // viewports use more rows instead of shrinking labels into unreadable tabs.
-        int wideColumns = width >= 1100 ? tabCount : width >= 700 ? 4 : 3;
+        int wideColumns = width >= 1100 ? tabCount : width >= 560 ? 4 : 3;
         int columns = Math.min(wideColumns, tabCount);
         int tabs = Math.max(1, (width - 16 - (columns - 1) * 4) / columns);
         int rows = (tabCount + columns - 1) / columns;

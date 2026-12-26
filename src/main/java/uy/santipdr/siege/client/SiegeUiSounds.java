@@ -73,8 +73,12 @@ public final class SiegeUiSounds {
 
     public static String silenceHint(boolean spanish) {
         if (!SiegeConfig.uiSounds) {
-            return spanish ? "Efectos de SIEGE apagados en Ajustes"
+            return spanish ? "Efectos de SIEGE apagados en Configuración"
                     : "SIEGE effects are off in Settings";
+        }
+        if (SiegeConfig.uiVolume <= 0) {
+            return spanish ? "El volumen de los efectos de SIEGE está en 0%"
+                    : "SIEGE interface volume is 0%";
         }
         if (masterMuted()) {
             return spanish ? "El volumen general del juego esta en 0%: no se oye nada"

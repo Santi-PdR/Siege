@@ -7,11 +7,10 @@ import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** SIEGE 1.25 Command Center: priorities first, metrics second. */
+/** Acta de estado del puesto: lo pendiente primero, despues los datos y los puntos en orden. */
 public final class SiegeSystemScreen extends Screen {
     private final Screen parent;
     private int panelX, panelY, panelW, panelBottom, contentX, contentW;
-    private int statusTop;
     private boolean compact;
     private SiegeButton diagnosticsButton, visualLink;
 
@@ -51,25 +50,21 @@ public final class SiegeSystemScreen extends Screen {
         int margin = SiegeUiLayout.safeMargin(width, height);
         panelW = Math.max(270, Math.min(920, width - margin * 2));
         panelX = (width - panelW) / 2;
-        panelY = compact ? 33 : 42;
-        panelBottom = height - (compact ? 8 : 16);
-        contentX = panelX + 11;
-        contentW = panelW - 22;
+        panelY = 34;
+        panelBottom = height - (compact ? 7 : 14);
+        contentX = panelX;
+        contentW = panelW;
 
         SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, Math.min(88, Math.max(60, width / 7)), 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
         back.setTooltip(Tooltip.create(Component.literal(label(
-                "Vuelve a Ajustes sin cambiar las opciones que ves aquí.",
-                "Return to Settings without changing the options shown here."))));
+                "Regresa a la pantalla anterior; el acta no modifica nada.",
+                "Return to the previous screen; the record changes nothing."))));
 
-        statusTop = panelY + 64;
-        int priorityH = compact ? 27 : 32;
-        int priorityRows = compact ? 2 : 1;
-
-        int controlH = compact ? 18 : 21;
-        int bottomRows = compact ? 3 : 2;
-        int controlsTop = panelBottom - bottomRows * controlH - (bottomRows - 1) * 5 - 9;
+        int controlH = compact ? 18 : 20;
+        int bottomRows = contentW >= 600 ? 2 : 3;
+        int controlsTop = panelBottom - bottomRows * controlH - (bottomRows - 1) * 5;
         initActions(controlsTop, controlH);
         refreshButtons();
     }
@@ -77,46 +72,51 @@ public final class SiegeSystemScreen extends Screen {
     private void initActions(int top, int h) {
         int gap = 5;
         int half = (contentW - gap) / 2;
-        // Contraste y destellos viven en Ajustes > Visuales. Aqui solo quedan
+        // Contraste y destellos se ajustan en Ajustes > Lectura. Aqui solo quedan
         // como enlace: dos interruptores para el mismo valor se desincronizan
         // en cuanto una de las dos pantallas se queda atras.
         visualLink = addRenderableWidget(new SiegeButton(contentX, top, contentW, h,
                 Component.literal(label("CONTRASTE Y DESTELLOS", "CONTRAST AND FLASHES")), b -> {
-                    SiegeUiSounds.click(); minecraft.setScreen(SiegeSettingsScreen.at(this, SiegeSettingsScreen.Section.VISUALS));
+                    SiegeUiSounds.click(); minecraft.setScreen(SiegeSettingsScreen.at(this, SiegeSettingsScreen.Section.READING));
                 }, SiegeTheme.CYAN).withIcon("eye"));
         visualLink.setTooltip(Tooltip.create(Component.literal(label(
-                "Abre Apariencia, que es donde se ajustan. Aquí sólo se resume su estado.",
-                "Opens Appearance, where they are adjusted. Here only their state is summarised."))));
-        visualLink.withBadge(label(
-                (SiegeConfig.autoContrast ? "CONTRASTE SÍ" : "CONTRASTE NO") + " · "
-                        + (SiegeConfig.reduceFlashes ? "DESTELLOS SÍ" : "DESTELLOS NO"),
-                (SiegeConfig.autoContrast ? "CONTRAST ON" : "CONTRAST OFF") + " · "
-                        + (SiegeConfig.reduceFlashes ? "FLASHES ON" : "FLASHES OFF")));
+                "Abre Lectura, donde se ajustan. Aquí solo consta su estado.",
+                "Opens Reading, where they are adjusted. Only their state is recorded here."))));
+        // En ventana estrecha solo cabe el dato que cambia, no la frase entera.
+        if (contentW < 420) visualLink.withBadge(SiegeConfig.reduceFlashes
+                ? label("REDUCIDOS", "REDUCED") : label("NORMALES", "NORMAL"));
+        else visualLink.withBadge(label(
+                (SiegeConfig.autoContrast ? "CONTRASTE AUTOMÁTICO" : "CONTRASTE FIJO") + " · "
+                        + (SiegeConfig.reduceFlashes ? "DESTELLOS REDUCIDOS" : "DESTELLOS NORMALES"),
+                (SiegeConfig.autoContrast ? "AUTOMATIC CONTRAST" : "FIXED CONTRAST") + " · "
+                        + (SiegeConfig.reduceFlashes ? "FLASHES REDUCED" : "FLASHES NORMAL")));
 
         int row2 = top + h + gap;
+        boolean oneRow = contentW >= 600;
+        if (oneRow) half = (contentW - gap * 2) / 3;
         diagnosticsButton = addRenderableWidget(new SiegeButton(contentX, row2, half, h,
-                Component.literal(label("DIAGNÓSTICO Y RECUPERACIÓN", "DIAGNOSTICS & RECOVERY")), b -> {
+                Component.literal(half < 190 ? label("DIAGNÓSTICO", "DIAGNOSTICS")
+                        : label("DIAGNÓSTICO Y RECUPERACIÓN", "DIAGNOSTICS & RECOVERY")), b -> {
                     SiegeUiSounds.click(); minecraft.setScreen(new SiegeDiagnosticsScreen(this));
                 }, SiegeRuntimeStatus.healthAccent()).withIcon("overview").setCompactCenter(true));
         diagnosticsButton.setTooltip(Tooltip.create(Component.literal(label(
                 "Consulta hallazgos y recuperaciones; nada se aplica hasta confirmarlo.",
-                "Review findings and recoveries; nothing is applied until you confirm."))));
-        SiegeButton settings = addRenderableWidget(new SiegeButton(contentX + half + gap, row2, contentW - half - gap, h,
+                "Review findings and recoveries; nothing is applied without confirmation."))));
+        SiegeButton settings = addRenderableWidget(new SiegeButton(contentX + half + gap, row2, oneRow ? half : contentW - half - gap, h,
                 Component.literal(label("CONFIGURACIÓN SIEGE", "SIEGE SETTINGS")), b -> {
                     SiegeUiSounds.click(); minecraft.setScreen(new SiegeSettingsScreen(this));
                 }, SiegeTheme.RED).withIcon("settings").setCompactCenter(true));
         settings.setTooltip(Tooltip.create(Component.literal(label(
                 "Abre los ajustes propios de SIEGE.", "Open SIEGE's own settings."))));
 
-        if (compact) {
-            int row3 = row2 + h + gap;
-            SiegeButton minecraftOptions = addRenderableWidget(new SiegeButton(contentX, row3, contentW, h,
-                    Component.literal(label("AJUSTES NATIVOS DE MINECRAFT", "MINECRAFT OPTIONS")), b -> {
-                        SiegeUiSounds.click(); minecraft.setScreen(new OptionsScreen(this, minecraft.options));
-                    }, SiegeTheme.ORANGE).withIcon("settings").setCompactCenter(true));
-            minecraftOptions.setTooltip(Tooltip.create(Component.literal(label(
-                    "Abre las opciones generales de Minecraft.", "Open Minecraft's general options."))));
-        }
+        int lastX = oneRow ? contentX + (half + gap) * 2 : contentX;
+        SiegeButton minecraftOptions = addRenderableWidget(new SiegeButton(lastX, oneRow ? row2 : row2 + h + gap,
+                contentX + contentW - lastX, h,
+                Component.literal(label("OPCIONES DE MINECRAFT", "MINECRAFT OPTIONS")), b -> {
+                    SiegeUiSounds.click(); minecraft.setScreen(new OptionsScreen(this, minecraft.options));
+                }, SiegeTheme.ORANGE).withIcon("settings").setCompactCenter(true));
+        minecraftOptions.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre las opciones generales de Minecraft.", "Open Minecraft's general options."))));
     }
 
     private void refreshButtons() {
@@ -125,12 +125,9 @@ public final class SiegeSystemScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
-        g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xD208090B : 0xB208090B);
-        SiegeTheme.panel(g, panelX, panelY, panelW, Math.max(6, panelBottom - panelY), SiegeRuntimeStatus.healthAccent());
+        SiegeScreenChrome.renderDesk(g, width, height);
         renderHeader(g);
-        renderPriorityCards(g);
-        renderOperationalSummary(g);
+        renderRecord(g);
         super.render(g, mouseX, mouseY, partialTick);
 
         SiegeUiSounds.updateHover(children());
@@ -138,65 +135,87 @@ public final class SiegeSystemScreen extends Screen {
     }
 
     private void renderHeader(GuiGraphics g) {
-        SiegeScreenChrome.renderHeader(g, this, contentX, panelY + 7, contentW,
-                SiegeRuntimeStatus.healthLabel(spanish()));
+        SiegeScreenChrome.renderLetterhead(g, this, width, Math.min(88, Math.max(60, width / 7)) + 18, width - 10,
+                label("ESTADO DEL PUESTO", "POST STATUS"), SiegeRuntimeStatus.healthLabel(spanish()),
+                SiegeRuntimeStatus.healthAccent());
     }
 
-    private void renderPriorityCards(GuiGraphics g) {
-        int gap = 5;
-        int critical = SiegeDiagnosticReport.errors(spanish());
-        int attention = SiegeDiagnosticReport.warnings(spanish()) + SiegeDiagnosticReport.notices(spanish());
-        int operational = SiegeDiagnosticReport.operational(spanish());
-        if (!compact) {
-            int w = (contentW - gap * 3) / 4;
-            priorityCard(g, contentX, statusTop, w, 32, label("CRÍTICO", "CRITICAL"), Integer.toString(critical), SiegeTheme.RED);
-            priorityCard(g, contentX + w + gap, statusTop, w, 32, label("ATENCIÓN", "ATTENTION"), Integer.toString(attention), SiegeTheme.GOLD);
-            priorityCard(g, contentX + (w + gap) * 2, statusTop, w, 32, label("OPERATIVO", "OPERATIONAL"), Integer.toString(operational), SiegeTheme.GREEN);
-            priorityCard(g, contentX + (w + gap) * 3, statusTop, contentX + contentW - (contentX + (w + gap) * 3), 32,
-                    label("MÚSICA", "MUSIC"), SiegeMusic.isActuallyPlaying() ? label("ACTIVA", "PLAYING") : label("EN ESPERA", "IDLE"), SiegeTheme.CYAN);
-        } else {
-            int w = (contentW - gap) / 2;
-            priorityCard(g, contentX, statusTop, w, 27, label("CRÍTICO", "CRITICAL"), Integer.toString(critical), SiegeTheme.RED);
-            priorityCard(g, contentX + w + gap, statusTop, contentW - w - gap, 27, label("ATENCIÓN", "ATTENTION"), Integer.toString(attention), SiegeTheme.GOLD);
-            int row2 = statusTop + 32;
-            priorityCard(g, contentX, row2, w, 27, label("OPERATIVO", "OPERATIONAL"), Integer.toString(operational), SiegeTheme.GREEN);
-            priorityCard(g, contentX + w + gap, row2, contentW - w - gap, 27,
-                    label("MÚSICA", "MUSIC"), SiegeMusic.isActuallyPlaying() ? label("ACTIVA", "PLAYING") : label("EN ESPERA", "IDLE"), SiegeTheme.CYAN);
-        }
-    }
+    /**
+     * El acta: recuento, datos del puesto, lo que reclama atencion y, con sitio de
+     * sobra, los puntos que estan en orden. Lo que no entra se cuenta al pie.
+     */
+    private void renderRecord(GuiGraphics g) {
+        int bottom = (visualLink == null ? panelBottom - 78 : visualLink.getY()) - 7;
+        int accent = SiegeRuntimeStatus.healthAccent();
+        SiegePaper.sheet(g, contentX, panelY, contentW, bottom - panelY, accent);
+        int left = contentX + 13, inner = contentW - 26;
+        bottom -= 5;
 
-    private void priorityCard(GuiGraphics g, int x, int y, int w, int h, String label, String value, int accent) {
-        SiegeTheme.panel(g, x, y, w, h, accent);
-        g.fill(x, y, x + 3, y + h, accent);
-        g.drawString(font, fit(label, Math.max(16, w - 34)), x + 8, y + 5, SiegeTheme.MUTED, false);
-        g.drawString(font, value, x + w - 7 - font.width(value), y + 5, accent, false);
-    }
+        List<SiegeDiagnosticReport.Entry> entries = SiegeDiagnosticReport.entries(spanish()).stream()
+                .sorted(java.util.Comparator.comparingInt(entry -> switch (entry.severity()) {
+                    case ERROR -> 0; case WARNING -> 1; case NOTICE -> 2; default -> 3;
+                })).toList();
+        int pending = (int)entries.stream().filter(entry -> entry.severity() != SiegeDiagnosticReport.Severity.OK).count();
+        int fine = entries.size() - pending;
+        int y = panelY + 9;
+        String count = pending == 0 ? label("Sin novedades", "Nothing to report")
+                : pending + label(" por atender", pending == 1 ? " needs attention" : " need attention");
+        g.drawString(font, count, left + inner - font.width(count), y, SiegePaper.tint(accent), false);
+        g.drawString(font, fit(label("PUNTOS EN ORDEN: ", "POINTS IN ORDER: ") + fine + label(" DE ", " OF ") + entries.size(),
+                inner - font.width(count) - 8), left, y, SiegePaper.muted(), false);
+        g.fill(left, y + 11, left + inner, y + 12, SiegePaper.rule());
+        y += 17;
 
-    private void renderOperationalSummary(GuiGraphics g) {
-        int bottomReserve = compact ? 70 : 55;
-        int y = statusTop + (compact ? 66 : 38);
-        int bottom = panelBottom - bottomReserve;
-        if (bottom - y < 18) return;
-        g.fill(contentX, y, contentX + contentW, y + 1, 0xFF31373C);
-        y += 6;
-        String[] lines = {
-                label("RENDER: ", "RENDER: ") + SiegeRuntimeStatus.renderBackend(),
-                "INTEL: " + IntelCatalog.total() + " · " + SiegeRuntimeStatus.backgroundLabel(spanish()),
-                SiegeRuntimeStatus.audioLabel(spanish()) + " · " + SiegeRuntimeStatus.accessibilityLabel(spanish())
+        String[][] records = {
+                {label("ESCENA", "SCENE"), SiegeRuntimeStatus.sceneLabel(spanish())},
+                {label("MÚSICA", "MUSIC"), SiegeRuntimeStatus.audioLabel(spanish())},
+                {label("EXPEDIENTES", "DOSSIERS"), IntelCatalog.total() + " " + label("en archivo", "on file")},
+                {label("LECTURA", "READING"), SiegeRuntimeStatus.accessibilityLabel(spanish())},
+                {label("IMAGEN", "IMAGE"), SiegeRuntimeStatus.renderBackend()}
         };
-        for (String line : lines) {
-            if (y + font.lineHeight > bottom) break;
-            g.drawString(font, fit(line, contentW), contentX, y, SiegeTheme.MUTED, false);
-            y += 11;
+        // Una observacion pendiente no se pierde por falta de alto: tiene su renglon reservado.
+        int reserved = pending == 0 ? 0 : font.lineHeight + 18;
+        int step = font.lineHeight + 4;
+        for (int i = 0; i < records.length; i++) {
+            if (y + font.lineHeight + reserved > bottom) break;
+            boolean wrap = bottom - y >= (records.length - i) * step + 10 + reserved;
+            y += SiegeScreenChrome.renderLedger(g, left, y, inner, records[i][0], records[i][1], SiegeTheme.MUTED, wrap);
         }
-        List<SiegeDiagnosticReport.Entry> entries = SiegeDiagnosticReport.entries(spanish());
-        SiegeDiagnosticReport.Entry issue = entries.stream().filter(e -> e.severity() == SiegeDiagnosticReport.Severity.ERROR).findFirst()
-                .orElse(entries.stream().filter(e -> e.severity() == SiegeDiagnosticReport.Severity.WARNING).findFirst()
-                        .orElse(entries.stream().filter(e -> e.severity() == SiegeDiagnosticReport.Severity.NOTICE).findFirst().orElse(null)));
-        if (issue != null && y + font.lineHeight <= bottom) {
-            g.drawString(font, fit("! " + issue.code() + " · " + issue.detail(), contentW), contentX, y,
-                    SiegeDiagnosticReport.accent(issue.severity()), false);
+        if (bottom - y >= 58) {
+            y += 6;
+            g.drawString(font, pending > 0 ? label("OBSERVACIONES", "OBSERVATIONS") : label("PUNTOS EN ORDEN", "POINTS IN ORDER"),
+                    left, y, SiegePaper.tint(accent), false);
+            g.fill(left, y + 11, left + inner, y + 12, SiegePaper.rule());
+            y += 17;
+        } else if (pending == 0) return;
+        else {
+            g.fill(left, y, left + inner, y + 1, SiegePaper.rule());
+            y += 4;
         }
+        int room = Math.max(1, (bottom - y + 4) / step);
+        int shown = entries.size() <= room ? entries.size() : Math.max(1, room - 1);
+        if (bottom - y < step * 2 + 6) shown = 1;
+        for (int i = 0; i < shown; i++) {
+            SiegeDiagnosticReport.Entry entry = entries.get(i);
+            boolean wrap = shown == 1 || bottom - y >= (shown - i + (shown < entries.size() ? 1 : 0)) * step + 14;
+            // Lo pendiente y lo que esta en orden no se leen como una sola lista.
+            if (i == pending && i > 0 && wrap) {
+                g.fill(left, y, left + inner, y + 1, SiegePaper.rule());
+                y += 5;
+            }
+            y += SiegeScreenChrome.renderLedger(g, left, y, inner, entry.title(), entry.detail(),
+                    SiegeDiagnosticReport.accent(entry.severity()), wrap);
+        }
+        int rest = entries.size() - shown;
+        if (rest > 0 && shown < pending && y + font.lineHeight <= bottom + 1)
+            g.drawString(font, fit(label("Por atender en el parte de revisión: " + (pending - shown) + " más.",
+                    "Pending in the inspection report: " + (pending - shown) + " more."), inner),
+                    left, y, SiegePaper.tint(accent), false);
+        else if (rest > 0 && y + font.lineHeight <= bottom + 1)
+            g.drawString(font, fit(label(rest == 1 ? "Un punto más en el parte de revisión." : rest + " puntos más en el parte de revisión.",
+                    rest == 1 ? "One more point in the inspection report." : rest + " more points in the inspection report."), inner),
+                    left, y, SiegePaper.muted(), false);
+        else if (rest == 0) SiegePaper.ruled(g, left, y, inner, bottom, step);
     }
 
     private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }

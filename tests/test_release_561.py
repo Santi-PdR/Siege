@@ -53,7 +53,7 @@ assert "SiegeBackgrounds.nextIndex(now)" in RUNTIME
 assert 'case VISUALS -> label("VISUALES", "VISUALS")' in MEDIA
 
 # Player-facing version labels must never freeze at an older 5.x release.
-assert '"BRIEFING // " + SiegeRuntimeStatus.version()' in BRIEFING
+assert 'label("ORDEN DE INGRESO", "ENTRY ORDERS")' in BRIEFING
 assert "BRIEFING 5.40" not in BRIEFING
 
 # The normal catalog must still keep the Tempest easter egg isolated.

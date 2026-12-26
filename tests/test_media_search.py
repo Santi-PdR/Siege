@@ -29,5 +29,9 @@ assert "int total = referenceCount();" in SOURCE
 
 # Focused text fields receive navigation keys; scrolling is limited to the results area.
 assert "referenceSearch.isFocused()" in SOURCE
-assert "mouseY < contentY + 58" in SOURCE
-print("Media Room search: per-tab filters, metadata matching, empty states and scroll bounds are covered")
+assert "mouseY < referenceListTop() || mouseY >= referenceListBottom()" in SOURCE
+assert "mouseX < contentX + 9 || mouseX >= contentX + contentW - 9" in SOURCE
+assert "private int referenceListTop()" in SOURCE and "private int referenceListBottom()" in SOURCE
+assert "case MOODS -> 63;" in SOURCE and "case DVN_AUDIO -> 61;" in SOURCE and "case VISUALS -> 64;" in SOURCE
+assert "if (maxOffset <= 0) return super.mouseScrolled(mouseX, mouseY, delta);" in SOURCE
+print("Media Room search: per-tab filters, metadata matching, empty states and exact results scroll bounds are covered")

@@ -13,8 +13,9 @@ import java.util.List;
 /**
  * CopyPasteMod — la ficha, integrada al menú de SIEGE.
  *
- * Cada renglon es un mensaje guardado con su campo de texto y, a la derecha, la
- * tecla que lo manda al chat. No hay boton de enviar: el mensaje sale con su
+ * Es una hoja mas del archivo: mismo membrete, mismo papel y las veinte ranuras
+ * numeradas en renglones. Cada renglon es un mensaje guardado y, a la derecha,
+ * la tecla que lo manda al chat. No hay boton de enviar: el mensaje sale con su
  * tecla mientras el jugador juega. Esta ficha sirve para escribir y para atar
  * teclas.
  *
@@ -26,12 +27,13 @@ import java.util.List;
  */
 public final class SiegeCopyPasteScreen extends Screen {
     private static final int PANEL_MAX_W = 720;
-    private static final int PANEL_MAX_H = 460;
     // 5.68: filas de 21 px con 7 de aire. Con 20/6 los campos se tocaban a
     // escala 2 y el texto de cada fila quedaba pegado al marco.
     private static final int ROW_H = 21;
     private static final int ROW_GAP = 7;
     private static final int ROW_STEP = ROW_H + ROW_GAP;
+    /** Con la ventana alta los renglones respiran, pero siguen siendo una lista. */
+    private static final int ROW_STEP_MAX = 36;
     private static final int GUTTER = 30;
     private static final long AUTOSAVE_MS = 600L;
     private static final long SAVE_RETRY_MS = 3_000L;
@@ -42,7 +44,7 @@ public final class SiegeCopyPasteScreen extends Screen {
     private final List<Integer> rowSlots = new ArrayList<>();
 
     private int panelX, panelY, panelW, panelH;
-    private int rowsTop, fieldX, fieldW, keyX, keyW;
+    private int rowsTop, rowStep = ROW_STEP, fieldX, fieldW, keyX, keyW;
     private int perPage = 1, page, pageCount = 1;
     private int awaitingSlot = SiegeCopyPasteLibrary.UNBOUND;
     private int hoveredRow = -1;
@@ -50,6 +52,7 @@ public final class SiegeCopyPasteScreen extends Screen {
     private long nextSaveAttemptMs;
     private String status = "";
     private boolean duplicateWarning;
+    private boolean closeAfterSaveWarning;
     private long statusUntil;
     private String[] keyLabels;
     private int[] keyBindings;
@@ -58,7 +61,7 @@ public final class SiegeCopyPasteScreen extends Screen {
     private final SiegeKeyCapture.Listener captureListener = this::captureKey;
 
     public SiegeCopyPasteScreen(Screen parent) {
-        super(Component.literal("SIEGE // COPYPASTEMOD"));
+        super(Component.literal(SiegeUiText.of("Mis textos", "My texts")));
         this.parent = parent;
     }
 
@@ -68,26 +71,28 @@ public final class SiegeCopyPasteScreen extends Screen {
     protected void init() {
         SiegeUiSounds.resetHover();
         SiegeCopyPaste.ensureLoaded();
-        boolean compact = height < 320;
-        panelW = Math.min(PANEL_MAX_W, Math.max(300, width - 24));
-        panelH = Math.min(PANEL_MAX_H, Math.max(200, height - 24));
+        panelW = Math.min(PANEL_MAX_W, Math.max(1, width - 16));
         panelX = (width - panelW) / 2;
-        panelY = (height - panelH) / 2;
+        panelY = 34;
 
-        // 4 px arriba del encabezado: ahi no hay texto y no se pisa el detalle.
-        // 12 px mas abajo que antes: ahi va la cabecera N.o / MENSAJE / TECLA.
-        rowsTop = panelY + (compact ? 50 : 56);
-        footerY = panelY + panelH - (compact ? 46 : 48);
-        int rowsBottom = footerY - 10;
+        // Los primeros 20 px de la hoja son la cabecera N.o / MENSAJE / TECLA.
+        rowsTop = panelY + 20;
+        int rowsBottom = height - 36;
         int fit = Math.max(1, (rowsBottom - rowsTop) / ROW_STEP);
-        perPage = Math.min(SiegeCopyPasteLibrary.SLOT_COUNT, Math.min(12, fit));
+        // Medias listas parejas (01-10, 11-20) mejor que una hoja de doce y otra
+        // de ocho; las veinte juntas solo si caben de verdad.
+        perPage = fit >= SiegeCopyPasteLibrary.SLOT_COUNT ? SiegeCopyPasteLibrary.SLOT_COUNT
+                : Math.min(SiegeCopyPasteLibrary.SLOT_COUNT / 2, fit);
+        rowStep = Math.max(ROW_STEP, Math.min(ROW_STEP_MAX, (rowsBottom - rowsTop) / perPage));
+        panelH = rowsTop - panelY + perPage * rowStep;
+        footerY = panelY + panelH + 7;
         pageCount = (SiegeCopyPasteLibrary.SLOT_COUNT + perPage - 1) / perPage;
-        if (page >= pageCount) page = 0;
+        page = Math.max(0, Math.min(page, pageCount - 1));
 
         keyW = Math.max(62, Math.min(96, panelW / 6));
+        keyX = panelX + panelW - 12 - keyW;
         fieldX = panelX + GUTTER + 8;
-        fieldW = Math.max(72, panelW - GUTTER - 22 - keyW - 14);
-        keyX = fieldX + fieldW + 10;
+        fieldW = Math.max(1, keyX - 10 - fieldX);
 
         fields.clear();
         rowSlots.clear();
@@ -95,9 +100,9 @@ public final class SiegeCopyPasteScreen extends Screen {
         int last = Math.min(SiegeCopyPasteLibrary.SLOT_COUNT, first + perPage);
         for (int slot = first; slot < last; slot++) {
             int row = slot - first;
-            int y = rowsTop + row * ROW_STEP;
-            EditBox field = new EditBox(font, fieldX, y, fieldW, ROW_H,
-                    Component.literal(SiegeCopyPaste.library().name(slot)));
+            int y = rowsTop + row * rowStep;
+            EditBox field = new SiegeField(font, fieldX, y, fieldW, ROW_H,
+                    Component.literal(SiegeCopyPaste.library().name(slot))).onPaper();
             field.setMaxLength(SiegeCopyPasteLibrary.MAX_MESSAGE);
             field.setValue(SiegeCopyPaste.library().message(slot));
             // El texto de ejemplo lleva la ranura: ocho "Escribí el mensaje…"
@@ -111,24 +116,26 @@ public final class SiegeCopyPasteScreen extends Screen {
             addRenderableWidget(field);
         }
         if (!fields.isEmpty()) {
-            int target = SiegeCopyPaste.library().firstEmpty() - first;
-            setInitialFocus(fields.get(Math.max(0, Math.min(fields.size() - 1, target))));
+            int firstEmpty = SiegeCopyPaste.library().firstEmpty();
+            // An empty slot on another page should not select the last row of
+            // this page; focus the first visible record instead.
+            int target = firstEmpty >= first && firstEmpty < last ? firstEmpty - first : 0;
+            setInitialFocus(fields.get(target));
         }
 
-        int backW = Math.min(150, panelW / 3);
-        SiegeButton back = addRenderableWidget(new SiegeButton(panelX + (panelW - backW) / 2, panelY + panelH - 26, backW, 20,
+        SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, 82, 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), SiegeTheme.RED).withShortcut("Esc")
                 .withIcon("back").setCompactCenter(true));
         back.setTooltip(Tooltip.create(Component.literal(label(
-                "Guarda los cambios pendientes y vuelve a la pantalla anterior.",
-                "Saves pending edits and returns to the previous screen."))));
+                "Intenta guardar y vuelve; si falla, los cambios quedan pendientes en memoria.",
+                "Attempts to save and returns; unsaved changes remain in memory if saving fails."))));
 
         if (pageCount > 1) {
-            SiegeButton previousPage = addRenderableWidget(new SiegeButton(panelX + 12, panelY + panelH - 26, 28, 20,
+            SiegeButton previousPage = addRenderableWidget(new SiegeButton(panelX, footerY, 28, 20,
                     Component.literal("◀"), b -> turnPage(-1), SiegeTheme.CYAN).setCompactCenter(true));
             previousPage.setTooltip(Tooltip.create(Component.literal(label(
                     "Muestra las ranuras de mensajes anteriores.", "Show the previous message slots."))));
-            SiegeButton nextPage = addRenderableWidget(new SiegeButton(panelX + panelW - 40, panelY + panelH - 26, 28, 20,
+            SiegeButton nextPage = addRenderableWidget(new SiegeButton(panelX + panelW - 28, footerY, 28, 20,
                     Component.literal("▶"), b -> turnPage(1), SiegeTheme.CYAN).setCompactCenter(true));
             nextPage.setTooltip(Tooltip.create(Component.literal(label(
                     "Muestra las ranuras de mensajes siguientes.", "Show the next message slots."))));
@@ -156,6 +163,7 @@ public final class SiegeCopyPasteScreen extends Screen {
     private void onTextChanged(int slot, String text) {
         if (!SiegeCopyPaste.library().setMessage(slot, text)) return;
         lastEditMs = System.currentTimeMillis();
+        closeAfterSaveWarning = false;
         SiegeCopyPaste.markDirty();
         // Mismo texto en dos teclas: casi siempre es un copiar y pegar que se
         // olvido de cambiar. Se avisa sin bloquear, mientras se escribe.
@@ -177,6 +185,7 @@ public final class SiegeCopyPasteScreen extends Screen {
         long now = System.currentTimeMillis();
         if (!force && (now - lastEditMs < AUTOSAVE_MS || now < nextSaveAttemptMs)) return;
         boolean saved = SiegeCopyPaste.save();
+        if (saved) closeAfterSaveWarning = false;
         nextSaveAttemptMs = saved ? 0L : now + SAVE_RETRY_MS;
         // Guardar bien es lo normal: solo se avisa cuando algo salio mal.
         if (!saved) setStatus(label("No se pudo guardar; quedan cambios pendientes",
@@ -201,13 +210,14 @@ public final class SiegeCopyPasteScreen extends Screen {
                 ? label("No se pudo escribir la copia", "The backup could not be written")
                 : label("Copia guardada: " + backup.getFileName(), "Backup saved: " + backup.getFileName()),
                 backup == null ? STATUS_MS : 7_000L);
-        SiegeUiSounds.confirm();
+        if (backup == null) SiegeUiSounds.warning();
+        else SiegeUiSounds.confirm();
     }
 
     private void turnPage(int delta) {
         if (pageCount <= 1) return;
         page = Math.floorMod(page + delta, pageCount);
-        awaitingSlot = SiegeCopyPasteLibrary.UNBOUND;
+        stopCapture();
         saveIfNeeded(true);
         rebuildWidgets();
     }
@@ -231,8 +241,14 @@ public final class SiegeCopyPasteScreen extends Screen {
         }
         int previousOwner = SiegeCopyPaste.library().setKey(awaitingSlot, deleting
                 ? SiegeCopyPasteLibrary.UNBOUND : keyCode);
-        SiegeCopyPaste.save();
+        SiegeCopyPaste.markDirty();
+        boolean saved = SiegeCopyPaste.save();
         stopCapture();
+        if (!saved) {
+            setStatus(label("No se pudo guardar; quedan cambios pendientes", "Could not save; changes pending"));
+            SiegeUiSounds.warning();
+            return true;
+        }
         // Solo se avisa de lo que el jugador no puede deducir mirando la fila:
         // que la tecla se movio de ranura, o que el juego ya la usa para otra cosa.
         if (previousOwner != SiegeCopyPasteLibrary.UNBOUND) {
@@ -257,7 +273,12 @@ public final class SiegeCopyPasteScreen extends Screen {
         int binding = SiegeCopyPasteLibrary.encodeMouse(button);
         if (binding == SiegeCopyPasteLibrary.UNBOUND) return;
         SiegeCopyPaste.library().setKey(slot, binding);
-        SiegeCopyPaste.save();
+        SiegeCopyPaste.markDirty();
+        if (!SiegeCopyPaste.save()) {
+            setStatus(label("No se pudo guardar; quedan cambios pendientes", "Could not save; changes pending"));
+            SiegeUiSounds.warning();
+            return;
+        }
         setStatus("");
         SiegeUiSounds.confirm();
     }
@@ -267,17 +288,24 @@ public final class SiegeCopyPasteScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
-        SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
-        g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xD008090B : 0xB008090B);
-        SiegeTheme.panel(g, panelX, panelY, panelW, panelH, SiegeTheme.CYAN);
+        SiegeScreenChrome.renderDesk(g, width, height);
+        SiegePaper.sheet(g, panelX, panelY, panelW, panelH, SiegeTheme.CYAN);
 
-        // El conteo vive en la cabecera de columnas, junto al dato de que se
-        // cuenta; el detalle del encabezado dice si la libreta esta en disco,
-        // que es lo unico que la pantalla no deja deducir.
-        String detail = SiegeCopyPaste.hasPendingSave()
-                ? label("SIN GUARDAR", "UNSAVED")
-                : label("TEXTO GUARDADO", "SAVED TEXT");
-        SiegeScreenChrome.renderHeader(g, this, panelX + 10, panelY + 7, panelW - 20, detail);
+        // El membrete dice si la libreta esta en disco, que es lo unico que la
+        // pantalla no deja deducir, y cuantas ranuras tienen texto.
+        String detail = !SiegeCopyPaste.lastSaveSucceeded()
+                ? label("ERROR DE ARCHIVO", "FILE ERROR")
+                : SiegeCopyPaste.hasPendingSave() ? label("SIN GUARDAR", "UNSAVED")
+                : label("GUARDADO", "SAVED");
+        int written = 0;
+        for (int i = 0; i < SiegeCopyPasteLibrary.SLOT_COUNT; i++)
+            if (!SiegeCopyPaste.library().message(i).isBlank()) written++;
+        detail += " · " + written + "/" + SiegeCopyPasteLibrary.SLOT_COUNT;
+        // En una ventana estrecha queda la cuenta sola antes que un titulo cortado.
+        if (width >= 400) detail += " " + label("CON TEXTO", "WITH TEXT");
+        boolean unsaved = !SiegeCopyPaste.lastSaveSucceeded();
+        SiegeScreenChrome.renderLetterhead(g, width, 98, width - 8, label("MIS TEXTOS", "MY TEXTS"), detail,
+                unsaved ? SiegeTheme.ORANGE : SiegeTheme.CYAN, this);
 
         renderRowGuide(g);
         renderRows(g, mouseX, mouseY);
@@ -302,36 +330,24 @@ public final class SiegeCopyPasteScreen extends Screen {
         // Cabecera de orden: la ranura se numera como tramo de una lista de
         // despacho (01 / 08), no como una caja suelta.
         String columnA = label("N.º", "NO.");
-        String columnB = label("MENSAJE", "MESSAGE");
+        String columnB = label("MENSAJE", "MESSAGE") + " · " + label("TRAMO ", "SERIES ")
+                + String.format(java.util.Locale.ROOT, "%02d–%02d", rowSlots.get(0) + 1,
+                        rowSlots.get(rowSlots.size() - 1) + 1);
         String columnC = label("TECLA", "KEY");
-        // El contador dice cuantas ranuras tienen texto, no cuantas se ven: es el
-        // dato que el jugador usa para saber si le queda libreta.
-        int written = 0;
-        for (int i = 0; i < SiegeCopyPasteLibrary.SLOT_COUNT; i++)
-            if (!SiegeCopyPaste.library().message(i).isBlank()) written++;
-        String counter = String.format(java.util.Locale.ROOT, "%02d / %02d %s", written,
-                SiegeCopyPasteLibrary.SLOT_COUNT, label("CON TEXTO", "WITH TEXT"));
-        int headerY = rowsTop - 12;
-        g.fill(panelX + 8, headerY - 3, panelX + panelW - 8, headerY + font.lineHeight + 1, 0x3312161A);
-        g.fill(panelX + 8, headerY - 3, panelX + 10, headerY + font.lineHeight + 1, SiegeTheme.CYAN);
-        g.drawString(font, columnA, panelX + 15, headerY, SiegeTheme.INK, false);
-        g.drawString(font, columnB, fieldX, headerY, SiegeTheme.INK, false);
+        int headerY = panelY + 7;
+        g.drawString(font, columnA, panelX + 14, headerY, SiegePaper.muted(), false);
+        // La hoja se cuenta sobre la columna de mensajes, y cede si no entra.
+        String leaf = pageCount > 1 ? (page + 1) + "/" + pageCount : "";
+        int leafX = fieldX + fieldW - font.width(leaf);
+        g.drawString(font, fit(columnB, Math.max(1, leafX - fieldX - 8)), fieldX + 4, headerY, SiegePaper.muted(), false);
+        g.drawString(font, leaf, leafX, headerY, SiegePaper.tint(SiegeTheme.CYAN), false);
         int keyHeaderX = keyX + (keyW - font.width(columnC)) / 2;
-        g.drawString(font, columnC, keyHeaderX, headerY, SiegeTheme.INK, false);
-        int counterX = panelX + panelW - 12 - font.width(counter);
-        if (counterX > keyHeaderX + font.width(columnC) + 8) {
-            g.drawString(font, counter, counterX, headerY, SiegeTheme.MUTED, false);
-        }
+        g.drawString(font, columnC, keyHeaderX, headerY, SiegePaper.muted(), false);
         for (int i = 0; i < rowSlots.size(); i++) {
             int slot = rowSlots.get(i);
-            if (slot == 0 || slot % 5 != 0) continue;
-            int y = rowsTop + i * ROW_STEP - 4;
-            // El separador ocupa todo el ancho del campo de mensaje: marca el
-            // tramo sin cortar la columna de teclas, que sigue alineada.
-            g.fill(panelX + 8, y, fieldX + fieldW, y + 1, 0xFF2A3035);
-            String range = label("TRAMO ", "SERIES ") + String.format(java.util.Locale.ROOT, "%02d–%02d",
-                    slot + 1, Math.min(SiegeCopyPasteLibrary.SLOT_COUNT, slot + 5));
-            g.drawString(font, range, panelX + 15, y - 9, 0xFF5C656C, false);
+            if (i == 0 || slot % 5 != 0) continue;
+            int y = rowsTop + i * rowStep - (rowStep - ROW_H) / 2 - 1;
+            g.fill(panelX + 12, y, panelX + panelW - 12, y + 1, SiegePaper.tint(SiegeTheme.CYAN) & 0x00FFFFFF | 0x66000000);
         }
     }
 
@@ -339,31 +355,22 @@ public final class SiegeCopyPasteScreen extends Screen {
         hoveredRow = -1;
         for (int i = 0; i < rowSlots.size(); i++) {
             int slot = rowSlots.get(i);
-            int y = rowsTop + i * ROW_STEP;
+            int y = rowsTop + i * rowStep;
             boolean hot = mouseX >= fieldX && mouseX <= keyX + keyW
                     && mouseY >= y && mouseY < y + ROW_H;
             if (hot) hoveredRow = i;
-            boolean listening = awaitingSlot == slot;
             boolean bound = SiegeCopyPaste.library().isBound(slot);
             boolean written = !SiegeCopyPaste.library().message(slot).isBlank();
-            int accent = listening ? SiegeTheme.FOCUS
-                    : bound ? SiegeTheme.GREEN
-                    : written ? SiegeTheme.CYAN : 0xFF3A3D42;
-            // Fondo tenue de la fila: separa los campos del panel y hace obvio
-            // que numero, texto y tecla son la misma unidad.
-            g.fill(panelX + 8, y - 1, panelX + panelW - 8, y + ROW_H + 1,
-                    hot ? 0x40171C20 : 0x2612161A);
-            g.fill(panelX + 8, y - 1, panelX + 11, y + ROW_H + 1, accent);
-            // Marca de orden: un punto por ranura con texto, para leer el avance
-            // de la lista sin contar filas.
             String number = String.format(java.util.Locale.ROOT, "%02d", slot + 1);
-            g.drawString(font, number, panelX + 15, y + (ROW_H - font.lineHeight) / 2 + 1,
-                    hot ? SiegeTheme.INK : SiegeTheme.MUTED, false);
-            // Solo se dibuja el punto cuando hay texto: ocho puntos grises
-            // seguidos parecian parte del marco.
+            int numberY = y + (ROW_H - font.lineHeight) / 2 + 1;
+            g.drawString(font, number, panelX + 14, numberY,
+                    hot || written ? SiegePaper.ink() : SiegePaper.muted(), false);
+            // Solo se marca el renglon escrito: verde si ya tiene tecla, y asi se
+            // ve de un vistazo cual quedo sin forma de enviarse.
             if (written) {
-                int pipX = panelX + 15 + font.width(number) + 5;
-                g.fill(pipX, y + ROW_H / 2 - 1, pipX + 3, y + ROW_H / 2 + 1, accent);
+                int pipX = panelX + 14 + font.width(number) + 4;
+                g.fill(pipX, y + ROW_H / 2 - 1, pipX + 3, y + ROW_H / 2 + 2,
+                        SiegePaper.tint(bound ? SiegeTheme.GREEN : SiegeTheme.ORANGE));
             }
         }
     }
@@ -376,7 +383,7 @@ public final class SiegeCopyPasteScreen extends Screen {
         }
         for (int i = 0; i < rowSlots.size(); i++) {
             int slot = rowSlots.get(i);
-            int y = rowsTop + i * ROW_STEP;
+            int y = rowsTop + i * rowStep;
             int binding = SiegeCopyPaste.library().key(slot);
             if (keyLabels[slot] == null || keyBindings[slot] != binding) {
                 keyBindings[slot] = binding;
@@ -384,15 +391,17 @@ public final class SiegeCopyPasteScreen extends Screen {
             }
             boolean listening = awaitingSlot == slot;
             boolean bound = binding != SiegeCopyPasteLibrary.UNBOUND;
-            int accent = listening ? SiegeTheme.FOCUS : bound ? SiegeTheme.CYAN : 0xFF3A3D42;
-            g.fill(keyX, y, keyX + keyW, y + ROW_H, listening ? 0xFF2A2E22 : 0xFF14181C);
-            SiegeTheme.frame(g, keyX, y, keyW, ROW_H, accent);
+            int color = SiegePaper.tint(listening ? SiegeTheme.RED : bound ? SiegeTheme.CYAN : SiegeTheme.MUTED);
+            boolean solid = listening || bound;
+            if (listening) g.fill(keyX, y, keyX + keyW, y + ROW_H, color);
+            else if (hoveredRow == i) g.fill(keyX, y, keyX + keyW, y + ROW_H, SiegePaper.dark() ? 0x18FFFFFF : 0x14000000);
+            SiegeTheme.frame(g, keyX, y, keyW, ROW_H, solid ? color : SiegePaper.rule());
             String text = listening
                     ? label("escuchando", "listening")
                     : bound ? fit(localizedKey(keyLabels[slot]), keyW - 8)
                     : label("asignar", "assign");
             g.drawString(font, text, keyX + (keyW - font.width(text)) / 2,
-                    y + (ROW_H - font.lineHeight) / 2 + 1, bound || listening ? accent : 0xFF5A5F66, false);
+                    y + (ROW_H - font.lineHeight) / 2 + 1, !listening ? color : SiegePaper.dark() ? 0xFF1B1814 : 0xFFF7EEDF, false);
         }
     }
 
@@ -403,37 +412,37 @@ public final class SiegeCopyPasteScreen extends Screen {
      * archivo del que se habia importado, y una frase sobre el guardado. Nada
      * de eso cambia algo que el jugador pueda hacer, asi que ahora la linea se
      * usa para lo que si importa: la tecla escuchada, un aviso puntual, o la
-     * ayuda base. El numero de pagina queda a la derecha, y solo si hay mas de
-     * una.
+     * ayuda base. Va entre las flechas de hoja y puede ocupar dos renglones:
+     * cortada con puntos suspensivos no explicaba nada.
      */
     private void renderFooter(GuiGraphics g) {
-        SiegeTheme.divider(g, panelX + 12, footerY - 8, panelW - 24, SiegeTheme.CYAN);
         String hint;
         int color = SiegeTheme.MUTED;
         long now = System.currentTimeMillis();
-        if (now < statusUntil && !status.isEmpty()) {
+        if (closeAfterSaveWarning && SiegeCopyPaste.hasPendingSave() && !SiegeCopyPaste.lastSaveSucceeded()) {
+            hint = label("Sin guardar: VOLVER otra vez para salir", "Unsaved: press BACK again to leave");
+            color = SiegeTheme.ORANGE;
+        } else if (now < statusUntil && !status.isEmpty()) {
             // Un aviso puntual manda sobre la ayuda: si el jugador acaba de
             // elegir una tecla reservada, quiere leer eso, no el instructivo.
             hint = status;
             color = awaitingSlot != SiegeCopyPasteLibrary.UNBOUND ? SiegeTheme.FOCUS : SiegeTheme.CYAN;
         } else if (awaitingSlot != SiegeCopyPasteLibrary.UNBOUND) {
-            hint = label("Pulse una tecla o clic 4/5 · Supr borra · Esc cancela",
+            hint = label("A la espera de una tecla o clic 4/5 · Supr borra · Esc cancela",
                     "Press a key or click 4/5 · Del clears · Esc cancels");
             color = SiegeTheme.FOCUS;
         } else {
-            hint = label("Clic en la tecla para cambiarla (o Intro) · clic derecho la borra · Mayús+Supr la suelta",
-                    "Click a key to change it (or Enter) · right-click clears it · Shift+Del releases it");
+            hint = label("Clic o Intro cambia la tecla. Clic derecho o Mayús+Supr la quita.",
+                    "Click or Enter changes the key. Right-click or Shift+Del clears it.");
         }
-        if (pageCount > 1) {
-            String pages = (page + 1) + "/" + pageCount;
-            g.drawString(font, pages, panelX + panelW - 12 - font.width(pages), footerY, SiegeTheme.MUTED, false);
-            // El aviso se recorta antes del contador de paginas en vez de pasarle
-            // por encima cuando es largo (un nombre de copia, por ejemplo).
-            hint = fit(hint, panelW - 24 - font.width(pages) - 8);
-        } else {
-            hint = fit(hint, panelW - 24);
+        int inset = pageCount > 1 ? 36 : 4;
+        var lines = font.split(Component.literal(hint), Math.max(1, panelW - inset * 2));
+        int shown = Math.min(2, lines.size());
+        for (int i = 0; i < shown; i++) {
+            var line = lines.get(i);
+            g.drawString(font, line, panelX + (panelW - font.width(line)) / 2,
+                    footerY + 10 - shown * 5 + i * 10 + 1, color, false);
         }
-        g.drawString(font, hint, panelX + 12, footerY, color, false);
     }
 
     // ----------------------------------------------------------------- input
@@ -442,13 +451,18 @@ public final class SiegeCopyPasteScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         for (int i = 0; i < rowSlots.size(); i++) {
             int slot = rowSlots.get(i);
-            int y = rowsTop + i * ROW_STEP;
+            int y = rowsTop + i * rowStep;
             if (mouseX < keyX || mouseX > keyX + keyW || mouseY < y || mouseY > y + ROW_H) continue;
             if (button == 1) {
                 SiegeCopyPaste.library().setKey(slot, SiegeCopyPasteLibrary.UNBOUND);
-                SiegeCopyPaste.save();
-                setStatus("");
-                SiegeUiSounds.back();
+                SiegeCopyPaste.markDirty();
+                if (!SiegeCopyPaste.save()) {
+                    setStatus(label("No se pudo guardar; quedan cambios pendientes", "Could not save; changes pending"));
+                    SiegeUiSounds.warning();
+                } else {
+                    setStatus("");
+                    SiegeUiSounds.back();
+                }
             } else if (button == 0) {
                 awaitingSlot = slot;
                 SiegeKeyCapture.begin(captureListener);
@@ -464,14 +478,14 @@ public final class SiegeCopyPasteScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (pageCount > 1 && delta != 0.0D) {
+        if (pageCount > 1 && Double.isFinite(delta) && delta != 0.0D) {
             turnPage(delta < 0 ? 1 : -1);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
-        /** Teclas de la ficha, declaradas una sola vez (5.70). */
+    /** Teclas de la ficha, declaradas una sola vez (5.70). */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 
@@ -503,8 +517,10 @@ public final class SiegeCopyPasteScreen extends Screen {
                 fields.get(current).setValue("");
                 SiegeCopyPaste.markDirty();
                 saveIfNeeded(true);
-                setStatus(label("Ranura " + (slot + 1) + " vaciada", "Slot " + (slot + 1) + " cleared"));
-                SiegeUiSounds.back();
+                if (SiegeCopyPaste.lastSaveSucceeded()) {
+                    setStatus(label("Ranura " + (slot + 1) + " vaciada", "Slot " + (slot + 1) + " cleared"));
+                    SiegeUiSounds.back();
+                } else SiegeUiSounds.warning();
                 return true;
             }
         }
@@ -531,7 +547,7 @@ public final class SiegeCopyPasteScreen extends Screen {
         }
         if (shift && keyCode == GLFW.GLFW_KEY_DELETE && !fields.isEmpty()) {
             // Mayus+Supr suelta la tecla del renglon enfocado y deja el mensaje:
-            // el reves de Ctrl+Supr, que vacia el texto y conserva la tecla.
+            // Ctrl+Supr vacia toda la ranura, incluida la tecla.
             int current = fields.indexOf(getFocused());
             if (current >= 0) {
                 int slot = rowSlots.get(current);
@@ -539,20 +555,17 @@ public final class SiegeCopyPasteScreen extends Screen {
                     SiegeCopyPaste.library().setKey(slot, SiegeCopyPasteLibrary.UNBOUND);
                     SiegeCopyPaste.markDirty();
                     saveIfNeeded(true);
-                    setStatus(label("Tecla de la ranura " + (slot + 1) + " liberada",
-                            "Slot " + (slot + 1) + " key released"));
-                    SiegeUiSounds.back();
+                    if (SiegeCopyPaste.lastSaveSucceeded()) {
+                        setStatus(label("Tecla de la ranura " + (slot + 1) + " liberada",
+                                "Slot " + (slot + 1) + " key released"));
+                        SiegeUiSounds.back();
+                    } else SiegeUiSounds.warning();
                     return true;
                 }
             }
         }
-        if (keyCode == GLFW.GLFW_KEY_TAB && !fields.isEmpty()) {
-            int current = fields.indexOf(getFocused());
-            int step = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1;
-            int next = current < 0 ? 0 : Math.floorMod(current + step, fields.size());
-            setFocused(fields.get(next));
-            return true;
-        }
+        // Let Screen's normal Tab traversal reach the page and Back buttons as
+        // well as the fields. Ctrl+arrow remains the direct field-only shortcut.
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
@@ -572,6 +585,14 @@ public final class SiegeCopyPasteScreen extends Screen {
     public void onClose() {
         SiegeKeyCapture.end(captureListener);
         saveIfNeeded(true);
+        if (SiegeCopyPaste.hasPendingSave() && !SiegeCopyPaste.lastSaveSucceeded()
+                && !closeAfterSaveWarning) {
+            closeAfterSaveWarning = true;
+            setStatus(label("Sin guardar: VOLVER otra vez para salir",
+                    "Unsaved: press BACK again to leave"), 7_000L);
+            SiegeUiSounds.warning();
+            return;
+        }
         SiegeUiSounds.back();
         if (minecraft != null) minecraft.setScreen(parent);
     }

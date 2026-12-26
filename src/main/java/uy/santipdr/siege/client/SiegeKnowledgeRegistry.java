@@ -92,7 +92,7 @@ public final class SiegeKnowledgeRegistry {
                 .replace("staff", "servidor")
                 .replace("Discord", "servidor")
                 .replace("corpus", "información disponible")
-                .replace("export", "información disponible")
+                .replaceAll("\\bexport\\b", "información disponible")
                 .replace("JSON", "datos")
                 .replace("251.065 mensajes", "información disponible")
                 .replace("251,065 messages", "available information")
@@ -109,7 +109,8 @@ public final class SiegeKnowledgeRegistry {
                 .replace("reconstruido", "conocido")
                 .replace("reconstruida", "conocida");
 
-        // English player-facing cleanup.
+        // English player-facing cleanup. Whole words only: replacing "the review"
+        // inside "the reviewed entry" printed "informationed" on screen.
         out = out.replace("Staff recommended", "It is recommended to")
                 .replace("Staff described", "The system describes")
                 .replace("staff-confirmed", "confirmed")
@@ -118,11 +119,11 @@ public final class SiegeKnowledgeRegistry {
                 .replace("staff", "server")
                 .replace("Discord", "server")
                 .replace("corpus", "available information")
-                .replace("export", "available information")
+                .replaceAll("\\bexport\\b", "available information")
                 .replace("JSON", "data")
                 .replace("semantic review", "guide")
-                .replace("the review", "the available information")
-                .replace("The review", "The available information")
+                .replaceAll("\\bthe review\\b", "the available information")
+                .replaceAll("\\bThe review\\b", "The available information")
                 .replace("in the review", "in the available information")
                 .replace("reconstructed", "known")
                 .replace("reconstruction", "description");
@@ -131,13 +132,52 @@ public final class SiegeKnowledgeRegistry {
     }
 
     public static List<SiegeKnowledgeData.Entry> entries() { return PUBLIC; }
+
+    /**
+     * Confianza declarada por la ficha original.
+     *
+     * La copia visible al jugador no lleva fuentes —eso es mantenimiento— y por eso
+     * todas las fichas parecian «por verificar». El sello de la hoja consulta el
+     * registro completo y dice lo que el archivo realmente declara.
+     */
+    public static SiegeKnowledgeData.Confidence confidenceOf(String id) {
+        SiegeKnowledgeData.Entry entry = id == null ? null : CURRENT_BY_ID.get(id);
+        return entry == null ? SiegeKnowledgeData.Confidence.UNCONFIRMED : entry.confidence();
+    }
     public static List<SiegeKnowledgeData.Entry> maintenanceEntries() { return MAINTENANCE; }
+
+    /**
+     * Referencias de una ficha resueltas contra la copia visible: solo llegan a la
+     * pantalla los expedientes que el jugador puede abrir.
+     */
+    public static List<SiegeKnowledgeData.Entry> relatedTo(SiegeKnowledgeData.Entry entry, int limit) {
+        if (entry == null || limit <= 0) return List.of();
+        List<SiegeKnowledgeData.Entry> out = new ArrayList<>();
+        for (String id : SiegeKnowledgeData.citedIds(entry, limit * 2)) {
+            SiegeKnowledgeData.Entry target = get(id);
+            if (target != null) out.add(target);
+            if (out.size() >= limit) break;
+        }
+        return List.copyOf(out);
+    }
 
     /** Player-facing lookup. Editorial/history-only records deliberately resolve to null. */
     public static SiegeKnowledgeData.Entry get(String id) {
         if (id == null) return null;
         SiegeKnowledgeData.Entry entry = CURRENT_BY_ID.get(id);
         return playerFacing(entry) ? cleanForPlayer(entry) : null;
+    }
+
+    /**
+     * Expediente todavia abierto: sin confirmar o con versiones encontradas. Se
+     * consulta en el registro original; la copia visible no lleva fuentes y por
+     * eso todas las fichas parecian sin confirmar.
+     */
+    public static boolean open(String id) {
+        SiegeKnowledgeData.Entry entry = id == null ? null : CURRENT_BY_ID.get(id);
+        return entry != null && !entry.sources().isEmpty()
+                && (entry.confidence() == SiegeKnowledgeData.Confidence.UNCONFIRMED
+                || entry.confidence() == SiegeKnowledgeData.Confidence.CONTRADICTION);
     }
 
     public static List<SiegeKnowledgeData.Entry> critical() {

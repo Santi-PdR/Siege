@@ -2,18 +2,25 @@ package uy.santipdr.siege.client;
 
 import net.minecraft.client.gui.GuiGraphics;
 
-/** Small code-drawn surfaces; no new textures, shaders or gameplay hooks. */
+/**
+ * Superficies dibujadas por codigo: carpeta oscura, tinta marfil y lacre.
+ *
+ * Todo SIEGE se lee como un mismo archivo en papel. Los acentos son tintas de
+ * sello, no luces de pantalla, y cada marca queda dentro de su recuadro.
+ */
 public final class SiegeTheme {
-    public static final int RED = 0xFFE54852;
-    public static final int GOLD = 0xFFD6AE65;
-    public static final int CYAN = 0xFF68C6D8;
-    public static final int BLUE = 0xFF789BFF;
-    public static final int ORANGE = 0xFFE89B59;
-    public static final int GREEN = 0xFF72C98B;
-    public static final int INK = 0xFFF0EDEA;
-    public static final int MUTED = 0xFFA4A3A1;
-    public static final int SURFACE = 0xF018181A;
-    public static final int FOCUS = 0xFFF2D36F;
+    public static final int RED = 0xFFD85A4A;
+    public static final int GOLD = 0xFFD2AC68;
+    public static final int CYAN = 0xFF93B7B0;
+    public static final int BLUE = 0xFF93A5C4;
+    public static final int ORANGE = 0xFFD9935A;
+    public static final int GREEN = 0xFF9DB583;
+    public static final int INK = 0xFFF1E9D8;
+    public static final int MUTED = 0xFFB9AF9D;
+    public static final int SURFACE = 0xF41B1814;
+    public static final int FOCUS = 0xFFF0D28A;
+    /** Filete de imprenta: separa registros sin competir con el texto. */
+    public static final int RULE = 0xFF4A4236;
     private SiegeTheme() { }
 
     public static void frame(GuiGraphics g, int x, int y, int w, int h, int color) {
@@ -27,16 +34,23 @@ public final class SiegeTheme {
     public static void panel(GuiGraphics g, int x, int y, int w, int h, int accent) {
         if (w < 6 || h < 6) return;
         g.fill(x, y, x + w, y + h, SURFACE);
-        frame(g, x, y, w, h, 0xFF424044);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFF666166);
-        g.fill(x + 2, y + 2, x + w - 2, y + 3, 0x185F5B5F);
-        g.fill(x + 1, y + h - 3, x + w - 1, y + h - 2, 0x26000000);
-        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0xFF0B0B0C);
-        g.fill(x + 1, y + 3, x + 2, y + h - 3, 0x205F5B5F);
-        g.fill(x + w - 2, y + 3, x + w - 1, y + h - 3, 0x24000000);
-        int corner = Math.min(18, Math.min(w, h) / 4);
+        // El borde superior recibe la luz del escritorio; el inferior, la sombra.
+        g.fill(x + 1, y + 1, x + w - 1, y + Math.min(h - 1, 12), 0x0CFFF0D0);
+        g.fill(x + 1, y + 1, x + w - 1, y + Math.min(h - 1, 5), 0x0CFFF0D0);
+        frame(g, x, y, w, h, 0xFF574D3F);
+        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x40C9B48C);
+        g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0xFF0E0C0A);
+        // Lengueta de la seccion y escuadras de montaje en las otras esquinas.
+        int corner = Math.min(26, Math.min(w, h) / 3);
         g.fill(x, y, x + corner, y + 2, accent);
-        g.fill(x + w - corner, y + h - 2, x + w, y + h, accent);
+        int arm = Math.min(5, Math.min(w, h) / 4);
+        int mount = 0xFF8C7D64;
+        g.fill(x + w - arm, y, x + w, y + 1, mount);
+        g.fill(x + w - 1, y, x + w, y + arm, mount);
+        g.fill(x, y + h - 1, x + arm, y + h, mount);
+        g.fill(x, y + h - arm, x + 1, y + h, mount);
+        g.fill(x + w - arm, y + h - 1, x + w, y + h, mount);
+        g.fill(x + w - 1, y + h - arm, x + w, y + h, mount);
     }
 
     public static void focusCorners(GuiGraphics g, int x, int y, int w, int h, int color) {
@@ -54,8 +68,8 @@ public final class SiegeTheme {
 
     public static void divider(GuiGraphics g, int x, int y, int w, int accent) {
         if (w <= 0) return;
-        g.fill(x, y, x + w, y + 1, 0xFF2A2D30);
-        g.fill(x, y, x + Math.min(56, w), y + 2, accent);
+        g.fill(x, y, x + w, y + 1, RULE);
+        g.fill(x, y, x + Math.min(34, w), y + 2, accent);
     }
 
     public static void paper(GuiGraphics g, int x, int y, int w, int h, boolean dark) {
@@ -176,7 +190,7 @@ public final class SiegeTheme {
                 g.fill(x + 2, y + 4, x + 7, y + 6, color);
                 g.fill(x + 1, y + 6, x + 8, y + 8, color);
                 g.fill(x, y + 8, x + 9, y + 9, color);
-                g.fill(x + 4, y + 4, x + 5, y + 7, 0xFF18181A);
+                g.fill(x + 4, y + 4, x + 5, y + 7, 0xFF1B1814);
             }
             default -> { }
         }

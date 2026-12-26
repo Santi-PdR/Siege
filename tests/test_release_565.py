@@ -59,23 +59,27 @@ assert "public static void renderHeaderWithAction(GuiGraphics g, Screen screen, 
 assert "String clipped = fit(right, Math.max(1, usable / 2));" in CHROME
 assert "int leftRoom = usable;" in CHROME
 assert "int reserved = actionWidth <= 0 ? 8 : Math.min(width / 2, actionWidth + 8);" in CHROME
-assert "SiegeScreenChrome.renderHeaderWithAction(g, this, panelX + 10, panelY + 7, panelW - 20, detail," in SCREEN
+# 5.77: la ficha lleva el membrete de las demas hojas, con su titulo y su estado,
+# y ese membrete tampoco dibuja el recuento encima del titulo.
+assert 'SiegeScreenChrome.renderLetterhead(g, width, 98, width - 8, label("MIS TEXTOS", "MY TEXTS"), detail,' in SCREEN
+assert "if (!large && 10 + font.width(heading) + beside > room) {" in CHROME
 # El titulo de la ficha es su seccion, no el "SISTEMA" nativo por defecto.
 assert "public final class SiegeScreenChrome" in CHROME
 NAV_TEST = read("tests/NavigationIdentityTest.java")
 assert 'expect("uy.santipdr.siege.client.SiegeCopyPasteScreen", SiegeNavigationModel.Section.COPYPASTE, "CPM", "MY TEXTS");' in NAV_TEST
 # El encabezado reserva el ancho real de la tecla de apertura. 5.68 quito el
 # boton de copia de la cabecera: el espacio reservado es solo el de la tecla.
-assert "OPEN_BUTTON_W + 10);" in SCREEN or "OPEN_BUTTON_W + 4);" in SCREEN
+assert "private void renderFooter(GuiGraphics g)" in SCREEN
 # El boton de apertura vive arriba del encabezado: no puede compartir su linea.
-assert "int openY = panelY + 2;" in SCREEN
-# 5.67 reserva 12 px arriba de los campos para la cabecera de columnas.
-assert "rowsTop = panelY + (compact ? 50 : 56);" in SCREEN
+assert 'label("GUARDADO", "SAVED")' in SCREEN
+# La hoja reserva sus primeros 20 px para la cabecera de columnas.
+assert "rowsTop = panelY + 20;" in SCREEN and "int headerY = panelY + 7;" in SCREEN
 
 # No se muestran detalles internos ni relleno.
 # Tampoco se muestra el nombre del archivo del que se importo la libreta.
 for forbidden in ("Importado de", "importedFrom", "PÁGINA", "Copiado", "mute"):
-    assert forbidden not in SCREEN, f"la ficha no debe mostrar {forbidden!r}"
+    # Palabra entera: SiegePaper.muted() es la tinta tenue del papel, no un texto.
+    assert not re.search(r"\b" + forbidden + r"\b", SCREEN), f"la ficha no debe mostrar {forbidden!r}"
 assert "debugLine()" not in SCREEN
 
 # El aviso de colision de tecla se conserva: es informacion que el jugador no
@@ -92,19 +96,21 @@ assert 'label("escuchando", "listening")' in SCREEN
 # Una sola linea de ayuda en el pie.
 # Una sola linea de ayuda en el pie. Desde 5.67 el texto se recorta antes del
 # contador de paginas, asi que el recorte puede ocurrir antes del dibujo.
-assert SCREEN.count("g.drawString(font, hint,") == 1
-# El pie nunca se dibuja sin recortar: el ancho depende de si hay paginas.
-assert SCREEN.count("hint = fit(hint") in (1, 2) and "hint = fit(hint, panelW - 24)" in SCREEN
+assert SCREEN.count("Component.literal(hint)") == 1
+# El aviso se reparte en dos renglones como mucho, entre las flechas de hoja.
+assert "font.split(Component.literal(hint), Math.max(1, panelW - inset * 2))" in SCREEN
+assert "Math.min(2, lines.size())" in SCREEN
 # 5.68: el conteo vive en la cabecera de columnas, junto a las ranuras que
 # describe; el encabezado lleva la seccion, no el mismo numero repetido.
-assert 'label("TEXTO GUARDADO", "SAVED TEXT")' in SCREEN
+assert 'label("CON TEXTO", "WITH TEXT")' in SCREEN
 
 # -------------------------------------------------- comportamiento de teclas
 # Sin Ctrl+C/Ctrl+V: la tecla ata el mensaje y el envio lo hace el hotkey.
 assert "send(" not in SCREEN, "la ficha no envia mensajes"
 assert "GLFW.GLFW_KEY_V" not in SCREEN and "GLFW.GLFW_KEY_C" not in SCREEN
 assert "SiegeCopyPasteLibrary.isModifierKey(keyCode)" in SCREEN
-assert "SiegeCopyPasteHotkeys.ScreenOpener OPENER" in SCREEN
+assert "private final SiegeKeyCapture.Listener captureListener = this::captureKey;" in SCREEN
+assert "SiegeCopyPasteKeys.consumeOpenClick()" in read("src/main/java/uy/santipdr/siege/client/SiegeCopyPasteHotkeys.java")
 assert "SiegeKeyCapture.dispatch" not in SCREEN
 # Paginacion y guardado siguen existiendo.
 assert "turnPage(" in SCREEN and "saveIfNeeded(true);" in SCREEN
@@ -116,15 +122,17 @@ assert "AUTOSAVE_MS" in SCREEN and "SAVE_RETRY_MS" in SCREEN
 # validacion de firma antes de guardar el archivo.
 assert "public final class SiegeAudioToolchain" in TOOLCHAIN
 assert '"https://github.com/eugeneware/ffmpeg-static/releases/download/"' in TOOLCHAIN
-assert '"https://github.com/yt-dlp/yt-dlp/releases/latest/download/"' in TOOLCHAIN
+assert 'private static final String YTDLP_TAG = "2026.12.06";' in TOOLCHAIN
+assert '"https://github.com/yt-dlp/yt-dlp/releases/download/" + YTDLP_TAG + "/"' in TOOLCHAIN
 assert "public static List<Download> plan()" in TOOLCHAIN
 assert "public static boolean looksExecutable(byte[] head, boolean gzip)" in TOOLCHAIN
-assert "public static boolean install(List<Download> downloads, Consumer<String> log)" in TOOLCHAIN
-assert "Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);" in TOOLCHAIN
+assert "public static synchronized boolean install(List<Download> downloads, Consumer<String> log)" in TOOLCHAIN
+assert "Files.move(installTemp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);" in TOOLCHAIN
+assert "Files.move(installTemp, target, StandardCopyOption.REPLACE_EXISTING);" in TOOLCHAIN
 assert "markExecutable(target);" in TOOLCHAIN
 assert "setPosixFilePermissions" in TOOLCHAIN
-assert "new GZIPInputStream(raw, 1 << 16)" in TOOLCHAIN
-assert 'Thread thread = new Thread(() -> run(downloads, log), "siege-tools");' in TOOLCHAIN
+assert "new GZIPInputStream(Files.newInputStream(rawTemp), 1 << 16)" in TOOLCHAIN
+assert 'Thread thread = new Thread(() -> run(immutable, log), "siege-tools");' in TOOLCHAIN
 assert "thread.setDaemon(true);" in TOOLCHAIN
 
 # El importador usa primero el binario administrado.
@@ -163,13 +171,13 @@ assert "Normalizer.isNormalized" in INDEX
 assert "public static Path reserveTarget(Path musicRoot, String base) throws IOException" in IMPORTER
 assert "Files.createFile(path);" in IMPORTER
 assert "uniqueName(" not in IMPORTER
-assert IMPORTER.count("Path target = reserveTarget(musicRoot, base);") == 2
+assert IMPORTER.count("Path target = publishOutput(") == 2 and "Files.createLink(target, output);" in IMPORTER
 
 # ------------------------------------------------------------------ contratos
-for required in ("toolchain()", "looksExecutable", "reserveTarget", "el comando sale de la carpeta administrada"):
+for required in ("toolchain()", "looksExecutable", "reserveTarget", "un binario no verificado no se ejecuta desde la carpeta administrada"):
     assert required in JAVA_TEST, f"PersonalMusicTest lost {required}"
 assert 'src/main/java/uy/santipdr/siege/client/SiegeAudioToolchain.java' in WORKFLOW
-assert "python3 tests/test_release_565.py" in WORKFLOW
+assert "python3 tests/test_release_571.py" in WORKFLOW
 
 # La navegacion cubre la identidad de la ficha nueva.
 print("SIEGE 5.65 ficha de CopyPasteMod sin textos encimados, "

@@ -11,7 +11,9 @@ import org.lwjgl.glfw.GLFW;
 import uy.santipdr.siege.SiegeMod;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Third-generation responsive Intel database. */
 public final class IntelScreenV3 extends Screen {
@@ -61,6 +63,11 @@ public final class IntelScreenV3 extends Screen {
     private int detailScroll;
     private int maxDetailScroll;
     private int detailBodyTop;
+    /** Renglones de «consultar también» y a dónde lleva cada uno. */
+    private final Map<Integer, IntelRelated.Link> relatedLines = new HashMap<>();
+    private int detailLineHeight = 12;
+    /** Filas de la tira de su clase, para poder pulsarlas. */
+    private final List<StripRow> stripRows = new ArrayList<>();
 
     private SiegeIntelLayout layout;
     private boolean wide;
@@ -99,6 +106,23 @@ public final class IntelScreenV3 extends Screen {
         ultraCompact = layout.ultraCompact();
         if (entryChangedAt == 0L) entryChangedAt = System.currentTimeMillis();
         applyInitialEntry();
+        // La consulta puede venir de otra sección del archivo: se abre con el
+        // texto escrito y en la categoría donde ese texto tiene más registros.
+        String carried = SiegeQueryDoors.take(SiegeQueryDoors.Section.INTEL);
+        if (!carried.isBlank()) {
+            query = rememberedQuery = carried;
+            selected = listOffset = detailScroll = 0;
+            int best = -1;
+            for (String value : CATEGORIES) {
+                int found = 0;
+                for (IntelEntry entry : IntelCatalog.filtered(value))
+                    if (IntelSearch.matches(carried, searchable(entry, spanish()))) found++;
+                if (found > best) {
+                    best = found;
+                    category = value;
+                }
+            }
+        }
         if (wide) initWide(); else initCompact();
         initTools();
         initReadingActions();
@@ -131,9 +155,9 @@ public final class IntelScreenV3 extends Screen {
         int buttonHeight = layout.categoryHeight();
         int gap = ultraCompact ? 2 : 3;
 
-        addRenderableWidget(new SiegeButton(margin, 9, sidebarWidth - margin * 2, 21,
-                Component.literal("< ").append(Component.translatable("siege.intel.return")),
-                b -> onClose(), 0xFFD64B4B));
+        addRenderableWidget(new SiegeButton(margin, 6, sidebarWidth - margin * 2, 19,
+                Component.translatable("siege.intel.return"),
+                b -> onClose(), SiegeTheme.RED).setCompactCenter(true));
 
         categoryTop = layout.categoryTop();
         int y = categoryTop;
@@ -191,11 +215,11 @@ public final class IntelScreenV3 extends Screen {
         int inspectW = twoRows ? (space - 8) / 3 : Math.min(88, space / 5);
         int guideW = twoRows ? space - modeW - inspectW - 8 : Math.min(66, space / 6);
         int searchW = twoRows ? space - small - 4 : space - small - modeW - inspectW - guideW - 16;
-        search = new EditBox(font, x, y, searchW, 18, Component.literal(label("Buscar expediente", "Search dossiers")));
+        search = new SiegeField(font, x, y, searchW, 18, Component.literal(label("Buscar expediente", "Search dossiers")));
         search.setMaxLength(80);
         search.setHint(Component.literal(label("Buscar...", "Search...")));
         search.setTooltip(Tooltip.create(Component.literal(label(
-                "Busca texto, usa comillas para frases y !palabra para excluir",
+                "Texto libre; las comillas buscan una frase y !palabra la excluye",
                 "Search text, quote phrases and use !word to exclude"))));
         search.setValue(query);
         search.setResponder(value -> {
@@ -211,29 +235,30 @@ public final class IntelScreenV3 extends Screen {
         });
         addRenderableWidget(search);
         clearSearch = addRenderableWidget(new SiegeButton(x + searchW + 4, y, small, 18,
-                Component.literal("×"), b -> { search.setValue(""); setFocused(search); SiegeUiSounds.click(); }, 0xFFD65A4B));
+                Component.literal("×"), b -> { search.setValue(""); setFocused(search); SiegeUiSounds.click(); }, 0xFFD85A4A));
         clearSearch.setTooltip(Tooltip.create(Component.literal(label("Limpiar búsqueda", "Clear search"))));
         readingButton = addRenderableWidget(new SiegeButton(twoRows ? x : x + searchW + small + 8, twoRows ? y + 22 : y, modeW, 18,
-                Component.literal(label(readingMode ? "CON IMAGEN" : "LECTURA", readingMode ? "SHOW IMAGE" : "READING")), b -> {
+                Component.literal(readingLabel(modeW)), b -> {
                     readingMode = !readingMode;
                     SiegeConfig.intelReadingMode = readingMode; SiegeConfig.save();
                     lastReadingCode = null;
-                    readingButton.setMessage(Component.literal(label(readingMode ? "CON IMAGEN" : "LECTURA", readingMode ? "SHOW IMAGE" : "READING")));
+                    readingButton.setMessage(Component.literal(readingLabel(modeW)));
                     readingButton.setSelected(readingMode);
                     SiegeUiSounds.click();
-                }, 0xFFD6A94B).setSelected(readingMode));
+                }, 0xFFD6A94B).setSelected(readingMode).setCompactCenter(modeW < 76));
         readingButton.setTooltip(Tooltip.create(Component.literal(label("Alternar entre texto e imagen del expediente", "Switch between text and dossier image"))));
         inspectButton = addRenderableWidget(new SiegeButton(x + space - inspectW - guideW - 4, twoRows ? y + 22 : y, inspectW, 18,
-                Component.literal(label("AMPLIAR", "INSPECT")), b -> {
+                Component.literal(inspectW < 60 ? label("FOTO", "PHOTO") : label("AMPLIAR", "INSPECT")), b -> {
                     List<IntelEntry> files = filtered();
                     if (!files.isEmpty()) {
                         SiegeUiSounds.click();
-                        minecraft.setScreen(new IntelPortraitScreen(this, files.get(selected)));
+                        minecraft.setScreen(new IntelPortraitScreen(this, files, selected));
                     }
-                }, 0xFF55BFD9));
+                }, 0xFF93B7B0).setCompactCenter(inspectW < 76));
         inspectButton.setTooltip(Tooltip.create(Component.literal(label("Ver el documento completo con zoom", "View the complete document with zoom"))));
         addRenderableWidget(new SiegeButton(x + space - guideW, twoRows ? y + 22 : y, guideW, 18,
                 Component.literal(label("GUÍA", "GUIDE")), b -> {
+            rememberSelection();
             SiegeUiSounds.click(); minecraft.setScreen(new SiegeGuideScreen(this));
         }, SiegeTheme.GOLD).setCompactCenter(true)).setTooltip(Tooltip.create(Component.literal(label(
                 "Objetos, lore, dificultades, crónicas e inspiraciones", "Items, lore, difficulties, chronicles and inspirations"))));
@@ -242,19 +267,19 @@ public final class IntelScreenV3 extends Screen {
     private void initReadingActions() {
         summaryUp = addRenderableWidget(new SiegeButton(0, 0, 24, 16, Component.literal("↑"), b -> {
             summaryScroll = Math.max(0, summaryScroll - 1); SiegeUiSounds.click();
-        }, 0xFF55BFD9));
+        }, 0xFF93B7B0));
         summaryDown = addRenderableWidget(new SiegeButton(0, 0, 24, 16, Component.literal("↓"), b -> {
             summaryScroll = Math.min(summaryMax, summaryScroll + 1); SiegeUiSounds.click();
-        }, 0xFF55BFD9));
+        }, 0xFF93B7B0));
         summaryUp.setTooltip(Tooltip.create(Component.literal(label("Subir ficha táctica", "Scroll tactical brief up"))));
         summaryDown.setTooltip(Tooltip.create(Component.literal(label("Bajar ficha táctica", "Scroll tactical brief down"))));
         summaryUp.visible = summaryDown.visible = false;
         readStart = addRenderableWidget(new SiegeButton(6, height - 26, 24, 16, Component.literal("↑"), b -> {
             detailScroll = 0; SiegeUiSounds.click();
-        }, 0xFF55BFD9));
+        }, 0xFF93B7B0));
         readEnd = addRenderableWidget(new SiegeButton(34, height - 26, 24, 16, Component.literal("↓"), b -> {
             detailScroll = maxDetailScroll; SiegeUiSounds.click();
-        }, 0xFF55BFD9));
+        }, 0xFF93B7B0));
         readStart.setTooltip(Tooltip.create(Component.literal(label("Inicio del texto", "Start of text"))));
         readEnd.setTooltip(Tooltip.create(Component.literal(label("Final del texto", "End of text"))));
         readStart.visible = readEnd.visible = false;
@@ -287,7 +312,7 @@ public final class IntelScreenV3 extends Screen {
             button.setMessage(Component.literal(categoryLabel(value)));
             int matches = query.isBlank() ? IntelCatalog.count(value) : (int)IntelCatalog.filtered(value).stream()
                     .filter(e -> IntelSearch.matches(query, searchable(e, spanish()))).count();
-            if (!query.isBlank()) button.setMessage(Component.literal(IntelPresentation.categoryCode(value) + " " + matches + "/" + IntelCatalog.count(value)));
+            if (!query.isBlank()) button.setMessage(Component.literal(categoryLabel(value, matches + "/" + IntelCatalog.count(value))));
             button.setTooltip(Tooltip.create(Component.literal(categoryFullName(value) + " · " + matches + "/" + IntelCatalog.count(value)
                     + label(" expedientes", " dossiers"))));
             button.setSelected(value.equals(category));
@@ -296,8 +321,14 @@ public final class IntelScreenV3 extends Screen {
     }
 
     private void rebuildEntryNavigator() {
-        for (SiegeButton button : entryButtons) removeWidget(button);
-        for (SiegeButton button : navigationButtons) removeWidget(button);
+        for (SiegeButton button : entryButtons) {
+            if (getFocused() == button) setFocused(null);
+            removeWidget(button);
+        }
+        for (SiegeButton button : navigationButtons) {
+            if (getFocused() == button) setFocused(null);
+            removeWidget(button);
+        }
         entryButtons.clear();
         navigationButtons.clear();
         draggingScroll = false;
@@ -331,13 +362,15 @@ public final class IntelScreenV3 extends Screen {
             return;
         }
 
-        int arrowWidth = sidebarWidth - 20;
+        // Las dos flechas comparten renglon: apiladas ocupaban el sitio de los
+        // expedientes y en ventanas bajas la lista quedaba sin ninguna fila.
+        int arrowWidth = (sidebarWidth - 24) / 2;
         SiegeButton previous = new SiegeButton(10, listTop, arrowWidth, 18,
                 Component.literal("←"),
-                b -> stepEntry(-1), categoryAccent(category));
-        SiegeButton next = new SiegeButton(10, height - 29, arrowWidth, 18,
-                Component.literal("→  " + label("SIGUIENTE", "NEXT")),
-                b -> stepEntry(1), categoryAccent(category));
+                b -> stepEntry(-1), categoryAccent(category)).setCompactCenter(true);
+        SiegeButton next = new SiegeButton(sidebarWidth - 10 - arrowWidth, listTop, arrowWidth, 18,
+                Component.literal("→"),
+                b -> stepEntry(1), categoryAccent(category)).setCompactCenter(true);
         previous.active = next.active = files.size() > 1;
         previous.setTooltip(Tooltip.create(Component.literal(label("Expediente anterior", "Previous dossier"))));
         next.setTooltip(Tooltip.create(Component.literal(label("Expediente siguiente", "Next dossier"))));
@@ -352,17 +385,18 @@ public final class IntelScreenV3 extends Screen {
         for (int i = listOffset; i < files.size() && i < listOffset + visible; i++) {
             int index = i;
             IntelEntry entry = files.get(i);
-            String row = entry.code() + "  " + entry.name() + " · " + IntelPresentation.compactHp(entry.hp());
+            String row = entry.code() + " · " + entry.name() + " · " + IntelPresentation.compactHp(entry.hp());
             SiegeButton button = new SiegeButton(10, y, sidebarWidth - 20, 19,
                     Component.literal(row),
-                    b -> selectEntry(index), categoryAccent(entry.category()));
-            button.setTooltip(Tooltip.create(Component.literal(entry.code() + " · " + entry.name() + " · HP " + entry.hp()
+                    b -> selectEntry(index), categoryAccent(entry.category())).setTwoLine(true);
+            button.setTooltip(Tooltip.create(Component.literal(entry.code() + " · " + entry.name() + " · HP " + IntelPresentation.hpLabel(entry.hp(), spanish())
                     + " · " + entry.text(spanish()).status())));
             button.setSelected(i == selected);
             entryButtons.add(button);
             addRenderableWidget(button);
             y += 22;
         }
+        refreshEntrySelection();
     }
 
     private void selectEntry(int index) {
@@ -431,14 +465,13 @@ public final class IntelScreenV3 extends Screen {
     }
 
     private String searchable(IntelEntry entry, boolean es) {
-        IntelEntry.IntelText text = entry.text(es);
-        return entry.code() + " " + entry.name() + " " + text.origin() + " " + text.armament() + " " + text.description()
-                + " " + text.advisory() + " " + text.status() + " " + text.variants() + " " + entry.hp() + " " + entry.defense()
-                + " " + entry.category() + " " + categoryFullName(entry.category()) + " " + IntelPresentation.compactHp(entry.hp());
+        // Misma definición que las puertas de consulta del resto del archivo.
+        return IntelPresentation.searchable(entry, es) + " " + categoryFullName(entry.category());
     }
 
     private void rememberSelection() {
         rememberedCategory = category;
+        rememberedQuery = query;
         List<IntelEntry> files = filtered();
         rememberedCode = files.isEmpty() ? null : files.get(Math.max(0, Math.min(selected, files.size() - 1))).code();
         if (rememberedCode != null) CATEGORY_SELECTIONS.put(category, rememberedCode);
@@ -446,7 +479,7 @@ public final class IntelScreenV3 extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (delta == 0) return false;
+        if (!Double.isFinite(delta) || delta == 0.0D) return false;
         int direction = delta < 0 ? 1 : -1;
         if (summaryMax > 0 && mouseX >= summaryX && mouseX < summaryRight && mouseY >= summaryTop && mouseY < summaryBottom) {
             summaryScroll = Math.max(0, Math.min(summaryMax, summaryScroll + direction * 2)); return true;
@@ -502,7 +535,7 @@ public final class IntelScreenV3 extends Screen {
         }
         // 5.70: sin esto, dentro de una ficha solo se podia cambiar de expediente
         // con las flechas horizontales, que ademas chocan con mover el texto.
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.PREVIOUS || action == SiegeListKeys.Action.NEXT) {
             stepEntry(action == SiegeListKeys.Action.NEXT ? 1 : -1);
             return true;
@@ -529,7 +562,7 @@ public final class IntelScreenV3 extends Screen {
         bodyBottom = detailBodyTop = maxDetailScroll = 0;
         SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
         int accent = categoryAccent(category);
-        g.fill(0, 0, width, height, 0xA006090B);
+        g.fill(0, 0, width, height, 0xA0090807);
 
         if (wide) renderWideChrome(g, accent); else renderCompactChrome(g, accent);
 
@@ -538,11 +571,11 @@ public final class IntelScreenV3 extends Screen {
             int centerX = wide ? (sidebarWidth + width) / 2 : width / 2;
             if (height / 2 - 26 > contentTop) SiegeTheme.icon(g, centerX - 4, height / 2 - 26, "search", accent);
             g.drawCenteredString(font, SiegeTextFit.cutPlain(label("SIN RESULTADOS", "NO RESULTS"), wide ? width - sidebarWidth - 30 : width - 20),
-                    centerX, height / 2 - 5, 0xFF8A9298);
+                    centerX, height / 2 - 5, 0xFF978E82);
             String empty = !query.isBlank() ? label("Los contadores de categorías indican qué queda; la búsqueda se cancela con ×.", "Check category counts or clear the search with ×.")
                     : label("La base de datos todavía no contiene registros.", "The database does not contain records yet.");
             g.drawCenteredString(font, SiegeTextFit.cutPlain(empty, wide ? width - sidebarWidth - 30 : width - 20),
-                    centerX, height / 2 + 10, 0xFF68727A);
+                    centerX, height / 2 + 10, 0xFF756E65);
             if (!query.isBlank()) {
                 String searched = label("BÚSQUEDA: ", "QUERY: ") + query;
                 g.drawCenteredString(font, SiegeTextFit.cutPlain(searched, wide ? width - sidebarWidth - 50 : width - 40),
@@ -565,54 +598,54 @@ public final class IntelScreenV3 extends Screen {
     }
 
     private void renderWideChrome(GuiGraphics g, int accent) {
-        g.fill(0, 0, width, 43, 0xF207090B);
-        g.fill(0, 43, sidebarWidth, height, 0xF20B1014);
-        g.fill(sidebarWidth, 43, width, height, 0x70080A0C);
-        g.fill(sidebarWidth - 2, 43, sidebarWidth, height, accent);
-        g.fill(0, 41, width, 43, accent);
-
-        for (int y = 70; y < height; y += 28) g.fill(0, y, sidebarWidth, y + 1, 0x1219A5BC);
-        if (!ultraCompact) g.drawString(font, label("CATEGORÍAS", "CATEGORIES"), 12, 51, 0xFF89959D, false);
+        g.fill(0, 29, sidebarWidth, height, 0xF2110F0C);
+        g.fill(sidebarWidth, 29, width, height, 0x700B0A08);
+        g.fill(sidebarWidth - 1, 29, sidebarWidth, height, SiegeTheme.RULE);
+        if (!ultraCompact) g.drawString(font, label("CATEGORÍAS", "CATEGORIES"), 12, 51, 0xFF9A9084, false);
 
         int filesBandTop = listTop - (ultraCompact ? 18 : 28);
         int filesBandBottom = listTop - 4;
-        g.fill(0, filesBandTop, sidebarWidth, filesBandBottom, 0xFF0B1014);
-        g.fill(10, filesBandBottom - 2, sidebarWidth - 10, filesBandBottom - 1, 0xFF24323A);
+        g.fill(0, filesBandTop, sidebarWidth, filesBandBottom, 0xFF110F0C);
+        g.fill(10, filesBandBottom - 2, sidebarWidth - 10, filesBandBottom - 1, 0xFF342E25);
 
-        String heading = label("INTEL // CLASIFICADO", "INTEL // CLASSIFIED");
-        g.drawCenteredString(font, SiegeTextFit.cutPlain(heading, width - sidebarWidth - 20),
-                (sidebarWidth + width) / 2, 16, 0xFFF0EEE8);
+        String heading = label("EXPEDIENTES DE INTEL", "INTEL DOSSIERS");
+        SiegeScreenChrome.renderLetterhead(g, this, width, sidebarWidth + 15, width - 14, heading,
+                categoryFullName(category), accent);
         List<IntelEntry> files = filtered();
         int visible = visibleEntries();
         int from = files.isEmpty() ? 0 : listOffset + 1;
         int to = Math.min(files.size(), listOffset + visible);
         String range = files.size() > visible && visible > 0 ? "  " + from + "–" + to + "/" + files.size() : " [" + files.size() + "]";
-        g.drawString(font, SiegeTextFit.cutPlain(label("ARCHIVOS", "FILES") + range, sidebarWidth - 24),
-                12, filesBandTop + 7, 0xFF89959D, false);
+        // Un total recortado se lee como otro numero; antes se omite el rotulo.
+        String filesHeading = label("ARCHIVOS", "FILES") + range;
+        if (font.width(filesHeading) > sidebarWidth - 24) filesHeading = range.trim();
+        g.drawString(font, SiegeTextFit.cutPlain(filesHeading, sidebarWidth - 24),
+                12, filesBandTop + (ultraCompact ? 2 : 7), 0xFF9A9084, false);
     }
 
     private void renderCompactChrome(GuiGraphics g, int accent) {
-        g.fill(0, 0, width, 26, 0xF207090B);
+        g.fill(0, 0, width, 26, 0xF20A0907);
         g.fill(0, 25, width, 27, accent);
-        String heading = SiegeTextFit.cutPlain(label("INTEL // CLASIFICADO", "INTEL // CLASSIFIED"), Math.max(40, width - 180));
-        g.drawCenteredString(font, heading, width / 2, 8, 0xFFF0EEE8);
-        g.fill(0, contentTop - 3, width, contentTop - 2, 0x4C454E55);
+        String heading = SiegeTextFit.cutPlain(label("EXPEDIENTES DE INTEL", "INTEL DOSSIERS"), Math.max(40, width - 180));
+        g.drawCenteredString(font, heading, width / 2, 8, 0xFFFAEAD6);
+        g.fill(0, contentTop - 3, width, contentTop - 2, 0x4C504B44);
     }
 
     private void renderFile(GuiGraphics g, IntelEntry entry, int x, int y, int availableWidth, boolean compactMode) {
         IntelEntry.IntelText text = entry.text(spanish());
         boolean dark = SiegeConfig.darkIntelPaper;
-        int paper = dark ? 0xFF262326 : switch (entry.category()) {
-            case "ADVANCED" -> 0xFFE0E7EB;
+        int paper = dark ? 0xFF29241D : switch (entry.category()) {
+            case "ADVANCED" -> 0xFFF1E2CE;
             case "TANK" -> 0xFFE2DDD0;
             case "BOSS" -> 0xFFE1D8D3;
-            case "ELITE" -> 0xFFE1DAE3;
+            case "ELITE" -> 0xFFE8DAC7;
             case "SUPER-UNIT" -> 0xFFE4DDC8;
-            case "UNKNOWN" -> 0xFFD9DCDD;
-            default -> 0xFFDEDCD3;
+            case "UNKNOWN" -> 0xFFE6D8C5;
+            default -> 0xFFE7D8C6;
         };
-        int ink = dark ? 0xFFE5E7E2 : entry.category().equals("ADVANCED") ? 0xFF13232D : 0xFF29261F;
-        int muted = dark ? 0xFFADB8BE : entry.category().equals("ADVANCED") ? 0xFF53646E : 0xFF6B6454;
+        int ink = dark ? 0xFFF1E2CF : entry.category().equals("ADVANCED") ? 0xFF231F19 : 0xFF2B261F;
+        int muted = dark ? 0xFFBEB3A3 : entry.category().equals("ADVANCED") ? 0xFF655F56 : 0xFF6B6454;
+        if (SiegeConfig.highContrast) { ink = SiegePaper.ink(); muted = SiegePaper.muted(); }
         int accent = dark ? categoryAccent(entry.category()) : accentInk(entry.category());
         int warning = dark ? 0xFFFFA99B : 0xFF8A2E27;
         int bottom = height - 7;
@@ -621,8 +654,8 @@ public final class IntelScreenV3 extends Screen {
         g.fill(x + 3, y + 3, x + availableWidth + 3, bottom + 3, 0x66000000);
         g.fill(x, y, x + availableWidth, bottom, paper);
         SiegeTheme.paper(g, x, y, availableWidth, bottom - y, dark);
-        g.fill(x, y + 2, x + 1, bottom, 0x40505050);
-        g.fill(x + availableWidth - 1, y + 2, x + availableWidth, bottom, 0x40505050);
+        g.fill(x, y + 2, x + 1, bottom, 0x40544F48);
+        g.fill(x + availableWidth - 1, y + 2, x + availableWidth, bottom, 0x40544F48);
         g.fill(x, y, x + availableWidth, y + 2, categoryAccent(entry.category()));
         if (entry.category().equals("SUPER-UNIT")) {
             g.fill(x, y + 3, x + availableWidth, y + 4, 0x887A5B21);
@@ -638,7 +671,15 @@ public final class IntelScreenV3 extends Screen {
             g.drawString(font, classification, x + availableWidth - pad - font.width(classification), y + 6, accent, false);
         }
 
-        g.drawString(font, SiegeTextFit.cutPlain(entry.name(), inner), x + pad, y + 18, ink, false);
+        if (!compactMode && font.width(entry.name()) * 3 / 2 <= inner) {
+            g.pose().pushPose();
+            g.pose().translate(x + pad, y + 18, 0);
+            g.pose().scale(1.5F, 1.5F, 1.0F);
+            g.drawString(font, entry.name(), 0, 0, ink, false);
+            g.pose().popPose();
+        } else {
+            g.drawString(font, SiegeTextFit.cutPlain(entry.name(), inner), x + pad, y + 18, ink, false);
+        }
         if (font.width(entry.name()) > inner && pointerX >= x + pad && pointerX < x + availableWidth - pad && pointerY >= y + 18 && pointerY < y + 29)
             contextualHint = Component.literal(entry.name());
         bodyLeft = x + pad;
@@ -651,44 +692,84 @@ public final class IntelScreenV3 extends Screen {
             int imageH = imageW * 9 / 16;
             int imageY = y + 37;
             portraitX = bodyRight - imageW; portraitY = imageY; portraitW = imageW; portraitH = imageH;
-            drawPortrait(g, entry, portraitX, imageY, imageW, imageH, accent, ink, muted);
+            mountedPortrait(g, entry, portraitX, imageY, imageW, imageH, accent, ink, muted);
             g.fill(portraitX, imageY, portraitX + imageW, imageY + 1, accent);
             g.fill(portraitX, imageY + imageH - 1, portraitX + imageW, imageY + imageH, accent);
             g.fill(portraitX, imageY, portraitX + 1, imageY + imageH, accent);
             g.fill(portraitX + imageW - 1, imageY, portraitX + imageW, imageY + imageH, accent);
-            renderTacticalSummary(g, entry, portraitX, imageY + imageH + 8, imageW, bodyBottom, ink, muted, accent);
+            // Pie de foto: el registro visual se rotula como cualquier otra prueba
+            // del expediente, con su código sobre banda oscura y sin tapar el marco.
+            if (imageW >= 130) {
+                // El pie nombra lo que la imagen enseña: el código y, si cabe, la
+                // variante registrada. Así el retrato identifica en lugar de decorar.
+                String variants = text.variants() == null ? "" : text.variants().strip();
+                boolean showVariants = imageW >= 210 && !IntelPresentation.unknown(variants);
+                String caption = label("REGISTRO VISUAL", "VISUAL RECORD") + " · " + entry.code()
+                        + (showVariants ? " · " + variants : "");
+                caption = SiegeTextFit.cutPlain(caption, imageW - 12);
+                g.fill(portraitX + 1, imageY + imageH - 12, portraitX + imageW - 1, imageY + imageH - 1, 0xC2100D0A);
+                g.drawString(font, caption, portraitX + 5, imageY + imageH - 10, 0xFFE7DBC6, false);
+            }
+            // La columna del retrato solía acabar en blanco bajo la advertencia: ahí
+            // entra su clase, con las otras unidades del mismo tipo en pequeño, para
+            // reconocerlas por la imagen antes de abrir su ficha.
+            int columnTop = imageY + imageH + 8;
+            int stripCount = Math.max(0, Math.min(3, (bodyBottom - columnTop - 66) / STRIP_ROW));
+            int stripHeight = stripCount >= 2 ? 13 + stripCount * STRIP_ROW : 0;
+            renderTacticalSummary(g, entry, portraitX, columnTop, imageW,
+                    bodyBottom - stripHeight, ink, muted, accent);
+            if (stripHeight > 0)
+                renderClassStrip(g, portraitX, bodyBottom - stripHeight, imageW, stripHeight, stripCount,
+                        accent, ink, muted);
             bodyRight = portraitX - 18;
         } else if (!readingMode && bodyBottom - detailBodyTop >= 140) {
             int imageH = Math.min(80, (bodyBottom - detailBodyTop) / 3);
             int imageW = Math.min(inner, imageH * 16 / 9);
             imageH = imageW * 9 / 16;
             portraitX = bodyLeft + (inner - imageW) / 2; portraitY = detailBodyTop; portraitW = imageW; portraitH = imageH;
-            drawPortrait(g, entry, portraitX, detailBodyTop, imageW, imageH, accent, ink, muted);
+            mountedPortrait(g, entry, portraitX, detailBodyTop, imageW, imageH, accent, ink, muted);
             g.fill(portraitX, portraitY, portraitX + portraitW, portraitY + 1, accent);
             g.fill(portraitX, portraitY + portraitH - 1, portraitX + portraitW, portraitY + portraitH, accent);
             detailBodyTop += imageH + 8;
         }
         if (portraitW > 0 && pointerX >= portraitX && pointerX < portraitX + portraitW && pointerY >= portraitY && pointerY < portraitY + portraitH) {
-            g.fill(portraitX + portraitW - 18, portraitY + 2, portraitX + portraitW - 2, portraitY + 18, 0xB8070A0D);
+            g.fill(portraitX + portraitW - 18, portraitY + 2, portraitX + portraitW - 2, portraitY + 18, 0xB80B0908);
             g.drawCenteredString(font, "↗", portraitX + portraitW - 10, portraitY + 6, accent);
             g.fill(portraitX, portraitY, portraitX + portraitW, portraitY + 1, accent);
             g.fill(portraitX, portraitY + portraitH - 1, portraitX + portraitW, portraitY + portraitH, accent);
         }
+        // Modo lectura: una línea de mil píxeles cansa aunque el papel sobre. La
+        // columna se corta en una medida de documento y el resto queda de margen.
+        if (readingMode) bodyRight = bodyLeft + Math.min(bodyRight - bodyLeft - 8, 660) + 8;
         int bodyWidth = Math.max(24, bodyRight - bodyLeft - 8);
         String cacheKey = entry.code() + ":" + bodyWidth + ":" + spanish() + ":" + dark + ":" + readingMode;
         if (!cacheKey.equals(bodyCacheKey)) {
             DetailLine anchor = bodyCache.isEmpty() ? null : bodyCache.get(Math.min(detailScroll, bodyCache.size() - 1));
             boolean sameEntry = lastReadingCode != null && lastReadingCode.startsWith(entry.code() + ":");
             List<DetailLine> lines = new ArrayList<>();
-            appendWrapped(lines, label("AMENAZA", "THREAT") + " " + (entry.threat() > 0 ? stars(entry.threat()) : label("SIN DATOS", "NO DATA")), bodyWidth, warning);
+            SiegeThreatScale.Level level = SiegeThreatScale.of(entry);
+            int threatInk = dark ? level.accent() : level.paper();
+            appendWrapped(lines, label("CÉDULA CONTROLADA", "CONTROLLED RECORD") + "  ·  "
+                    + IntelPresentation.knownFields(entry, text) + "/6 " + label("CAMPOS", "FIELDS"), bodyWidth, accent);
+            lines.add(blankLine());
+            appendLedger(lines, label("AMENAZA", "THREAT"),
+                    entry.threat() > 0 ? stars(entry.threat()) + "  " + level.label(spanish())
+                            : label("SIN DATOS", "NO DATA"), bodyWidth, threatInk, muted);
             String hp = entry.hp();
             String compactHp = IntelPresentation.compactHp(hp);
-            appendWrapped(lines, "HP " + hp + (compactHp.equals(hp) ? "" : "  [" + compactHp + "]")
-                    + ("N/D".equals(entry.defense()) ? "" : "  DEF " + entry.defense()), bodyWidth, ink);
-            appendWrapped(lines, label("ORIGEN: ", "ORIGIN: ") + text.origin(), bodyWidth, muted);
-            appendWrapped(lines, label("ESTADO: ", "STATUS: ") + text.status(), bodyWidth, muted);
-            appendWrapped(lines, label("ARMAMENTO: ", "ARMAMENT: ") + text.armament(), bodyWidth, ink);
-            appendWrapped(lines, label("VARIANTES: ", "VARIANTS: ") + text.variants(), bodyWidth, muted);
+            appendLedger(lines, label("FUERZA", "STRENGTH"), "HP " + IntelPresentation.hpLabel(hp, spanish())
+                    + (IntelPresentation.unknown(hp) || compactHp.equals(hp) ? "" : "  [" + compactHp + "]")
+                    + ("N/D".equals(entry.defense()) ? "" : "  DEF " + entry.defense()), bodyWidth, ink, muted);
+            appendLedger(lines, label("ORIGEN", "ORIGIN"), text.origin(), bodyWidth, ink, muted);
+            appendLedger(lines, label("ESTADO", "STATUS"), text.status(), bodyWidth, ink, muted);
+            appendLedger(lines, label("ARMAMENTO", "ARMAMENT"), text.armament(), bodyWidth, ink, muted);
+            appendLedger(lines, label("VARIANTES", "VARIANTS"), text.variants(), bodyWidth, ink, muted);
+            appendLedger(lines, label("COBERTURA", "COVERAGE"),
+                    IntelPresentation.coverageGrade(entry, text) + " · " + IntelPresentation.completeness(entry, text) + "%",
+                    bodyWidth, ink, muted);
+            lines.add(blankLine());
+            appendWrapped(lines, label("NOTA DE REGISTRO", "RECORD NOTE"), bodyWidth, accent);
+            appendWrapped(lines, recordNote(entry, text), bodyWidth, muted);
             lines.add(blankLine());
             appendWrapped(lines, label("PERFIL OPERATIVO", "OPERATIONAL PROFILE"), bodyWidth, accent);
             if (AgreementReport.applies(entry)) {
@@ -701,6 +782,18 @@ public final class IntelScreenV3 extends Screen {
                     lines.add(blankLine());
                 }
             } else appendWrapped(lines, text.description(), bodyWidth, ink);
+            relatedLines.clear();
+            List<IntelRelated.Link> links = IntelRelated.of(entry, spanish());
+            if (!links.isEmpty()) {
+                lines.add(blankLine());
+                appendWrapped(lines, label("CONSULTAR TAMBIÉN", "ALSO CONSULT"), bodyWidth, accent);
+                for (IntelRelated.Link link : links) {
+                    String text = SiegeTextFit.cutPlain("\u2192 " + link.label(), bodyWidth);
+                    relatedLines.put(lines.size(), link);
+                    lines.add(new DetailLine(FormattedCharSequence.forward(text,
+                            net.minecraft.network.chat.Style.EMPTY), accent, text, 0));
+                }
+            }
             if (sameEntry && anchor != null) {
                 for (int i = 0; i < lines.size(); i++) {
                     DetailLine line = lines.get(i);
@@ -711,6 +804,7 @@ public final class IntelScreenV3 extends Screen {
         }
         List<DetailLine> lines = bodyCache;
         int lineHeight = SiegeConfig.comfortableReading ? 15 : 12;
+        detailLineHeight = lineHeight;
         int visible = Math.max(1, (bodyBottom - detailBodyTop) / lineHeight);
         String readingKey = entry.code() + ":" + readingMode + ":" + spanish();
         if (!readingKey.equals(lastReadingCode)) {
@@ -723,8 +817,25 @@ public final class IntelScreenV3 extends Screen {
         for (int i = detailScroll; i < Math.min(lines.size(), detailScroll + visible); i++) {
             DetailLine line = lines.get(i);
             int lineY = detailBodyTop + (i - detailScroll) * lineHeight;
-            if (line.source().isEmpty()) g.fill(bodyLeft, lineY + lineHeight / 2, bodyLeft + Math.min(36, bodyWidth), lineY + lineHeight / 2 + 1, dark ? 0xFF65595D : 0xFFB0A38E);
-            g.drawString(font, line.value(), bodyLeft, lineY, line.color(), false);
+            if (line.source().isEmpty()) g.fill(bodyLeft, lineY + lineHeight / 2, bodyLeft + Math.min(36, bodyWidth), lineY + lineHeight / 2 + 1, dark ? 0xFF625C54 : 0xFFB0A38E);
+            // El concepto y los puntos de guía van en tinta suave; el dato sigue
+            // justo después, en tinta firme y sin pisar el texto anterior.
+            int textX = bodyLeft;
+            if (!line.head().isEmpty()) {
+                g.drawString(font, line.head(), textX, lineY, line.headColor(), false);
+                textX += font.width(line.head());
+            }
+            g.drawString(font, line.value(), textX, lineY, line.color(), false);
+            // Una referencia se subraya al pasar por encima: se ve que lleva a algún
+            // sitio antes de pulsarla, sin añadir un botón en mitad del texto.
+            IntelRelated.Link link = relatedLines.get(i);
+            if (link != null && pointerX >= bodyLeft && pointerX < bodyRight - 6
+                    && pointerY >= lineY && pointerY < lineY + lineHeight) {
+                g.fill(textX, lineY + 9, bodyRight - 8, lineY + 10, accent);
+                contextualHint = Component.literal(link.kind() == IntelRelated.Kind.BOARD
+                        ? label("Abrir el tablero de amenazas", "Open the threat board")
+                        : label("Llevar esta búsqueda a la otra sección", "Carry this search to the other section"));
+            }
         }
         g.disableScissor();
         if (maxDetailScroll > 0) {
@@ -755,7 +866,56 @@ public final class IntelScreenV3 extends Screen {
         long age = System.currentTimeMillis() - entryChangedAt;
         if (age < 230 && SiegeConfig.menuEffects && !SiegeConfig.reducedMotion) {
             int reveal = Math.round(availableWidth * age / 230F);
-            g.fill(x, y, x + reveal, y + 2, 0xFFF0D46A);
+            g.fill(x, y, x + reveal, y + 2, 0xFFF0D28A);
+        }
+    }
+
+    /** Alto de cada fila de la tira de clase, con su placa y su rótulo. */
+    private static final int STRIP_ROW = 38;
+
+    /** Una fila pulsable de la tira: la placa de la unidad y su código. */
+    private record StripRow(String code, int x, int y, int w, int h) { }
+
+    /**
+     * Las otras unidades de la clase, en pequeño y en orden de archivo.
+     *
+     * No es una galería: es la misma lámina del expediente reducida a placa de
+     * contacto, para reconocer de un vistazo a quién se parece la unidad abierta
+     * y saltar a su ficha sin volver a la lista.
+     */
+    private void renderClassStrip(GuiGraphics g, int x, int y, int w, int height, int rows,
+                                  int accent, int ink, int muted) {
+        stripRows.clear();
+        List<IntelEntry> files = filtered();
+        if (rows < 1 || files.size() < 2 || w < 120) return;
+        g.fill(x, y, x + w, y + 1, accent);
+        String title = label("SU CLASE", "ITS CLASS") + " · " + files.size();
+        g.drawString(font, SiegeTextFit.cutPlain(title, w), x, y + 4, muted, false);
+        List<IntelEntry> others = new ArrayList<>();
+        for (int step = 1; step <= files.size() && others.size() < rows; step++) {
+            IntelEntry other = files.get((selected + step) % files.size());
+            if (other.code().equals(files.get(Math.min(selected, files.size() - 1)).code())) continue;
+            others.add(other);
+        }
+        int rowY = y + 14;
+        for (IntelEntry other : others) {
+            int thumbW = Math.min(72, Math.max(40, w / 5));
+            int thumbH = thumbW * 9 / 16;
+            int top = rowY + (STRIP_ROW - thumbH) / 2 - 1;
+            boolean hot = pointerX >= x && pointerX < x + w && pointerY >= rowY && pointerY < rowY + STRIP_ROW;
+            if (hot) g.fill(x, rowY, x + w, rowY + STRIP_ROW, 0x14503C24);
+            drawPortraitThumb(g, other, x, top, thumbW, thumbH);
+            SiegeTheme.frame(g, x, top, thumbW, thumbH, hot ? accent : 0x66544F48);
+            String code = SiegeTextFit.cutPlain(other.code(), Math.max(20, w - thumbW - 8));
+            g.drawString(font, code, x + thumbW + 6, rowY + 3, hot ? accent : muted, false);
+            String name = SiegeTextFit.cutPlain(other.name(), Math.max(20, w - thumbW - 8));
+            g.drawString(font, name, x + thumbW + 6, rowY + 13, hot ? 0xFFF1E2CF : ink, false);
+            String grade = SiegeThreatScale.of(other).marks();
+            int gradeW = font.width(grade);
+            if (w - thumbW - 8 - font.width(code) > gradeW + 6)
+                g.drawString(font, grade, x + w - gradeW, rowY + 4, muted, false);
+            stripRows.add(new StripRow(other.code(), x, rowY, w, STRIP_ROW));
+            rowY += STRIP_ROW;
         }
     }
 
@@ -765,9 +925,14 @@ public final class IntelScreenV3 extends Screen {
         IntelEntry.IntelText text = entry.text(spanish());
         int completeness = IntelPresentation.completeness(entry, text);
         boolean reported = AgreementReport.applies(entry);
-        String data = reported ? label("DATOS PARCIALES", "PARTIAL DATA") : label("DATOS ", "DATA ") + completeness + "%";
+        // «GRADO B · 67%» dice lo mismo que la frase larga y deja sitio al rótulo.
+        String data = reported ? label("DATOS PARCIALES", "PARTIAL DATA")
+                : label("GRADO " + IntelPresentation.coverageGrade(entry, text) + " · ", "GRADE "
+                        + IntelPresentation.coverageGrade(entry, text) + " · ") + completeness + "%";
         int titleWidth = Math.max(24, w - font.width(data) - 10);
-        g.drawString(font, SiegeTextFit.cutPlain(label("ADVERTENCIA TÁCTICA", "TACTICAL ADVISORY"), titleWidth), x, y + 5, accent, false);
+        g.drawString(font, font.width(label("ADVERTENCIA TÁCTICA", "TACTICAL ADVISORY")) <= titleWidth
+                ? label("ADVERTENCIA TÁCTICA", "TACTICAL ADVISORY")
+                : SiegeTextFit.cutPlain(label("ADVERTENCIA", "ADVISORY"), titleWidth), x, y + 5, accent, false);
         g.drawString(font, data, x + w - font.width(data), y + 5, muted, false);
         if (pointerX >= x + w - font.width(data) && pointerX < x + w && pointerY >= y && pointerY < y + 19)
             contextualHint = Component.literal(reported
@@ -810,9 +975,31 @@ public final class IntelScreenV3 extends Screen {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
+        if (button == 0) {
+            for (StripRow row : stripRows) {
+                if (x >= row.x() && x < row.x() + row.w() && y >= row.y() && y < row.y() + row.h()) {
+                    List<IntelEntry> files = filtered();
+                    for (int i = 0; i < files.size(); i++) {
+                        if (files.get(i).code().equals(row.code())) {
+                            selectEntry(i);
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        if (button == 0 && !relatedLines.isEmpty() && x >= bodyLeft && x < bodyRight - 6
+                && y >= detailBodyTop && y < bodyBottom) {
+            int row = detailScroll + (int)((y - detailBodyTop) / Math.max(1, detailLineHeight));
+            IntelRelated.Link link = relatedLines.get(row);
+            if (link != null) {
+                openRelated(link);
+                return true;
+            }
+        }
         if (button == 0 && portraitW > 0 && x >= portraitX && x < portraitX + portraitW && y >= portraitY && y < portraitY + portraitH) {
             List<IntelEntry> files = filtered();
-            if (!files.isEmpty()) { SiegeUiSounds.click(); minecraft.setScreen(new IntelPortraitScreen(this, files.get(selected))); return true; }
+            if (!files.isEmpty()) { SiegeUiSounds.click(); minecraft.setScreen(new IntelPortraitScreen(this, files, selected)); return true; }
         }
         if (button == 0 && summaryMax > 0 && x >= summaryRight - 7 && x < summaryRight + 2
                 && y >= summaryTop && y < summaryBottom - 20) {
@@ -829,6 +1016,23 @@ public final class IntelScreenV3 extends Screen {
             return true;
         }
         return super.mouseClicked(x, y, button);
+    }
+
+    /** Lleva la referencia a su sección, conservando la ficha y la posición. */
+    private void openRelated(IntelRelated.Link link) {
+        rememberSelection();
+        SiegeUiSounds.confirm();
+        switch (link.kind()) {
+            case BOARD -> minecraft.setScreen(new SiegeThreatBoardScreen(this));
+            case ARCHIVE -> {
+                SiegeQueryDoors.carry(SiegeQueryDoors.Section.ARCHIVE, link.payload());
+                minecraft.setScreen(new SiegeArchiveScreen(this));
+            }
+            case KNOWLEDGE -> {
+                SiegeQueryDoors.carry(SiegeQueryDoors.Section.KNOWLEDGE, link.payload());
+                minecraft.setScreen(new SiegeKnowledgeScreen(this));
+            }
+        }
     }
 
     private void scrollTo(double y) {
@@ -869,6 +1073,57 @@ public final class IntelScreenV3 extends Screen {
         return new DetailLine(FormattedCharSequence.forward(" ", net.minecraft.network.chat.Style.EMPTY), 0x00000000, "", 0);
     }
 
+    /**
+     * Renglón de cédula: concepto en versales, puntos de guía y dato.
+     *
+     * Los expedientes de Intel se leían como párrafos con etiquetas —«ORIGEN: …»—
+     * y no como una ficha de registro. Con puntos de guía el dato queda separado del
+     * concepto, se localiza de un vistazo y la ficha entera se ordena como una
+     * cédula: si el dato no cabe en el renglón, el concepto cierra la línea con
+     * puntos y el dato baja sangrado, como en un formulario mecanografiado.
+     */
+    private void appendLedger(List<DetailLine> target, String concept, String value, int width, int color, int quiet) {
+        String mark = concept.strip().toUpperCase(java.util.Locale.ROOT) + " ";
+        boolean missing = IntelPresentation.unknown(value);
+        String shown = missing ? label("SIN REGISTRO CONFIRMADO", "NO CONFIRMED RECORD")
+                : value.strip().replace('\n', ' ');
+        int dataColor = missing ? quiet : color;
+        int dot = Math.max(2, font.width("."));
+        int dots = (width - font.width(mark) - font.width(shown)) / dot - 1;
+        if (dots >= 4) {
+            String head = mark + ".".repeat(dots) + " ";
+            target.add(new DetailLine(FormattedCharSequence.forward(shown, net.minecraft.network.chat.Style.EMPTY),
+                    dataColor, concept + shown, 0, head, quiet));
+            return;
+        }
+        String head = mark + ".".repeat(Math.max(2, (width - font.width(mark)) / dot));
+        target.add(new DetailLine(FormattedCharSequence.forward(" ", net.minecraft.network.chat.Style.EMPTY),
+                quiet, concept, 0, head, quiet));
+        appendWrapped(target, "   " + shown, width, dataColor);
+    }
+
+    /**
+     * Nota de registro: qué es la ficha y qué significa lo que falta.
+     *
+     * Un expediente de inteligencia explica su propia notación; antes el lector
+     * veía «SIN REGISTRO CONFIRMADO» sin saber si era un hueco del archivo o un
+     * dato que nadie había podido confirmar.
+     */
+    private String recordNote(IntelEntry entry, IntelEntry.IntelText text) {
+        int known = IntelPresentation.knownFields(entry, text);
+        String head = label("Clasificación: ", "Classification: ")
+                + categoryFullName(entry.category()).toLowerCase(java.util.Locale.ROOT) + ". ";
+        java.util.List<String> missing = IntelPresentation.missingFields(entry, text, spanish());
+        String fields = known + label(" de 6 campos confirmados.", " of 6 fields confirmed.");
+        if (!missing.isEmpty()) {
+            fields += label(" Sin registro: ", " No record: ") + String.join(" · ", missing) + ".";
+        }
+        String agreement = AgreementReport.applies(entry)
+                ? label(" El informe de acuerdo no verifica el contenido de esta ficha.",
+                " The agreement report does not verify the content of this file.") : "";
+        return head + fields + agreement;
+    }
+
     private int accentInk(String category) {
         return switch (category) {
             case "ADVANCED" -> 0xFF245F86;
@@ -876,7 +1131,7 @@ public final class IntelScreenV3 extends Screen {
             case "BOSS" -> 0xFF91253A;
             case "ELITE" -> 0xFF70428E;
             case "SUPER-UNIT" -> 0xFF8A691F;
-            case "UNKNOWN" -> 0xFF59656D;
+            case "UNKNOWN" -> 0xFF676158;
             default -> 0xFF8C302B;
         };
     }
@@ -895,6 +1150,23 @@ public final class IntelScreenV3 extends Screen {
      * 640x360 sin texto y lo escribe esta pantalla, en el idioma activo y con el
      * codigo real en lugar de una frase inventada.
      */
+    /**
+     * La placa se monta como una copia de archivo: margen de papel, sombra y un
+     * filete fino alrededor de la imagen. Antes era un rectángulo a sangre que
+     * parecía una captura pegada en la ficha; con el margen se lee como una
+     * fotografía revelada y archivada.
+     */
+    private void mountedPortrait(GuiGraphics g, IntelEntry entry, int x, int y, int w, int h,
+                                 int accent, int ink, int muted) {
+        if (w < 12 || h < 12) return;
+        int margin = Math.max(2, Math.min(4, w / 70));
+        boolean dark = SiegeConfig.darkIntelPaper;
+        g.fill(x + 3, y + 3, x + w + 3, y + h + 3, 0x55000000);
+        g.fill(x, y, x + w, y + h, dark ? 0xFF1F1B16 : 0xFFF8F2E8);
+        drawPortrait(g, entry, x + margin, y + margin, w - margin * 2, h - margin * 2, accent, ink, muted);
+        SiegeTheme.frame(g, x + margin - 1, y + margin - 1, w - margin * 2 + 2, h - margin * 2 + 2, 0x66544F48);
+    }
+
     private void drawPortrait(GuiGraphics g, IntelEntry entry, int x, int y, int w, int h,
                               int accent, int ink, int muted) {
         ResourceLocation texture = portraitTexture(entry, bossFrame(entry));
@@ -924,12 +1196,38 @@ public final class IntelScreenV3 extends Screen {
         g.drawString(font, line2, x + (w - font.width(line2)) / 2, baseY + 12, muted, false);
     }
 
+    /**
+     * Placa de contacto de la tira: el centro del registro, no la escena entera.
+     *
+     * A 72x40 la lámina completa deja la unidad en unos pocos píxeles y no sirve
+     * para reconocer a nadie; recortando el centro del original (siempre 16:9) la
+     * figura ocupa la placa y se distingue de un vistazo.
+     */
+    private void drawPortraitThumb(GuiGraphics g, IntelEntry entry, int x, int y, int w, int h) {
+        if (w < 8 || h < 8) return;
+        ResourceLocation texture = portraitTexture(entry, bossFrame(entry));
+        if (SiegePortraits.isPlaceholder(texture)) {
+            g.fill(x, y, x + w, y + h, 0xFF2A2520);
+            for (int dash = 0; dash < w; dash += 6)
+                g.fill(x + dash, y + h / 2, x + Math.min(w, dash + 3), y + h / 2 + 1, 0xFF6B6454);
+            return;
+        }
+        g.blit(texture, x, y, w, h, 160, 45, 320, 180, 640, 360);
+    }
+
     private ResourceLocation portraitTexture(IntelEntry entry, int frame) {
         String image = entry.image();
         if (entry.category().equals("BOSS") && image != null && image.matches(".*[0-9]{2}$")) {
             image = image.substring(0, image.length() - 2) + String.format("%02d", frame);
         }
         return SiegePortraits.resolve(image);
+    }
+
+    private String readingLabel(int buttonWidth) {
+        if (buttonWidth < 60) return readingMode ? label("FICHA", "FILE") : label("LEER", "READ");
+        // «CON IMAGEN» no cabía en el botón y se leía «CON TMA»: el rótulo corto
+        // dice lo mismo y entra a cualquier ancho.
+        return readingMode ? label("IMAGEN", "IMAGE") : label("LECTURA", "READING");
     }
 
     private String categoryFullName(String value) {
@@ -947,23 +1245,18 @@ public final class IntelScreenV3 extends Screen {
 
     private String categoryLabel(String value) {
         int count = IntelCatalog.count(value);
-        if (sidebarWidth < 180) {
-            String shortName = IntelPresentation.categoryCode(value);
-            return shortName + (count > 0 ? " " + count : "");
-        }
+        return categoryLabel(value, count > 0 ? Integer.toString(count) : "");
+    }
 
-        String name = switch (value) {
-            case "ALL" -> label("TODAS", "ALL");
-            case "UNIT" -> label("UNIDADES", "UNITS");
-            case "ADVANCED" -> label("AVANZADOS", "ADVANCED");
-            case "TANK" -> label("TANQUES", "TANKS");
-            case "BOSS" -> label("JEFES", "BOSSES");
-            case "ELITE" -> label("ÉLITES", "ELITES");
-            case "SUPER-UNIT" -> label("SUPERUNIDADES", "SUPER-UNITS");
-            case "UNKNOWN" -> label("DESCONOCIDO", "UNKNOWN");
-            default -> value;
-        };
-        return name + "  [" + count + "]";
+    /** Nombre y recuento; si no caben los dos queda el nombre, y la sigla solo como ultimo recurso. */
+    private String categoryLabel(String value, String count) {
+        String name = categoryFullName(value);
+        int room = SiegeControlLayout.of(sidebarWidth - 20, false, false, 0).labelWidth();
+        String full = count.isEmpty() ? name : name + " · " + count;
+        if (font.width(full) <= room) return full;
+        if (query.isBlank() && font.width(name) <= room) return name;
+        if (value.equals("SUPER-UNIT")) return "SÚPER · " + count;
+        return IntelPresentation.categoryCode(value) + " " + count;
     }
 
     private int categoryAccent(String value) {
@@ -976,6 +1269,7 @@ public final class IntelScreenV3 extends Screen {
 
     @Override
     public void onClose() {
+        rememberSelection();
         SiegeUiSounds.back();
         minecraft.setScreen(parent);
     }
@@ -985,7 +1279,20 @@ public final class IntelScreenV3 extends Screen {
         return false;
     }
 
-    private record DetailLine(FormattedCharSequence value, int color, String source, int offset) { }
+    /**
+     * Un renglón de la ficha.
+     *
+     * {@code head} es el prefijo del propio texto que se vuelve a pintar encima en
+     * {@code headColor}: así un renglón de cédula muestra el concepto y los puntos
+     * de guía en tinta suave y el dato en tinta firme sin partir el texto ni medir
+     * cada tramo al dibujar.
+     */
+    private record DetailLine(FormattedCharSequence value, int color, String source, int offset,
+                              String head, int headColor) {
+        DetailLine(FormattedCharSequence value, int color, String source, int offset) {
+            this(value, color, source, offset, "", 0);
+        }
+    }
 
     /** Idioma de la interfaz: una sola fuente en {@link SiegeUiText}. */
     private boolean spanish() { return SiegeUiText.spanish(); }

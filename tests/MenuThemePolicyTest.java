@@ -79,6 +79,25 @@ public class MenuThemePolicyTest {
         check(SiegeMenuPolicy.vanillaTitleMaskBottom(40, 16) == 16, "Mask escaped short viewport");
         check(SiegeMenuPolicy.vanillaTitleMaskBottom(0, 0) == 0, "Zero-height mask invalid");
 
+        // Mundos: solo su titulo va arriba y su buscador baja para no tocarlo.
+        check(SiegeMenuPolicy.titleOnlyBand(root + "worldselection.SelectWorldScreen"), "World list title band");
+        check(!SiegeMenuPolicy.titleOnlyBand(root + "worldselection.CreateWorldScreen"), "Create world keeps its tabs");
+        check(!SiegeMenuPolicy.titleOnlyBand(null), "Null title band");
+        check(SiegeMenuPolicy.adjustedFieldY(root + "worldselection.SelectWorldScreen", 22) == 28, "World search moves down");
+        check(SiegeMenuPolicy.adjustedFieldY(root + "worldselection.EditWorldScreen", 38) == 38, "Other fields stay");
+
+        // Opciones y Confirmacion llevan todo el texto dentro de controles; Aspecto de
+        // la piel y Controles traen una lista del juego y conservan la lamina oscura.
+        check(SiegeMenuPolicy.paperScreen(root + "OptionsScreen"), "Options goes on paper");
+        check(SiegeMenuPolicy.paperScreen(root + "ConfirmScreen"), "Confirmation goes on paper");
+        check(!SiegeMenuPolicy.paperScreen(root + "controls.ControlsScreen"), "Controls keeps the dark plate");
+        check(!SiegeMenuPolicy.paperScreen(root + "SkinCustomizationScreen"), "Skin stays on the plate");
+
+        // ConfirmScreen centra el texto: corto a 80 px, largo contra el borde.
+        check(SiegeMenuPolicy.nativeQuestionTop(360, 1) == 80, "Short question top");
+        check(SiegeMenuPolicy.nativeQuestionTop(240, 10) == 46, "Long question top");
+        check(SiegeMenuPolicy.nativeQuestionTop(240, 40) == 10, "Huge question top");
+
         // Crear mundo pone sus pestañas en la banda superior: ahi la barra de
         // SIEGE no puede pintar ni borrar nada, o el jugador pierde las pestañas.
         check(SiegeMenuPolicy.topBandOccupied(320, new int[]{120, 200}, new int[]{6, 6}),

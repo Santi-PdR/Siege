@@ -1,4 +1,8 @@
-# Reconstruction reference
+# Historical reconstruction reference
+
+This document preserves the original screenshot-reconstruction brief. It is an archival baseline, not a current feature inventory: later release changelogs supersede settings, navigation, profile and media requirements that no longer match the current client.
+
+The phrase “operational profile” below describes historical Intel dossier presentation, not a configurable or persistent profile system in the current mod. Intel still retains its supplied tactical dossier text and independent reading area.
 
 This repository is a clean-room rebuild from screenshots supplied by the project owner.
 

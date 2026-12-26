@@ -5,7 +5,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -29,6 +29,8 @@ public final class SiegeMenuThemeEvents {
     private static Screen transitionScreen;
     private static long openedAt;
     private static Screen boundScreen;
+    /** Pantalla que ya pidio su fondo al juego; las demas lo reciben antes de dibujarse. */
+    private static Screen backgroundSource;
     private static final List<NativeButton> buttons = new ArrayList<>();
     private SiegeMenuThemeEvents() { }
 
@@ -36,13 +38,22 @@ public final class SiegeMenuThemeEvents {
         return s instanceof SiegeTitleScreen || s instanceof SiegeMultiplayerScreen
                 || s instanceof SiegeSettingsScreen || s instanceof SiegeSystemScreen || s instanceof SiegeDiagnosticsScreen
                 || s instanceof IntelScreenV3 || s instanceof SiegeArchiveScreen || s instanceof IntelPortraitScreen
-                || s instanceof SiegeSceneScreen || s instanceof SiegeGuideScreen || s instanceof SiegeGuideImageScreen
-                || s instanceof SiegeEvidenceReelScreen;
+                || s instanceof SiegeSceneScreen || s instanceof SiegeGuideScreen || s instanceof SiegeGuideImageScreen;
     }
 
     private static boolean nativeDialog(Screen s) {
         if (s == null) return false;
         return SiegeMenuPolicy.nativeDialog(s.getClass().getName(), Minecraft.getInstance().level != null, s == confirmedDialog);
+    }
+
+    /** All client-owned screens share readable EditBox text, including surfaces
+     * that paint their own navigation chrome rather than using this event layer. */
+    private static boolean siegeClientScreen(Screen s) {
+        return s != null && s.getClass().getName().startsWith("uy.santipdr.siege.client.");
+    }
+
+    private static boolean menuClientSurface(Screen s) {
+        return Minecraft.getInstance().level == null && siegeClientScreen(s);
     }
 
     private static boolean themed(Screen s) {
@@ -68,9 +79,13 @@ public final class SiegeMenuThemeEvents {
     @SubscribeEvent
     public static void opening(ScreenEvent.Opening event) {
         Screen next = event.getNewScreen();
-        boolean fromMenu = themed(event.getCurrentScreen());
+        boolean fromMenu = themed(event.getCurrentScreen()) || menuClientSurface(event.getCurrentScreen());
         confirmedDialog = next != null && next.getClass() == ConfirmScreen.class && fromMenu ? next : null;
+        // Una pregunta tapa el menu: la musica baja mientras se lee y vuelve sola.
+        SiegeMenuAudio.duck(next != null && SiegeMenuPolicy.nativeFamily(next.getClass().getName())
+                == SiegeMenuPolicy.NativeFamily.CONFIRM);
         boundScreen = null;
+        backgroundSource = null;
         buttons.clear();
         transitionScreen = next;
         openedAt = System.nanoTime() / 1_000_000L;
@@ -80,18 +95,30 @@ public final class SiegeMenuThemeEvents {
     @SubscribeEvent
     public static void initialized(ScreenEvent.Init.Post event) {
         Screen screen = event.getScreen();
-        if (!themed(screen)) return;
-
-        for (var listener : event.getListenersList()) if (listener instanceof EditBox field) {
-            field.setTextColor(SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK);
-            field.setTextColorUneditable(SiegeConfig.highContrast ? 0xFFD5D7D8 : SiegeTheme.MUTED);
+        boolean menuClientScreen = menuClientSurface(screen);
+        if (themed(screen) || menuClientScreen) {
+            for (var listener : event.getListenersList()) if (listener instanceof EditBox field) {
+                field.setTextColor(SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK);
+                field.setTextColorUneditable(SiegeConfig.highContrast ? 0xFFD5D7D8 : SiegeTheme.MUTED);
+            }
         }
-
+        if (!themed(screen)) return;
         if (!nativeDialog(screen)) return;
         boundScreen = screen;
         buttons.clear();
         int accent = SiegeVanillaChrome.accent(screen);
         String screenName = screen.getClass().getName();
+        boolean paper = SiegeVanillaChrome.onPaper(screen);
+        for (var listener : event.getListenersList()) if (listener instanceof EditBox field) {
+            int fieldY = SiegeMenuPolicy.adjustedFieldY(screenName, field.getY());
+            if (fieldY != field.getY()) field.setY(fieldY);
+        }
+        // Las listas del juego traen su tierra de fondo a todo lo ancho; sin ella
+        // quedan sobre la lamina de SIEGE. Filas, seleccion y barra no cambian.
+        for (var listener : event.getListenersList()) if (listener instanceof AbstractSelectionList<?> list) {
+            list.setRenderBackground(false);
+            list.setRenderTopAndBottom(false);
+        }
         for (var listener : List.copyOf(event.getListenersList())) {
             if (listener instanceof AbstractButton original && !(original instanceof SiegeButton)) {
                 String key = translationKey(original.getMessage());
@@ -108,6 +135,7 @@ public final class SiegeMenuThemeEvents {
                 if (adjustedY != original.getY()) original.setY(adjustedY);
 
                 NativeButton replacement = new NativeButton(original, accent);
+                if (paper) replacement.onPaper();
                 boolean focused = screen.getFocused() == original;
                 event.removeListener(original);
                 event.addListener(replacement);
@@ -121,54 +149,58 @@ public final class SiegeMenuThemeEvents {
     public static void background(ScreenEvent.BackgroundRendered event) {
         Screen screen = event.getScreen();
         if (!nativeDialog(screen)) return;
+        backgroundSource = screen;
         SiegeVanillaChrome.renderBackground(screen, event.getGuiGraphics());
     }
 
     @SubscribeEvent
     public static void beforeRender(ScreenEvent.Render.Pre event) {
         if (!themed(event.getScreen())) return;
+        // Mundos e Idioma no piden fondo: contaban con la tierra de su lista, que aqui se
+        // retira. Sin esto quedaban sobre el color de borrado de la ventana.
+        if (nativeDialog(event.getScreen()) && backgroundSource != event.getScreen())
+            SiegeVanillaChrome.renderBackground(event.getScreen(), event.getGuiGraphics());
         if (boundScreen == event.getScreen()) for (NativeButton button : buttons) button.sync();
     }
 
     @SubscribeEvent
     public static void afterRender(ScreenEvent.Render.Post event) {
         Screen screen = event.getScreen();
-        if (!themed(screen)) return;
+        boolean eventThemed = themed(screen);
+        boolean clientMenuSurface = menuClientSurface(screen);
+        if (!eventThemed && !clientMenuSurface) return;
         GuiGraphics g = event.getGuiGraphics();
 
         if (nativeDialog(screen)) {
-            int firstWidgetY = screen.height;
-            for (var child : screen.children()) if (child instanceof AbstractWidget widget && widget.visible)
-                firstWidgetY = Math.min(firstWidgetY, widget.getY());
-            int maskBottom = SiegeMenuPolicy.vanillaTitleMaskBottom(firstWidgetY, screen.height);
+            int maskBottom = SiegeVanillaChrome.titleBand(screen);
             // Con controles propios en la banda superior (pestañas de crear mundo)
             // no se borra nada: taparlas era lo que dejaba la pantalla sin opciones.
             if (maskBottom > 0 && !SiegeVanillaChrome.topBandBusy(screen)) {
                 g.pose().pushPose();
                 g.pose().translate(0, 0, 425);
-                g.fill(0, 0, screen.width, maskBottom, SiegeConfig.highContrast ? 0xFF090A0C : 0xF20D0E10);
+                g.fill(0, 0, screen.width, maskBottom, SiegeConfig.highContrast ? 0xFF0B0A08 : 0xF2100E0B);
                 g.pose().popPose();
             }
 
             SiegeVanillaChrome.decorateWidgets(screen, g);
             SiegeUiSounds.updateHover(screen.children());
             SiegeVanillaChrome.renderOverlay(screen, g);
-        } else {
-            for (var child : screen.children()) if (child instanceof EditBox field && field.visible) {
-                int color = field.isFocused() ? SiegeTheme.FOCUS
-                        : SiegeConfig.highContrast ? 0xFF9AA1A6 : 0xFF656061;
+        } else if (eventThemed) {
+            for (var child : screen.children()) if (child instanceof EditBox field && field.visible
+                    && !(field instanceof SiegeField)) {
                 int x = Math.max(0, field.getX());
                 int y = Math.max(0, field.getY());
                 int right = Math.min(screen.width, field.getX() + field.getWidth());
                 int bottom = Math.min(screen.height, field.getY() + field.getHeight());
                 if (right - x >= 2 && bottom - y >= 2) {
-                    SiegeTheme.frame(g, x, y, right - x, bottom - y, color);
-                    if (field.isFocused()) SiegeTheme.focusCorners(g, x, y, right - x, bottom - y, color);
+                    SiegeScreenChrome.renderFieldFrame(g, x, y, right - x, bottom - y, field.isFocused(), false);
                 }
             }
         }
 
-        SiegeScreenChrome.renderOverlay(screen, g);
+        // These menu surfaces paint their own chrome in render(); repeating the
+        // shared overlay here would draw their header/status a second time.
+        if (eventThemed) SiegeScreenChrome.renderOverlay(screen, g);
         // La tira de mando es de las pantallas de SIEGE. En un flujo nativo de
         // Minecraft ensuciaba Crear mundo y ademas se montaba sobre sus botones.
         if (owned(screen)) SiegeCommandStrip.render(screen, g);
@@ -187,37 +219,17 @@ public final class SiegeMenuThemeEvents {
         }
     }
 
-    /**
-     * Ctrl+K abre la paleta de acciones sobre la pantalla actual.
-     *
-     * Vive aqui y no en cada pantalla porque el acceso tiene que ser el mismo en
-     * todo el cliente. Se descarta mientras la ficha de CopyPasteMod esta
-     * esperando una tecla: ahi el Ctrl+K es una tecla candidata, no una orden.
-     */
-    @SubscribeEvent
-    public static void paletteShortcut(ScreenEvent.KeyPressed.Pre event) {
-        Screen screen = event.getScreen();
-        if (!themed(screen) || screen instanceof SiegeCommandPaletteScreen) return;
-        // Durante una captura de tecla el Ctrl+K es un candidato mas.
-        if (SiegeKeyCapture.isCapturing()) return;
-        if (!SiegeCommandPaletteScreen.opensPalette(event.getKeyCode(), event.getModifiers())) return;
-        event.setCanceled(true);
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft != null) minecraft.setScreen(new SiegeCommandPaletteScreen(screen));
-    }
-
     private static String version() { return SiegeRuntimeStatus.version(); }
 
     @SubscribeEvent
     public static void tooltip(RenderTooltipEvent.Color event) {
-        if (!themed(Minecraft.getInstance().screen)) return;
-        int accent = nativeDialog(Minecraft.getInstance().screen)
-                ? SiegeVanillaChrome.accent(Minecraft.getInstance().screen)
-                : SiegeTheme.CYAN;
-        event.setBackgroundStart(SiegeConfig.highContrast ? 0xFF08090A : 0xFA191719);
-        event.setBackgroundEnd(SiegeConfig.highContrast ? 0xFF08090A : 0xFA0F1011);
+        Screen screen = Minecraft.getInstance().screen;
+        if (!themed(screen) && !menuClientSurface(screen)) return;
+        int accent = nativeDialog(screen) ? SiegeVanillaChrome.accent(screen) : SiegeTheme.CYAN;
+        event.setBackgroundStart(SiegeConfig.highContrast ? 0xFF0A0907 : 0xFA1B1813);
+        event.setBackgroundEnd(SiegeConfig.highContrast ? 0xFF0A0907 : 0xFA12100D);
         event.setBorderStart(accent);
-        event.setBorderEnd(SiegeConfig.highContrast ? SiegeTheme.INK : 0xFF494346);
+        event.setBorderEnd(SiegeConfig.highContrast ? SiegeTheme.INK : 0xFF49443E);
     }
 
     @SubscribeEvent
@@ -243,6 +255,8 @@ public final class SiegeMenuThemeEvents {
             super(source.getX(), source.getY(), source.getWidth(), source.getHeight(), source.getMessage(), b -> {}, accent);
             this.source = source;
             setCompactCenter(true);
+            // Los nombres largos del juego bajan a un segundo renglon, no pierden el final.
+            setTwoLine(true);
             setFullHoverFrame(true);
             sync();
         }

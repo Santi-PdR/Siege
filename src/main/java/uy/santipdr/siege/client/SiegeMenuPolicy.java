@@ -101,6 +101,45 @@ public final class SiegeMenuPolicy {
         return y;
     }
 
+    /**
+     * Pantallas nativas que se escriben sobre papel.
+     *
+     * Solo aquellas en las que todo el texto va dentro de un control: el juego
+     * escribe lo demas en blanco y sobre una hoja no se leeria.
+     */
+    /**
+     * Solo Opciones y Confirmacion: todo su texto va dentro de controles y se
+     * vuelve a escribir con tinta. Aspecto de la piel y Controles traen ademas una
+     * lista del juego, que onPaper rechaza, asi que conservan la lamina oscura.
+     */
+    public static boolean paperScreen(String screenName) {
+        if (screenName == null) return false;
+        return screenName.equals(OPTIONS) || screenName.equals(ROOT + "ConfirmScreen");
+    }
+
+    /**
+     * La banda superior de Mundos solo lleva el titulo: su lista empieza mas abajo.
+     *
+     * Las demas pantallas de mundo con elementos propios escriben ademas rotulos o
+     * pestanas ahi arriba, y esas conservan la banda entera.
+     */
+    public static boolean titleOnlyBand(String screenName) {
+        return (ROOT + "worldselection.SelectWorldScreen").equals(screenName);
+    }
+
+    /**
+     * Altura a la que ConfirmScreen escribe su titulo: centra el texto en la ventana,
+     * entre 10 y 80 px. Con mensajes largos sube hasta el sitio del membrete.
+     */
+    public static int nativeQuestionTop(int screenHeight, int messageLines) {
+        return Math.max(10, Math.min(80, (screenHeight - Math.max(0, messageLines) * 9) / 2 - 29));
+    }
+
+    /** Baja el buscador de Mundos: el juego lo deja a 3 px del titulo y al ras de la lamina. */
+    public static int adjustedFieldY(String screenName, int y) {
+        return titleOnlyBand(screenName) && y == 22 ? 28 : y;
+    }
+
     public static boolean listRail(String screenName) {
         if (screenName == null) return false;
         return switch (screenName) {

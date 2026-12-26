@@ -21,6 +21,22 @@ public final class KnowledgeDataRegressionTest {
             check(!entry.sources().isEmpty(), "Every encyclopedia entry must retain provenance: " + entry.id());
         }
 
+        // Referencias cruzadas: sin repetir, sin citarse a si misma y con tope.
+        var cross = SiegeKnowledgeData.get("server-overview");
+        check(cross != null, "Overview entry missing for cross-reference test");
+        var cited = SiegeKnowledgeData.citedIds(cross, 3);
+        check(cited.size() == 3, "Cross-references must be capped: " + cited);
+        check(!cited.contains(cross.id()), "An entry cannot cite itself");
+        check(cited.stream().distinct().count() == cited.size(), "Cross-references must not repeat");
+        SiegeKnowledgeData.Entry selfCiting = new SiegeKnowledgeData.Entry(
+                "loop", SiegeKnowledgeData.Zone.SERVER, SiegeKnowledgeData.Domain.OVERVIEW,
+                "Bucle", "Loop", "", "", "", "", false, List.of("loop", "loop", " race-catalog "), List.of());
+        var loop = SiegeKnowledgeData.citedIds(selfCiting, 5);
+        check(loop.size() == 1 && loop.get(0).equals("race-catalog"),
+                "Self references are dropped and ids are trimmed: " + loop);
+        check(SiegeKnowledgeData.citedIds(null, 3).isEmpty() && SiegeKnowledgeData.citedIds(cross, 0).isEmpty(),
+                "Empty requests are safe");
+
         check(!SiegeKnowledgeData.server().isEmpty(), "Server knowledge zone missing");
         check(!SiegeKnowledgeData.history().isEmpty(), "Historical knowledge zone missing");
         check(SiegeKnowledgeData.server().stream().allMatch(e -> e.zone() == SiegeKnowledgeData.Zone.SERVER),

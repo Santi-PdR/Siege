@@ -48,7 +48,7 @@ public final class SiegeArchiveScreen extends Screen {
         rows.clear();
         tabs.clear();
         dragging = false;
-        layout = SiegeGuideLayout.of(width, height);
+        layout = SiegeGuideLayout.of(width, height, SiegeArchiveData.Category.values().length);
 
         SiegeButton back = addRenderableWidget(new SiegeButton(8, 7, 64, 19,
                 text("VOLVER", "BACK"), b -> onClose(), SiegeTheme.RED)
@@ -83,7 +83,7 @@ public final class SiegeArchiveScreen extends Screen {
         }
 
         int searchWidth = Math.max(50, width - 48);
-        search = new EditBox(font, 8, layout.searchY(), searchWidth, 18,
+        search = new SiegeField(font, 8, layout.searchY(), searchWidth, 18,
                 text("Buscar Intel", "Search Intel"));
         search.setHint(text("Buscar misión, estado o protocolo…", "Search mission, condition or protocol…"));
         search.setMaxLength(100);
@@ -94,6 +94,9 @@ public final class SiegeArchiveScreen extends Screen {
             page = 0;
             refresh();
         });
+        // El texto que llega de otra consulta entra ya escrito.
+        String carried = SiegeQueryDoors.take(SiegeQueryDoors.Section.ARCHIVE);
+        if (!carried.isBlank()) search.setValue(carried);
         addRenderableWidget(search);
         addRenderableWidget(new SiegeButton(width - 34, layout.searchY(), 26, 18, Component.literal("×"), b -> {
             search.setValue("");
@@ -151,7 +154,7 @@ public final class SiegeArchiveScreen extends Screen {
                 for (SiegeButton candidate : rows)
                     candidate.setSelected(candidate.getMessage().getString().equals(item.title(spanish())));
                 SiegeUiSounds.click();
-            }, sourceColor(item.source())).setSelected(item == entry);
+            }, sourceColor(item.source())).setSelected(item == entry).setTwoLine(true);
             row.setTooltip(Tooltip.create(Component.literal(item.source().label(spanish()) + " · " + item.title(spanish()))));
             rows.add(addRenderableWidget(row));
         }
@@ -167,6 +170,15 @@ public final class SiegeArchiveScreen extends Screen {
         };
     }
 
+    /** Plano del archivo: una ficha por entrada, agrupada por categoría. */
+    private final List<int[]> planCells = new ArrayList<>();
+    private int planCard = -1;
+    private String planTip = "";
+    /** Puertas a las otras consultas cuando la búsqueda no encuentra nada. */
+    private final SiegeQueryDoors.Panel doors = new SiegeQueryDoors.Panel();
+    private boolean titled;
+    private int textTop;
+
     private void buildArticle() {
         lines.clear();
         contentHeight = 0;
@@ -177,16 +189,21 @@ public final class SiegeArchiveScreen extends Screen {
             return;
         }
 
-        addLine(entry.title(spanish()), SiegeTheme.GOLD, 14);
-        addLine(entry.source().label(spanish()), sourceColor(entry.source()), 18);
+        titled = font.width(entry.title(spanish())) <= layout.article().w() - 28;
+        if (titled) contentHeight = 36;
+        else {
+            addLine(entry.title(spanish()), SiegeTheme.GOLD, 12);
+            addLine(entry.source().label(spanish()), sourceColor(entry.source()), 24);
+        }
+        textTop = contentHeight;
 
         for (String paragraph : entry.body(spanish()).split("\n\n")) {
             int split = paragraph.indexOf('\n');
             if (split >= 0) {
                 addLine(paragraph.substring(0, split), sourceColor(entry.source()), 12);
-                addLine(paragraph.substring(split + 1), SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK, 19);
+                addLine(paragraph.substring(split + 1), SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK, 24);
             } else {
-                addLine(paragraph, SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK, 19);
+                addLine(paragraph, SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK, 24);
             }
         }
 
@@ -232,36 +249,41 @@ public final class SiegeArchiveScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
-        SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
-        g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xE20A0B0D : 0xD00D0C0E);
+        SiegeScreenChrome.renderDesk(g, width, height);
 
-        int titleLeft = 80;
-        int titleRight = Math.max(titleLeft + 1, width - 8);
-        int titleSpace = Math.max(1, titleRight - titleLeft);
-        String rawTitle = width < 460 ? label("INTEL // MANUAL", "INTEL // MANUAL")
-                : label("INTEL // MANUAL DE CAMPO", "INTEL // FIELD MANUAL");
-        String title = SiegeTextFit.cutPlain(rawTitle, titleSpace);
-        g.drawCenteredString(font, title, titleLeft + titleSpace / 2, 12,
-                SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK);
-        String count = category.title(spanish()) + " · " + entries.size() + "/" + totalEntries
-                + " " + label("resultados", "results");
-        g.drawCenteredString(font, SiegeTextFit.cutPlain(count, width - 24), width / 2, 23,
-                SiegeTheme.MUTED);
+        String rawTitle = label("MANUAL DE CAMPO", "FIELD MANUAL");
+        String count = entries.size() + "/" + totalEntries + " " + label("REGISTROS", "RECORDS");
 
         var article = layout.article();
         int accent = entry == null ? SiegeTheme.GOLD : sourceColor(entry.source());
-        SiegeTheme.panel(g, article.x(), article.y(), article.w(), article.h(), accent);
-        g.enableScissor(article.x() + 2, article.y() + 2, article.right() - 2, article.bottom() - 2);
+        SiegeScreenChrome.renderLetterhead(g, this, width, 80, width - 10, rawTitle, count, accent);
+        SiegeDocument.sheet(g, article.x(), article.y(), article.w(), article.h(),
+                SiegeNavigationModel.Section.FIELD_MANUAL, accent);
+        // La franja del manual queda fija arriba: mientras se recorre el articulo
+        // se sigue sabiendo que documento se esta leyendo y en que lugar del fondo.
+        SiegeDocument.banner(g, article.x() + 8, article.y() + 7, article.w() - 16,
+                SiegeDocument.of(SiegeNavigationModel.Section.FIELD_MANUAL).kind(),
+                entry == null ? "" : SiegeDocument.folio(SiegeNavigationModel.Section.FIELD_MANUAL,
+                        entries.indexOf(entry) + 1, entries.size()),
+                entry == null ? "" : label("HOJA " + (page + 1), "SHEET " + (page + 1)), accent);
+        g.enableScissor(article.x() + 2, article.y() + 21, article.right() - 2, article.bottom() - 2);
         if (entry == null) {
-            String empty = label("SIN COINCIDENCIAS · Pruebe otra palabra o categoría",
+            String empty = label("SIN COINCIDENCIAS · Prueba otra palabra o categoría",
                     "NO MATCHES · Try another word or category");
             g.drawString(font, SiegeTextFit.cutPlain(empty, article.w() - 16),
-                    article.x() + 8, article.y() + 8, SiegeTheme.MUTED, false);
+                    article.x() + 8, article.y() + 22, SiegePaper.muted(), false);
+            doors.render(g, font, article.x() + 8, article.y() + 38, article.w() - 16, query,
+                    SiegeQueryDoors.Section.ARCHIVE, true, mouseX, mouseY);
         } else {
+            int first = article.y() + 21 + textTop - scroll;
+            if (first < article.y()) first += (article.y() - first + 11) / 12 * 12 - 12;
+            SiegePaper.ruled(g, article.x() + 8, first, article.w() - 28, article.bottom() - 2, 12);
+            if (titled && scroll < 36) SiegePaper.title(g, article.x() + 8, article.y() + 21 - scroll, article.w() - 28,
+                    entry.title(spanish()), entry.source().label(spanish()), accent);
             for (Line line : lines) {
-                int y = article.y() + 8 + line.y() - scroll;
+                int y = article.y() + 21 + line.y() - scroll;
                 if (y + 10 < article.y() || y >= article.bottom()) continue;
-                g.drawString(font, line.text(), article.x() + 8, y, line.color(), false);
+                g.drawString(font, line.text(), article.x() + 8, y, SiegePaper.tint(line.color()), false);
             }
         }
         g.disableScissor();
@@ -272,13 +294,99 @@ public final class SiegeArchiveScreen extends Screen {
             int track = Math.max(1, article.h() - 8);
             thumbHeight = SiegeUiLayout.scrollThumb(track, contentHeight);
             thumbY = article.y() + 4 + (track - thumbHeight) * scroll / maxScroll;
-            g.fill(article.right() - 7, article.y() + 4, article.right() - 3, article.bottom() - 4, 0xFF4B4046);
-            g.fill(article.right() - 7, thumbY, article.right() - 3, thumbY + thumbHeight, accent);
+            g.fill(article.right() - 7, article.y() + 4, article.right() - 3, article.bottom() - 4, SiegePaper.rule());
+            g.fill(article.right() - 7, thumbY, article.right() - 3, thumbY + thumbHeight, SiegePaper.tint(accent));
         }
 
+        renderPlan(g, mouseX, mouseY);
+
         super.render(g, mouseX, mouseY, partialTick);
+        if (planCard >= 0 && !planTip.isBlank())
+            g.renderTooltip(font, Component.literal(planTip), mouseX, mouseY);
 
         SiegeUiSounds.updateHover(children());
+    }
+
+    /**
+     * Plano del fondo: las ocho fichas del manual en su categoría.
+     *
+     * La lista de la izquierda solo enseña la página en curso y, con dos o tres
+     * entradas por categoría, dejaba media columna vacía. El plano ocupa ese hueco
+     * con el fondo entero —tres renglones, una casilla por ficha— y sirve para
+     * saltar sin pasar por las pestañas ni por las flechas.
+     */
+    private void renderPlan(GuiGraphics g, int mouseX, int mouseY) {
+        planCells.clear();
+        planCard = -1;
+        planTip = "";
+        var list = layout.list();
+        int top = list.y() + Math.min(layout.capacity(), Math.max(1, entries.size())) * 24 + 6;
+        int room = list.bottom() - 6 - top;
+        if (room < 46) return;
+        int accent = SiegeTheme.GOLD;
+        String planTitle = label("PLANO DEL FONDO", "FLOOR PLAN");
+        if (2 + font.width(planTitle) + 10 + font.width("00 " + label("FICHAS", "CARDS")) > list.w())
+            planTitle = label("PLANO", "PLAN");
+        g.drawString(font, planTitle, list.x() + 2, top, SiegeTheme.MUTED, false);
+        String total = SiegeArchiveData.total() + label(" FICHAS", " CARDS");
+        // En una columna estrecha el recuento se omite: el rótulo manda.
+        if (2 + font.width(planTitle) + 10 + font.width(total) <= list.w() - 2)
+            g.drawString(font, total, list.x() + list.w() - 2 - font.width(total), top, SiegeTheme.MUTED, false);
+        g.fill(list.x() + 2, top + 11, list.x() + list.w() - 2, top + 12, 0x66A99C86);
+        int y = top + 16;
+        int step = 13;
+        int cellW = 7;
+        for (SiegeArchiveData.Category value : SiegeArchiveData.Category.values()) {
+            if (y + 10 > top + room) break;
+            List<SiegeArchiveData.Entry> cards = SiegeArchiveData.entries(value, "", spanish());
+            g.drawString(font, font.width(value.title(spanish())) > 62
+                            ? SiegeTextFit.cut(value.title(spanish()), 62) : value.title(spanish()),
+                    list.x() + 2, y, value == category ? SiegeTheme.INK : SiegeTheme.MUTED, false);
+            int cx = list.x() + 70;
+            for (int i = 0; i < cards.size(); i++) {
+                if (cx + cellW > list.x() + list.w() - 4) break;
+                var card = cards.get(i);
+                boolean here = card == entry;
+                boolean hot = mouseX >= cx - 2 && mouseX < cx + cellW + 2 && mouseY >= y - 3 && mouseY < y + 10;
+                if (here) g.fill(cx - 2, y - 3, cx + cellW + 2, y + 10, SiegeTheme.INK);
+                else if (hot) g.fill(cx - 2, y - 3, cx + cellW + 2, y + 10, 0x66A99C86);
+                g.fill(cx, y, cx + cellW, y + 7, sourceColor(card.source()));
+                planCells.add(new int[] {cx, y, value.ordinal(), i, here ? 1 : 0});
+                if (hot) {
+                    planCard = planCells.size() - 1;
+                    planTip = card.title(spanish()) + " · " + card.source().label(spanish());
+                }
+                cx += cellW + 4;
+            }
+            String more = cards.isEmpty() ? label("SIN FICHAS", "NO CARDS") : String.valueOf(cards.size());
+            g.drawString(font, more, cx + 2, y, SiegeTheme.MUTED, false);
+            y += step;
+        }
+    }
+
+    /** Casilla del plano bajo el puntero, o -1. */
+    private int planAt(double x, double y) {
+        for (int i = 0; i < planCells.size(); i++) {
+            int[] cell = planCells.get(i);
+            if (x >= cell[0] - 2 && x < cell[0] + 9 && y >= cell[1] - 3 && y < cell[1] + 10) return i;
+        }
+        return -1;
+    }
+
+    /** Abre la ficha señalada en el plano, cambiando de categoría si hace falta. */
+    private void openPlanCard(int cell) {
+        int[] target = planCells.get(cell);
+        SiegeArchiveData.Category next = SiegeArchiveData.Category.values()[target[2]];
+        SiegeArchiveData.Entry card = SiegeArchiveData.entries(next, "", spanish()).get(target[3]);
+        remember();
+        if (next != category) {
+            category = next;
+            page = scroll = 0;
+        }
+        entry = card;
+        scroll = positions.getOrDefault(card.id(), 0);
+        refresh();
+        SiegeUiSounds.click();
     }
 
     /**
@@ -326,7 +434,7 @@ public final class SiegeArchiveScreen extends Screen {
             }
             return true;
         }
-        SiegeListKeys.Action action = SiegeListKeys.action(keyCode);
+        SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
         if (action == SiegeListKeys.Action.PAGE_UP || action == SiegeListKeys.Action.FIRST) {
             if (page > 0) turnPage(-1);
@@ -362,6 +470,14 @@ public final class SiegeArchiveScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
+        if (button == 0 && SiegeQueryDoors.openFrom(this, doors, x, y, query)) return true;
+        if (button == 0) {
+            int cell = planAt(x, y);
+            if (cell >= 0) {
+                openPlanCard(cell);
+                return true;
+            }
+        }
         var article = layout.article();
         if (button == 0 && maxScroll > 0 && x >= article.right() - 10 && x < article.right()
                 && y >= article.y() + 4 && y < article.bottom() - 4) {

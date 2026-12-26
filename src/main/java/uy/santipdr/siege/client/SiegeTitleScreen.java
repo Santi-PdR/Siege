@@ -5,13 +5,14 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
 public final class SiegeTitleScreen extends Screen {
-    private static final int ACCENT = 0xFF55BFD9;
+    private static final int ACCENT = 0xFF93B7B0;
     private int menuX;
     private int menuWidth;
     private int menuTop;
@@ -58,7 +59,7 @@ public final class SiegeTitleScreen extends Screen {
         }
         if (first != null) setInitialFocus(first);
 
-        int trackWidth = compact ? 88 : 100;
+        int trackWidth = compact ? 104 : 116;
         int musicY = SiegeUiLayout.musicButtonY(height, compact);
         musicButton = addRenderableWidget(new SiegeButton(width - trackWidth - 9, musicY, trackWidth, compact ? 18 : 20,
                 Component.literal(musicButtonLabel()), b -> changeTrack(), 0xFFD64B4B).setCompactCenter(true).withIcon("music"));
@@ -74,9 +75,14 @@ public final class SiegeTitleScreen extends Screen {
                 Component.literal(text), b -> {
                     SiegeUiSounds.click();
                     openMenuAction(item.action());
-                }, item.accent()).setMainMenuStyle(true).setCompactCenter(true).withIcon(item.icon())
-                // El numero de la fila se ve en el boton: es la tecla que la abre.
-                .withShortcut(compact ? "" : SiegeMainMenu.rowNumber(item));
+                }, item.accent()).setMainMenuStyle(true).setCompactCenter(true).withIcon(compact ? "" : item.icon())
+                // Only actions actually activated by the row key display its hint.
+                .withShortcut(compact ? "" : SiegeMainMenu.shortcutFor(item));
+        if (item.action() == SiegeMainMenu.Action.RESUME) {
+            SiegeOperationsIndex.Route recent = SiegeRouteHistory.latest();
+            button.active = recent != null;
+            if (recent != null) button.setMessage(Component.literal(label("RETOMAR", "RESUME") + " · " + routeCode(recent)));
+        }
         button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
                 Component.literal(menuHint(item.action(), compact))));
         return button;
@@ -89,10 +95,75 @@ public final class SiegeTitleScreen extends Screen {
             case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
             case MINECRAFT_SETTINGS -> minecraft.setScreen(new net.minecraft.client.gui.screens.OptionsScreen(this, minecraft.options));
             case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
+            case RESUME -> resumeRecentRoute();
             case LIBRARY -> minecraft.setScreen(new SiegeGuideScreen(this));
+            case MEDIA -> minecraft.setScreen(new SiegeMediaRoomScreen(this));
             case COPYPE -> minecraft.setScreen(new SiegeCopyPasteScreen(this));
             case SETTINGS -> minecraft.setScreen(new SiegeSettingsScreen(this));
             case QUIT -> requestQuit();
+        }
+    }
+
+    private static String routeCode(SiegeOperationsIndex.Route route) {
+        return switch (route) {
+            case BRIEFING -> "BRF";
+            case ATLAS -> "ATL";
+            case KNOWLEDGE -> "ENC";
+            case RACES -> "RAC";
+            case PROGRESSION -> "PRG";
+            case THREATS -> "THR";
+            case MEDIA -> "MED";
+            case DEPLOYMENT -> "DEP";
+            case INTEL -> "INT";
+            case ARCHIVE, FIELD_MANUAL -> "FLD";
+            case ARMORY -> "ARM";
+            case COMMAND -> "CMD";
+            case DIAGNOSTICS -> "DIA";
+            case SETTINGS -> "CFG";
+            case BACKGROUNDS -> "BG";
+        };
+    }
+
+    private String routeTitle(SiegeOperationsIndex.Route route) {
+        return switch (route) {
+            case BRIEFING -> label("Briefing", "Briefing");
+            case ATLAS -> label("Atlas", "Atlas");
+            case KNOWLEDGE -> label("Enciclopedia", "Encyclopedia");
+            case RACES -> label("Razas", "Races");
+            case PROGRESSION -> label("Progresión", "Progression");
+            case THREATS -> label("Amenazas", "Threats");
+            case MEDIA -> label("Sala Multimedia", "Media Room");
+            case DEPLOYMENT -> label("Despliegue", "Deployment");
+            case INTEL -> "Intel";
+            case ARCHIVE, FIELD_MANUAL -> label("Manual de campo", "Field Manual");
+            case ARMORY -> label("Biblioteca", "Library");
+            case COMMAND -> label("Sistema", "System");
+            case DIAGNOSTICS -> label("Diagnóstico", "Diagnostics");
+            case SETTINGS -> label("Configuración", "Settings");
+            case BACKGROUNDS -> label("Fondos", "Backgrounds");
+        };
+    }
+
+    private void resumeRecentRoute() {
+        SiegeOperationsIndex.Route route = SiegeRouteHistory.latest();
+        if (route == null) { SiegeUiSounds.back(); return; }
+        SiegeUiSounds.confirm();
+        switch (route) {
+            case BRIEFING -> minecraft.setScreen(new SiegeGuideScreen(this, SiegeGuideData.Category.BRIEFING));
+            case ATLAS -> minecraft.setScreen(new SiegeAtlasScreen(this));
+            case KNOWLEDGE -> minecraft.setScreen(new SiegeKnowledgeScreen(this));
+            case RACES -> minecraft.setScreen(new SiegeRaceAtlasScreen(this));
+            case PROGRESSION -> minecraft.setScreen(new SiegeProgressionMapScreen(this));
+            case THREATS -> minecraft.setScreen(new SiegeThreatBoardScreen(this));
+            case MEDIA -> minecraft.setScreen(new SiegeMediaRoomScreen(this));
+            case DEPLOYMENT -> minecraft.setScreen(new SiegeMultiplayerScreen(this));
+            case INTEL -> minecraft.setScreen(new IntelScreenV3(this));
+            case ARCHIVE, FIELD_MANUAL -> minecraft.setScreen(new SiegeArchiveScreen(this));
+            case ARMORY -> minecraft.setScreen(new SiegeGuideScreen(this));
+            case COMMAND -> minecraft.setScreen(new SiegeSystemScreen(this, SiegeSystemScreen.Area.ACTIONS));
+            case DIAGNOSTICS -> minecraft.setScreen(new SiegeDiagnosticsScreen(this));
+            case SETTINGS -> minecraft.setScreen(new SiegeSettingsScreen(this));
+            case BACKGROUNDS -> minecraft.setScreen(new SiegeSceneScreen(this));
         }
     }
 
@@ -109,7 +180,8 @@ public final class SiegeTitleScreen extends Screen {
             return label("Sin destino registrado · abrir despliegue",
                     "No target recorded · open deployment");
         }
-        String destination = last.name == null || last.name.isBlank() ? last.ip : last.name;
+        String named = SiegeDeploymentStatus.plain(last.name);
+        String destination = named.isEmpty() ? last.ip : named;
         if (destination == null || destination.isBlank()) destination = label("DESTINO", "TARGET");
         return destination + "  ·  " + SiegeDeploymentStatus.label(last, spanish());
     }
@@ -121,17 +193,22 @@ public final class SiegeTitleScreen extends Screen {
             case DEPLOYMENT -> deploymentHint();
             case MINECRAFT_SETTINGS -> label("Configuración original de Minecraft.",
                     "Minecraft settings.");
-            case INTEL -> label("Dossiers de unidades, avanzados, tanques, jefes, élites y super-unidades.",
+            case INTEL -> label("Expedientes de unidades, avanzados, tanques, jefes, élites y super-unidades.",
                     "Dossiers for units, advanced, tanks, bosses, elites and super-units.");
+            case RESUME -> {
+                SiegeOperationsIndex.Route recent = SiegeRouteHistory.latest();
+                yield recent == null ? label("Sin una sección reciente en esta sesión.", "No recent SIEGE section in this session.")
+                        : label("Retoma " + routeTitle(recent) + " · última sección abierta en esta sesión.",
+                                "Resume " + routeTitle(recent) + " · last section opened this session.");
+            }
             case LIBRARY -> label("Entrada, archivo, dificultad, crónicas, inspiración y objetos.",
                     "Entry, archive, difficulty, chronicles, inspiration and items.");
+            case MEDIA -> label("Reproductor, biblioteca musical, ambientes y dirección de escenas.",
+                    "Player, personal music, moods and scene direction.");
             case COPYPE -> label("CopyPasteMod: textos guardados y atados a cualquier tecla.",
                     "CopyPasteMod: save text and bind it to any key.");
-            case SETTINGS -> compact
-                    ? label("Apariencia, audio, lectura, atajos y sistema.",
-                            "Appearance, audio, reading, hotkeys and system.")
-                    : label("Un único centro: presentación y fondos, audio, lectura y accesibilidad, atajos y sistema.",
-                            "One center: presentation and scenes, audio, reading and accessibility, hotkeys and system.");
+            case SETTINGS -> label("Apariencia, audio, lectura, atajos y sistema.",
+                    "Appearance, audio, reading, hotkeys and system.");
             case QUIT -> label("Cierra Minecraft.", "Closes Minecraft.");
         };
     }
@@ -145,7 +222,15 @@ public final class SiegeTitleScreen extends Screen {
         int panelRight = Math.min(width, menuX + menuWidth + (compact ? 12 : 18));
         // Neutral photographic shade from the original menu: no blue plate or hard divider.
         SiegeBackgrounds.renderPanel(graphics, 0, 0, panelRight, height);
-        graphics.fill(0, 0, width, 1, 0x681B1B1B);
+        // El velo se deshace en la escena en vez de terminar en un corte vertical.
+        int veil = SiegeBackgrounds.effectivePanelDarkness() * 255 / 100;
+        int bands = Math.min(24, Math.max(0, (width - panelRight) / 3));
+        for (int band = 0; band < bands; band++) {
+            float left = 1.0F - (band + 1) / (float)(bands + 1);
+            graphics.fill(panelRight + band * 3, 0, panelRight + band * 3 + 3, height,
+                    (Math.round(veil * left * left) << 24) | 0x00060504);
+        }
+        graphics.fill(0, 0, width, 1, 0x681E1B16);
 
         renderTitle(graphics, compact, panelRight);
 
@@ -189,7 +274,7 @@ public final class SiegeTitleScreen extends Screen {
         g.pose().scale(scale, scale, 1.0F);
         g.drawString(font, main, 2, 2, 0xB8000000, false);
         g.drawString(font, main, 1, 0, 0xFFD53842, false);
-        g.drawString(font, main, 0, 0, 0xFFF0EDEA, false);
+        g.drawString(font, main, 0, 0, 0xFFF1E9D8, false);
         g.pose().popPose();
 
         int interference = Math.max(0, Math.min(100, SiegeConfig.interferenceIntensity));
@@ -206,7 +291,7 @@ public final class SiegeTitleScreen extends Screen {
                 int sliceY = y + 4 + (int) ((phase * 5L) % Math.max(5, Math.round(7 * scale)));
                 int shift = 1 + Math.round(interference * 3.0F / 100.0F);
                 int alpha = 105 + Math.round(interference * 150.0F / 100.0F);
-                int glitchColor = (Math.min(255, alpha) << 24) | 0x00E54852;
+                int glitchColor = (Math.min(255, alpha) << 24) | 0x00D85A4A;
                 g.enableScissor(sliceX, sliceY, sliceX + sliceWidth, sliceY + 2);
                 g.pose().pushPose();
                 g.pose().translate(x + ((phase & 1L) == 0L ? shift : -shift), y, 0.0F);
@@ -230,8 +315,8 @@ public final class SiegeTitleScreen extends Screen {
 
         int dividerY = subY + Math.round(font.lineHeight * subScale) + 5;
         int dividerHalf = Math.min(110, Math.max(34, mainWidth / 2));
-        g.fill(center - dividerHalf, dividerY, center + dividerHalf, dividerY + 1, 0x80675C60);
-        g.fill(center - 12, dividerY, center + 12, dividerY + 2, 0xFFE54852);
+        g.fill(center - dividerHalf, dividerY, center + dividerHalf, dividerY + 1, 0x80655E56);
+        g.fill(center - 12, dividerY, center + 12, dividerY + 2, 0xFFD85A4A);
     }
 
     /**
@@ -249,7 +334,7 @@ public final class SiegeTitleScreen extends Screen {
         int x = width - w - 8;
         if (x < 6) x = 6;
         int y = compact ? 4 : 6;
-        g.fill(x, y, x + w, y + 13, 0xE60B0D10);
+        g.fill(x, y, x + w, y + 13, 0xE60E0D0A);
         g.fill(x, y, x + 2, y + 13, SiegeTheme.ORANGE);
         g.drawString(font, SiegeTextFit.cutPlain(alert, w - 12), x + 7, y + 3, 0xFFE9D2A6, false);
     }
@@ -269,18 +354,18 @@ public final class SiegeTitleScreen extends Screen {
         // Keep music clear of the centered title, right-hand dossiers and footer.
         if (y + boxHeight + 18 > height) return;
         g.fill(x + 2, y + 2, x + boxWidth + 2, y + boxHeight + 2, (Math.min(150, alpha) << 24));
-        g.fill(x, y, x + boxWidth, y + boxHeight, (Math.min(222, alpha) << 24) | 0x00070A0D);
-        g.fill(x, y, x + 2, y + boxHeight, (alpha << 24) | 0x00E54852);
+        g.fill(x, y, x + boxWidth, y + boxHeight, (Math.min(222, alpha) << 24) | 0x000B0908);
+        g.fill(x, y, x + 2, y + boxHeight, (alpha << 24) | 0x00D85A4A);
 
-        String rec = "● REC";
+        String rec = label("● EN EL AIRE", "● ON AIR");
         g.drawString(font, rec, x + 8, y + 6, (alpha << 24) | 0x00FF5555, false);
         String track = SiegeTextFit.cutPlain(SiegeMusic.currentTrackName(), boxWidth - 16);
-        g.drawString(font, track, x + 8, y + (compact ? 17 : 20), (alpha << 24) | 0x00F4D36A, false);
+        g.drawString(font, track, x + 8, y + (compact ? 17 : 20), (alpha << 24) | 0x00F0D28A, false);
 
         int progress = Math.min(boxWidth - 4, Math.max(0,
                 (int) ((boxWidth - 4L) * age / noticeDuration)));
         g.fill(x + 2, y + boxHeight - 2, x + 2 + progress, y + boxHeight - 1,
-                (Math.min(190, alpha) << 24) | 0x00E54852);
+                (Math.min(190, alpha) << 24) | 0x00D85A4A);
     }
 
     /**
@@ -334,12 +419,7 @@ public final class SiegeTitleScreen extends Screen {
     private void renderIntelCard(GuiGraphics g, IntelEntry entry, int entryIndex, int entryCount,
                                  int x, int y, int w, int h,
                                  int mouseX, int mouseY) {
-        int accent = switch (entry.category()) {
-            case "ADVANCED" -> 0xFF2F80FF;
-            case "TANK" -> 0xFFD98A2B;
-            case "BOSS" -> 0xFFB5162D;
-            default -> 0xFFD94A4A;
-        };
+        int accent = IntelPresentation.accent(entry.category());
         String type = switch (entry.category()) {
             case "ADVANCED" -> label("AVANZADO", "ADVANCED");
             case "TANK" -> label("TANQUE", "TANK");
@@ -348,56 +428,77 @@ public final class SiegeTitleScreen extends Screen {
         };
 
         g.fill(x + 3, y + 3, x + w + 3, y + h + 3, 0x5A000000);
-        g.fill(x, y, x + w, y + h, 0xEA080D11);
+        g.fill(x, y, x + w, y + h, 0xEA0D0C0A);
         g.fill(x, y, x + w, y + 2, accent);
         g.fill(x, y, x + 2, y + h, accent);
-        g.fill(x + 8, y + 23, x + w - 8, y + 24, 0xFF27343C);
+        g.fill(x + 8, y + 23, x + w - 8, y + 24, 0xFF373027);
 
         boolean cardHot = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-        String header = type + " " + String.format("%02d/%02d", entryIndex + 1, entryCount) + " // " + entry.code();
+        String header = type + " " + String.format("%02d/%02d", entryIndex + 1, entryCount) + " · " + entry.code();
         boolean showOpen = cardHot && mouseY < y + h - 18;
         String rightLabel = showOpen ? label("ABRIR EXPEDIENTE ↗", "OPEN DOSSIER ↗") : SiegeConfig.showIntelState ? intelStateLabel() : "";
         int reserved = rightLabel.isEmpty() ? 0 : Math.min(font.width(rightLabel), showOpen ? w / 2 : w / 3) + 8;
         int headerWidth = Math.max(1, w - 18 - reserved);
-        g.drawString(font, SiegeTextFit.cutPlain(header, headerWidth), x + 9, y + 7, 0xFF9EA9B0, false);
+        g.drawString(font, SiegeTextFit.cutPlain(header, headerWidth), x + 9, y + 7, 0xFFAFA496, false);
         if (cardHot && mouseY < y + h - 18) {
             String open = label("ABRIR EXPEDIENTE ↗", "OPEN DOSSIER ↗");
             open = SiegeTextFit.cutPlain(open, Math.max(40, w / 2));
-            g.drawString(font, open, x + w - 9 - font.width(open), y + 7, 0xFF7FC7D9, false);
+            g.drawString(font, open, x + w - 9 - font.width(open), y + 7, 0xFFA5C4BD, false);
         } else if (SiegeConfig.showIntelState) {
             String state = intelStateLabel();
             state = SiegeTextFit.cutPlain(state, Math.max(38, w / 3));
             g.drawString(font, state, x + w - 9 - font.width(state), y + 7,
-                    previewReading ? 0xFFF4D36A : 0xFF71828C, false);
+                    previewReading ? 0xFFF0D28A : 0xFF847C71, false);
         }
-        g.drawString(font, SiegeTextFit.cutPlain(entry.name(), w - 18), x + 9, y + 29, 0xFFF1EEE8, false);
+        // La ficha del menú enseñaba el expediente sin su imagen, aunque el catálogo
+        // tenga retrato para casi todas las unidades: la copia montada entra a la
+        // izquierda y el texto se compone a su lado.
+        int textX = x + 9;
+        int textW = w - 18;
+        int plateW = 0;
+        if (w >= 232 && h >= 104) {
+            ResourceLocation portrait = SiegePortraits.resolve(entry.image());
+            if (!SiegePortraits.isPlaceholder(portrait)) {
+                plateW = Math.min(96, Math.max(60, w * 32 / 100));
+                // Sin banda de pie: a este tamaño el pie se comía la mitad de la copia.
+                SiegePlate.portrait(g, x + 9, y + 29, plateW, plateW * 9 / 16, portrait, "", accent);
+                textX = x + 9 + plateW + 8;
+                textW = x + w - 9 - textX;
+            }
+        }
+        g.drawString(font, SiegeTextFit.cutPlain(entry.name(), textW), textX, y + 29, 0xFFFAEBD6, false);
 
         String threat = entry.threat() > 0 ? entry.threat() + "/5" : label("SIN DATOS", "NO DATA");
-        String meta = label("AMENAZA ", "THREAT ") + threat + "  //  HP " + entry.hp();
+        String meta = label("AMENAZA ", "THREAT ") + threat + " · HP " + IntelPresentation.hpLabel(entry.hp(), spanish());
         if (!"N/D".equals(entry.defense())) meta += "  DEF " + entry.defense();
-        g.drawString(font, SiegeTextFit.cutPlain(meta, w - 18), x + 9, y + 41, accent, false);
+        g.drawString(font, SiegeTextFit.cutPlain(meta, textW), textX, y + 41, accent, false);
 
         int textY = y + 54;
         int footerY = y + h - 12;
         int maxLines = Math.max(1, (footerY - textY - 2) / 10);
         List<FormattedCharSequence> summaryLines = font.split(
-                Component.literal(fitCompleteSummary(previewSummary(entry), w - 18, maxLines)), w - 18);
+                Component.literal(fitCompleteSummary(previewSummary(entry), textW, maxLines)), textW);
         for (int line = 0; line < summaryLines.size(); line++) {
-            g.drawString(font, summaryLines.get(line), x + 9, textY + line * 10, 0xFFBCC4C9, false);
+            g.drawString(font, summaryLines.get(line), textX, textY + line * 10, 0xFFCCBFAF, false);
+        }
+        if (plateW > 0) {
+            // El pie de la copia no cabe en 11 px de tarjeta: el código va debajo.
+            String code = SiegeTextFit.cutPlain(entry.code(), plateW);
+            g.drawString(font, code, x + 9, y + 29 + plateW * 9 / 16 + 3, 0xFF847C71, false);
         }
 
         String footer = label("← ANTERIOR  ·  SIGUIENTE →", "← PREVIOUS  ·  NEXT →");
         boolean footerHot = mouseX >= x && mouseX < x + w && mouseY >= footerY - 3 && mouseY < y + h;
         if (footerHot) {
             int half = x + w / 2;
-            if (mouseX < half) g.fill(x + 4, footerY - 4, half, y + h - 3, 0x283AAFCB);
-            else g.fill(half, footerY - 4, x + w - 4, y + h - 3, 0x283AAFCB);
+            if (mouseX < half) g.fill(x + 4, footerY - 4, half, y + h - 3, 0x2893B7B0);
+            else g.fill(half, footerY - 4, x + w - 4, y + h - 3, 0x2893B7B0);
         }
         if (SiegeConfig.showIntelProgress && SiegeConfig.autoRotateIntel) {
             int progressWidth = Math.round((w - 8) * intelCycleProgress());
-            if (progressWidth > 0) g.fill(x + 4, y + h - 3, x + 4 + progressWidth, y + h - 2, 0xAA55BFD9);
+            if (progressWidth > 0) g.fill(x + 4, y + h - 3, x + 4 + progressWidth, y + h - 2, 0xAA93B7B0);
         }
-        g.drawString(font, SiegeTextFit.cutPlain(footer, w - 18), x + 9, footerY, 0xFF7FC7D9, false);
+        g.drawString(font, SiegeTextFit.cutPlain(footer, w - 18), x + 9, footerY, 0xFFA5C4BD, false);
     }
 
     private String previewSummary(IntelEntry entry) {
@@ -504,7 +605,7 @@ public final class SiegeTitleScreen extends Screen {
 
     private String musicButtonLabel() {
         int number = SiegeMusic.currentTrackNumber();
-        return label("> MÚSICA", "> MUSIC") + (number > 0 ? "  " + number + "/" + SiegeMusic.trackNames().size() : "");
+        return label("MÚSICA", "MUSIC") + (number > 0 ? " " + number + "/" + SiegeMusic.trackNames().size() : "");
     }
 
     private int currentIntelPreview(int size, boolean hovered) {
@@ -624,7 +725,8 @@ public final class SiegeTitleScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (delta != 0.0D && previewX >= 0 && mouseX >= previewX && mouseX < previewX + previewW
+        if (Double.isFinite(delta) && delta != 0.0D && previewX >= 0
+                && mouseX >= previewX && mouseX < previewX + previewW
                 && mouseY >= previewY && mouseY < previewY + previewH) {
             stepIntelPreview(delta > 0.0D ? -1 : 1);
             return true;

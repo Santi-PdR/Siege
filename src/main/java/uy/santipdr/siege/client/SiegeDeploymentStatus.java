@@ -23,13 +23,15 @@ public final class SiegeDeploymentStatus {
             case OFFLINE -> spanish ? "SERVIDOR APAGADO" : "SERVER OFFLINE";
             case NO_RESPONSE -> spanish ? "SIN RESPUESTA" : "NO RESPONSE";
             case INCOMPATIBLE -> spanish ? "VERSIÓN INCOMPATIBLE" : "INCOMPATIBLE VERSION";
-            case ONLINE -> (spanish ? "EN LÍNEA" : "ONLINE") + " · " + server.ping + " ms";
+            case ONLINE -> (modsDiffer(server) ? spanish ? "MODS DISTINTOS" : "MODS DIFFER"
+                    : spanish ? "EN LÍNEA" : "ONLINE") + " · " + server.ping + " ms";
         };
     }
 
     public static String deploymentLabel(ServerData server, boolean spanish) {
         return switch (state(server)) {
-            case ONLINE -> spanish ? "DESTINO DISPONIBLE" : "DESTINATION AVAILABLE";
+            case ONLINE -> modsDiffer(server) ? spanish ? "EN LÍNEA, CON OTROS MODS" : "ONLINE, WITH OTHER MODS"
+                    : spanish ? "DESTINO DISPONIBLE" : "DESTINATION AVAILABLE";
             case QUERYING -> spanish ? "VERIFICANDO DESTINO" : "CHECKING DESTINATION";
             case INCOMPATIBLE -> spanish ? "CLIENTE INCOMPATIBLE" : "CLIENT INCOMPATIBLE";
             case OFFLINE, NO_RESPONSE -> spanish ? "DESTINO NO DISPONIBLE" : "DESTINATION UNAVAILABLE";
@@ -79,7 +81,7 @@ public final class SiegeDeploymentStatus {
 
     public static int accent(ServerData server) {
         return switch (state(server)) {
-            case ONLINE -> SiegeTheme.GREEN;
+            case ONLINE -> modsDiffer(server) ? SiegeTheme.ORANGE : SiegeTheme.GREEN;
             case QUERYING -> SiegeTheme.GOLD;
             case INCOMPATIBLE -> SiegeTheme.ORANGE;
             case OFFLINE, NO_RESPONSE -> SiegeTheme.RED;
@@ -93,6 +95,43 @@ public final class SiegeDeploymentStatus {
         String version = server.version == null ? "" : server.version.getString().trim();
         String motd = server.motd == null ? "" : server.motd.getString().trim();
         return version.equalsIgnoreCase("Offline") || motd.equalsIgnoreCase("Offline");
+    }
+
+    /**
+     * Forge compara mods y canales al consultar y lo avisa con un icono al final del
+     * renglon. El registro de SIEGE se escribe encima, asi que lo dice con palabras.
+     */
+    public static boolean modsDiffer(ServerData server) {
+        return state(server) == State.ONLINE && server.forgeData != null && !server.forgeData.isCompatible();
+    }
+
+    /** Motivo que da Forge; vacio si no avisa. No bloquea nada: el servidor decide. */
+    public static String modsNotice(ServerData server, boolean spanish) {
+        if (!modsDiffer(server)) return "";
+        if ("VANILLA".equals(server.forgeData.type()))
+            return spanish ? "El servidor no usa Forge y alguno de los mods instalados lo exige."
+                    : "The server does not run Forge and an installed mod requires it.";
+        String reason = server.forgeData.extraReason() == null ? "" : server.forgeData.extraReason();
+        if (reason.endsWith("extraservermods")) return spanish ? "El servidor usa mods que faltan en este equipo."
+                : "The server uses mods missing from this client.";
+        if (reason.endsWith("modsincompatible")) return spanish ? "Este equipo tiene mods que faltan en el servidor."
+                : "This client has mods missing from the server.";
+        if (reason.endsWith("networkincompatible")) return spanish ? "Los mods de red del servidor y de este equipo no coinciden."
+                : "Network mods on the server and this client do not match.";
+        if (reason.endsWith("serveroutdated")) return spanish ? "El servidor usa una versión de Forge anterior."
+                : "The server runs an older Forge version.";
+        if (reason.endsWith("clientoutdated")) return spanish ? "El servidor usa una versión de Forge más nueva."
+                : "The server runs a newer Forge version.";
+        return spanish ? "La lista de mods no coincide con la del servidor." : "The mod list does not match the server.";
+    }
+
+    /** Texto del servidor en un renglon, sin codigos de color: un blanco no se lee sobre papel. */
+    public static String plain(String value) {
+        return value == null ? "" : value.replaceAll("\u00A7.", "").replace('\n', ' ').trim();
+    }
+
+    public static String plain(net.minecraft.network.chat.Component value) {
+        return value == null ? "" : plain(value.getString());
     }
 
     public static boolean usefulMotd(ServerData server, String motd) {

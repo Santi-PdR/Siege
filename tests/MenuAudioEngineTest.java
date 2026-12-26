@@ -40,6 +40,7 @@ public final class MenuAudioEngineTest {
             seededBundledCatalog();
             personalEntries();
             playlistsAndModes();
+            personalPinSurvivesLibraryChanges();
             playback();
             publisher();
             System.out.println("SIEGE 5.63 audio engine: catalog, modes, PCM pump, crossfade and stream publisher passed");
@@ -54,12 +55,18 @@ public final class MenuAudioEngineTest {
         tracks.setAccessible(true);
         @SuppressWarnings("unchecked")
         List<Object> definitions = (List<Object>) tracks.get(null);
-        check(definitions.size() >= 5, "The five required bundled tracks are always listed");
+        check(definitions.size() >= 4, "The four required bundled tracks are always listed");
         check(SiegeMusic.bundledCount() == definitions.size(), "Bundled count matches the catalog");
-        check(SiegeMusic.bundledNames().get(0).equals("Tale of a Cruel World"), "First approved track");
-        // Las dos canciones aprobadas en 5.60 son opcionales: solo aparecen si el
-        // OGG preparado esta en el JAR. En este entorno de compilacion no hay
-        // recursos, asi que se comprueba la regla, no la presencia.
+        check(SiegeMusic.bundledNames().subList(0, 4).equals(List.of(
+                "Tale of a Cruel World", "Darkest of Days", "Kaptain Music Box", "Heaven's Hell-Sent Gift")),
+                "Required soundtrack tracks remain first in catalog order");
+        // Las pistas opcionales solo aparecen si el OGG preparado está en el JAR.
+        // En este entorno de compilación no se empaquetan recursos, así que se
+        // comprueba que ninguna entrada se anuncie cuando falta su audio.
+        boolean arcAudio = SiegeMusic.class.getClassLoader()
+                .getResource("assets/siege/sounds/music/arc_enemy.ogg") != null;
+        check(SiegeMusic.bundledNames().contains("Arc - Enemy · Potoe") == arcAudio,
+                "Arc - Enemy appears exactly when its source-backed audio exists");
         boolean strangerAudio = SiegeMusic.class.getClassLoader()
                 .getResource("assets/siege/sounds/music/a_stranger_i_remain.ogg") != null;
         check(SiegeMusic.bundledNames().contains("A Stranger I Remain (Maniac Agenda Mix)") == strangerAudio,
@@ -115,12 +122,12 @@ public final class MenuAudioEngineTest {
         check(SiegeMenuAudio.audibleNames().size() == SiegeMenuAudio.entries().size(), "Names follow audible entries");
         // A pinned personal track must keep its identity as the filtered list
         // changes, rather than pinning whichever track happens to reuse its row.
-        SiegeConfig.selectedTrack = bundled;
+        SiegeMenuAudio.selectAudible(bundled);
         SiegeMenuAudio.setMode(SiegeConfig.MusicSource.PERSONAL_ONLY);
         check(SiegeConfig.selectedTrack == 0, "Pinned personal song remaps to its personal-only index");
         SiegeMenuAudio.setMode(SiegeConfig.MusicSource.MIX);
         check(SiegeConfig.selectedTrack == bundled, "Pinned personal song remaps back to its mixed-playlist index");
-        SiegeConfig.selectedTrack = 0;
+        SiegeMenuAudio.selectAudible(0);
         SiegeMenuAudio.setMode(SiegeConfig.MusicSource.PERSONAL_ONLY);
         check(SiegeConfig.selectedTrack == -1, "A pin excluded by the new mode falls back to shuffle");
         SiegeMenuAudio.setMode(SiegeConfig.MusicSource.MIX);
@@ -130,6 +137,40 @@ public final class MenuAudioEngineTest {
         check(SiegeConfig.musicSource == SiegeConfig.MusicSource.MIX, "Mode can be set directly");
     }
 
+    private static void personalPinSurvivesLibraryChanges() throws Exception {
+        SiegePersonalLibrary library = SiegePersonalMusic.library();
+        writeWav(root().resolve("second-personal.wav"), 1);
+        check(library.addFile("Segunda canción", "second-personal.wav", 1_000L, 2L),
+                "second personal track added for identity test");
+        SiegePersonalMusic.onChange();
+        SiegeConfig.musicSource = SiegeConfig.MusicSource.MIX;
+        List<SiegeMenuAudio.Entry> before = SiegeMenuAudio.audibleEntries();
+        int pinned = -1;
+        for (int i = 0; i < before.size(); i++)
+            if ("Segunda canción".equals(before.get(i).title())) pinned = i;
+        check(pinned >= 0, "second personal identity appears in mixed list");
+        String identity = before.get(pinned).identity();
+        check(SiegeMenuAudio.selectAudible(pinned), "persist the selected stable key");
+        String savedKey = SiegeConfig.selectedTrackKey;
+        SiegeConfig.load();
+        SiegeMenuAudio.sanitizeSelection();
+        check(savedKey.equals(SiegeConfig.selectedTrackKey) && SiegeConfig.selectedTrack == pinned,
+                "pinned identity resolves again after settings reload");
+
+        String id = library.tracks().stream().filter(track -> track.title().equals("Segunda canción"))
+                .findFirst().orElseThrow().id();
+        check(SiegePersonalMusic.move(id, -1), "manual move persisted");
+        List<SiegeMenuAudio.Entry> reordered = SiegeMenuAudio.audibleEntries();
+        check(SiegeConfig.selectedTrack >= 0
+                        && identity.equals(reordered.get(SiegeConfig.selectedTrack).identity()),
+                "pinned personal track follows its identity after reorder");
+
+        check(SiegePersonalMusic.remove(id), "pinned entry removed");
+        check(SiegeConfig.selectedTrack == -1 && savedKey.equals(SiegeConfig.selectedTrackKey),
+                "removing the pinned track never selects another song and retains its key");
+        check(!SiegeMenuAudio.selectionWarning(false).isEmpty(), "missing pinned identity is reported");
+    }
+
     private static void playback() throws Exception {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.level = null;
@@ -137,7 +178,7 @@ public final class MenuAudioEngineTest {
         SiegeConfig.music = true;
         SiegeConfig.musicVolume = 100;
 
-        SiegeConfig.selectedTrack = 0;
+        SiegeMenuAudio.selectAudible(0);
         SiegeMenuAudio.stop();
         SiegeMenuAudio.ensurePlaying();
         check(SiegeMenuAudio.currentTrackNumber() > 0, "A bundled track starts playing");
@@ -189,7 +230,7 @@ public final class MenuAudioEngineTest {
         check(SiegeMenuAudio.entries().stream().noneMatch(SiegeMenuAudio.Entry::personal),
                 "Removed personal audio leaves the queue");
         SiegeMenuAudio.stop();
-        SiegeConfig.selectedTrack = -1;
+        SiegeMenuAudio.selectAudible(-1);
     }
 
     private static void publisher() throws Exception {

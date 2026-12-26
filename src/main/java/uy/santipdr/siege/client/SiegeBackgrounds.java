@@ -21,12 +21,17 @@ public final class SiegeBackgrounds {
 
     private static long crossfadeMs() {
         long requested = Math.max(0L, Math.min(10_000L, SiegeConfig.backgroundCrossfadeSeconds * 1_000L));
-        return Math.min(requested, sceneMs() / 2L);
+        return SiegeSceneSchedule.crossfadeDuration(requested, sceneMs(), SiegeConfig.reducedMotion);
     }
 
     // Slots are stable for the whole scene duration, but several callers ask per
     // frame (renderer, chrome, labels). One-slot memo per query removes the
     // repeated shuffle math without ever showing a stale scene.
+    // Cambio a mano de escena: se funde desde la que estaba, no salta de golpe.
+    private static int shownScene = -1;
+    private static int fadingFrom = -1;
+    private static long fadeBegan = 0L;
+
     private static long memoSlot = Long.MIN_VALUE;
     private static long memoDuration = -1L;
     private static int memoIndex = -1;
@@ -157,7 +162,7 @@ public final class SiegeBackgrounds {
     public static void renderPanel(GuiGraphics g, int x, int y, int width, int height) {
         if (width <= 0 || height <= 0) return;
         int alpha = effectivePanelDarkness() * 255 / 100;
-        g.fill(x, y, x + width, y + height, (alpha << 24) | 0x00050506);
+        g.fill(x, y, x + width, y + height, (alpha << 24) | 0x00060504);
     }
 
     private static ResourceLocation scene(String id) {
@@ -175,7 +180,7 @@ public final class SiegeBackgrounds {
 
     private static void renderInternal(GuiGraphics graphics, int width, int height, long now, boolean cover) {
         if (width <= 0 || height <= 0) return;
-        graphics.fill(0, 0, width, height, 0xFF080A0C);
+        graphics.fill(0, 0, width, height, 0xFF0B0A08);
 
         long duration = sceneMs();
         long fadeDuration = crossfadeMs();
@@ -187,10 +192,37 @@ public final class SiegeBackgrounds {
         int next = rotationIndex(slot + 1);
 
         boolean allowPan = !SiegeConfig.reducedMotion && !SiegeConfig.reduceFlashes
-                && SiegeConfig.graphics != SiegeConfig.Graphics.PERFORMANCE
                 && SiegeConfig.backgroundMotionIntensity > 0;
         float currentProgress = allowPan ? local : 0.5F;
-        drawScene(graphics, SCENES.get(current), width, height, 1.0F, current, currentProgress, allowPan, cover);
+
+        // Elegir escena a mano era un corte seco. Con fundido configurado se mezcla
+        // desde la anterior en menos de un segundo; con movimiento reducido, no.
+        long manualFade = Math.min(fadeDuration, 700L);
+        if (current != shownScene) {
+            if (shownScene >= 0 && manualFade > 0L && !SiegeConfig.reducedMotion
+                    && SiegeConfig.selectedScene >= 0) {
+                fadingFrom = shownScene;
+                fadeBegan = now;
+            } else {
+                fadingFrom = -1;
+            }
+            shownScene = current;
+        }
+        float mix = 0.0F;
+        if (fadingFrom >= 0) {
+            long elapsed = now - fadeBegan;
+            if (elapsed < 0L || elapsed >= manualFade || fadingFrom == current) {
+                fadingFrom = -1;
+            } else {
+                mix = smoother(elapsed / (float)manualFade);
+            }
+        }
+        if (fadingFrom >= 0) {
+            drawScene(graphics, SCENES.get(fadingFrom), width, height, 1.0F, fadingFrom, 0.5F, false, cover);
+            drawScene(graphics, SCENES.get(current), width, height, mix, current, currentProgress, allowPan, cover);
+        } else {
+            drawScene(graphics, SCENES.get(current), width, height, 1.0F, current, currentProgress, allowPan, cover);
+        }
 
         int darknessBias = SiegeSceneCatalog.darknessBias(current);
         if (animated && fadeDuration > 0L) {
@@ -215,9 +247,8 @@ public final class SiegeBackgrounds {
         int darkness = Math.max(0, Math.min(76, base)) * 255 / 100;
         graphics.fill(0, 0, width, height, darkness << 24);
 
-        if (SiegeConfig.scanlines && SiegeConfig.scanlineIntensity > 0
-                && SiegeConfig.graphics != SiegeConfig.Graphics.PERFORMANCE) {
-            int baseSpacing = SiegeConfig.graphics == SiegeConfig.Graphics.CINEMATIC ? 4 : 7;
+        if (SiegeConfig.scanlines && SiegeConfig.scanlineIntensity > 0) {
+            int baseSpacing = 4;
             int spacing = Math.max(baseSpacing, (height + 299) / 300);
             int maxAlpha = SiegeConfig.highContrast ? 10 : 24;
             int alpha = Math.max(1, Math.round(maxAlpha * SiegeConfig.scanlineIntensity / 100.0F));
@@ -244,7 +275,6 @@ public final class SiegeBackgrounds {
         // A tiny safe overscan creates real cinematic drift while preserving aspect ratio.
         // It is disabled completely by reduced-motion, flash-reduction and Performance mode.
         double motion = allowPan ? SiegeConfig.backgroundMotionIntensity / 100.0D : 0.0D;
-        if (SiegeConfig.graphics == SiegeConfig.Graphics.BALANCED) motion *= 0.65D;
         double overscan = cover && allowPan ? 1.0D + 0.045D * motion : 1.0D;
 
         int drawW = Math.max(1, (int)Math.ceil(sourceW * scale * overscan));

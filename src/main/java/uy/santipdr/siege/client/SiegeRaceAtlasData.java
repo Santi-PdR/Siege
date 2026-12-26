@@ -9,18 +9,18 @@ import java.util.Locale;
 /** Current, non-personal race catalog used by the SIEGE 5.10 Race Atlas. */
 public final class SiegeRaceAtlasData {
     public enum Rarity {
-        COMMON("COMÚN", "COMMON", 0xFFA7B0B6),
-        UNCOMMON("POCO COMÚN", "UNCOMMON", 0xFF72C98B),
-        RARE("RARO", "RARE", 0xFF68C6D8),
-        ULTRA_RARE("ULTRA RARO", "ULTRA RARE", 0xFF789BFF),
-        LEGENDARY("LEGENDARIO", "LEGENDARY", 0xFFD6AE65),
-        OBSAINAN("OBSAINAN", "OBSAINAN", 0xFFE89B59),
-        MYTHIC("MÍTICO", "MYTHIC", 0xFFD979D7),
-        GODLY("GODLY", "GODLY", 0xFFFF6B6B),
+        COMMON("COMÚN", "COMMON", 0xFFB9AF9D),
+        UNCOMMON("POCO COMÚN", "UNCOMMON", 0xFF9DB583),
+        RARE("RARO", "RARE", 0xFF93B7B0),
+        ULTRA_RARE("ULTRA RARO", "ULTRA RARE", 0xFF93A5C4),
+        LEGENDARY("LEGENDARIO", "LEGENDARY", 0xFFD2AC68),
+        OBSAINAN("OBSAINAN", "OBSAINAN", 0xFFD9935A),
+        MYTHIC("MÍTICO", "MYTHIC", 0xFFC48AB8),
+        GODLY("GODLY", "GODLY", 0xFFE2705F),
         ETERNAL("ETERNAL", "ETERNAL", 0xFFF0D66B),
         FABLED("FABLED", "FABLED", 0xFFFFFFFF),
-        HIDDEN("OCULTA", "HIDDEN", 0xFF9AA4AB),
-        UNKNOWN("DESCONOCIDA", "UNKNOWN", 0xFF7D858A);
+        HIDDEN("OCULTA", "HIDDEN", 0xFFA3998A),
+        UNKNOWN("DESCONOCIDA", "UNKNOWN", 0xFF968C7C);
 
         private final String es, en;
         private final int accent;
@@ -171,12 +171,24 @@ public final class SiegeRaceAtlasData {
 
     private static Race unknown(String id, String name) {
         return new Race(id, name, Rarity.UNKNOWN, Progression.UNKNOWN,
-                "Aparece en el catálogo de razas de SIEGE, pero todavía no hay información suficiente para explicar sus habilidades o progresión sin inventar.",
-                "Appears in the SIEGE race catalog, but there is not enough information yet to explain its abilities or progression without guessing.",
+                "Figura en el catálogo de razas. Sobre sus habilidades y su progresión no hay información suficiente.",
+                "Listed in the race catalog. There is not enough information on its abilities or progression.",
                 "", true, List.of("needs-info"));
     }
 
     public static List<Race> all() { return RACES; }
+
+    /**
+     * Raza del atlas que documenta una ficha de la enciclopedia, o null.
+     *
+     * El atlas ya enlazaba hacia la ficha; esto es la vuelta, para que la consulta
+     * escrita pueda abrir la lámina dibujada de la misma raza.
+     */
+    public static Race forKnowledge(String knowledgeId) {
+        if (knowledgeId == null || knowledgeId.isBlank()) return null;
+        for (Race race : RACES) if (knowledgeId.equalsIgnoreCase(race.knowledgeId())) return race;
+        return null;
+    }
 
     public static List<Race> search(String query, int limit) {
         int safeLimit = Math.max(1, Math.min(128, limit));

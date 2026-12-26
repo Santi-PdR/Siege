@@ -1,6 +1,6 @@
 # SIEGE 5.30.0 — visual media overhaul
 
-SIEGE 5.30 continúa 5.10 con una revisión completa de los fondos del menú y del material multimedia de Third Justice. El objetivo es mostrar fuentes reales con la mejor calidad que realmente tienen, no convertir archivos pequeños en falsos 1080p.
+SIEGE 5.30 continúa 5.10 con una revisión completa de los fondos del menú y de las fotografías de Third Justice. El objetivo es mostrar fuentes reales con la mejor calidad que realmente tienen, no convertir archivos pequeños en falsos 1080p.
 
 ## Fondos
 
@@ -25,27 +25,16 @@ SIEGE 5.30 continúa 5.10 con una revisión completa de los fondos del menú y d
 - Se mantiene el nombre genérico de cada escena para no inventar una ubicación si Roblox cambia el orden de su galería oficial.
 - Tempest Jutcherson continúa fuera de la rotación y la galería normal.
 
-## Third Justice
+## Biblioteca de referencia
 
-- Las dos capturas y los tres fotogramas históricos se procesan para corregir el rango tonal aplastado que los hacía verse casi negros.
-- La reparación expande la información luminosa existente; no coloca un filtro cinematográfico encima.
-- El visor del reel deja de renderizar la capa oscura que dominaba la presentación visual.
-- El video usa ahora un entorno neutro para que el material sea el protagonista.
-- Se añade tiempo transcurrido, duración y barra de progreso.
-- Reducir movimiento hace que el video empiece pausado, pero el jugador puede reproducirlo manualmente.
-- Se añade `SiegeThirdJusticeVideo`, que lee un manifiesto de frames preparado durante el build.
-- El test completo entregado para 5.30 queda incluido como fuente compacta en `assets-source/third-justice/third_justice_full.b64`.
-- Durante el build esa fuente se decodifica y se valida como video completo antes de generar la secuencia Forge-native.
-- El reel se prepara a 10 fps y 640×360, conservando toda la duración del test (aprox. 31 s) y generando al menos 300 fotogramas.
-- El build rechaza un archivo recortado de menos de 30 segundos para evitar que vuelva a publicarse accidentalmente una muestra parcial.
-- El modo `fallback` de tres fotogramas queda sólo como seguridad para checkouts de desarrollo que no tengan la fuente; el contrato de release 5.30 exige `mode=full`.
+- La ficha de Third Justice se conserva como referencia visual con las dos fotografías originales, a resolución y proporciones nativas.
+- Las imágenes de la ficha se preparan desde sus fuentes a color para evitar posterización.
 
 ## Validación 5.30
 
 - Los 15 fondos normales pasan la auditoría de formato y calidad básica.
 - Los tres fondos DVN se comprueban a 768×432 16:9 nativo.
-- Las cinco imágenes de Third Justice deben superar el control de visibilidad después de la reparación.
-- El release test comprueba que el reel de Third Justice sea completo, tenga al menos 300 frames, dure al menos 30 s y se renderice a 640×360.
+- Las fotografías de referencia deben conservar color, legibilidad y dimensiones originales.
 - Los contratos antiguos de 5.10 ya no bloquean la tercera escena oficial de DVN añadida por 5.30.
 
 ## Compatibilidad y contratos conservados

@@ -20,6 +20,7 @@ public final class SiegeSlider extends AbstractSliderButton {
     private java.util.function.IntFunction<String> valueText;
     private float hoverAmount;
     private long lastRenderNanos;
+    private boolean onPaper;
 
     public SiegeSlider(int x, int y, int width, int height, Component label, int initialPercent, IntConsumer consumer) {
         super(x, y, width, height, Component.empty(), clamp(initialPercent) / 100.0D);
@@ -40,6 +41,9 @@ public final class SiegeSlider extends AbstractSliderButton {
     }
 
     public SiegeSlider withAccent(int accent) { themeAccent = accent; return this; }
+
+    /** Regla graduada impresa en la hoja en vez de una placa oscura. */
+    public SiegeSlider onPaper() { onPaper = true; return this; }
 
     public SiegeSlider withValueText(java.util.function.IntFunction<String> formatter) {
         valueText = formatter;
@@ -113,42 +117,39 @@ public final class SiegeSlider extends AbstractSliderButton {
         else if (effects) hoverAmount = settle(hoverAmount, target, 18.0F, elapsed);
         else hoverAmount = target;
 
-        int accent = !active ? 0xFF696064 : themeAccent;
-        SiegeTheme.panel(g, left, top, getWidth(), getHeight(), accent);
-        if (isFocused() && active) SiegeTheme.focusCorners(g, left, top, getWidth(), getHeight(), SiegeTheme.FOCUS);
+        int accent = !active ? 0xFF686259 : onPaper ? SiegePaper.tint(themeAccent) : themeAccent;
+        int rail = onPaper ? SiegePaper.rule() : 0xFF6E624F;
+        if (onPaper) {
+            int wash = Math.round(hoverAmount * 26) << 24 | (SiegePaper.dark() ? 0xF1E2CF : 0x5A4630);
+            g.fill(left, top, right, bottom, wash);
+            if (isFocused() && active) SiegeTheme.frame(g, left, top, getWidth(), getHeight(), SiegePaper.ink());
+        } else {
+            // Misma ficha que los botones: cuerpo, filete y canto de color.
+            g.fill(left, top, right, bottom, active && hoverAmount > 0.5F ? 0xFA2E261C : 0xF0231F19);
+            SiegeTheme.frame(g, left, top, getWidth(), getHeight(), hot ? 0xFF7A6C56 : 0xFF443C31);
+            g.fill(left, top, Math.min(right, left + 2), bottom, hot ? accent : 0xFF6E624F);
+            if (isFocused() && active) SiegeTheme.focusCorners(g, left, top, getWidth(), getHeight(), SiegeTheme.FOCUS);
+        }
 
-        g.fill(left, top, right, Math.min(bottom, top + 1), hot ? accent : 0xFF343033);
-        if (bottom > top) g.fill(left, bottom - 1, right, bottom, 0xFF252123);
-        g.fill(left, top, Math.min(right, left + 2), bottom, accent);
-
+        // Regla graduada: marcas cada cuarto y un cursor recto sobre el valor.
         int trackLeft = Math.min(right, left + 9);
         int trackRight = Math.max(trackLeft, right - 9);
-        int trackY = Math.max(top, bottom - 6);
-        if (trackY + 2 <= bottom) g.fill(trackLeft, trackY, trackRight, trackY + 2, 0xFF343033);
-
+        int trackY = Math.max(top, bottom - 5);
         int fillRight = trackLeft + (int)Math.round((trackRight - trackLeft) * value);
-        if (trackY + 2 <= bottom) g.fill(trackLeft, trackY, fillRight, trackY + 2, accent);
-        if (hot && trackRight > trackLeft && trackY > top)
-            g.fill(trackLeft, trackY - 1, fillRight, trackY, (Math.min(72, Math.round(72 * hoverAmount)) << 24) | (accent & 0x00FFFFFF));
-
-        if (getHeight() >= 10) for (int i = 0; i <= 4; i++) {
-            int tick = trackLeft + (trackRight - trackLeft) * i / 4;
-            int tickColor = tick <= fillRight ? accent : 0xFF71696D;
-            g.fill(tick, Math.max(top, trackY - 1), tick + 1, Math.min(bottom, trackY + 3), tickColor);
+        if (trackY + 1 <= bottom) {
+            g.fill(trackLeft, trackY, trackRight, trackY + 1, rail);
+            g.fill(trackLeft, trackY, fillRight, trackY + 1, accent);
         }
-
-        int knobX = fillRight - 2;
-        if (active && hot && getHeight() >= 10) {
-            int glowAlpha = Math.min(90, Math.max(20, Math.round(hoverAmount * 90.0F)));
-            g.fill(Math.max(left, knobX - 2), Math.max(top, trackY - 5), Math.min(right, knobX + 7), Math.min(bottom, trackY + 7),
-                    (glowAlpha << 24) | (accent & 0x00FFFFFF));
+        if (getHeight() >= 10) for (int i = 0; i <= 4; i++) {
+            int tick = Math.min(trackRight - 1, trackLeft + (trackRight - trackLeft) * i / 4);
+            g.fill(tick, trackY - (i % 2 == 0 ? 2 : 1), tick + 1, trackY, tick < fillRight ? accent : rail);
         }
         if (getHeight() >= 8) {
-            g.fill(Math.max(left, knobX), Math.max(top, trackY - 3), Math.min(right, knobX + 5), Math.min(bottom, trackY + 5),
-                    active ? SiegeTheme.INK : SiegeTheme.MUTED);
-            g.fill(Math.max(left, knobX + 1), Math.max(top, trackY - 2), Math.min(right, knobX + 4), Math.min(bottom, trackY + 4), accent);
-            g.fill(Math.max(left, knobX + 2), Math.max(top, trackY - 1), Math.min(right, knobX + 3), Math.min(bottom, trackY + 3),
-                    active ? SiegeTheme.INK : SiegeTheme.MUTED);
+            int knobX = Math.max(left, Math.min(right - 3, fillRight - 1));
+            if (!onPaper) g.fill(knobX - 1, Math.max(top, trackY - 4), knobX + 4, Math.min(bottom, trackY + 4), 0xFF15120F);
+            g.fill(knobX, Math.max(top, trackY - 3), knobX + 3, Math.min(bottom, trackY + 3),
+                    onPaper ? hot ? accent : SiegePaper.ink()
+                            : !active ? SiegeTheme.MUTED : hot ? SiegeTheme.FOCUS : SiegeTheme.INK);
         }
 
         var font = Minecraft.getInstance().font;
@@ -165,10 +166,10 @@ public final class SiegeSlider extends AbstractSliderButton {
         if (!clipped.equals(labelText) && textWidth >= font.width("…"))
             clipped = SiegeTextFit.cutPlain(labelText, textWidth - font.width("…")) + "…";
 
-        int textColor = !active ? SiegeTheme.MUTED : hot ? SiegeTheme.INK : 0xFFD8DDE1;
+        int textColor = onPaper ? active ? SiegePaper.ink() : SiegePaper.muted() : !active ? SiegeTheme.MUTED : hot ? SiegeTheme.INK : 0xFFE7D9C6;
         int textY = Math.min(Math.max(top, bottom - font.lineHeight), top + 4);
-        g.drawString(font, clipped, Math.min(right, left + 9), textY, textColor, false);
-        g.drawString(font, amount, Math.max(left, right - amountWidth - 9), textY, accent, false);
+        g.drawString(font, clipped, Math.min(right, left + (onPaper ? 6 : 9)), textY, textColor, false);
+        g.drawString(font, amount, Math.max(left, right - amountWidth - (onPaper ? 6 : 9)), textY, accent, false);
     }
 
     @Override

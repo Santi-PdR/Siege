@@ -32,6 +32,8 @@ public class Minecraft {
     public Window getWindow() { return new Window(); }
     public void setScreen(Screen screen) { this.screen = screen; }
     public Screen getScreen() { return screen; }
+    public boolean isSameThread() { return true; }
+    public void execute(Runnable task) { task.run(); }
     public void stop() { }
     public boolean isPaused() { return paused; }
     public void setPaused(boolean value) { paused = value; }

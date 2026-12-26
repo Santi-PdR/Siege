@@ -47,6 +47,13 @@ public final class SiegeListKeys {
         };
     }
 
+    /** Modified shortcuts belong to the focused control or host, not list navigation. */
+    public static Action action(int keyCode, int modifiers) {
+        if ((modifiers & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_ALT | GLFW.GLFW_MOD_SUPER)) != 0)
+            return Action.NONE;
+        return action(keyCode);
+    }
+
     /**
      * Nuevo desplazamiento pedido por la tecla.
      *

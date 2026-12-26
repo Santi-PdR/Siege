@@ -60,52 +60,68 @@ public final class SiegeRuntimeStatus {
 
     public static String audioLabel(boolean spanish) {
         int tracks = SiegeMusic.trackNames().size();
-        String catalog = tracks + " " + (spanish ? (tracks == 1 ? "PISTA" : "PISTAS") : (tracks == 1 ? "TRACK" : "TRACKS"));
+        String catalog = tracks + " " + (spanish ? (tracks == 1 ? "pista" : "pistas") : (tracks == 1 ? "track" : "tracks"));
         String order = SiegeMusic.shuffleEnabled()
-                ? (spanish ? "ALEATORIO" : "SHUFFLE")
-                : (spanish ? "FIJA " : "PINNED ") + SiegeMusic.pinnedTrackNumber();
-        if (!SiegeConfig.music) return (spanish ? "MÚSICA OFF" : "MUSIC OFF") + " · " + order + " · " + catalog;
-        if (SiegeConfig.musicVolume == 0) return (spanish ? "MÚSICA 0%" : "MUSIC 0%") + " · " + order + " · " + catalog;
-        String state = SiegeMusic.isActuallyPlaying() ? SiegeMusic.currentTrackName() : (spanish ? "EN ESPERA" : "WAITING");
-        return state + " · " + SiegeConfig.musicVolume + "% · " + order + " · " + catalog;
+                ? (spanish ? "orden aleatorio" : "shuffled")
+                : (spanish ? "pista fijada: " : "pinned track: ") + SiegeMusic.pinnedTrackNumber();
+        if (!SiegeConfig.music) return (spanish ? "Música apagada" : "Music off") + " · " + order + " · " + catalog;
+        if (SiegeConfig.musicVolume == 0) return (spanish ? "Volumen al 0 %" : "Volume at 0%") + " · " + order + " · " + catalog;
+        String state = SiegeMusic.isActuallyPlaying() ? SiegeMusic.currentTrackName() : (spanish ? "En espera" : "Waiting");
+        return state + " · " + (spanish ? "volumen " + SiegeConfig.musicVolume + " %" : "volume " + SiegeConfig.musicVolume + "%") + " · " + order + " · " + catalog;
     }
 
     public static String backgroundLabel(boolean spanish) {
         long now = System.currentTimeMillis();
         int index = SiegeBackgrounds.currentIndex(now);
-        String state = SiegeConfig.selectedScene >= 0 ? (spanish ? "FIJO" : "PINNED")
-                : SiegeConfig.animatedBackgrounds ? (spanish ? "ROTACIÓN" : "ROTATING") : (spanish ? "ESTÁTICO" : "STATIC");
-        boolean motionSuppressed = SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes
-                || SiegeConfig.graphics == SiegeConfig.Graphics.PERFORMANCE;
+        String state = SiegeConfig.selectedScene >= 0 ? (spanish ? "Escena fijada" : "Pinned scene")
+                : SiegeConfig.animatedBackgrounds ? (spanish ? "Rotación automática" : "Automatic rotation") : (spanish ? "Sin rotación" : "Not rotating");
+        boolean motionSuppressed = SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes;
         String motion = motionSuppressed
-                ? (spanish ? "MOV OFF" : "MOTION OFF")
-                : (spanish ? "MOV " : "MOTION ") + SiegeConfig.backgroundMotionIntensity + "%";
-        String timing = SiegeConfig.backgroundSceneSeconds + "s · "
-                + (spanish ? "FUNDIDO " : "FADE ") + SiegeConfig.backgroundCrossfadeSeconds + "s · " + motion;
-        String source = SiegeBackgrounds.sourceTag(index, spanish);
+                ? (spanish ? "sin movimiento" : "no motion")
+                : (spanish ? "movimiento " + SiegeConfig.backgroundMotionIntensity + " %" : "motion " + SiegeConfig.backgroundMotionIntensity + "%");
+        String timing = (spanish ? "cada " : "every ") + SiegeConfig.backgroundSceneSeconds + " s · "
+                + (spanish ? "fundido " : "fade ") + SiegeConfig.backgroundCrossfadeSeconds + " s · " + motion;
         String next = SiegeConfig.selectedScene < 0 && SiegeConfig.animatedBackgrounds
-                ? " · " + (spanish ? "PRÓX. " : "NEXT ") + SiegeBackgrounds.name(SiegeBackgrounds.nextIndex(now), spanish)
+                ? " · " + (spanish ? "sigue " : "next ") + scene(SiegeBackgrounds.nextIndex(now), spanish)
                 : "";
-        return state + " · " + source + " · " + SiegeBackgrounds.sceneTag(index, spanish) + " · "
-                + SiegeBackgrounds.name(index, spanish) + next + " · " + timing;
+        String source = SiegeBackgrounds.sourceTag(index, spanish);
+        return state + " · " + scene(index, spanish) + " · " + source + next + " · " + timing;
+    }
+
+    /** « · » separa datos; dentro de un nombre de escena se leeria como dos. */
+    private static String scene(int index, boolean spanish) {
+        return SiegeBackgrounds.name(index, spanish).replace(" · ", ": ");
+    }
+
+    /** Escena en uso en una sola frase; los tiempos se consultan en Ajustes. */
+    public static String sceneLabel(boolean spanish) {
+        long now = System.currentTimeMillis();
+        String name = scene(SiegeBackgrounds.currentIndex(now), spanish);
+        if (SiegeConfig.selectedScene >= 0) return name + (spanish ? " · fijada" : " · pinned");
+        if (!SiegeConfig.animatedBackgrounds) return name + (spanish ? " · sin rotación" : " · not rotating");
+        return name + (spanish ? " · sigue " : " · next ") + scene(SiegeBackgrounds.nextIndex(now), spanish);
     }
 
     public static String intelLabel(boolean spanish) {
-        return IntelCatalog.total() + " " + (spanish ? "EXPEDIENTES" : "DOSSIERS")
-                + " · U " + IntelCatalog.count("UNIT") + " · A " + IntelCatalog.count("ADVANCED")
-                + " · T " + IntelCatalog.count("TANK") + " · B " + IntelCatalog.count("BOSS")
-                + " · E " + IntelCatalog.count("ELITE") + " · S " + IntelCatalog.count("SUPER-UNIT")
-                + " · ? " + IntelCatalog.count("UNKNOWN");
+        return IntelCatalog.total() + (spanish ? " expedientes · " : " dossiers · ")
+                + IntelCatalog.count("UNIT") + (spanish ? " unidades · " : " units · ")
+                + IntelCatalog.count("ADVANCED") + (spanish ? " avanzadas · " : " advanced · ")
+                + IntelCatalog.count("TANK") + (spanish ? " tanques · " : " tanks · ")
+                + IntelCatalog.count("BOSS") + (spanish ? " jefes · " : " bosses · ")
+                + IntelCatalog.count("ELITE") + (spanish ? " élites · " : " elites · ")
+                + IntelCatalog.count("SUPER-UNIT") + (spanish ? " superunidades · " : " super-units · ")
+                + IntelCatalog.count("UNKNOWN") + (spanish ? " sin clasificar" : " unclassified");
     }
 
     public static String accessibilityLabel(boolean spanish) {
         List<String> states = new ArrayList<>();
-        if (SiegeConfig.autoContrast) states.add(spanish ? "AUTO CONTRASTE" : "AUTO CONTRAST");
-        if (SiegeConfig.highContrast) states.add(spanish ? "ALTO CONTRASTE" : "HIGH CONTRAST");
-        if (SiegeConfig.reducedMotion) states.add(spanish ? "MOV. REDUCIDO" : "REDUCED MOTION");
-        if (SiegeConfig.reduceFlashes) states.add(spanish ? "DESTELLOS OFF" : "FLASHES OFF");
-        if (states.isEmpty()) return spanish ? "ESTÁNDAR" : "STANDARD";
-        return String.join(" · ", states);
+        if (SiegeConfig.autoContrast) states.add(spanish ? "contraste automático" : "automatic contrast");
+        if (SiegeConfig.highContrast) states.add(spanish ? "alto contraste" : "high contrast");
+        if (SiegeConfig.reducedMotion) states.add(spanish ? "movimiento reducido" : "reduced motion");
+        if (SiegeConfig.reduceFlashes) states.add(spanish ? "destellos reducidos" : "reduced flashes");
+        if (states.isEmpty()) return spanish ? "Sin ajustes de accesibilidad" : "No accessibility settings";
+        String text = String.join(" · ", states);
+        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
     public static String prioritySummary(boolean spanish) {
