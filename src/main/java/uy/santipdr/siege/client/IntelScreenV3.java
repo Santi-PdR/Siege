@@ -769,7 +769,7 @@ public final class IntelScreenV3 extends Screen {
                     bodyWidth, ink, muted);
             lines.add(blankLine());
             appendWrapped(lines, label("NOTA DE REGISTRO", "RECORD NOTE"), bodyWidth, accent);
-            appendWrapped(lines, recordNote(entry, text), bodyWidth, muted);
+            appendWrapped(lines, registerNote(entry, text), bodyWidth, muted);
             lines.add(blankLine());
             appendWrapped(lines, label("PERFIL OPERATIVO", "OPERATIONAL PROFILE"), bodyWidth, accent);
             if (AgreementReport.applies(entry)) {
@@ -1109,7 +1109,7 @@ public final class IntelScreenV3 extends Screen {
      * veía «SIN REGISTRO CONFIRMADO» sin saber si era un hueco del archivo o un
      * dato que nadie había podido confirmar.
      */
-    private String recordNote(IntelEntry entry, IntelEntry.IntelText text) {
+    private String registerNote(IntelEntry entry, IntelEntry.IntelText text) {
         int known = IntelPresentation.knownFields(entry, text);
         String head = label("Clasificación: ", "Classification: ")
                 + categoryFullName(entry.category()).toLowerCase(java.util.Locale.ROOT) + ". ";

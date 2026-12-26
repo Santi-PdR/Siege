@@ -216,7 +216,7 @@ INTEL_577 = (CLIENT_577 / "IntelScreenV3.java").read_text(encoding="utf-8")
 assert "CÉDULA CONTROLADA" in INTEL_577
 assert "private void appendLedger(List<DetailLine> target, String concept, String value" in INTEL_577
 assert "String head, int headColor" in INTEL_577
-assert "recordNote(entry, text)" in INTEL_577 and "NOTA DE REGISTRO" in INTEL_577
+assert "registerNote(entry, text)" in INTEL_577 and "NOTA DE REGISTRO" in INTEL_577
 assert 'label("REGISTRO VISUAL", "VISUAL RECORD")' in INTEL_577
 # Modo lectura: la columna se corta en una medida de documento.
 assert "Math.min(bodyRight - bodyLeft - 8, 660)" in INTEL_577
