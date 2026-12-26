@@ -195,6 +195,7 @@ jobs:
           python3 tests/test_media_search.py
           python3 tests/test_guide_bookmarks.py
           python3 tests/test_screen_quality.py
+          python3 tests/test_texture_paths.py
 
       - name: Verify SIEGE 5.77 player-facing contracts
         shell: bash

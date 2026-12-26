@@ -17,7 +17,7 @@ public final class GuideRegressionTest {
             check(l.article().right() <= w - 8, "right margin");
             check(l.article().bottom() < l.footerY(), "footer separated");
             check(l.list().y() >= l.searchY() + 22, "search separated");
-            check(l.list().y() + (l.capacity() - 1) * 24 + 20 <= l.list().bottom(), "list rows contained");
+            check(l.list().y() + (l.capacity() - 1) * 26 + 22 <= l.list().bottom(), "list rows contained");
             check(l.article().y() + Math.min(21, l.article().h() - 20) + 18 <= l.article().bottom() - 2, "spoiler button contained");
             // Ocho pestanas: siete familias de datos y el Manual de Campo.
             int tabCount = SiegeGuideData.Category.values().length + 1;

@@ -38,7 +38,8 @@ public record SiegeGuideLayout(int width, int height, int columns, int tabWidth,
         return new SiegeGuideLayout(width, height, columns, tabs, step, searchY,
                 new Rect(8, top, nav, Math.max(1, bottom - top)),
                 new Rect(nav + 16, top, Math.max(1, width - nav - 24), Math.max(1, bottom - top)),
-                height - 26, Math.max(1, (bottom - top) / 24));
+                // Filas de 22 px con 26 de paso: dos renglones entran sin apretarse.
+                height - 26, Math.max(1, (bottom - top) / 26));
     }
     /** Alto de la pestana; se reduce cuando hay tres filas. */
     public int tabHeight() { return tabStep - 4; }

@@ -72,10 +72,10 @@ public final class SiegeGuideScreen extends Screen {
         private int height;
         private final String name;
         private final int percent;
-        private final String note;
+        private final java.util.List<FormattedCharSequence> note;
         private final int accent;
 
-        private Level(int y, String name, int percent, String note, int accent) {
+        private Level(int y, String name, int percent, java.util.List<FormattedCharSequence> note, int accent) {
             this.y = y;
             this.name = name;
             this.percent = percent;
@@ -430,8 +430,8 @@ public final class SiegeGuideScreen extends Screen {
             // expediente puede aparecer por su titulo o solo por su texto, y sin
             // la marca el jugador abre fichas a ciegas.
             String rowLabel = entryRowTitle(item);
-            SiegeButton button = new SiegeButton(layout.list().x(), layout.list().y() + (i % layout.capacity()) * 24,
-                    layout.list().w(), 20, Component.literal(rowLabel), b -> {
+            SiegeButton button = new SiegeButton(layout.list().x(), layout.list().y() + (i % layout.capacity()) * 26,
+                    layout.list().w(), 22, Component.literal(rowLabel), b -> {
                 remember(); entry = item; scroll = positions.getOrDefault(item.id(), 0); buildArticle();
                 for (SiegeButton row : entryButtons) row.setSelected(row == b);
                 SiegeUiSounds.selection();
@@ -569,8 +569,12 @@ public final class SiegeGuideScreen extends Screen {
             if (separator > 0) name = head.substring(0, separator).strip();
             name = name.replace("/", " / ");
             while (name.contains("  ")) name = name.replace("  ", " ");
-            String reading = note.isEmpty() ? "" : linesOf(note, layout.article().w() - 34);
-            int height = 14 + 10 + (reading.isEmpty() ? 0 : 10) + 7;
+            // La descripción completa, repartida al ancho: un nivel no se entiende
+            // si su texto queda cortado a media frase.
+            java.util.List<FormattedCharSequence> reading = note.isEmpty()
+                    ? java.util.List.of()
+                    : java.util.List.copyOf(font.split(Component.literal(note), Math.max(20, layout.article().w() - 34)));
+            int height = 14 + 10 + reading.size() * 10 + 7;
             levels.add(new Level(contentHeight, name, percent, reading, levelAccent(percent)));
             contentHeight += height + 6;
         }
@@ -598,20 +602,6 @@ public final class SiegeGuideScreen extends Screen {
         return 0xFFC0433A;
     }
 
-    /** Una línea del cuerpo, repartida al ancho disponible y ya unida. */
-    private String linesOf(String value, int width) {
-        var split = font.split(Component.literal(value), Math.max(1, width));
-        StringBuilder joined = new StringBuilder();
-        int count = 0;
-        for (var line : split) {
-            if (count == 2) break;
-            if (count > 0) joined.append('\n');
-            joined.append(line.getString());
-            count++;
-        }
-        return count == split.size() ? joined.toString() : joined + "…";
-    }
-
     /** Tabla de niveles: nombre, sello de presión, barra y descripción legible. */
     private void renderLevels(GuiGraphics g, SiegeGuideLayout.Rect a) {
         for (Level level : levels) {
@@ -632,9 +622,8 @@ public final class SiegeGuideScreen extends Screen {
             int fill = Math.max(2, Math.min(barWidth, Math.round(barWidth * level.percent / 300.0F)));
             g.fill(x + 8, barY, x + 8 + barWidth, barY + 2, SiegePaper.rule());
             g.fill(x + 8, barY, x + 8 + fill, barY + 2, accent);
-            if (level.note.isEmpty()) continue;
             int noteY = barY + 6;
-            for (String line : level.note.split("\n")) {
+            for (FormattedCharSequence line : level.note) {
                 g.drawString(font, line, x + 8, noteY, SiegePaper.tint(SiegeTheme.INK), false);
                 noteY += 10;
             }
