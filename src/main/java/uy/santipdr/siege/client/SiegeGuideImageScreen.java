@@ -164,10 +164,10 @@ public final class SiegeGuideImageScreen extends Screen {
                 g.blit(thumb, box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
             } else {
                 // Las demás copias van veladas: se reconocen sin competir con la montada.
-                net.minecraft.client.renderer.RenderSystem.enableBlend();
-                net.minecraft.client.renderer.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, hot ? 0.85F : 0.62F);
+                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, hot ? 0.85F : 0.62F);
                 g.blit(thumb, box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
-                net.minecraft.client.renderer.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
             g.drawString(font, String.valueOf(source + 1), tx + 2, stripTop + thumbH - 10, 0xFFE0D6C4, true);
         }

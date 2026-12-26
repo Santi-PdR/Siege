@@ -976,8 +976,9 @@ public final class SiegeMediaRoomScreen extends Screen {
                 var matches = filteredMoods();
                 if (selected >= matches.size()) yield "";
                 var mood = matches.get(selected);
-                String note = blankSafe(mood.note(spanish()));
-                yield blankSafe(mood.purpose(spanish())) + (note.isBlank() ? "" : " · " + note);
+                // Mood no guarda una nota propia: el detalle suma la pista asignada.
+                String track = blankSafe(mood.bundledTrack());
+                yield blankSafe(mood.purpose(spanish())) + (track.isBlank() ? "" : " · " + track);
             }
             case DVN_AUDIO -> {
                 var matches = filteredTracks();

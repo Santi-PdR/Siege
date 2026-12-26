@@ -788,10 +788,10 @@ public final class IntelScreenV3 extends Screen {
                 lines.add(blankLine());
                 appendWrapped(lines, label("CONSULTAR TAMBIÉN", "ALSO CONSULT"), bodyWidth, accent);
                 for (IntelRelated.Link link : links) {
-                    String text = SiegeTextFit.cutPlain("\u2192 " + link.label(), bodyWidth);
+                    String linkText = SiegeTextFit.cutPlain("\u2192 " + link.label(), bodyWidth);
                     relatedLines.put(lines.size(), link);
-                    lines.add(new DetailLine(FormattedCharSequence.forward(text,
-                            net.minecraft.network.chat.Style.EMPTY), accent, text, 0));
+                    lines.add(new DetailLine(FormattedCharSequence.forward(linkText,
+                            net.minecraft.network.chat.Style.EMPTY), accent, linkText, 0));
                 }
             }
             if (sameEntry && anchor != null) {
