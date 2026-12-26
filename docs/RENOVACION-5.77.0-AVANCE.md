@@ -297,3 +297,56 @@ compilación de Java.
   con teclado.
 - Las ilustraciones de artículo siguen siendo una tabla editorial corta: ampliarla exige
   material que represente de verdad el tema.
+
+## Etapa 15: compilación real en GitHub Actions
+
+Este entorno sigue sin JDK 17, sin Gradle y sin acceso a los repositorios de Forge, así que la
+compilación se hizo con el workflow que ya existía —`.github/workflows/build.yml`, JDK 17
+temurin, Gradle 8.8, Forge 1.20.1-47.4.0— sin duplicar configuraciones. Se publicó la rama
+`arena/967211f0-siege` y se lanzó a mano (`workflow_dispatch`). Sin release, sin tocar `main`,
+sin cambiar la visibilidad del repositorio.
+
+### Fallos reales encontrados y corregidos
+
+Hicieron falta cuatro ejecuciones; cada una destapó un fallo distinto y todos eran del
+proyecto, no del entorno:
+
+1. `PersonalMusicTest`: el nombre de archivo canónico ya no se pasa a minúsculas y
+   `SiegePersonalTrack.resolve()` devolvía `null` en sistemas sensibles a mayúsculas.
+   Ahora acepta el nombre tal cual y, si no hay coincidencia exacta, busca sin distinguir
+   mayúsculas rechazando la ambigüedad.
+2. `NavigationIdentityTest` no compilaba: `SiegeButton` usa `SiegePaper` y esa fuente faltaba
+   en la lista `navigation_sources` del workflow. Se añadió; no se relajó la comprobación.
+3. `MenuAudioEngineTest` tenía tres causas mezcladas: los ajustes nunca se cargaban (y
+   `SiegeConfig.save()` se niega a escribir sin carga previa), el tema personal de 1 s nace
+   dentro del fundido final de 8 s, y el reloj solo avanza cuando el canal del juego confirma
+   que suena. La prueba carga los ajustes como el juego, usa un tema de 40 s para el tramo PCM
+   y engancha un doble determinista del canal; el tramo que comprueba el mezclador sin
+   dispositivo quedó igual.
+4. `compileJava` de Forge, errores que ningún conjunto parcial del CI veía: `IntelScreenV3`
+   sombreaba el `IntelText` del método con una variable local `text`; `SiegeGuideImageScreen`
+   buscaba `RenderSystem` en `net.minecraft.client.renderer` cuando vive en
+   `com.mojang.blaze3d.systems`; y `currentReferenceDetails()` de `SiegeMediaRoomScreen`
+   llamaba a `Mood.note()`, que no existe: el detalle usa ahora la pista asignada al ambiente.
+5. `processResources`: su `doLast` no puede leer `destinationDirectory` en Gradle 8. Toma la
+   salida registrada del task y, si no aparece, la carpeta convencional `build/resources/main`.
+6. `Verify clean boss frames` rechazaba cualquier `String record` en `IntelScreen*.java` por
+   el `recordNote()` de la etapa 14. Se renombró a `registerNote()` —misma nota, mismo
+   texto— en vez de relajar la comprobación.
+7. `scripts/ci-run-report.sh` buscaba palabras clave con mayúsculas exactas y sin contexto:
+   el check publicaba la lista de tareas en lugar de la causa de Gradle. Ahora busca sin
+   distinguir mayúsculas, arrastra dos líneas de contexto y cae a la cola del log.
+
+### Resultado
+
+- Run [52002781735](https://github.com/Santi-PdR/Siege/actions/runs/52002781735): **success**
+  en los veinte pasos, incluidos *Verify audio, Intel and all GUI resources*, *Compile and
+  verify*, *Audit the actual Forge JAR* y *Run actions/upload-artifact*.
+- Artefacto `siege-menu-be4b256eed276981fc7aa2e4ff52aac98bb04d56`: **56 752 763 bytes**
+  (54,1 MB), descargable en
+  <https://github.com/Santi-PdR/Siege/actions/runs/52002781735/artifacts/17932204451>.
+  Corresponde al commit `be4b256`, que contiene todas las correcciones de código; el commit
+  de esta documentación es posterior y no cambia fuentes ni recursos.
+- El `build/libs/siege-menu-5.77.0.jar` pasó `scripts/audit-built-jar.py` antes de subirse.
+
+No se publicó ningún release, no se modificó `main` y no cambió la visibilidad del repositorio.

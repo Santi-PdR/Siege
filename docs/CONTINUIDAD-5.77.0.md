@@ -186,13 +186,23 @@ la línea extraída de `test_release_567.py`), sintaxis y símbolos en **125**, 
 
 Queda de la etapa: biblioteca, sala multimedia, álbum y pantallas generales.
 
-## 9. Compilación: bloqueo externo comprobado
+## 9. Compilación: resuelta por GitHub Actions
+
+**Actualizado en la etapa 15: la compilación de Forge ya está hecha y verificada en CI.**
+El workflow `.github/workflows/build.yml` (JDK 17 temurin, Gradle 8.8, Forge 1.20.1-47.4.0)
+compiló la rama `arena/967211f0-siege` de punta a punta en el run 52002781735: `compileJava`,
+`build`, auditoría del JAR y artefacto `siege-menu-be4b256…` de 54,1 MB. Se corrigieron por el
+camino seis fallos reales (pruebas de música y motor de audio, `SiegePaper` fuera del conjunto
+de navegación, tres errores de `compileJava`, `processResources` en Gradle 8 y el guardia de
+frames Boss). Detalle en [RENOVACION-5.77.0-AVANCE.md](RENOVACION-5.77.0-AVANCE.md).
+
+Sigue siendo cierto que *este* entorno no compila:
 
 No hay JDK con `javac` (solo un JRE 25 de PyPI, sin `jdk.compiler`), no hay Gradle ni
 `gradlew`, y las fuentes que ForgeGradle necesita —`maven.minecraftforge.net`,
 `libraries.minecraft.net`, `repo.maven.apache.org`, `gradlePluginPortal`— no son accesibles
-desde este entorno (HTTP `000`). Por eso **no existe compilación de Forge ni JAR**: no darlo
-por hecho en la próxima sesión sin volver a comprobarlo.
+desde este entorno (HTTP `000`). Por eso la comprobación local se hace con el compilador de
+Eclipse y la compilación de verdad se delega en Actions, que es la única que cuenta.
 
 Lo verificado de verdad, con el compilador de Eclipse (ECJ 3.45.0) desde npm: todos los
 conjuntos Java del CI compilan con **0 errores** y sus pruebas corren; `IntelRelated`
