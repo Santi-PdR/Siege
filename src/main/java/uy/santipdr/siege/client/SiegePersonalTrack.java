@@ -119,7 +119,15 @@ public record SiegePersonalTrack(String id, String title, String link, String fi
         if (!candidate.startsWith(root)) return null;
         // Old v1 rows lost the original casing. Even an exact lowercase match
         // is unsafe if another case variant exists on a case-sensitive volume.
-        if (!legacyFileName) return containedRegularFile(root, candidate);
+        if (!legacyFileName) {
+            Path exact = containedRegularFile(root, candidate);
+            if (exact != null) return exact;
+            // El nombre guardado no coincide exacto: en un volumen sensible a
+            // mayúsculas el archivo puede estar escrito de otra forma (el jugador
+            // lo renombró fuera del juego) y el tema seguiría siendo reproducible.
+            // Se busca sin distinguir mayúsculas antes de darlo por perdido; la
+            // ambigüedad de dos variantes sigue rechazándose más abajo.
+        }
         try {
             java.util.List<Path> files;
             if (folderSnapshot != null) files = folderSnapshot;

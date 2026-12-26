@@ -142,6 +142,7 @@ jobs:
             src/main/java/uy/santipdr/siege/client/SiegeTheme.java \
             src/main/java/uy/santipdr/siege/client/SiegeControlLayout.java \
             src/main/java/uy/santipdr/siege/client/SiegeButton.java \
+            src/main/java/uy/santipdr/siege/client/SiegePaper.java \
             src/main/java/uy/santipdr/siege/client/SiegeMainMenu.java \
             src/main/java/uy/santipdr/siege/client/SiegeNavigationModel.java \
             src/main/java/uy/santipdr/siege/client/SiegeStatusLine.java \

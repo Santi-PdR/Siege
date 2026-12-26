@@ -831,8 +831,15 @@ public final class PersonalMusicTest {
 
         Path uppercase = dir.resolve("UPPER.WAV");
         SiegeAudioImporter.writeSilentWav(uppercase, 1, 44_100, 2);
+        // El nombre se guarda tal cual: la biblioteca lo escribe y lo vuelve a leer
+        // igual, así que el registro no puede cambiarle las mayúsculas.
         SiegePersonalTrack direct = new SiegePersonalTrack("id-upper", "Upper", "", "UPPER.WAV", 0L, 1L);
-        check(direct.fileName().equals("upper.wav") && direct.state(dir) == SiegePersonalTrack.State.READY,
+        check(direct.fileName().equals("UPPER.WAV") && direct.state(dir) == SiegePersonalTrack.State.READY,
+                "Stored file names round-trip verbatim and stay streamable");
+        // Y si el nombre guardado quedó en minúsculas, el archivo real con otras
+        // mayúsculas se sigue encontrando: antes se daba por perdido.
+        SiegePersonalTrack renamed = new SiegePersonalTrack("id-upper-lower", "Upper", "", "upper.wav", 0L, 1L);
+        check(renamed.state(dir) == SiegePersonalTrack.State.READY,
                 "Case-insensitive WAV lookup remains streamable on case-sensitive filesystems");
         SiegePersonalTrack unsupported = new SiegePersonalTrack("id-surround", "Surround", "", "surround.wav", 0L, 1L);
         check(unsupported.state(dir) == SiegePersonalTrack.State.NEEDS_CONVERSION,

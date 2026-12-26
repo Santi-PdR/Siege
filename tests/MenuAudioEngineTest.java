@@ -36,6 +36,9 @@ public final class MenuAudioEngineTest {
         Path root = Files.createTempDirectory("siege-audio-engine-");
         configRoot = root;
         System.setProperty("siege.test.config", root.toString());
+        // El juego carga los ajustes al arrancar; sin esa carga, save() se niega
+        // a escribir (por diseño) y las selecciones fijadas no se persisten.
+        SiegeConfig.load();
         try {
             seededBundledCatalog();
             personalEntries();
@@ -185,11 +188,33 @@ public final class MenuAudioEngineTest {
         check(SiegeMenuAudio.trackCount() > 0, "Track count comes from the audible playlist");
         check(SiegeMenuAudio.transitionLabel(true) != null, "Transition label available");
 
-        // Personal track: PCM path decodes, resamples and clips.
+        // Personal track: PCM path decodes, resamples and clips. Se usa un tema
+        // largo porque el motor adelanta el fundido final en los ultimos 8 s y
+        // un tema de 1 s nace ya en ese tramo.
+        SiegePersonalLibrary personalLibrary = SiegePersonalMusic.library();
+        writeWav(root().resolve("cancion-larga.wav"), 40);
+        check(personalLibrary.addFile("Canción larga", "cancion-larga.wav", 40_000L, 3L),
+                "long personal track added for the PCM section");
+        SiegePersonalMusic.onChange();
+        SiegeMenuAudio.refreshPersonal();
         int personalIndex = -1;
         List<SiegeMenuAudio.Entry> audible = SiegeMenuAudio.audibleEntries();
-        for (int i = 0; i < audible.size(); i++) if (audible.get(i).personal()) personalIndex = i;
+        for (int i = 0; i < audible.size(); i++)
+            if (audible.get(i).personal() && "Canción larga".equals(audible.get(i).title())) personalIndex = i;
         check(personalIndex >= 0, "Personal slot located");
+        // El motor solo anuncia reproducción (y mueve el reloj) cuando el canal
+        // del juego confirma que está sonando, así que aquí se engancha un doble
+        // determinista del dispositivo en vez de asumir OpenAL.
+        var channels = new net.minecraft.client.sounds.ChannelAccess(
+                new com.mojang.blaze3d.audio.Library() {
+                    @Override
+                    public com.mojang.blaze3d.audio.Channel acquireChannel(
+                            com.mojang.blaze3d.audio.Library.Pool pool) {
+                        return new com.mojang.blaze3d.audio.Channel();
+                    }
+                }, Runnable::run);
+        SiegePcmSink.attach(channels, () -> true);
+
         SiegeMenuAudio.selectAudible(personalIndex);
         SiegeMenuAudio.stop();
         SiegeMenuAudio.ensurePlaying();
@@ -197,15 +222,22 @@ public final class MenuAudioEngineTest {
 
         byte[] buffer = new byte[4096];
         int total = 0;
-        for (int i = 0; i < 8; i++) {
-            int written = SiegeMenuAudio.fillPcm(buffer);
-            check(written >= 0 && written <= buffer.length, "PCM fill stays inside the buffer");
-            total += written;
+        // Se replica el bucle del cliente (tick + relleno del sector) con un
+        // límite: el reloj arranca en el primer tick que confirma el canal.
+        long deadline = System.nanoTime() + 6_000_000_000L;
+        while (System.nanoTime() < deadline && (total == 0 || SiegeMenuAudio.currentElapsedMs() == 0L)) {
+            SiegeMenuAudio.tick();
+            for (int i = 0; i < 4; i++) {
+                int written = SiegeMenuAudio.fillPcm(buffer);
+                check(written >= 0 && written <= buffer.length, "PCM fill stays inside the buffer");
+                total += written;
+            }
+            Thread.sleep(10L);
         }
         check(total > 0, "PCM pump produced audio: " + total);
         check(SiegeMenuAudio.currentElapsedMs() > 0L, "PCM clock advances: " + SiegeMenuAudio.currentElapsedMs());
         check(SiegeMenuAudio.currentProgress() >= 0.0F && SiegeMenuAudio.currentProgress() <= 1.0F, "Progress in range");
-        check(SiegeMenuAudio.currentDurationMs() == 1_000L, "Personal duration from the library");
+        check(SiegeMenuAudio.currentDurationMs() == 40_000L, "Personal duration from the library");
         check(SiegeMenuAudio.isActuallyPlaying(), "PCM stream reports playing");
         check(SiegeMenuAudio.currentOriginLabel(false).equals("PERSONAL"), "Origin reported");
 
@@ -222,7 +254,8 @@ public final class MenuAudioEngineTest {
         // Removing personal audio must re-plan the queue without crashing.
         SiegePersonalLibrary library = SiegePersonalMusic.library();
         check(library.size() >= 1, "hay una entrada personal para quitar");
-        library.remove(library.get(0).id());
+        for (uy.santipdr.siege.client.SiegePersonalTrack track : List.copyOf(library.tracks()))
+            library.remove(track.id());
         // reload() vuelve a leer el archivo del jugador (aqui vacio) y borra lo
         // que se agrego en memoria; para refrescar el motor alcanza onChange().
         SiegePersonalMusic.onChange();
@@ -231,6 +264,9 @@ public final class MenuAudioEngineTest {
                 "Removed personal audio leaves the queue");
         SiegeMenuAudio.stop();
         SiegeMenuAudio.selectAudible(-1);
+        // Sin dispositivo enganchado otra vez: el tramo siguiente comprueba que
+        // el mezclador sigue entregando PCM aunque no haya canal del juego.
+        SiegePcmSink.attach(null, () -> false);
     }
 
     private static void publisher() throws Exception {
