@@ -66,10 +66,19 @@ tasks.named('processResources', ProcessResources).configure {
     // Local builds, like CI, must ship the catalog dimensions. Transform only
     // the copied output; never rewrite the checked-in source artwork here.
     doLast {
-        def resourcesOutput = destinationDirectory.get().asFile.absolutePath
+        // En Gradle 8 el delegado del closure de doLast no resuelve
+        // destinationDirectory: se usa la salida registrada y, si no aparece,
+        // la carpeta convencional del plugin java.
+        def resourcesOutput = outputs.files.files.find { it.isDirectory() }
+        if (resourcesOutput == null) {
+            resourcesOutput = project.layout.buildDirectory.dir('resources/main').get().asFile
+        }
+        if (!resourcesOutput.isDirectory()) {
+            throw new GradleException("processResources no dejo salida en ${resourcesOutput}")
+        }
         project.exec {
             workingDir projectDir
-            commandLine 'python3', 'scripts/prepare-backgrounds-output.py', resourcesOutput
+            commandLine 'python3', 'scripts/prepare-backgrounds-output.py', resourcesOutput.absolutePath
         }
     }
 
