@@ -64,7 +64,6 @@ public final class IntelScreenV3 extends Screen {
     private int maxDetailScroll;
     private int detailBodyTop;
     /** Renglones de «consultar también» y a dónde lleva cada uno. */
-    private final Map<Integer, IntelRelated.Link> relatedLines = new HashMap<>();
     private int detailLineHeight = 12;
     /** Filas de la tira de su clase, para poder pulsarlas. */
     private final List<StripRow> stripRows = new ArrayList<>();
@@ -782,18 +781,9 @@ public final class IntelScreenV3 extends Screen {
                     lines.add(blankLine());
                 }
             } else appendWrapped(lines, text.description(), bodyWidth, ink);
-            relatedLines.clear();
-            List<IntelRelated.Link> links = IntelRelated.of(entry, spanish());
-            if (!links.isEmpty()) {
-                lines.add(blankLine());
-                appendWrapped(lines, label("CONSULTAR TAMBIÉN", "ALSO CONSULT"), bodyWidth, accent);
-                for (IntelRelated.Link link : links) {
-                    String linkText = SiegeTextFit.cutPlain("\u2192 " + link.label(), bodyWidth);
-                    relatedLines.put(lines.size(), link);
-                    lines.add(new DetailLine(FormattedCharSequence.forward(linkText,
-                            net.minecraft.network.chat.Style.EMPTY), accent, linkText, 0));
-                }
-            }
+            // La ficha habla de esta unidad y de nadie más: se retiraron las
+            // consultas cruzadas que empujaban al lector a otra sección en mitad
+            // de una amenaza.
             if (sameEntry && anchor != null) {
                 for (int i = 0; i < lines.size(); i++) {
                     DetailLine line = lines.get(i);
@@ -826,16 +816,6 @@ public final class IntelScreenV3 extends Screen {
                 textX += font.width(line.head());
             }
             g.drawString(font, line.value(), textX, lineY, line.color(), false);
-            // Una referencia se subraya al pasar por encima: se ve que lleva a algún
-            // sitio antes de pulsarla, sin añadir un botón en mitad del texto.
-            IntelRelated.Link link = relatedLines.get(i);
-            if (link != null && pointerX >= bodyLeft && pointerX < bodyRight - 6
-                    && pointerY >= lineY && pointerY < lineY + lineHeight) {
-                g.fill(textX, lineY + 9, bodyRight - 8, lineY + 10, accent);
-                contextualHint = Component.literal(link.kind() == IntelRelated.Kind.BOARD
-                        ? label("Abrir el tablero de amenazas", "Open the threat board")
-                        : label("Llevar esta búsqueda a la otra sección", "Carry this search to the other section"));
-            }
         }
         g.disableScissor();
         if (maxDetailScroll > 0) {
@@ -988,15 +968,6 @@ public final class IntelScreenV3 extends Screen {
                 }
             }
         }
-        if (button == 0 && !relatedLines.isEmpty() && x >= bodyLeft && x < bodyRight - 6
-                && y >= detailBodyTop && y < bodyBottom) {
-            int row = detailScroll + (int)((y - detailBodyTop) / Math.max(1, detailLineHeight));
-            IntelRelated.Link link = relatedLines.get(row);
-            if (link != null) {
-                openRelated(link);
-                return true;
-            }
-        }
         if (button == 0 && portraitW > 0 && x >= portraitX && x < portraitX + portraitW && y >= portraitY && y < portraitY + portraitH) {
             List<IntelEntry> files = filtered();
             if (!files.isEmpty()) { SiegeUiSounds.click(); minecraft.setScreen(new IntelPortraitScreen(this, files, selected)); return true; }
@@ -1018,22 +989,6 @@ public final class IntelScreenV3 extends Screen {
         return super.mouseClicked(x, y, button);
     }
 
-    /** Lleva la referencia a su sección, conservando la ficha y la posición. */
-    private void openRelated(IntelRelated.Link link) {
-        rememberSelection();
-        SiegeUiSounds.confirm();
-        switch (link.kind()) {
-            case BOARD -> minecraft.setScreen(new SiegeThreatBoardScreen(this));
-            case ARCHIVE -> {
-                SiegeQueryDoors.carry(SiegeQueryDoors.Section.ARCHIVE, link.payload());
-                minecraft.setScreen(new SiegeArchiveScreen(this));
-            }
-            case KNOWLEDGE -> {
-                SiegeQueryDoors.carry(SiegeQueryDoors.Section.KNOWLEDGE, link.payload());
-                minecraft.setScreen(new SiegeKnowledgeScreen(this));
-            }
-        }
-    }
 
     private void scrollTo(double y) {
         detailScroll = (int)Math.round(Math.max(0, Math.min(1, (y - detailBodyTop - scrollGrab) / Math.max(1, bodyBottom - detailBodyTop - thumbHeight))) * maxDetailScroll);

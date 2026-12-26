@@ -354,3 +354,69 @@ proyecto, no del entorno:
   resultado es el mismo que el de `be4b256`.
 
 No se publicó ningún release, no se modificó `main` y no cambió la visibilidad del repositorio.
+
+## Etapa 16: pasada de corrección sobre las interfaces
+
+Correcciones sobre lo que se ve al jugar, no sobre la documentación. Nada de lo
+descrito aquí reduce el contenido existente.
+
+### Imágenes que no aparecían
+
+La causa era una sola y estaba repetida en cinco clases: Minecraft guarda los PNG en
+`assets/<mod>/textures/...`, pero la `ResourceLocation` que se usa para **dibujar** no lleva ni
+el prefijo `textures/` ni la extensión `.png` —las agrega el motor—, mientras que el
+comprobador de existencia (`ResourceManager`) sí pide la ruta completa. Unas clases armaban la
+ruta larga y la usaban para dibujar (el motor buscaba `x.png.png` y no encontraba nada); otras
+la comprobaban corta y nunca existía. De ahí que la misma imagen saliera en un visor y no en
+su vista previa, y que los retratos de Intel, las escenas del fondo y las ilustraciones de la
+enciclopedia quedaran vacíos.
+
+- `SiegeTextures` es ahora el único punto que arma rutas: acepta `guide/x.png`,
+  `textures/gui/guide/x.png` o `gui/guide/x` y devuelve siempre la forma canónica. También
+  concentra la comprobación de existencia.
+- `SiegeBackgrounds`, `SiegePortraits`, `SiegeArticleArt`, `SiegeGuideScreen` y
+  `SiegeGuideImageScreen` pasan por él.
+- `tests/test_texture_paths.py` (nuevo, en el CI) impide volver a armar la ruta a mano.
+
+### Vistas previas en las listas
+
+- `SiegeButton.withThumbnail(...)` dibuja una copia pequeña a la izquierda de la etiqueta,
+  recortando el centro del original: nunca deforma la proporción. El icono genérico cede su
+  sitio y la etiqueta se reparte en el espacio que queda.
+- La biblioteca (y por tanto Objetos) marca con su miniatura los registros que traen imagen
+  antes de abrirlos.
+- En el artículo, las imágenes abren el expediente: antes se añadían al final y quedaban
+  detrás de miles de píxeles de texto.
+
+### Pantalla principal
+
+- **Despliegue** es la única acción principal: fila propia, a todo el ancho, más alta, con
+  barra de acento de cuatro píxeles. El resto de destinos se agrupa en cuatro filas dobles.
+- **Retomar sección** desaparece de la portada: reabría la última consulta y no aportaba nada
+  que el jugador no pudiera hacer entrando a la sección.
+- **Fuera el chip de fallos de la sesión.** Ese aviso (y el resto del estado interno) vive en
+  el informe de diagnóstico, adonde se entra a propósito.
+
+### Dificultades del servidor
+
+`difficulty-levels` se lee como una tabla de niveles, no como un cuerpo corrido: cada
+dificultad lleva su nombre, su sello de porcentaje, una barra de presión con la misma escala
+para todas (300 % = ancho completo) y su descripción completa repartida al ancho, sin recortar.
+
+### Referencias cruzadas
+
+La ficha de Intel ya no termina en «Consultar también»: al leer una amenaza se lee esa
+amenaza. El bloque empujaba al tablero completo —donde el lector ya está— y a artículos de
+otras secciones que solo coincidían por una palabra del nombre. `IntelRelated` se retira con
+él. La enciclopedia conserva sus referencias, que sí citan el expediente abierto.
+
+### Otros ajustes de lectura
+
+- Las filas de la biblioteca pasan a 22 px con 26 de paso (`SiegeGuideLayout` y
+  `SiegeGuideScreen`): dos renglones entran sin apretarse y la miniatura tiene sitio.
+- `GuideRegressionTest` y `NavigationIdentityTest` se ajustaron a la nueva geometría y a la
+  nueva tabla del menú.
+
+Verificado con el CI del repositorio: run
+[52006965232](https://github.com/Santi-PdR/Siege/actions/runs/52006965232) en verde, más la
+pasada posterior con la retirada de `IntelRelated`.

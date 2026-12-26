@@ -165,7 +165,8 @@ indicación expresa.
 
 ### Eje de unidades, amenazas e Intel (continuación de la etapa 14)
 
-La ficha de Intel deja de terminar en sí misma: `IntelRelated` (nuevo) genera al pie
+La ficha de Intel deja de terminar en sí misma: `IntelRelated` (retirado en la etapa 16: las
+consultas cruzadas no aportaban a la lectura) generaba al pie
 «CONSULTAR TAMBIÉN» con los registros del manual y de la enciclopedia que citan la unidad
 —calculados desde los datos, no escritos a mano— más el tablero de amenazas; lo que viaja es
 el título del registro citado, así que el destino abre en él. Los renglones se subrayan y se
