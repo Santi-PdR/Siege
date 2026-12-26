@@ -500,8 +500,10 @@ public final class SiegeMediaRoomScreen extends Screen {
         // Con sitio, la pieza muestra su caratula: iniciales sobre las bandas de la
         // seccion, compuesta con el propio nombre porque no hay imagen que bajar.
         int plate = contentW >= 430 && contentH >= 150 ? 46 : 0;
-        if (plate > 0) SiegeDocument.plate(g, contentX + 9, contentY + 6, plate - 4,
-                SiegeMusic.currentTrackName(), SiegeTheme.GOLD);
+        String onAir = SiegeMusic.currentTrackName();
+        if (plate > 0) SiegeDocument.cover(g, contentX + 9, contentY + 6, plate - 4, plate - 4,
+                SiegeDocument.monogram(onAir), onAir,
+                SiegeDocument.toneFor(onAir, SiegeTheme.GOLD));
         int x = contentX + 9 + plate;
         int y = contentY + 8;
         int w = contentW - 18 - plate;
@@ -641,10 +643,12 @@ public final class SiegeMediaRoomScreen extends Screen {
         int start = Math.min(listOffset, Math.max(0, moods.size() - visible));
         for (int i = start; i < moods.size() && i < start + visible; i++) {
             var mood = moods.get(i);
-            renderReferenceRow(g, gutter, y, w + (plates ? 22 : 0), 37, i == selectedReference);
+            String moodNumber = (i + 1 < 10 ? "0" : "") + (i + 1);
+            renderReferenceRow(g, gutter, y, w + (plates ? 26 : 0), 37, i == selectedReference);
             // La coleccion se ve como un estante de cintas: cada ambiente con su
-            // caratula compuesta y su numero al margen.
-            if (plates) SiegeDocument.plate(g, gutter, y - 1, 16, mood.title(spanish()), SiegeTheme.GOLD);
+            // caratula compuesta, su propio tono y su numero dentro.
+            if (plates) SiegeDocument.cover(g, gutter, y - 1, 20, 20, moodNumber,
+                    mood.title(spanish()), SiegeDocument.toneFor(mood.title(spanish()), SiegeTheme.CYAN));
             String sounding = moodTrack(mood);
             // La pieza pensada para el ambiente pasa a las referencias cuando no esta instalada.
             String wanted = sounding.equals(mood.bundledTrack()) ? "" : mood.bundledTrack() + " · ";
@@ -652,10 +656,7 @@ public final class SiegeMediaRoomScreen extends Screen {
             int actionWidth = font.width(action);
             // Numero de ambiente al margen, igual que las piezas del repertorio.
             // Con caratula el numero sobra: la placa ya identifica la fila.
-            if (!plates) {
-                String moodNumber = (i + 1 < 10 ? "0" : "") + (i + 1);
-                g.drawString(font, moodNumber, x, y, SiegePaper.tint(SiegeTheme.MUTED), false);
-            }
+            if (!plates) g.drawString(font, moodNumber, x, y, SiegePaper.tint(SiegeTheme.MUTED), false);
             g.drawString(font, SiegeTextFit.records(mood.title(spanish()) + " · " + (sounding.isEmpty() ? label("conserva la música actual", "keeps the current music") : sounding), Math.max(1, w - actionWidth - 10)),
                     x, y, SiegePaper.tint(SiegeTheme.CYAN), false);
             g.drawString(font, action, x + w - actionWidth, y, SiegePaper.tint(SiegeTheme.GOLD), false);
@@ -684,8 +685,8 @@ public final class SiegeMediaRoomScreen extends Screen {
         boolean plates = w >= 340;
         int gutter = x;
         if (plates) {
-            x += 22;
-            w -= 22;
+            x += 26;
+            w -= 26;
         }
         renderReferenceSheet(g, 0);
         String heading = label("REPERTORIO", "REPERTOIRE")
@@ -707,18 +708,36 @@ public final class SiegeMediaRoomScreen extends Screen {
         for (int i = start; i < tracks.size() && i < start + visible; i++) {
             var track = tracks.get(i);
             boolean playable = isAudibleReference(track);
-            renderReferenceRow(g, gutter, y, w + (plates ? 22 : 0), 23, i == selectedReference);
-            if (plates) SiegeDocument.plate(g, gutter, y - 2, 16, track.title(), SiegeTheme.CYAN);
-            String badge = playable ? label("▶ LISTA", "▶ READY") : label("REFERENCIA", "REFERENCE");
+            String number = (i + 1 < 10 ? "0" : "") + (i + 1);
+            // Caratula propia: el tono sale del nombre, asi que dos piezas nunca se
+            // leen igual y la que suena se reconoce de un vistazo.
+            int tone = SiegeDocument.toneFor(track.title(), SiegeTheme.CYAN);
+            String sounding = referencePlaybackName(track.title());
+            boolean onAir = playable && !sounding.isEmpty() && SiegeMenuAudio.isActuallyPlaying()
+                    && sounding.equalsIgnoreCase(SiegeMusic.currentTrackName());
+            renderReferenceRow(g, gutter, y, w + (plates ? 26 : 0), 23, i == selectedReference);
+            if (plates) SiegeDocument.cover(g, gutter, y - 2, 20, 20, number,
+                    track.title(), onAir ? SiegeTheme.GOLD : tone);
+            String badge = onAir ? label("● EN EL AIRE", "● ON AIR")
+                    : playable ? label("▶ LISTA", "▶ READY") : label("REFERENCIA", "REFERENCE");
             int badgeWidth = font.width(badge);
             // Numero de pieza al margen: lo mismo que usan la ficha y la biblioteca.
-            String number = (i + 1 < 10 ? "0" : "") + (i + 1);
             if (!plates) g.drawString(font, number, x, y, SiegePaper.tint(SiegeTheme.MUTED), false);
             String titleLine = track.title() + " · " + track.use().label(spanish());
             g.drawString(font, SiegeTextFit.records(titleLine, Math.max(1, w - badgeWidth - 10)),
-                    x, y, SiegePaper.tint(playable ? SiegeTheme.GREEN : SiegeTheme.INK), false);
-            g.drawString(font, badge, x + w - badgeWidth, y, SiegePaper.tint(playable ? SiegeTheme.GREEN : SiegeTheme.MUTED), false);
+                    x, y, SiegePaper.tint(onAir ? SiegeTheme.GOLD : playable ? SiegeTheme.GREEN : SiegeTheme.INK), false);
+            g.drawString(font, badge, x + w - badgeWidth, y,
+                    SiegePaper.tint(onAir ? SiegeTheme.GOLD : playable ? SiegeTheme.GREEN : SiegeTheme.MUTED), false);
             y += 11;
+            // La pieza en el aire lleva su avance debajo, con la misma barra que usa
+            // la biblioteca personal: el repertorio y la sala hablan el mismo idioma.
+            if (onAir) {
+                int barW = Math.max(24, w - 8);
+                int barY = y + 9;
+                g.fill(x, barY, x + barW, barY + 2, SiegePaper.rule());
+                int fill = Math.round(barW * SiegeMenuAudio.currentProgress());
+                if (fill > 0) g.fill(x, barY, x + Math.max(1, fill), barY + 2, SiegePaper.tint(SiegeTheme.GOLD));
+            }
             g.drawString(font, SiegeTextFit.sentences(track.note(spanish()), Math.max(0, w - 8)), x + 8, y, SiegePaper.tint(SiegeTheme.MUTED), false);
             y += 14;
         }
@@ -780,8 +799,8 @@ public final class SiegeMediaRoomScreen extends Screen {
         boolean plates = w >= 340;
         int gutter = x;
         if (plates) {
-            x += 22;
-            w -= 22;
+            x += 26;
+            w -= 26;
         }
         renderReferenceSheet(g, 0);
         String heading = label("ESCENAS DE DVN Y DE SIEGE", "DVN AND SIEGE SCENES")
@@ -802,8 +821,10 @@ public final class SiegeMediaRoomScreen extends Screen {
         int start = Math.min(listOffset, Math.max(0, visuals.size() - visible));
         for (int i = start; i < visuals.size() && i < start + visible; i++) {
             var visual = visuals.get(i);
-            renderReferenceRow(g, gutter, y, w + (plates ? 22 : 0), 25, i == selectedReference);
-            if (plates) SiegeDocument.plate(g, gutter, y - 3, 16, visual.title(spanish()), SiegeTheme.BLUE);
+            String visualNumber = (i + 1 < 10 ? "0" : "") + (i + 1);
+            renderReferenceRow(g, gutter, y, w + (plates ? 26 : 0), 25, i == selectedReference);
+            if (plates) SiegeDocument.cover(g, gutter, y - 2, 20, 20, visualNumber, visual.title(spanish()),
+                    SiegeDocument.toneFor(visual.title(spanish()), SiegeTheme.BLUE));
             String action = visual.rotationReady()
                     ? label("FIJAR ESCENA", "PIN SCENE") : label("IDEA", "CONCEPT");
             int actionWidth = font.width(action);

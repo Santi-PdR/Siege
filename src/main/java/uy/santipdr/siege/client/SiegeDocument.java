@@ -226,16 +226,67 @@ final class SiegeDocument {
      * portada se compone con el nombre —iniciales sobre bandas de la sección—.
      */
     static void plate(GuiGraphics g, int x, int y, int size, String title, int accent) {
-        if (size < 12) return;
-        g.fill(x, y, x + size, y + size, SiegePaper.dark() ? 0xFF15120E : 0xFF221D17);
-        int tone = accent & 0xFFFFFF;
-        for (int band = 0; band < 3; band++)
-            g.fill(x + 3 + band * 3, y + 3, x + 4 + band * 3, y + size - 3, (0x22 << 24) | tone);
-        g.fill(x + 2, y + size - 5, x + size - 2, y + size - 4, (0x66 << 24) | tone);
-        var font = Minecraft.getInstance().font;
-        String mark = monogram(title);
-        g.drawString(font, mark, x + (size - font.width(mark)) / 2, y + (size - 8) / 2 - 1, 0xFFF1E9D8, false);
-        SiegeTheme.frame(g, x, y, size, size, SiegePaper.tint(accent));
+        cover(g, x, y, size, size, monogram(title), title, accent);
+    }
+
+    /**
+     * Carátula de archivo, cuadrada o rectangular.
+     *
+     * El lomo, las bandas y la onda salen del propio título: dos piezas distintas
+     * nunca se leen igual, y la misma pieza se ve igual en la lista, en la ficha
+     * y en la sala. No inventa datos: es la carátula de una cinta que sí existe.
+     */
+    static void cover(GuiGraphics g, int x, int y, int w, int h, String mark, String key, int accent) {
+        if (w < 10 || h < 10) return;
+        int tone = SiegePaper.tint(accent);
+        int rgb = tone & 0xFFFFFF;
+        int seed = key == null ? 0 : key.hashCode();
+        g.fill(x, y, x + w, y + h, SiegePaper.dark() ? 0xFF15120E : 0xFF221D17);
+
+        // Lomo de color: la misma pieza se reconoce por su canto en todas las vistas.
+        int spine = Math.max(1, w / 12);
+        g.fill(x, y, x + spine, y + h, (0xAA << 24) | rgb);
+
+        // Bandas horizontales deterministas, sin salir de la carátula.
+        int bands = 3 + Math.floorMod(seed, 3);
+        for (int i = 0; i < bands; i++) {
+            int by = y + 2 + Math.floorMod(seed + i * 7, Math.max(1, h - 4));
+            int bh = Math.min(1 + Math.floorMod(seed + i * 13, 2), y + h - 1 - by);
+            if (bh <= 0) continue;
+            g.fill(x + spine + 1, by, x + w - 1, by + bh, (0x1E << 24) | rgb);
+        }
+
+        // Onda al pie: la firma de la pista, distinta en cada una.
+        int waveBase = y + h - 2;
+        int waveTop = y + h - Math.max(4, h / 3);
+        int steps = Math.max(4, Math.min(14, Math.max(4, w - spine) / 3));
+        int span = Math.max(1, w - spine - 3);
+        for (int i = 0; i < steps; i++) {
+            int cx = x + spine + 1 + i * span / steps;
+            int height = 1 + Math.floorMod(seed + i * 11, Math.max(1, waveBase - waveTop));
+            g.fill(cx, waveBase - height, cx + 1, waveBase, (0x88 << 24) | rgb);
+        }
+
+        // Marca: el numero de corte en la fila, el monograma en la caratula grande.
+        // Solo se escribe si de verdad cabe; una caratula diminuta se queda en color.
+        if (mark != null && !mark.isBlank()) {
+            var font = Minecraft.getInstance().font;
+            int room = w - spine - 4;
+            String text = SiegeTextFit.cutPlain(mark, Math.max(1, room));
+            if (h >= 10 && font.width(text) <= room) {
+                g.drawString(font, text, x + spine + 2 + (room - font.width(text)) / 2,
+                        y + (h - 8) / 2, 0xFFF1E9D8, false);
+            }
+        }
+        SiegeTheme.frame(g, x, y, w, h, tone);
+    }
+
+    /** Tono estable por pieza: la misma clave da siempre el mismo acento. */
+    static int toneFor(String key, int fallback) {
+        if (key == null || key.isBlank()) return fallback;
+        int[] palette = { SiegeTheme.GOLD, SiegeTheme.CYAN, SiegeTheme.ORANGE, SiegeTheme.GREEN,
+                SiegeTheme.BLUE, SiegeTheme.RED };
+        return palette[Math.floorMod(key.hashCode(), palette.length)];
     }
 
     /** Dos letras del título; sin título, la sigla de la casa. */

@@ -22,7 +22,7 @@ TOOLCHAIN = (CLIENT / "SiegeAudioToolchain.java").read_text(encoding="utf-8")
 assert "MEDIA" in MENU and "Action.MEDIA" in MENU
 assert "case MEDIA -> minecraft.setScreen(new SiegeMediaRoomScreen(this));" in TITLE
 assert "Media Room should be reachable directly from home" in NAV_TEST
-assert "rowCount() == 6 && SiegeMainMenu.rows().get(1).paired()" in NAV_TEST
+assert "rowCount() == 5 && SiegeMainMenu.rows().get(1).paired()" in NAV_TEST
 
 # The personal list is now a usable projection over durable library entries:
 # text search, readiness filter, four sort orders and persisted manual movement.

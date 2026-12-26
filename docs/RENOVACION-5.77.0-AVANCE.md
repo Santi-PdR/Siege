@@ -420,3 +420,33 @@ otras secciones que solo coincidían por una palabra del nombre. `IntelRelated` 
 Verificado con el CI del repositorio: run
 [52006965232](https://github.com/Santi-PdR/Siege/actions/runs/52006965232) en verde, más la
 pasada posterior con la retirada de `IntelRelated`.
+
+## Etapa 17: la música y el álbum dejan de ser listas
+
+### Carátula de archivo
+
+Cada pista, ambiente y copia tiene ahora una carátula propia, compuesta con su nombre:
+lomo de color, bandas, una onda y una marca (el número de corte en las filas pequeñas, el
+monograma en las grandes). El tono sale del identificador, así que dos piezas nunca se leen
+igual y la misma pieza se reconoce en la lista, en la ficha y en la sala. No hay imágenes
+nuevas que descargar: `SiegeDocument.cover` dibuja lo que el archivo ya dice de sí mismo.
+
+### Biblioteca personal
+
+La lista se abre con la ficha de la pista en foco: carátula grande, número y título, formato,
+duración, estado del archivo y estado de escucha con barra de avance cuando la pieza está en
+el aire. Las filas cambian el número suelto por su carátula numerada.
+
+### Sala multimedia
+
+El repertorio de DVN, los ambientes y las escenas llevan carátula de 20 px con su tono; la
+pieza que está sonando se marca «EN EL AIRE» con la misma barra de avance que usa la
+biblioteca, para que ambas pantallas hablen del mismo reproductor.
+
+### Álbum de escenas
+
+Cada copia declara su colección con un canto de color, y bajo el visor aparece la cartela de
+la diapositiva: registro, colección, tipo y estado, con su carátula al costado.
+
+Pendiente de prueba en el juego: el aspecto de las carátulas y de la cartela en escalas de
+GUI distintas. La compilación se valida con el CI del repositorio.

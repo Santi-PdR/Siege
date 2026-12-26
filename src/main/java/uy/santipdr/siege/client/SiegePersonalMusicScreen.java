@@ -31,6 +31,8 @@ public final class SiegePersonalMusicScreen extends Screen {
     private LibraryFilter libraryFilter = LibraryFilter.ALL;
     private LibrarySort librarySort = LibrarySort.MANUAL;
     private boolean compact;
+    /** Franja de la pista en foco: carátula, datos y estado de escucha. */
+    private int featureY, featureH;
     private int panelX, panelY, panelW, panelH;
     private int listX, listY, listW, listH;
     private final SiegeSheet emptySheet = new SiegeSheet();
@@ -182,6 +184,15 @@ public final class SiegePersonalMusicScreen extends Screen {
         listY = fieldY + (hasFailures || hasConversions ? 69 : 62);
         headingRight = hasFailures || hasConversions ? actionX - 6 : listX + listW - 2;
         listH = Math.max(ROW_HEIGHT, panelY + panelH - listY - 56);
+        // La ficha de la pista en foco abre la lista: la colección deja de ser una
+        // tira de nombres y cada pista tiene su carátula, sus datos y su estado.
+        featureH = 0;
+        featureY = listY;
+        if (!compact && listW >= 330 && listH >= 190) {
+            featureH = 56;
+            listY += featureH + 6;
+            listH -= featureH + 6;
+        }
         visibleRows = Math.max(1, listH / ROW_HEIGHT);
         layoutHasRetired = SiegePersonalMusic.retiredCount() > 0;
         int footerButtonW = Math.max(1, Math.min(150, (listW - 18) / (layoutHasRetired ? 4 : 3)));
@@ -976,7 +987,9 @@ public final class SiegePersonalMusicScreen extends Screen {
         readyCount = SiegePersonalMusic.readyTracks().size();
         waitingCount = SiegePersonalMusic.pendingConversions().size();
         List<java.nio.file.Path> folder = tracks.isEmpty() ? List.of() : folderSnapshot();
-        g.drawString(font, label("LISTA PERSONAL", "PERSONAL LIST"), listX, listY - 14, SiegeTheme.INK, false);
+        if (featureH > 0) renderFeature(g, tracks);
+        int labelY = (featureH > 0 ? featureY : listY) - 14;
+        g.drawString(font, label("LISTA PERSONAL", "PERSONAL LIST"), listX, labelY, SiegeTheme.INK, false);
         // Duracion total de la lista: el dato que convierte una lista en un registro.
         if (!narrowRows()) {
             long total = 0L;
@@ -1043,23 +1056,25 @@ public final class SiegePersonalMusicScreen extends Screen {
             // La fila elegida se marca con un marco, no solo con un tono: en
             // alto contraste un cambio de fondo casi no se distingue.
             if (chosen) SiegeTheme.focusCorners(g, listX, rowY, listW, ROW_HEIGHT - 2, SiegePaper.ink());
-            int accent = switch (track.state(SiegePersonalPaths.musicDir(), folder)) {
+            int stateTone = switch (track.state(SiegePersonalPaths.musicDir(), folder)) {
                 case READY -> SiegeTheme.GREEN;
                 case NEEDS_CONVERSION -> SiegeTheme.CYAN;
                 case PENDING -> GOLD;
                 case MISSING_FILE -> SiegeTheme.ORANGE;
                 case INVALID -> SiegeTheme.RED;
             };
-            accent = SiegePaper.tint(accent);
+            int accent = SiegePaper.tint(stateTone);
             g.fill(listX, rowY, listX + 2, rowY + ROW_HEIGHT - 2, accent);
             // Un archivo de la carpeta dice en qué formato llegó: es el dato que el
             // archivero necesita si hay que convertirlo.
             String kind = track.hasLink() ? SiegeMusicLink.kindLabel(track.link(), spanish()) : localFormat(track);
-            // Numero de corte: la lista se lee como el indice de una cinta.
+            // Numero de corte dentro de la carátula: la lista se lee como el
+            // indice de una cinta, no como una tabla de nombres de archivo.
             String number = (i + 1 < 10 ? "0" : "") + (i + 1);
-            g.drawString(font, number, listX + 9, rowY + 6, SiegePaper.tint(SiegeTheme.MUTED), false);
+            SiegeDocument.cover(g, listX + 5, rowY + 3, ROW_HEIGHT - 6, ROW_HEIGHT - 6,
+                    number, track.id() == null ? track.title() : track.id(), stateTone);
             String head = track.title() + " · " + kind;
-            int titleRoom = narrowRows() ? listW - 170 : listW >= 520 ? listW - 320 : listW - 248;
+            int titleRoom = narrowRows() ? listW - 174 : listW >= 520 ? listW - 324 : listW - 252;
             g.drawString(font, fit(narrowRows() ? track.title() : head, titleRoom),
                     listX + 26, rowY + 6, SiegePaper.ink(), false);
             String state = track.ambiguousLegacyFile(SiegePersonalPaths.musicDir(), folder)
@@ -1090,6 +1105,84 @@ public final class SiegePersonalMusicScreen extends Screen {
                     SiegePaper.tint(hot ? SiegeTheme.RED : playable ? SiegeTheme.GREEN : SiegeTheme.MUTED), false);
         }
         renderScrollBar(g);
+    }
+
+    /**
+     * Ficha de la pista en foco.
+     *
+     * Antes la colección era una sola tira de filas: para saber qué sonaba, de qué
+     * formato venía o cuánto duraba había que leer una fila apretada. La ficha
+     * monta la carátula de archivo de esa pista y pone sus datos en dos renglones.
+     */
+    private void renderFeature(GuiGraphics g, List<SiegePersonalTrack> tracks) {
+        SiegeDocument.sheet(g, listX - 2, featureY - 3, listW + 4, featureH + 2,
+                SiegeNavigationModel.Section.MEDIA, GOLD);
+        int size = Math.max(28, Math.min(featureH - 10, 46));
+        int coverX = listX + 6;
+        int coverY = featureY + 1 + (featureH - size) / 2;
+        if (tracks.isEmpty()) {
+            SiegeDocument.cover(g, coverX, coverY, size, size, "—", "vacio", SiegeTheme.MUTED);
+            g.drawString(font, fit(label("Sin pista en foco: elige una fila",
+                    "No track in focus: pick a row"),
+                    listX + listW - (coverX + size + 14)), coverX + size + 8,
+                    featureY + featureH / 2 - 4, SiegePaper.muted(), false);
+            return;
+        }
+        int index = selectedIndex >= 0 ? selectedIndex : Math.min(listOffset, tracks.size() - 1);
+        index = Math.max(0, Math.min(tracks.size() - 1, index));
+        SiegePersonalTrack track = tracks.get(index);
+        List<java.nio.file.Path> folder = folderSnapshot();
+        SiegePersonalTrack.State state = track.state(SiegePersonalPaths.musicDir(), folder);
+        int tone = SiegeDocument.toneFor(track.id() == null ? track.title() : track.id(),
+                switch (state) {
+                    case READY -> SiegeTheme.GREEN;
+                    case NEEDS_CONVERSION -> SiegeTheme.CYAN;
+                    case PENDING -> GOLD;
+                    case MISSING_FILE -> SiegeTheme.ORANGE;
+                    case INVALID -> SiegeTheme.RED;
+                });
+        SiegeDocument.cover(g, coverX, coverY, size, size, SiegeDocument.monogram(track.title()),
+                track.id() == null ? track.title() : track.id(), tone);
+
+        int textX = coverX + size + 9;
+        int textW = Math.max(24, listX + listW - 8 - textX);
+        // Numero de corte y titulo: lo mismo que muestra la fila, con sitio para leerlo.
+        String number = ((index + 1) < 10 ? "0" : "") + (index + 1);
+        String head = number + " · " + track.title();
+        g.drawString(font, fit(head, textW), textX, featureY + 8, SiegePaper.ink(), false);
+
+        boolean listening = SiegeMenuAudio.previewingPersonal(track.id());
+        boolean playing = listening && SiegeMenuAudio.currentPersonal(track.id());
+        String stateText = track.ambiguousLegacyFile(SiegePersonalPaths.musicDir(), folder)
+                ? label("NOMBRE AMBIGUO", "AMBIGUOUS NAME") : stateLabel(state, spanish());
+        String meta = localFormat(track) + " · "
+                + (track.durationMs() > 0L ? formatTime(track.durationMs()) : "—") + " · " + stateText;
+        g.drawString(font, fit(meta, textW), textX, featureY + 21, SiegePaper.muted(), false);
+
+        // Estado de escucha: la barra dice cuanto lleva la pista en el aire.
+        int barY = featureY + featureH - 13;
+        int barW = Math.max(20, textW);
+        String line = playing
+                ? label("● EN EL AIRE", "● ON AIR")
+                : listening ? label("PREPARANDO…", "PREPARING…")
+                : isReady(track) ? label("LISTA PARA ESCUCHAR", "READY TO LISTEN")
+                : label("REQUIERE CONVERSIÓN", "NEEDS CONVERSION");
+        g.drawString(font, fit(line, Math.max(24, barW - 58)), textX, barY, SiegePaper.tint(tone), false);
+        long elapsed = playing ? SiegeMenuAudio.currentElapsedMs() : 0L;
+        long duration = playing ? SiegeMenuAudio.currentDurationMs() : track.durationMs();
+        if (playing && duration > 0L) {
+            String time = formatTime(elapsed) + " / " + formatTime(duration);
+            g.drawString(font, time, textX + barW - font.width(time), barY, SiegePaper.muted(), false);
+            int progressW = Math.max(0, barW - font.width(time) - 62);
+            if (progressW > 12) {
+                g.fill(textX, barY + 8, textX + progressW, barY + 10, SiegePaper.rule());
+                int fill = (int) Math.min(progressW, progressW * elapsed / Math.max(1L, duration));
+                if (fill > 0) g.fill(textX, barY + 8, textX + fill, barY + 10, SiegePaper.tint(tone));
+            }
+        } else if (duration > 0L) {
+            String time = formatTime(duration);
+            g.drawString(font, time, textX + barW - font.width(time), barY, SiegePaper.muted(), false);
+        }
     }
 
     private boolean narrowRows() { return listW < 440; }

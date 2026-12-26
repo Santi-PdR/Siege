@@ -191,7 +191,7 @@ DOC_577 = (CLIENT_577 / "SiegeDocument.java").read_text(encoding="utf-8")
 assert "case PROGRESSION -> new Style(\"HOJA DE RUTA\"" in DOC_577
 assert "case MEDIA -> new Style(\"REGISTRO SONORO\"" in DOC_577
 MEDIA_577 = (CLIENT_577 / "SiegeMediaRoomScreen.java").read_text(encoding="utf-8")
-assert "SiegeDocument.plate(g, contentX + 9, contentY + 6" in MEDIA_577
+assert "SiegeDocument.cover(g, contentX + 9, contentY + 6" in MEDIA_577
 # La ficha se abre como documento: franja, sello y hoja propia; ← y → hojean.
 assert "SiegeDocument.banner(g, contentX + 8, contentY + 7" in FILE_577
 assert "private boolean flipEntry(int step)" in FILE_577

@@ -346,6 +346,8 @@ public final class SiegeSceneScreen extends Screen {
                 + " · " + label("GALERÍA", "GALLERY") + " " + (page + 1) + "/"
                 + Math.max(1, (shownScenes.size() + layout.capacity() - 1) / layout.capacity());
         g.drawString(font, SiegeTextFit.records(detail, width - 82), 8, 49, 0xFFBCA56D, false);
+        renderRecordCard(g, String.join(" \u00b7 ", java.util.List.of(state,
+                SiegeBackgrounds.sceneTag(index, spanish()), SiegeBackgrounds.sourceTag(index, spanish()))));
         super.render(g, mouseX, mouseY, partialTick);
         if (System.currentTimeMillis() < noticeUntil && !notice.isBlank()) {
             int toastW = Math.min(width - 16, font.width(notice) + 16);
@@ -420,6 +422,51 @@ public final class SiegeSceneScreen extends Screen {
         galleryWheel = 0; wheelRegion = 0;
         return super.mouseScrolled(x, y, delta);
     }
+    /** Tono estable por coleccion: el mismo dato que se lee arriba, ahora en color. */
+    private int collectionTone(int scene) {
+        return SiegeDocument.toneFor(SiegeBackgrounds.sourceTag(scene, false), SiegeTheme.GOLD);
+    }
+
+    /**
+     * Cartela de la copia elegida.
+     *
+     * La ficha ya nombraba la escena en la cabecera; esto es la etiqueta que iria
+     * pegada al borde de la diapositiva: registro, coleccion, tipo y estado, con la
+     * caratula del archivo al costado para reconocerla sin leer.
+     */
+    private void renderRecordCard(GuiGraphics g, String metadata) {
+        var p = layout.preview();
+        var t = layout.thumbnails();
+        int top = Math.max(p.bottom(), t.bottom()) + 6;
+        int bottom = layout.actions().y() - 4;
+        int h = bottom - top;
+        if (h < 24) return;
+        int x = 8, w = width - 16;
+        int cardH = Math.min(h, 40);
+        SiegeDocument.sheet(g, x, top, w, cardH, SiegeNavigationModel.Section.MEDIA, collectionTone(index),
+                false);
+        int size = Math.min(cardH - 8, 30);
+        String number = String.format(java.util.Locale.ROOT, "%02d", index + 1);
+        SiegeDocument.cover(g, x + 4, top + (cardH - size) / 2, size, size, number,
+                SiegeBackgrounds.name(index, false), collectionTone(index));
+        int textX = x + size + 9;
+        int textW = Math.max(20, w - size - 14);
+        String title = SiegeBackgrounds.name(index, spanish());
+        g.drawString(font, SiegeTextFit.cut(title, textW), textX, top + 5, 0xFFFAEAD6, false);
+        String right = label("REGISTRO ", "RECORD ") + number + "/"
+                + String.format(java.util.Locale.ROOT, "%02d", SiegeBackgrounds.count())
+                + " · " + SiegeBackgrounds.sourceTag(index, spanish());
+        int rightW = font.width(right);
+        int metaY = top + cardH - 12;
+        if (rightW + 8 < textW) {
+            g.drawString(font, right, textX + textW - rightW, metaY, SiegePaper.tint(collectionTone(index)), false);
+            g.drawString(font, SiegeTextFit.cut(metadata, textW - rightW - 8), textX, metaY,
+                    SiegePaper.muted(), false);
+        } else {
+            g.drawString(font, SiegeTextFit.cut(metadata, textW), textX, metaY, SiegePaper.muted(), false);
+        }
+    }
+
     private void renderPreviewImage(GuiGraphics g, int x, int y, int w, int h, int scene, float alpha) {
         SiegeBackgrounds.renderRegion(g, x, y, w, h, scene, alpha);
     }
@@ -508,6 +555,9 @@ public final class SiegeSceneScreen extends Screen {
             int x = getX(), y = getY(), w = getWidth(), h = getHeight();
             int edge = isFocused() ? SiegeTheme.INK : scene == index ? SiegeTheme.GOLD : isHovered() ? SiegeTheme.RED : 0xFF605A52;
             g.fill(x, y, x + w, y + h, 0xFF25211B);
+            // Canto de la coleccion: el album deja de ser una rejilla uniforme y cada
+            // copia declara de donde viene (archivo, DVN oficial, montaje SIEGE).
+            g.fill(x, y, x + 2, y + h, collectionTone(scene));
             SiegeTheme.frame(g, x, y, w, h, edge);
             g.fill(x + 2, y + 2, x + w - 2, y + h - 17, 0xFF0E0D0A);
             SiegeBackgrounds.renderRegion(g, x + 2, y + 2, w - 4, h - 17, scene, 1F);
