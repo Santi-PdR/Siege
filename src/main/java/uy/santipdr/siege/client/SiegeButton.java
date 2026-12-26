@@ -44,6 +44,33 @@ public class SiegeButton extends Button {
         return this;
     }
 
+    /**
+     * Marca dibujada a la izquierda de la etiqueta, en el sitio de la miniatura.
+     *
+     * Algunas listas no tienen una imagen por entrada —el atlas de razas compone el
+     * escudo con los datos de cada una—. El control cede el margen izquierdo y el
+     * texto se acomoda a lo que queda, igual que con una copia real.
+     */
+    @FunctionalInterface
+    public interface Emblem {
+        void draw(GuiGraphics g, int x, int y, int side, int accent, boolean hot);
+    }
+
+    private Emblem emblem;
+
+    /** Segundo renglon del control: la clase del registro, en voz baja. */
+    public SiegeButton withSubLabel(String value) {
+        subLabel = value == null ? "" : value;
+        return this;
+    }
+
+    public SiegeButton withEmblem(Emblem value) {
+        this.emblem = value;
+        return this;
+    }
+
+    private String subLabel = "";
+
     private boolean selected;
     private boolean mainMenuStyle;
     private float hoverAmount;
@@ -259,6 +286,14 @@ public class SiegeButton extends Button {
             left = Math.max(left, thumbX + side + 5);
             usable = Math.max(8, x + w - 6 - left);
         }
+        if (emblem != null && h >= 15 && w >= 56) {
+            showIcon = false;
+            int side = Math.max(12, Math.min(h - 8, 20));
+            int ex = x + 4;
+            emblem.draw(g, ex, y + (h - side) / 2, side, accent, hot);
+            left = Math.max(left, ex + side + 6);
+            usable = Math.max(8, x + w - 6 - left);
+        }
         String text = fit(font, faceLabel == null ? getMessage().getString() : faceLabel, usable);
         if (badgeWidth > 0) {
             int bx = x + positions.badgeX();
@@ -286,6 +321,15 @@ public class SiegeButton extends Button {
         if (showIcon)
             SiegeTheme.icon(g, x + 11, y + Math.max(0, (h - 9) / 2) + pressOffset, icon,
                     !active ? 0xFF6E6557 : hot ? blend(accent, 0xFFFFFFFF, 0.18F) : accent);
+        if (!subLabel.isEmpty() && h >= 20 && faceLabel == null) {
+            int room = badgeWidth > 0 ? positions.badgeX() - left - 6 : x + w - 6 - left;
+            String sub = fit(font, subLabel, Math.max(8, room));
+            int top = y + Math.max(2, (h - 19) / 2) + pressOffset;
+            g.drawString(font, text, x + left, top, textColor, false);
+            g.drawString(font, sub, x + left, top + 9,
+                    !active ? 0xFF6E6557 : hot || selected ? SiegeTheme.FOCUS : SiegeTheme.MUTED, false);
+            return;
+        }
         if (twoLine && h >= 19 && nameWidth > usable && faceLabel == null) {
             int room = badgeWidth > 0 ? positions.badgeX() - left - 3 : w - left - 3;
             String[] lines = SiegeTextFit.twoLines(font, getMessage().getString(), room);

@@ -22,6 +22,15 @@ public final class SiegeRaceAtlasScreen extends Screen {
     private int rarityY, rarityRows, searchY;
     private int totalRaces;
     private SiegeButton clearSearchButton;
+    /** Fila del índice: alto y paso. Dos renglones y un escudo necesitan más aire. */
+    private static final int ROW_H = 26, ROW_STEP = 28;
+    private SiegeButton variantsButton;
+    /** Entrada de la lámina: el escudo se dibuja al cambiar de raza, no de golpe. */
+    private String drawnRaceId = "";
+    private long selectionAt;
+    /** Cuántas razas del catálogo hay en cada peldaño: la tira es una leyenda real. */
+    private final java.util.Map<SiegeRaceAtlasData.Rarity, Integer> rarityCounts =
+            new java.util.EnumMap<>(SiegeRaceAtlasData.Rarity.class);
     private boolean compact;
     private final SiegeSheet sheet = new SiegeSheet();
     /** Puertas a las otras consultas cuando la búsqueda no encuentra razas. */
@@ -67,6 +76,9 @@ public final class SiegeRaceAtlasScreen extends Screen {
                 "Compara etapas de desarrollo y requisitos conocidos.",
                 "Compare development stages and known requirements."))));
 
+        rarityCounts.clear();
+        for (SiegeRaceAtlasData.Race race : SiegeRaceAtlasData.all())
+            rarityCounts.merge(race.rarity(), 1, Integer::sum);
         rarityY = panelY + 9;
         rarityRows = rarityRows(panelW - 24);
         searchY = rarityY + rarityRows * 11 + 4;
@@ -99,30 +111,48 @@ public final class SiegeRaceAtlasScreen extends Screen {
         addRenderableWidget(search);
 
         int bodyTop = searchY + 28;
-        int compactRows = SiegeUiLayout.compactListRows(bodyTop, panelY + panelH - 10, 22, 8, 46, 3);
+        int compactRows = SiegeUiLayout.compactListRows(bodyTop, panelY + panelH - 10, ROW_STEP, 8, 46, 3);
         if (stacked) {
             listX = panelX + 10;
             listY = bodyTop;
             listW = panelW - 20;
             detailX = listX;
-            detailY = bodyTop + compactRows * 22 + 8;
+            detailY = bodyTop + compactRows * ROW_STEP + 8;
             detailW = listW;
             detailH = Math.max(1, panelY + panelH - detailY - 10);
         } else {
             listX = panelX + 10;
             listY = bodyTop;
-            listW = Math.max(150, Math.min(360, panelW * 37 / 100));
+            // Con escudo y segundo renglón la columna pide algo más de ancho; en
+            // ventanas angostas vuelve a su tercio para no comerse la lámina.
+            listW = Math.max(150, Math.min(392, panelW * (panelW >= 560 ? 42 : 37) / 100));
             detailX = listX + listW + 10;
             detailY = bodyTop;
             detailW = panelX + panelW - 10 - detailX;
             detailH = Math.max(1, panelY + panelH - detailY - 10);
         }
 
-        int count = stacked ? compactRows : Math.max(1, (panelY + panelH - 10 - bodyTop) / 22);
+        // La lámina de una raza con rutas propias ofrece el esquema de ramas en el
+        // pie: el atlas y la enciclopedia abren el mismo documento.
+        variantsButton = addRenderableWidget(new SiegeButton(detailX + 9, detailY + detailH - 24,
+                Math.max(70, Math.min(150, (detailW - 18) / 2 - 6)), 18,
+                Component.literal(label("VER RUTAS", "VIEW PATHS")), b -> openVariants(), SiegeTheme.GOLD)
+                .setCompactCenter(true));
+        variantsButton.setTooltip(Tooltip.create(Component.literal(label(
+                "Abre el esquema de variantes y evoluciones de esta raza.",
+                "Open this race's variants and evolutions diagram."))));
+        variantsButton.visible = false;
+        variantsButton.active = false;
+
+        int count = stacked ? compactRows : Math.max(1, (panelY + panelH - 10 - bodyTop) / ROW_STEP);
         for (int i = 0; i < count; i++) {
             int slot = i;
-            SiegeButton row = new SiegeButton(listX, listY + i * 22, listW, 19, Component.empty(),
-                    b -> choose(slot), SiegeTheme.CYAN).withIcon("intel");
+            SiegeButton row = new SiegeButton(listX, listY + i * ROW_STEP, listW, ROW_H, Component.empty(),
+                    b -> choose(slot), SiegeTheme.CYAN);
+            // El escudo se dibuja con la raza que ocupa el renglón en ese momento:
+            // la fila es un control reciclado, no una raza fija.
+            row.withEmblem((gfx, ex, ey, side, accent, hot) ->
+                    drawRowSeal(gfx, ex, ey, side, accent, hot, slot));
             row.visible = false;
             row.active = false;
             rows.add(addRenderableWidget(row));
@@ -135,7 +165,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
         int cursor = font.width(prefix);
         int rowsNeeded = 1;
         for (SiegeRaceAtlasData.Rarity rarity : SiegeRaceAtlasData.rarityOrder()) {
-            int item = font.width(rarity.label(spanish())) + font.width(" > ");
+            int item = font.width(rarityItem(rarity)) + font.width(" > ");
             if (cursor + item > available && cursor > font.width(prefix)) {
                 rowsNeeded++;
                 cursor = 0;
@@ -174,10 +204,11 @@ public final class SiegeRaceAtlasScreen extends Screen {
             button.active = present;
             if (!present) continue;
             SiegeRaceAtlasData.Race race = visible.get(index);
-            // Repetir "desconocida" en cada fila tapaba las rarezas que si constan.
-            String text = race.rarity() == SiegeRaceAtlasData.Rarity.UNKNOWN ? race.name()
-                    : race.name() + " · " + race.rarity().label(spanish());
-            button.setMessage(Component.literal(fit(text, Math.max(20, listW - 28))));
+            // La fila dice la raza y, debajo, su clase y su ruta: el nombre no
+            // arrastra la rareza entre puntos y cada renglón se lee entero.
+            button.setMessage(Component.literal(fit(race.name(), Math.max(20, listW - 30))));
+            button.withSubLabel(fit(race.rarity().label(spanish()) + " · "
+                    + race.progression().label(spanish()), Math.max(20, listW - 34)));
             button.setTooltip(Tooltip.create(Component.literal(race.name() + " · "
                     + race.rarity().label(spanish()) + " · " + race.progression().label(spanish())
                     + "\n\n" + race.summary(spanish()))));
@@ -190,6 +221,33 @@ public final class SiegeRaceAtlasScreen extends Screen {
             // las etiquetas de la raza: son tres formas distintas de encontrarla.
             button.withBadge(matchBadge(race));
         }
+        if (variantsButton != null) {
+            boolean routes = selected != null && detailH >= 90 && detailW >= 220
+                    && SiegeRaceVariantsScreen.hasPaths(selected.id());
+            variantsButton.visible = routes;
+            variantsButton.active = routes;
+            if (routes) {
+                int paths = SiegeRaceVariantsScreen.pathsOf(selected.id()).size();
+                variantsButton.setMessage(Component.literal(label("RUTAS · " + paths, "PATHS · " + paths)));
+            }
+        }
+    }
+
+    /** Rótulo de un peldaño: la rareza y cuántas razas del catálogo la tienen. */
+    private String rarityItem(SiegeRaceAtlasData.Rarity rarity) {
+        int count = countOf(rarity);
+        return count > 0 ? rarity.label(spanish()) + " " + count : rarity.label(spanish());
+    }
+
+    private int countOf(SiegeRaceAtlasData.Rarity rarity) {
+        return rarityCounts.getOrDefault(rarity, 0);
+    }
+
+    /** Escudo de la fila: la raza que ocupa ese renglón ahora mismo. */
+    private void drawRowSeal(GuiGraphics g, int x, int y, int side, int accent, boolean hot, int slot) {
+        int index = offset + slot;
+        SiegeRaceAtlasData.Race race = index >= 0 && index < visible.size() ? visible.get(index) : null;
+        SiegeRaceSeal.draw(g, x, y, side, race, accent, hot);
     }
 
     /** Campo donde coincide la busqueda de razas, o vacio sin busqueda. */
@@ -218,7 +276,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (!Double.isFinite(delta) || delta == 0.0D) return false;
-        if (mouseX >= listX && mouseX < listX + listW && mouseY >= listY && mouseY < listY + rows.size() * 22) {
+        if (mouseX >= listX && mouseX < listX + listW && mouseY >= listY && mouseY < listY + rows.size() * ROW_STEP) {
             int max = Math.max(0, visible.size() - rows.size());
             int nextOffset = Math.max(0, Math.min(max, offset - (int)Math.signum(delta)));
             // Row widgets are recycled for different entries after scrolling.
@@ -245,11 +303,12 @@ public final class SiegeRaceAtlasScreen extends Screen {
         if (button == 0 && SiegeQueryDoors.openFrom(this, doors, mouseX, mouseY, query)) return true;
         if (selected != null && button == 0 && mouseX >= detailX && mouseX <= detailX + detailW
                 && mouseY >= detailY && mouseY <= detailY + detailH) {
-            // Mismas medidas que el dibujo del sello.
+            // Mismas medidas que el dibujo del sello, ya descontado el botón de rutas.
             int buttonY = stampY();
             int right = detailX + 9 + Math.max(40, detailW - 18);
+            int stamp = Math.max(60, stampWidth(Math.max(40, detailW - 18)) - routesReserve());
             if (mouseY >= buttonY && mouseY < buttonY + (detailH < 90 ? 14 : 18)
-                    && mouseX >= right - stampWidth(Math.max(40, detailW - 18)) && mouseX < right
+                    && mouseX >= right - stamp && mouseX < right
                     && !selected.knowledgeId().isBlank()) {
                 SiegeKnowledgeData.Entry entry = SiegeKnowledgeRegistry.get(selected.knowledgeId());
                 if (entry != null) {
@@ -272,7 +331,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
                 visible.size() + "/" + totalRaces + " " + label("REGISTROS", "RECORDS"), SiegeTheme.GOLD);
         renderRarityStrip(g);
 
-        SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, rows.size() * 22 + 6, SiegeTheme.CYAN);
+        SiegeTheme.panel(g, listX - 3, listY - 3, listW + 6, rows.size() * ROW_STEP + 6, SiegeTheme.CYAN);
         SiegeDocument.sheet(g, detailX - 3, detailY - 3, detailW + 6, detailH + 6,
                 SiegeNavigationModel.Section.RACES,
                 selected == null ? SiegeTheme.CYAN : selected.rarity().accent());
@@ -283,7 +342,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
             doors.render(g, font, listX + 7, listY + 20, listW - 14, query,
                     SiegeQueryDoors.Section.RACES, false, mouseX, mouseY);
         }
-        SiegeScreenChrome.renderScroll(g, listX + listW + 1, listY, rows.size() * 22 - 3,
+        SiegeScreenChrome.renderScroll(g, listX + listW + 1, listY, rows.size() * ROW_STEP - 3,
                 offset, rows.size(), visible.size(), SiegeTheme.CYAN);
         renderDetail(g, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
@@ -304,19 +363,22 @@ public final class SiegeRaceAtlasScreen extends Screen {
         int usedRows = 1;
         for (int i = 0; i < order.size(); i++) {
             SiegeRaceAtlasData.Rarity rarity = order.get(i);
-            String text = rarity.label(spanish());
+            String text = rarityItem(rarity);
             int itemWidth = font.width(text) + (i + 1 < order.size() ? font.width(" > ") : 0);
             if (cursor + itemWidth > right && usedRows < rarityRows) {
                 usedRows++;
                 y += 11;
                 cursor = left;
             }
+            // Un peldaño con material se lee en su color; uno vacío queda en gris,
+            // para que la leyenda diga dónde hay razas y dónde no.
+            int tone = countOf(rarity) > 0 ? rarity.accent() : SiegeTheme.MUTED;
             if (cursor + itemWidth > right) {
                 String fitted = fit(text, Math.max(8, right - cursor));
-                g.drawString(font, fitted, cursor, y, rarity.accent(), false);
+                g.drawString(font, fitted, cursor, y, tone, false);
                 continue;
             }
-            g.drawString(font, text, cursor, y, rarity.accent(), false);
+            g.drawString(font, text, cursor, y, tone, false);
             cursor += font.width(text);
             if (i + 1 < order.size()) {
                 g.drawString(font, " > ", cursor, y, SiegeTheme.MUTED, false);
@@ -327,8 +389,23 @@ public final class SiegeRaceAtlasScreen extends Screen {
 
     private void renderDetail(GuiGraphics g, int mouseX, int mouseY) {
         if (selected == null) {
-            g.drawString(font, label("Ninguna raza seleccionada en el índice.", "No race selected in the index."), detailX + 8, detailY + 8,
-                    SiegePaper.muted(), false);
+            // Sin raza elegida la lámina muestra la única imagen real de razas que
+            // tiene el archivo —la captura del manual—, no un hueco vacío.
+            int textY = detailY + 8;
+            if (manualPlate() && detailW >= 240 && detailH >= 150) {
+                int w = Math.max(120, Math.min(320, detailW - 20));
+                int h = Math.max(60, w * 9 / 16 + 11);
+                SiegePlate.picture(g, detailX + 9, detailY + 8, w, h, MANUAL_PLATE, 1360, 768,
+                        label("Selección de raza", "Race selection"), label("MANUAL", "MANUAL"),
+                        SiegeTheme.CYAN);
+                textY = detailY + 8 + h + 7;
+            }
+            g.drawString(font, fit(label("Ninguna raza seleccionada en el índice.",
+                            "No race selected in the index."), Math.max(20, detailW - 18)),
+                    detailX + 9, textY, SiegePaper.muted(), false);
+            g.drawString(font, fit(label("Recorre el índice con ↑ ↓ o la rueda para abrir una lámina.",
+                            "Walk the index with ↑ ↓ or the wheel to open a sheet."), Math.max(20, detailW - 18)),
+                    detailX + 9, textY + 11, SiegePaper.muted(), false);
             return;
         }
         int x = detailX + 9;
@@ -342,12 +419,28 @@ public final class SiegeRaceAtlasScreen extends Screen {
                     SiegeDocument.of(SiegeNavigationModel.Section.RACES).kind(),
                     SiegeDocument.folio(SiegeNavigationModel.Section.RACES, visible.indexOf(selected) + 1, visible.size()),
                     label("RAREZA: ", "RARITY: ") + selected.rarity().label(spanish()), accent);
-            SiegePaper.title(g, x, detailY + 7 + shift, w, selected.name(),
+            // El escudo de la raza abre la lámina, como la heráldica de un registro:
+            // la misma marca que la fila del índice, ahora con sitio para leerla.
+            int seal = headerSeal();
+            // La lámina entra: la raza cambia y su escudo completa la banda en un
+            // instante, para que la consulta se sienta como pasar una ficha nueva.
+            String id = selected.id();
+            if (!id.equals(drawnRaceId)) {
+                drawnRaceId = id;
+                selectionAt = System.currentTimeMillis();
+            }
+            float enter = SiegeConfig.reducedMotion || !SiegeConfig.menuEffects ? 1F
+                    : Math.min(1F, (System.currentTimeMillis() - selectionAt) / 170F);
+            if (seal > 0) SiegeRaceSeal.draw(g, x - Math.round((1F - enter) * 3F), headerTop(),
+                    seal, selected, accent, false, enter);
+            int textX = x + (seal > 0 ? seal + 10 : 0);
+            int textW = Math.max(40, w - (seal > 0 ? seal + 10 : 0));
+            SiegePaper.title(g, textX, headerTop(), textW, selected.name(),
                     label("RAREZA: ", "RARITY: ") + selected.rarity().label(spanish()) + " · "
                             + label("PROGRESIÓN: ", "PROGRESSION: ") + selected.progression().label(spanish()), accent);
             if (selected.mayHaveChanged()) {
-                g.drawString(font, fit(label("ALGUNOS PASOS PUEDEN HABER CAMBIADO", "SOME STEPS MAY HAVE CHANGED"), w),
-                        x, detailY + 40 + shift, SiegePaper.tint(SiegeTheme.ORANGE), false);
+                g.drawString(font, fit(label("ALGUNOS PASOS PUEDEN HABER CAMBIADO", "SOME STEPS MAY HAVE CHANGED"), textW),
+                        textX, headerTop() + 33, SiegePaper.tint(SiegeTheme.ORANGE), false);
             }
         } else {
             g.drawString(font, fit(selected.name(), Math.max(20, w - (hasRecord() ? stampWidth(w) + 6 : 0))),
@@ -359,7 +452,7 @@ public final class SiegeRaceAtlasScreen extends Screen {
 
         if (hasRecord()) {
             int buttonY = stampY();
-            int stampW = stampWidth(w);
+            int stampW = Math.max(60, stampWidth(w) - routesReserve());
             int stampX = x + w - stampW;
             int stampH = detailH < 90 ? 14 : 18;
             boolean hot = mouseX >= stampX && mouseX < stampX + stampW && mouseY >= buttonY && mouseY < buttonY + stampH;
@@ -467,6 +560,19 @@ public final class SiegeRaceAtlasScreen extends Screen {
         }
     }
 
+    /** Ancho que ocupa el botón de rutas en el pie de la lámina, si está visible. */
+    private int routesReserve() {
+        return variantsButton != null && variantsButton.visible && detailH >= 90
+                ? variantsButton.getWidth() + 6 : 0;
+    }
+
+    /** Abre el esquema de ramas de la raza elegida, si el archivo las documenta. */
+    private void openVariants() {
+        if (selected == null || !SiegeRaceVariantsScreen.hasPaths(selected.id())) return;
+        SiegeUiSounds.confirm();
+        minecraft.setScreen(new SiegeRaceVariantsScreen(this, selected.id()));
+    }
+
     /** En una hoja baja el sello comparte renglon con el nombre y deja libre el texto. */
     private int stampY() { return detailH < 90 ? detailY + 4 : detailY + detailH - 24; }
     private int stampWidth(int available) { return detailH < 90 ? Math.min(available, 88) : available; }
@@ -476,10 +582,36 @@ public final class SiegeRaceAtlasScreen extends Screen {
                 && SiegeKnowledgeRegistry.get(selected.knowledgeId()) != null;
     }
 
+    /** Captura del manual sobre la selección de raza, si el paquete la trae. */
+    private static final net.minecraft.resources.ResourceLocation MANUAL_PLATE =
+            SiegeTextures.texture("gui/guide/race_reroll");
+
+    private boolean manualPlate() { return SiegeTextures.exists(MANUAL_PLATE); }
+
+    /** Tope de la cabecera de la lámina: debajo del membrete, si lo hay. */
+    private int headerTop() { return detailY + 7 + (detailH >= 112 ? 13 : 0); }
+
+    /**
+     * Alto del escudo de la lámina.
+     *
+     * La heráldica compite con el nombre: solo se dibuja cuando hay ancho y alto
+     * para que el título siga entrando completo en su columna.
+     */
+    private int headerSeal() {
+        if (selected == null || detailH < 112 || detailW < 250) return 0;
+        return detailH >= 140 ? 52 : 40;
+    }
+
+    /** Cabecera completa: el escudo manda el alto cuando es más alto que el título. */
+    private int headerHeight() {
+        int title = 33;
+        if (selected != null && selected.mayHaveChanged()) title += 12;
+        return Math.max(title, headerSeal());
+    }
+
     private int detailTextTop() {
         if (detailH < 90) return detailY + 21;
-        int shift = detailH >= 112 ? 13 : 0;
-        return detailY + shift + (selected != null && selected.mayHaveChanged() ? 54 : 41) + speciesBand();
+        return headerTop() + headerHeight() + 6 + speciesBand();
     }
 
     /**

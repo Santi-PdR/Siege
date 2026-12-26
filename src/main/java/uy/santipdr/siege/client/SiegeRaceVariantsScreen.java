@@ -166,8 +166,16 @@ public final class SiegeRaceVariantsScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
-    private List<String> entries() {
-        return switch (raceId) {
+    /**
+     * Fichas que documentan las rutas de una raza.
+     *
+     * El esquema de ramas ya existía, pero solo se llegaba a él desde tres fichas
+     * de la enciclopedia. El atlas pregunta por la misma tabla para ofrecer el
+     * camino desde la lámina de la raza, sin duplicar la lista.
+     */
+    static List<String> pathsOf(String raceId) {
+        String id = raceId == null ? "" : raceId;
+        return switch (id) {
             case "subhuman" -> List.of(
                     "subhuman-adamantium-human",
                     "subhuman-sorcerer",
@@ -178,6 +186,11 @@ public final class SiegeRaceVariantsScreen extends Screen {
             default -> List.of();
         };
     }
+
+    /** True cuando la raza tiene un esquema de rutas que valga la pena abrir. */
+    static boolean hasPaths(String raceId) { return !pathsOf(raceId).isEmpty(); }
+
+    private List<String> entries() { return pathsOf(raceId); }
 
     private String title() {
         return switch (raceId) {
