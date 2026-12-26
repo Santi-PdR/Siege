@@ -249,9 +249,12 @@ public class SiegeButton extends Button {
         }
 
         int nameWidth = font.width(faceLabel == null ? getMessage().getString() : faceLabel);
-        // La marca cede ante el nombre: canto, filete y fondo ya dicen que esta elegido.
+        boolean emblemShown = emblem != null && h >= 15 && w >= 56;
+        // La marca cede ante el nombre y ante el escudo: el canto, el filete y el
+        // fondo ya dicen que la fila está elegida.
         boolean mark = selected && badge.isEmpty() && w > 40 && h >= 13
-                && nameWidth <= SiegeControlLayout.of(w, false, true, 0).labelWidth();
+                && nameWidth <= SiegeControlLayout.of(w, false, true, 0).labelWidth()
+                        - (emblemShown ? 24 : 0);
         if (mark)
             SiegeTheme.icon(g, x + w - 13, y + (h - 9) / 2, "check", active ? accent : SiegeTheme.MUTED);
 
@@ -286,7 +289,7 @@ public class SiegeButton extends Button {
             left = Math.max(left, thumbX + side + 5);
             usable = Math.max(8, x + w - 6 - left);
         }
-        if (emblem != null && h >= 15 && w >= 56) {
+        if (emblemShown) {
             showIcon = false;
             int side = Math.max(12, Math.min(h - 8, 20));
             int ex = x + 4;

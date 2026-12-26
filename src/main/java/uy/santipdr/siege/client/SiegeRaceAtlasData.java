@@ -178,6 +178,13 @@ public final class SiegeRaceAtlasData {
 
     public static List<Race> all() { return RACES; }
 
+    /** Raza por su identificador, o null. La usan las pantallas que heredan el atlas. */
+    public static Race byId(String id) {
+        if (id == null || id.isBlank()) return null;
+        for (Race race : RACES) if (race.id().equalsIgnoreCase(id)) return race;
+        return null;
+    }
+
     /**
      * Raza del atlas que documenta una ficha de la enciclopedia, o null.
      *

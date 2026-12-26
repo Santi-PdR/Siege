@@ -276,8 +276,13 @@ public final class SiegeRaceVariantsScreen extends Screen {
         SiegeKnowledgeData.Entry entry = paths.get(Math.min(paths.size() - 1, offset + slot));
         int top = previewTop;
         SiegePaper.sheet(g, panelX + 10, top - 8, panelW - 20, panelY + panelH - top - 1, SiegeTheme.GOLD);
-        int x = panelX + 22;
-        int w = panelW - 44;
+        // El escudo de la raza abre el extracto: la misma marca que el índice del
+        // atlas, para que el esquema de ramas se lea como parte del mismo registro.
+        SiegeRaceAtlasData.Race race = SiegeRaceAtlasData.byId(raceId);
+        int seal = race != null && panelW >= 260 && panelY + panelH - top >= 96 ? 24 : 0;
+        if (seal > 0) SiegeRaceSeal.draw(g, panelX + 22, top, seal, race, SiegeTheme.GOLD, false);
+        int x = panelX + 22 + (seal > 0 ? seal + 8 : 0);
+        int w = panelW - 44 - (seal > 0 ? seal + 8 : 0);
         SiegePaper.title(g, x, top, w, entry.title(spanish()), entry.domain().label(spanish()), SiegeTheme.GOLD);
         sheet.set(font, entry.summary(spanish()) + "\n\n" + entry.body(spanish()), w)
                 .render(g, font, x, top + 34, w, panelY + panelH - 14, 0, SiegeTheme.GOLD);

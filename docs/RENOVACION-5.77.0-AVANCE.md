@@ -458,3 +458,38 @@ Pendiente de prueba en el juego: el aspecto de las carátulas, de la cartela y d
 del índice en escalas de GUI distintas. La compilación se valida con el CI del repositorio
 (run [52019162103](https://github.com/Santi-PdR/Siege/actions/runs/52019162103) en verde para
 el primer bloque de la etapa).
+
+## Etapa 18: el atlas de razas como registro heráldico
+
+### El índice deja de ser una lista de nombres
+
+Cada raza del índice lleva un escudo dibujado con sus propios datos: monograma del nombre
+(«HU» Human, «HA» Hacker, «XS» Xeno Saiyan), banda del color de su rareza y una marca de su
+forma de progresar. La fila pasa a dos renglones —nombre arriba, rareza y ruta debajo— y la
+rareza queda como acento, no como única diferencia. `SiegeButton` gana `withEmblem` y
+`withSubLabel`, así que cualquier lista puede usar la misma marca y el mismo segundo renglón.
+
+La tira de rarezas cuenta cuántas razas tiene cada peldaño del catálogo y deja en gris los
+que no tienen ninguna: se lee como leyenda, no como adorno.
+
+### La lámina
+
+La raza elegida abre con su escudo —el mismo del índice, ahora grande—, el nombre, la rareza
+y la ruta, la banda de especie (escalera, glifo y rasgos) y el texto. Al cambiar de raza la
+banda del escudo se completa en un instante, para que la consulta se sienta como pasar una
+ficha nueva. Sin raza elegida, la lámina muestra la captura real del manual sobre selección de
+raza, que es la única imagen de razas que el archivo tiene.
+
+### Continuidad con las fichas
+
+Las razas que el archivo documenta con rutas propias (Subhuman, Saiyan, Ghoul) ofrecen «VER
+RUTAS» en el pie, y ese esquema de ramas abre con el escudo de la raza. `SiegeRaceVariantsScreen`
+expone `pathsOf`/`hasPaths` y `SiegeRaceAtlasData.byId`: el atlas y la enciclopedia llegan al
+mismo documento sin duplicar listas.
+
+No se inventaron retratos por raza: el archivo tiene láminas de unidades y capturas del
+manual, pero ninguna imagen por raza, así que la identidad sale de los datos que cada raza
+declara.
+
+Pendiente de prueba en el juego: el escudo a escalas de GUI distintas y la entrada de la
+lámina al cambiar de raza. La compilación se valida con el CI del repositorio.

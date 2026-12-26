@@ -40,8 +40,7 @@ final class SiegeRaceSeal {
         if (bandW > 0) g.fill(x + inset, y + 1, x + inset + bandW, y + 1 + band, tone);
 
         // Monograma: la marca que hace única a la raza dentro de su clase.
-        String mark = SiegeDocument.monogram(race.name());
-        if (mark.isBlank()) mark = race.name().isBlank() ? "?" : race.name().substring(0, 1).toUpperCase();
+        String mark = markOf(race.name());
         var font = Minecraft.getInstance().font;
         float scale = size >= 40 ? 2.0F : size >= 26 ? 1.5F : 1.0F;
         int markW = Math.round(font.width(mark) * scale);
@@ -59,6 +58,25 @@ final class SiegeRaceSeal {
         // Estados del registro: los pasos cambiaron, o la rareza es una incógnita.
         if (race.mayHaveChanged() && size >= 16)
             g.fill(x + size - 5, y + 3, x + size - 3, y + 5, SiegePaper.tint(SiegeTheme.ORANGE));
+    }
+
+    /**
+     * Marca de la raza: iniciales de sus palabras o, si el nombre es una sola,
+     * sus dos primeras letras. «Human» y «Hacker» no pueden compartir la «H».
+     */
+    static String markOf(String name) {
+        String value = name == null ? "" : name.trim();
+        if (value.isEmpty()) return "?";
+        String[] words = value.split("[^\\p{L}\\p{N}]+");
+        StringBuilder out = new StringBuilder();
+        for (String word : words) {
+            if (word.isEmpty() || out.length() == 2) continue;
+            out.append(Character.toUpperCase(word.charAt(0)));
+        }
+        if (out.length() >= 2) return out.substring(0, 2);
+        String letters = value.replaceAll("[^\\p{L}\\p{N}]", "");
+        if (letters.length() >= 2) return letters.substring(0, 2).toUpperCase(java.util.Locale.ROOT);
+        return out.length() == 0 ? "?" : out.toString();
     }
 
     /** Escudo macizo por filas: el ancho se cierra en la punta inferior. */

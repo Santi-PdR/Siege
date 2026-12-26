@@ -392,9 +392,11 @@ public final class SiegeRaceAtlasScreen extends Screen {
             // Sin raza elegida la lámina muestra la única imagen real de razas que
             // tiene el archivo —la captura del manual—, no un hueco vacío.
             int textY = detailY + 8;
-            if (manualPlate() && detailW >= 240 && detailH >= 150) {
-                int w = Math.max(120, Math.min(320, detailW - 20));
-                int h = Math.max(60, w * 9 / 16 + 11);
+            int plateRoom = detailH - 8 - 30;
+            if (manualPlate() && detailW >= 240 && plateRoom >= 60) {
+                // La copia nunca empuja el texto fuera de la hoja: manda el alto.
+                int w = Math.max(110, Math.min(Math.min(320, detailW - 20), (plateRoom - 11) * 16 / 9));
+                int h = Math.min(plateRoom, Math.max(60, w * 9 / 16 + 11));
                 SiegePlate.picture(g, detailX + 9, detailY + 8, w, h, MANUAL_PLATE, 1360, 768,
                         label("Selección de raza", "Race selection"), label("MANUAL", "MANUAL"),
                         SiegeTheme.CYAN);
@@ -598,8 +600,8 @@ public final class SiegeRaceAtlasScreen extends Screen {
      * para que el título siga entrando completo en su columna.
      */
     private int headerSeal() {
-        if (selected == null || detailH < 112 || detailW < 250) return 0;
-        return detailH >= 140 ? 52 : 40;
+        if (selected == null || detailW < 250) return 0;
+        return detailH >= 190 ? 52 : detailH >= 170 ? 40 : 0;
     }
 
     /** Cabecera completa: el escudo manda el alto cuando es más alto que el título. */
@@ -622,7 +624,9 @@ public final class SiegeRaceAtlasScreen extends Screen {
      * la raza se lea de un vistazo antes de empezar el texto.
      */
     private int speciesBand() {
-        if (selected == null || detailH < 112 || detailW < 280) return 0;
+        // La banda pide alto para no dejar el texto sin renglones: con ventanas
+        // bajas se omite y el nombre y el resumen siguen enteros.
+        if (selected == null || detailH < 150 || detailW < 280) return 0;
         return 34;
     }
     private int detailTextBottom() { return detailY + detailH - (hasRecord() && detailH >= 90 ? 28 : 6); }
