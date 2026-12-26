@@ -348,5 +348,9 @@ proyecto, no del entorno:
   Corresponde al commit `be4b256`, que contiene todas las correcciones de código; el commit
   de esta documentación es posterior y no cambia fuentes ni recursos.
 - El `build/libs/siege-menu-5.77.0.jar` pasó `scripts/audit-built-jar.py` antes de subirse.
+- El commit de esta documentación también se compiló (run
+  [52003234535](https://github.com/Santi-PdR/Siege/actions/runs/52003234535), **success**,
+  artefacto `siege-menu-473f2c6…`, 56 752 760 bytes). Como solo cambia documentación, el
+  resultado es el mismo que el de `be4b256`.
 
 No se publicó ningún release, no se modificó `main` y no cambió la visibilidad del repositorio.
