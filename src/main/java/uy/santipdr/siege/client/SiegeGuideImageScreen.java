@@ -6,7 +6,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import uy.santipdr.siege.SiegeMod;
 
 /**
  * Archivo fotográfico del manual: la imagen se presenta montada, no suelta.
@@ -43,7 +42,7 @@ public final class SiegeGuideImageScreen extends Screen {
     private String label(String es, String en) { return SiegeUiText.of(es, en); }
 
     private void updateTexture() {
-        texture = new ResourceLocation(SiegeMod.MOD_ID, "textures/gui/guide/" + images.get(index).file());
+        texture = SiegeTextures.texture("gui/guide/" + images.get(index).file());
     }
 
     @Override
@@ -159,7 +158,7 @@ public final class SiegeGuideImageScreen extends Screen {
             g.fill(tx, stripTop, tx + thumbW, stripTop + thumbH, 0xFF0E0C0A);
             var box = SiegeGuideLayout.fit(new SiegeGuideLayout.Rect(tx + 1, stripTop + 1,
                     Math.max(1, thumbW - 2), Math.max(1, thumbH - 2)), art.width(), art.height());
-            ResourceLocation thumb = new ResourceLocation(SiegeMod.MOD_ID, "textures/gui/guide/" + art.file());
+            ResourceLocation thumb = SiegeTextures.texture("gui/guide/" + art.file());
             if (current) {
                 g.blit(thumb, box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
             } else {

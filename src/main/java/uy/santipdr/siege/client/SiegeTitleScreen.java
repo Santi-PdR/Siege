@@ -78,11 +78,9 @@ public final class SiegeTitleScreen extends Screen {
                 }, item.accent()).setMainMenuStyle(true).setCompactCenter(true).withIcon(compact ? "" : item.icon())
                 // Only actions actually activated by the row key display its hint.
                 .withShortcut(compact ? "" : SiegeMainMenu.shortcutFor(item));
-        if (item.action() == SiegeMainMenu.Action.RESUME) {
-            SiegeOperationsIndex.Route recent = SiegeRouteHistory.latest();
-            button.active = recent != null;
-            if (recent != null) button.setMessage(Component.literal(label("RETOMAR", "RESUME") + " · " + routeCode(recent)));
-        }
+        // La portada ya no ofrece "Retomar seccion": la accion principal es
+        // Despliegue y el resto son destinos, no un historial interno.
+        if (SiegeMainMenu.isPrimary(item)) button.setPrimary(true);
         button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
                 Component.literal(menuHint(item.action(), compact))));
         return button;
@@ -242,10 +240,9 @@ public final class SiegeTitleScreen extends Screen {
             previewReading = false;
         }
         renderTrackAnnouncement(graphics, compact);
-        // 5.70: la portada avisa lo que se olvida (audio silenciado, fallos de la
-        // sesion). El resto del estado vive en el chip de abajo y no compite con
-        // el arte del fondo.
-        renderAlertChip(graphics, compact);
+        // Sin chip de estado en la portada: los fallos de la sesion y los avisos
+        // internos del cliente no son informacion del jugador. Ese detalle vive
+        // en el informe de diagnostico, adonde se entra a proposito.
         String musicLabel = musicButtonLabel();
         if (musicButton != null && !musicButton.getMessage().getString().equals(musicLabel)) {
             musicButton.setMessage(Component.literal(musicLabel));
@@ -317,26 +314,6 @@ public final class SiegeTitleScreen extends Screen {
         int dividerHalf = Math.min(110, Math.max(34, mainWidth / 2));
         g.fill(center - dividerHalf, dividerY, center + dividerHalf, dividerY + 1, 0x80655E56);
         g.fill(center - 12, dividerY, center + 12, dividerY + 2, 0xFFD85A4A);
-    }
-
-    /**
-     * Aviso de estado que la portada no mostraba: audio silenciado o fallos.
-     *
-     * Van arriba, sobre la banda del titulo, porque son las dos cosas que el
-     * jugador nota como "no suena" o "algo se rompio" y no tenia donde leerlas.
-     */
-    private void renderAlertChip(GuiGraphics g, boolean compact) {
-        String alert = SiegeStatusLine.alert(spanish(), SiegeCommandStrip.fields());
-        if (alert == null || alert.isBlank()) return;
-        int w = Math.min(Math.max(120, width - 20), font.width(alert) + 18);
-        // Se apoya en el borde derecho de la ventana: el menu vive a la izquierda
-        // y la ficha de Intel a la derecha, asi que el aviso no tapa ninguno.
-        int x = width - w - 8;
-        if (x < 6) x = 6;
-        int y = compact ? 4 : 6;
-        g.fill(x, y, x + w, y + 13, 0xE60E0D0A);
-        g.fill(x, y, x + 2, y + 13, SiegeTheme.ORANGE);
-        g.drawString(font, SiegeTextFit.cutPlain(alert, w - 12), x + 7, y + 3, 0xFFE9D2A6, false);
     }
 
     private void renderTrackAnnouncement(GuiGraphics g, boolean compact) {

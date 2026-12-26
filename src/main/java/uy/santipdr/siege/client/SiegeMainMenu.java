@@ -40,27 +40,23 @@ public final class SiegeMainMenu {
     public record Layout(List<Slot> slots, int x, int width, int top, int bottom, int rowHeight, int gap) { }
 
     private static final List<Row> ROWS = List.of(
-            // Deploy is the main surface: the pair reads "where do I go" and "take me there".
+            // Deploy is the primary action: it is the only way into the server, so
+            // it gets its own full-width row at the top of the index.
+            new Row(List.of(
+                    new Item(Action.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DESPLIEGUE", "DEPLOY", "connect", SiegeTheme.RED))),
+            // Entry and the library: what to read first, and where the rest lives.
             new Row(List.of(
                     new Item(Action.BRIEFING, "INFORMACIÓN", "BRIEFING", "INFO", "BRIEF", "shield", SiegeTheme.ORANGE),
-                    // 5.67: el subtitulo de esta fila lo escribe la portada con el
-                    // destino real; aqui queda solo el destino de la accion.
-                    new Item(Action.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DESTINOS", "DEPLOY", "connect", SiegeTheme.RED))),
-            // The library holds entry, archive, operational procedures, difficulty, chronicles,
-            // inspiration and items: the three former doors are one now.
+                    new Item(Action.LIBRARY, "BIBLIOTECA", "LIBRARY", "ARCHIVO", "LIBRARY", "package", SiegeTheme.GOLD))),
+            // Unit dossiers and the audiovisual direction keep their own doors.
             new Row(List.of(
-                    new Item(Action.LIBRARY, "BIBLIOTECA", "LIBRARY", "ARCHIVO", "LIBRARY", "package", SiegeTheme.GOLD),
+                    new Item(Action.INTEL, "INTEL", "INTEL", "INTEL", "INTEL", "intel", SiegeTheme.GOLD),
                     new Item(Action.MEDIA, "SALA MULTIMEDIA", "MEDIA ROOM", "MULTIMEDIA", "MEDIA", "music", SiegeTheme.CYAN))),
             // Native game options are directly available from the title screen.
             new Row(List.of(
-                    new Item(Action.MINECRAFT_SETTINGS, "OPCIONES DE MINECRAFT", "MINECRAFT OPTIONS", "MINECRAFT", "MINECRAFT", "settings", SiegeTheme.CYAN))),
-            // Unit dossiers keep their own door: one card per threat, not an article.
-            new Row(List.of(
-                    new Item(Action.INTEL, "INTEL", "INTEL", "INTEL", "INTEL", "intel", SiegeTheme.GOLD),
-                    new Item(Action.RESUME, "RETOMAR SECCIÓN", "RESUME SECTION", "RETOMAR", "RESUME", "connect", SiegeTheme.GREEN))),
-            // CopyPasteMod keeps its own door: it is used in game, not in settings,
-            // and hiding it there would make the feature undiscoverable.
-            new Row(List.of(
+                    new Item(Action.MINECRAFT_SETTINGS, "OPCIONES DE MINECRAFT", "MINECRAFT OPTIONS", "MINECRAFT", "MINECRAFT", "settings", SiegeTheme.CYAN),
+                    // CopyPasteMod keeps its own door: it is used in game, not in settings,
+                    // and hiding it there would make the feature undiscoverable.
                     new Item(Action.COPYPE, "MIS TEXTOS · ATAJOS", "MY TEXTS · HOTKEYS", "MIS TEXTOS", "MY TEXTS", "intel", SiegeTheme.CYAN))),
             // Settings and Quit share the last row so the block always ends aligned.
             new Row(List.of(
@@ -97,30 +93,37 @@ public final class SiegeMainMenu {
     public static Layout layout(int width, int height, int margin, boolean compact) {
         int menuWidth = menuWidth(width, margin, compact);
         int buttonHeight = buttonHeight(compact);
-        // 5.68: un punto mas de aire entre filas. El bloque sigue entrando en
-        // 240 px de alto porque el tope de `top` lo acerca al margen inferior.
         int gap = compact ? 5 : 6;
-        int total = buttonHeight * ROWS.size() + gap * (ROWS.size() - 1);
-        // 5.64 adds a sixth row. The block starts a little higher and may hug the
-        // bottom margin, so a 240 px tall window still fits every row instead of
-        // cropping the last one.
-        int desiredTop = compact ? 60 : 96;
+        // La fila de Despliegue es la accion principal y por eso respira distinto:
+        // un poco mas alta que el resto, sin romper la rejilla.
+        int primaryHeight = buttonHeight + (compact ? 3 : 5);
+        int total = primaryHeight + buttonHeight * (ROWS.size() - 1) + gap * (ROWS.size() - 1);
+        int desiredTop = compact ? 62 : 96;
         int top = Math.min(desiredTop, Math.max(34, height - total - 12));
         int bottom = top + total;
 
         List<Slot> slots = new ArrayList<>();
+        int y = top;
         for (int rowIndex = 0; rowIndex < ROWS.size(); rowIndex++) {
             Row row = ROWS.get(rowIndex);
-            int y = top + rowIndex * (buttonHeight + gap);
+            int rowHeight = rowIndex == 0 ? primaryHeight : buttonHeight;
+            // La primera fila va sola a todo el ancho: un destino no comparte
+            // fila con otro cuando es la accion que abre el servidor.
             int count = row.items().size();
             int cellWidth = count == 1 ? menuWidth : Math.max(1, (menuWidth - gap) / 2);
             for (int column = 0; column < count; column++) {
                 int x = margin + column * (cellWidth + gap);
                 int w = column == count - 1 ? margin + menuWidth - x : cellWidth;
-                slots.add(new Slot(row.items().get(column), x, y, w, buttonHeight));
+                slots.add(new Slot(row.items().get(column), x, y, w, rowHeight));
             }
+            y += rowHeight + gap;
         }
         return new Layout(List.copyOf(slots), margin, menuWidth, top, bottom, buttonHeight, gap);
+    }
+
+    /** La fila de Despliegue, unica accion principal de la portada. */
+    public static boolean isPrimary(Item item) {
+        return item != null && item.action() == Action.DEPLOYMENT;
     }
 
     public static int menuWidth(int width, int margin, boolean compact) {

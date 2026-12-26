@@ -2,7 +2,6 @@ package uy.santipdr.siege.client;
 
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
-import uy.santipdr.siege.SiegeMod;
 
 /**
  * Ilustración de un artículo de la enciclopedia.
@@ -34,7 +33,7 @@ final class SiegeArticleArt {
 
     private static Art capture(String path, int sourceW, int sourceH,
                                String captionEs, String captionEn, String sourceEs, String sourceEn) {
-        ResourceLocation texture = ResourceLocation.tryParse(SiegeMod.MOD_ID + ":textures/gui/" + path + ".png");
+        ResourceLocation texture = SiegeTextures.texture("gui/" + path);
         return new Art(-1, texture, sourceW, sourceH, captionEs, captionEn, sourceEs, sourceEn);
     }
 

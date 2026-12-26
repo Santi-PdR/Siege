@@ -13,7 +13,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import uy.santipdr.siege.SiegeMod;
 
 /**
  * Biblioteca de referencia: un solo lugar para todo lo que no es un expediente.
@@ -62,6 +61,30 @@ public final class SiegeGuideScreen extends Screen {
     private boolean dragging;
     private double wheelRemainder;
     private record Block(int y, int h, FormattedCharSequence line, int color, SiegeGuideData.Art art) { }
+
+    /**
+     * Una dificultad del servidor, ya separada en sus tres datos: nombre, presión
+     * y descripción. Antes era un párrafo corrido con el nombre en dorado y el
+     * resto en tinta, sin nada que separara un nivel del siguiente.
+     */
+    private static final class Level {
+        private int y;
+        private int height;
+        private final String name;
+        private final int percent;
+        private final String note;
+        private final int accent;
+
+        private Level(int y, String name, int percent, String note, int accent) {
+            this.y = y;
+            this.name = name;
+            this.percent = percent;
+            this.note = note;
+            this.accent = accent;
+        }
+    }
+
+    private final List<Level> levels = new ArrayList<>();
 
     public SiegeGuideScreen(Screen parent) { this(parent, SiegeGuideData.Category.BRIEFING); }
 
@@ -417,6 +440,11 @@ public final class SiegeGuideScreen extends Screen {
                     // La marca de coincidencia comparte la fila: se aparta a la
                     // derecha para que el titulo no se corte a mitad de palabra.
                     .withBadge(query.isBlank() ? "" : matchBadge(item)).setTwoLine(true);
+            // Vista previa: la lista dice que el registro trae imagen sin abrirlo.
+            if (!item.images().isEmpty()) {
+                var art = item.images().get(0);
+                button.withThumbnail(texture(art), art.width(), art.height());
+            }
             button.setTooltip(Tooltip.create(Component.literal(item.title(spanish()) + " · "
                     + (SiegeConfig.isGuideBookmarked(item.id())
                             ? label("Guardado · B quita", "Bookmarked · B removes")
@@ -452,7 +480,7 @@ public final class SiegeGuideScreen extends Screen {
 
     private void buildArticle() {
         titled = false;
-        blocks.clear(); contentHeight = 0; wheelRemainder = 0; dragging = false;
+        blocks.clear(); levels.clear(); contentHeight = 0; wheelRemainder = 0; dragging = false;
         reveal.visible = locked();
         // El manual no trae evidencia visual propia: su bloque de imagenes queda
         // apagado en vez de mostrar un boton que no hace nada.
@@ -497,10 +525,16 @@ public final class SiegeGuideScreen extends Screen {
         }
         textTop = contentHeight;
         addIndex(indexOfSections());
-        if (entry.category() == SiegeGuideData.Category.INSPIRATIONS) addImages();
+        // La copia abre el expediente: antes quedaba al final del texto y, con
+        // cuerpos de miles de píxeles, no se veía sin recorrerlo entero.
+        addImages();
+        // Las dificultades se leen como una tabla de niveles, no como un cuerpo
+        // corrido: cada una lleva su sello de presión, su barra y su descripción.
+        boolean levelTable = entry.category() == SiegeGuideData.Category.DIFFICULTY && addLevels();
         sectionAnchors.clear();
         sectionNames.clear();
         for (String paragraph : entry.body(spanish()).split("\n\n")) {
+            if (levelTable && levelOf(paragraph) >= 0) continue;
             int split = paragraph.indexOf('\n');
             if (split >= 0) {
                 String head = paragraph.substring(0, split).strip();
@@ -513,9 +547,98 @@ public final class SiegeGuideScreen extends Screen {
             } else lines(paragraph, SiegeTheme.INK);
             contentHeight += 12;
         }
-        if (entry.category() != SiegeGuideData.Category.INSPIRATIONS) addImages();
         maxScroll = Math.max(0, contentHeight - Math.max(1, layout.article().h() - 16));
         scroll = SiegeUiLayout.clampScroll(scroll, maxScroll);
+    }
+
+    /**
+     * Convierte los párrafos "NOMBRE · 50%" y su descripción en una tabla.
+     *
+     * Devuelve false si el cuerpo no trae ningún nivel reconocible, para no
+     * romper una ficha que solo hable de dificultad en prosa.
+     */
+    private boolean addLevels() {
+        for (String paragraph : entry.body(spanish()).split("\n\n")) {
+            if (levelOf(paragraph) < 0) continue;
+            String[] parts = paragraph.split("\n", 2);
+            String head = parts[0].strip();
+            String note = parts.length > 1 ? parts[1].strip() : "";
+            int percent = percentOf(head);
+            String name = head;
+            int separator = head.indexOf('·');
+            if (separator > 0) name = head.substring(0, separator).strip();
+            name = name.replace("/", " / ");
+            while (name.contains("  ")) name = name.replace("  ", " ");
+            String reading = note.isEmpty() ? "" : linesOf(note, layout.article().w() - 34);
+            int height = 14 + 10 + (reading.isEmpty() ? 0 : 10) + 7;
+            levels.add(new Level(contentHeight, name, percent, reading, levelAccent(percent)));
+            contentHeight += height + 6;
+        }
+        return !levels.isEmpty();
+    }
+
+    /** Índice del nivel que representa el párrafo, o -1 si no es una dificultad. */
+    private static int levelOf(String paragraph) {
+        if (paragraph == null || paragraph.isBlank()) return -1;
+        String head = paragraph.split("\n", 2)[0];
+        return percentOf(head) > 0 && head.contains("·") ? 0 : -1;
+    }
+
+    private static int percentOf(String head) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(\\d{1,3})\\s*%").matcher(head);
+        return matcher.find() ? Math.max(1, Math.min(400, Integer.parseInt(matcher.group(1)))) : 0;
+    }
+
+    /** Un tono por tramo de presión: verde, azul, ámbar, naranja y rojo. */
+    private static int levelAccent(int percent) {
+        if (percent <= 60) return 0xFF5E9B6A;
+        if (percent <= 80) return 0xFF4F86A8;
+        if (percent <= 120) return 0xFFC9A227;
+        if (percent <= 220) return 0xFFD07A2E;
+        return 0xFFC0433A;
+    }
+
+    /** Una línea del cuerpo, repartida al ancho disponible y ya unida. */
+    private String linesOf(String value, int width) {
+        var split = font.split(Component.literal(value), Math.max(1, width));
+        StringBuilder joined = new StringBuilder();
+        int count = 0;
+        for (var line : split) {
+            if (count == 2) break;
+            if (count > 0) joined.append('\n');
+            joined.append(line.getString());
+            count++;
+        }
+        return count == split.size() ? joined.toString() : joined + "…";
+    }
+
+    /** Tabla de niveles: nombre, sello de presión, barra y descripción legible. */
+    private void renderLevels(GuiGraphics g, SiegeGuideLayout.Rect a) {
+        for (Level level : levels) {
+            int y = a.y() + 21 + level.y - scroll;
+            if (y + level.height < a.y() || y > a.bottom()) continue;
+            int x = a.x() + 8;
+            int width = a.w() - 26;
+            int accent = SiegePaper.tint(level.accent);
+            g.fill(x, y, x + width, y + level.height, SiegePaper.dark() ? 0x33F0E6D2 : 0x14000000);
+            g.fill(x, y, x + 3, y + level.height, accent);
+            g.drawString(font, SiegeTextFit.cut(font, level.name, Math.max(20, width - 60)),
+                    x + 8, y + 4, accent, false);
+            String stamp = level.percent + "%";
+            g.drawString(font, stamp, x + width - 6 - font.width(stamp), y + 4, SiegePaper.tint(SiegeTheme.INK), false);
+            // Barra de presión: la misma escala para todas (300% = ancho completo).
+            int barY = y + 15;
+            int barWidth = Math.max(10, width - 16);
+            int fill = Math.max(2, Math.min(barWidth, Math.round(barWidth * level.percent / 300.0F)));
+            g.fill(x + 8, barY, x + 8 + barWidth, barY + 2, SiegePaper.rule());
+            g.fill(x + 8, barY, x + 8 + fill, barY + 2, accent);
+            if (level.note.isEmpty()) continue;
+            int noteY = barY + 6;
+            for (String line : level.note.split("\n")) {
+                g.drawString(font, line, x + 8, noteY, SiegePaper.tint(SiegeTheme.INK), false);
+                noteY += 10;
+            }
+        }
     }
 
     /**
@@ -590,7 +713,7 @@ public final class SiegeGuideScreen extends Screen {
     }
 
     private ResourceLocation texture(SiegeGuideData.Art art) {
-        return textures.computeIfAbsent(art.file(), file -> new ResourceLocation(SiegeMod.MOD_ID, "textures/gui/guide/" + file));
+        return textures.computeIfAbsent(art.file(), file -> SiegeTextures.texture("gui/guide/" + file));
     }
 
     private SiegeGuideLayout.Rect imageBox(Block block) {
@@ -656,6 +779,7 @@ public final class SiegeGuideScreen extends Screen {
                     if (a.contains(mouseX, mouseY) && box.contains(mouseX, mouseY)) SiegeTheme.frame(g, box.x(), box.y(), box.w(), box.h(), SiegeTheme.GOLD);
                 }
             }
+            renderLevels(g, a);
         }
         g.disableScissor();
         up.active = scroll > 0; down.active = scroll < maxScroll;

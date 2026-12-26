@@ -30,6 +30,20 @@ public class SiegeButton extends Button {
     public SiegeButton withShortcut(String value) { shortcut = value == null ? "" : value; return this; }
     public SiegeButton withFaceLabel(String value) { faceLabel = value; return this; }
 
+    /**
+     * Copia pequeña a la izquierda de la etiqueta.
+     *
+     * Las listas de la biblioteca y de objetos mostraban solo texto: había que
+     * abrir la ficha para saber si el registro tenía imagen. La miniatura se
+     * recorta al centro del original, así que nunca deforma la proporción.
+     */
+    public SiegeButton withThumbnail(net.minecraft.resources.ResourceLocation texture, int sourceW, int sourceH) {
+        this.thumbnail = texture;
+        this.thumbnailSourceW = Math.max(1, sourceW);
+        this.thumbnailSourceH = Math.max(1, sourceH);
+        return this;
+    }
+
     private boolean selected;
     private boolean mainMenuStyle;
     private float hoverAmount;
@@ -44,6 +58,9 @@ public class SiegeButton extends Button {
     private boolean twoLine;
     private boolean onPaper;
     private boolean form, formValue;
+    private boolean primary;
+    private net.minecraft.resources.ResourceLocation thumbnail;
+    private int thumbnailSourceW = 1, thumbnailSourceH = 1;
 
     public SiegeButton(int x, int y, int width, int height, Component message, OnPress onPress, int accent) {
         super(x, y, Math.max(1, width), Math.max(1, height), message, onPress, DEFAULT_NARRATION);
@@ -66,6 +83,12 @@ public class SiegeButton extends Button {
 
     public SiegeButton setSelected(boolean selected) {
         this.selected = selected;
+        return this;
+    }
+
+    /** Accion principal de la portada: mas peso visual, misma rejilla. */
+    public SiegeButton setPrimary(boolean value) {
+        this.primary = value;
         return this;
     }
 
@@ -219,6 +242,15 @@ public class SiegeButton extends Button {
         int left = positions.labelX();
         int badgeWidth = positions.badgeWidth();
         int usable = positions.labelWidth();
+        if (thumbnail != null && h >= 14 && w >= 64) {
+            // El simbolo generico cede su sitio a la copia real del registro.
+            showIcon = false;
+            int side = Math.max(10, Math.min(h - 6, 18));
+            int thumbX = x + 4;
+            renderThumbnail(g, thumbX, y + (h - side) / 2, side);
+            left = Math.max(left, thumbX + side + 5);
+            usable = Math.max(8, x + w - 6 - left);
+        }
         String text = fit(font, faceLabel == null ? getMessage().getString() : faceLabel, usable);
         if (badgeWidth > 0) {
             int bx = x + positions.badgeX();
@@ -268,6 +300,17 @@ public class SiegeButton extends Button {
                 g.drawString(font, hint, hx, y + 3, hot ? SiegeTheme.FOCUS : 0xFFA89C88, false);
             }
         }
+    }
+
+    /** Copia en miniatura: region central cuadrada, sin deformar el original. */
+    private void renderThumbnail(GuiGraphics g, int x, int y, int side) {
+        if (thumbnail == null || side < 6) return;
+        int crop = Math.min(thumbnailSourceW, thumbnailSourceH);
+        float u = (thumbnailSourceW - crop) / 2.0F;
+        float v = (thumbnailSourceH - crop) / 2.0F;
+        g.fill(x, y, x + side, y + side, 0xFF0E0C0A);
+        g.blit(thumbnail, x, y, side, side, u, v, crop, crop, thumbnailSourceW, thumbnailSourceH);
+        SiegeTheme.frame(g, x, y, side, side, 0xFF6E624F);
     }
 
     /**
@@ -347,7 +390,8 @@ public class SiegeButton extends Button {
     private void renderMainMenuWidget(GuiGraphics g, Font font, int x, int y, int w, int h,
                                       boolean hot, boolean focused, boolean effects, long nowMs) {
         // Separador de carpeta: la portada es el indice del archivo.
-        int face = !active ? 0xD81A1714 : blend(selected ? 0xF0372D20 : 0xE6211D17, 0xF43E3323, hoverAmount);
+        int idle = primary ? 0xF02A2219 : 0xE6211D17;
+        int face = !active ? 0xD81A1714 : blend(selected ? 0xF0372D20 : idle, 0xF44A3B27, hoverAmount);
         g.fill(x, y, x + w, y + h, blend(face, 0xFF120F0C, pressAmount));
         SiegeTheme.frame(g, x, y, w, h, !active ? 0xFF38322A
                 : blend(0xFF5A4F40, accent, Math.max(selected ? 0.5F : 0.0F, hoverAmount * 0.7F)));
@@ -355,7 +399,7 @@ public class SiegeButton extends Button {
             g.fill(x + 1, y + 1, x + w - 1, y + 2, blend(0x18FFF0D0, 0x30FFF0D0, hoverAmount));
             g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0x55000000);
         }
-        int spine = Math.min(w, 2 + Math.round(3 * hoverAmount));
+        int spine = Math.min(w, (primary ? 4 : 2) + Math.round(3 * hoverAmount));
         g.fill(x, y, x + spine, y + h, !active ? 0xFF4A4236 : hot || selected ? accent : 0xFF8C7D64);
         if (focused && active) SiegeTheme.focusCorners(g, x, y, w, h, SiegeTheme.FOCUS);
         if (effects && w > 12 && h > 6 && hoverAmount > 0.05F && nowMs - hoverStartedAt < 320L) {
@@ -375,7 +419,7 @@ public class SiegeButton extends Button {
         // numero de folio de un indice; el texto se ajusta a lo que queda.
         String hint = !shortcut.isEmpty() && h >= 13 && w >= 72 ? fit(font, shortcut, Math.max(8, w / 4)) : "";
         int hintRoom = hint.isEmpty() ? 6 : font.width(hint) + 14;
-        int labelLeft = showIcon ? 25 : 11;
+        int labelLeft = showIcon ? 25 : primary ? 15 : 11;
         String label = getMessage().getString();
         int labelWidth = Math.max(1, w - labelLeft - hintRoom);
         float labelScale = Math.max(0.8F, Math.min(1.0F, labelWidth / (float)Math.max(1, font.width(label))));

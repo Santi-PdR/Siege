@@ -166,7 +166,7 @@ public final class SiegeBackgrounds {
     }
 
     private static ResourceLocation scene(String id) {
-        return new ResourceLocation(SiegeMod.MOD_ID, "textures/gui/backgrounds/" + id + ".png");
+        return SiegeTextures.texture("gui/backgrounds/" + id);
     }
 
     /** Normal full-screen menu rendering uses cover: no bars, no stretching. */

@@ -66,8 +66,10 @@ final class IntelRelated {
                         knowledge + " · " + cited.title(spanish), cited.title(spanish)));
             }
         }
-        links.add(new Link(Kind.BOARD, spanish ? "TABLERO DE AMENAZAS · todos los grados"
-                : "THREAT BOARD · all grades", ""));
+        // El enlace al tablero completo se retiro: quien esta leyendo una amenaza
+        // ya esta en el tablero, y esa linea no decia nada de esta ficha. Solo
+        // quedan las citas reales (mision del manual, sistema de la enciclopedia);
+        // si no hay ninguna, el bloque no se dibuja.
         return links.size() > MAX ? List.copyOf(links.subList(0, MAX)) : List.copyOf(links);
     }
 }

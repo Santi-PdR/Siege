@@ -42,8 +42,13 @@ public final class NavigationIdentityTest {
         check(SiegeUiLayout.density(320, 240) == SiegeUiLayout.Density.ULTRA_COMPACT, "Ultra compact identity");
         // 5.63: the home menu is one table with one entry per destination.
         check(SiegeMainMenu.hasNoDuplicateActions(), "Home actions must not duplicate");
-        check(SiegeMainMenu.rowCount() == 6, "Home menu keeps six aligned rows (5.64 adds CopyPasteMod)");
+        check(SiegeMainMenu.rowCount() == 5, "Home menu keeps five aligned rows: deploy, then paired destinations");
         check(SiegeMainMenu.controlCount() >= SiegeMainMenu.rowCount(), "Every row has at least one control");
+        check(SiegeMainMenu.rows().get(0).items().size() == 1
+                        && SiegeMainMenu.isPrimary(SiegeMainMenu.rows().get(0).items().get(0)),
+                "Deployment is the single primary action and opens the index");
+        check(!SiegeMainMenu.actions().contains(SiegeMainMenu.Action.RESUME),
+                "Home no longer offers a resume shortcut: it led nowhere the player asked for");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.COPYPE), "CopyPasteMod is reachable from home");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.SETTINGS), "Settings keeps its door");
         check(java.util.Arrays.stream(SiegeMainMenu.Action.values()).noneMatch(action -> action.name().equals("OPERATIONS")),
@@ -52,9 +57,8 @@ public final class NavigationIdentityTest {
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.INTEL), "Intel entry missing");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.LIBRARY), "Library entry missing");
         check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.MEDIA), "Media Room should be reachable directly from home");
-        check(SiegeMainMenu.actions().contains(SiegeMainMenu.Action.RESUME), "Session resume action missing from home");
-        check(SiegeMainMenu.rowCount() == 6 && SiegeMainMenu.rows().get(1).paired(),
-                "Media Room shares the library row without expanding the home menu vertically");
+        check(SiegeMainMenu.rowCount() == 5 && SiegeMainMenu.rows().get(1).paired(),
+                "Entry and Library share a row without expanding the home menu vertically");
         for (int row = 0; row < SiegeMainMenu.rows().size(); row++) {
             var items = SiegeMainMenu.rows().get(row).items();
             check(SiegeMainMenu.shortcutFor(items.get(0)).equals(Integer.toString(row + 1)),
