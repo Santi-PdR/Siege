@@ -473,10 +473,21 @@ public final class SiegeMediaRoomScreen extends Screen {
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, SiegeTheme.CYAN);
         SiegeScreenChrome.renderLetterhead(g, this, width, compact ? 78 : 104, width - (compact ? 78 : 112) - 18,
                 label("SALA MULTIMEDIA", "MEDIA ROOM"), modeLabel(mode), modeAccent(mode));
+        // El aviso se anuncia en la banda del título: antes caía sobre el pie del
+        // panel y tapaba los mandos del reproductor cuando el alto era escaso.
+        boolean notice = System.currentTimeMillis() < mediaNoticeUntil && !mediaNotice.isBlank();
+        int noticeWidth = notice ? Math.min(panelW / 2, font.width(mediaNotice) + 12) : 0;
+        int captionRoom = Math.max(80, panelW - 24 - (noticeWidth > 0 ? noticeWidth + 10 : 0));
         g.drawString(font, fit(mode == Mode.BUNDLED
                         ? label("Lo que suena y la escena que lo acompaña.", "What is playing and the scene behind it.")
-                        : label("Ctrl+C copia la referencia elegida.", "Ctrl+C copies the chosen reference."), panelW - 24),
+                        : label("Ctrl+C copia la referencia elegida.", "Ctrl+C copies the chosen reference."), captionRoom),
                 panelX + 12, panelY + 8, SiegeTheme.MUTED, false);
+        if (notice) {
+            int nx = panelX + panelW - 12 - noticeWidth;
+            g.fill(nx, panelY + 5, nx + noticeWidth, panelY + 17, 0xCC171410);
+            g.fill(nx, panelY + 5, nx + 2, panelY + 17, SiegePaper.tint(SiegeTheme.GOLD));
+            g.drawString(font, SiegeTextFit.cutPlain(mediaNotice, noticeWidth - 8), nx + 6, panelY + 8, SiegeTheme.GOLD, false);
+        }
 
         SiegeTheme.panel(g, contentX - 3, contentY - 3, contentW + 6, contentH + 6, modeAccent(mode));
         switch (mode) {
@@ -487,17 +498,16 @@ public final class SiegeMediaRoomScreen extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
-        if (System.currentTimeMillis() < mediaNoticeUntil && !mediaNotice.isBlank()) {
-            int noticeWidth = Math.min(panelW - 20, font.width(mediaNotice) + 16);
-            int x = panelX + (panelW - noticeWidth) / 2;
-            int y = panelY + panelH - 19;
-            g.fill(x, y - 2, x + noticeWidth, y + 11, 0xEE171410);
-            g.drawString(font, fit(mediaNotice, noticeWidth - 12), x + 6, y, SiegeTheme.GOLD, false);
-        }
 
         if (playbackModeButton != null) playbackModeButton.setMessage(Component.literal(playbackModeLabel()));
         SiegeUiSounds.updateHover(children());
         SiegeScreenChrome.renderOverlay(this, g);
+    }
+
+    /** Tiempo de una pieza como m:ss, sin depender de la fuente que lo dio. */
+    private String timeLabel(long millis) {
+        long seconds = Math.max(0L, millis) / 1_000L;
+        return seconds / 60L + ":" + (seconds % 60L < 10L ? "0" : "") + seconds % 60L;
     }
 
     private void renderBundled(GuiGraphics g) {
@@ -509,18 +519,50 @@ public final class SiegeMediaRoomScreen extends Screen {
                 SiegeDocument.monogram(onAir), onAir,
                 SiegeDocument.toneFor(onAir, SiegeTheme.GOLD));
         int x = contentX + 9 + plate;
-        int y = contentY + 8;
+        int y = contentY + 7;
         int w = contentW - 18 - plate;
-        g.drawString(font, fit(label("PISTA: ", "TRACK: ") + SiegeMusic.currentTrackName()
-                + "  [" + SiegeMenuAudio.currentOriginLabel(spanish()) + "]", w), x, y, SiegeTheme.GOLD, false);
-        y += 12;
+        // Consola de emisión: primero si sale sonido ahora, después qué suena,
+        // de dónde viene y cuánto lleva y le queda. Antes eran dos renglones
+        // seguidos de texto y una barra sin más referencias que sí misma.
+        boolean playing = SiegeMusic.isActuallyPlaying();
+        String live = playing ? label("AL AIRE", "ON AIR") : label("EN SILENCIO", "SILENT");
+        int liveTone = playing ? SiegeTheme.RED : SiegeTheme.MUTED;
+        int dot = playing && (System.currentTimeMillis() / 600L) % 2L == 0L ? liveTone : SiegeTheme.MUTED;
+        g.fill(x, y + 2, x + 3, y + 9, SiegePaper.tint(dot) & 0x00FFFFFF | 0x99000000);
+        g.drawString(font, live, x + 7, y, SiegePaper.tint(liveTone), false);
+        int nameX = x + 7 + font.width(live) + 9;
+        String origin = "[" + SiegeMenuAudio.currentOriginLabel(spanish()) + "]";
+        int originX = x + w - font.width(origin);
+        g.drawString(font, fit(origin, Math.max(0, w / 3)), originX, y, SiegeTheme.MUTED, false);
+        g.drawString(font, fit(SiegeMusic.currentTrackName(), Math.max(20, originX - nameX - 8)),
+                nameX, y, SiegeTheme.GOLD, false);
+
+        // Barra de tiempo: lo transcurrido a la izquierda, lo que falta a la
+        // derecha y una marca por pieza del archivo.
+        int barY = y + 15;
+        String elapsed = timeLabel(SiegeMusic.currentElapsedMs());
+        String remaining = "−" + timeLabel(Math.max(0L, SiegeMusic.currentRemainingMs()));
+        g.drawString(font, elapsed, x, barY - 2, SiegeTheme.GOLD, false);
+        int barX = x + font.width(elapsed) + 7;
+        int barRight = x + w - font.width(remaining) - 7;
+        if (barRight - barX > 24) {
+            g.fill(barX, barY + 1, barRight, barY + 6, 0xFF302B22);
+            g.fill(barX, barY + 1, barX + Math.round((barRight - barX) * SiegeMusic.currentProgress()), barY + 6, SiegeTheme.GOLD);
+            int pieces = SiegeMusic.trackCount();
+            // Las marcas solo entran si no se pegan entre sí.
+            if (pieces > 1 && pieces <= 16) for (int i = 1; i < pieces; i++) {
+                int mark = barX + (barRight - barX) * i / pieces;
+                g.fill(mark, barY + 1, mark + 1, barY + 6, 0xFF17130E);
+            }
+        }
+        g.drawString(font, remaining, x + w - font.width(remaining), barY - 2, SiegeTheme.MUTED, false);
+        // Con poco alto los mandos suben: el estado se pega a la barra en vez de
+        // quedar debajo de ellos.
+        int stateY = tightControls() ? barY + 7 : barY + 14;
         String progress = label("ESTADO: ", "STATE: ") + SiegeMusic.transitionLabel(spanish())
                 + " · " + SiegeMusic.currentTrackNumber() + "/" + SiegeMusic.trackCount()
                 + " · " + SiegeMusic.currentTimeLabel() + " · " + SiegeMenuAudio.modeLabel(spanish());
-        g.drawString(font, SiegeTextFit.records(progress, w), x, y, SiegeTheme.MUTED, false);
-        y += 12;
-        g.fill(x, y, x + w, y + 3, 0xFF302B22);
-        g.fill(x, y, x + Math.round(w * SiegeMusic.currentProgress()), y + 3, SiegeTheme.GOLD);
+        g.drawString(font, SiegeTextFit.records(progress, w), x, stateY, SiegeTheme.MUTED, false);
 
         int sceneY = sceneTextY();
         long now = System.currentTimeMillis();

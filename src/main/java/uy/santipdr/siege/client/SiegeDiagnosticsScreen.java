@@ -9,18 +9,20 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * Parte de revision: cada punto con su estado, su impacto y lo que conviene hacer.
+ * Parte de revisión: un informe de inspección, no una biblioteca.
  *
- * Con ancho de sobra el indice y la ficha van en dos hojas. En el resto de las
- * ventanas hay una sola y el punto elegido se despliega en su sitio: antes ahi
- * no se podia leer ni el impacto ni la recomendacion.
+ * La hoja es una sola y continua: cabecera con los tres recuentos del parte,
+ * hallazgos numerados con su marca de prioridad al margen y, debajo del punto
+ * elegido, su estado, su impacto y la recomendación. Antes el informe se partía
+ * en un índice y una ficha aparte —la composición de la biblioteca— y el punto
+ * elegido se leía como un expediente más en vez de como una observación del parte.
  */
 public final class SiegeDiagnosticsScreen extends Screen {
     private final Screen parent;
     private int panelX, panelY, panelW, panelBottom;
-    private int sheetBottom, viewportTop, viewportBottom, listX, listW, detailX, detailW;
+    private int sheetBottom, viewportTop, viewportBottom, listX, listW;
     private int scrollOffset, scrollMax, selectedIndex = -1;
-    private boolean compact, split;
+    private boolean compact;
     private SiegeButton repairButton;
     private SiegeButton copyReportButton;
     private long copyFeedbackUntil;
@@ -28,6 +30,11 @@ public final class SiegeDiagnosticsScreen extends Screen {
     private List<Passage> opened = List.of();
     private SiegeDiagnosticReport.Entry openedEntry;
     private int openedWidth;
+    /** Punto recién atendido: se anuncia unos segundos porque sale del parte. */
+    private String repairedNote;
+    private long repairedUntil;
+    private String repairMessageCache, repairBadgeCache;
+    private boolean repairActiveCache;
 
     public SiegeDiagnosticsScreen(Screen parent) {
         super(Component.literal("SIEGE // DIAGNOSTICS"));
@@ -39,7 +46,6 @@ public final class SiegeDiagnosticsScreen extends Screen {
         SiegeUiSounds.resetHover();
         compact = SiegeUiLayout.density(width, height) == SiegeUiLayout.Density.ULTRA_COMPACT
                 || SiegeUiLayout.density(width, height) == SiegeUiLayout.Density.COMPACT;
-        split = width >= 760 && height >= 390;
         int margin = SiegeUiLayout.safeMargin(width, height);
         panelW = Math.min(920, Math.max(280, width - margin * 2));
         panelX = (width - panelW) / 2;
@@ -97,16 +103,11 @@ public final class SiegeDiagnosticsScreen extends Screen {
 
         sheetBottom = bottomY - 7;
         listX = innerX;
-        if (split) {
-            listW = Math.max(260, (innerW - 8) * 46 / 100);
-            detailX = listX + listW + 8;
-            detailW = innerW - listW - 8;
-        } else {
-            listW = innerW;
-            detailX = detailW = 0;
-        }
-        viewportTop = panelY + 24;
-        viewportBottom = sheetBottom - 5;
+        listW = innerW;
+        // El informe pierde la cabecera de tres mandos: los recuentos ocupan su
+        // banda y la nota de teclas va al pie de la hoja.
+        viewportTop = panelY + 40;
+        viewportBottom = sheetBottom - 18;
 
         List<SiegeDiagnosticReport.Entry> entries = report();
         // El parte se abre por lo que reclama atencion, no por el primer renglon.
@@ -144,7 +145,17 @@ public final class SiegeDiagnosticsScreen extends Screen {
             return;
         }
         SiegeUiSounds.confirm();
-        minecraft.setScreen(new SiegeDiagnosticsScreen(parent));
+        SiegeDiagnosticsScreen next = new SiegeDiagnosticsScreen(parent);
+        // El punto sale del parte al quedar atendido: sin este aviso parece que
+        // la pantalla se cerró sola o que el informe perdió un renglón.
+        next.announceRepair(entry.title());
+        minecraft.setScreen(next);
+    }
+
+    /** Deja anotado, en el parte recién abierto, cuál fue el punto atendido. */
+    private void announceRepair(String title) {
+        repairedNote = title;
+        repairedUntil = System.currentTimeMillis() + 5000L;
     }
 
     /**
@@ -176,11 +187,20 @@ public final class SiegeDiagnosticsScreen extends Screen {
         SiegeDiagnosticReport.Entry entry = selectedEntry();
         boolean canRepair = entry != null && entry.recovery() != SiegeDiagnosticReport.Recovery.NONE;
         if (repairButton != null) {
-            repairButton.active = canRepair;
-            repairButton.setSelected(canRepair);
-            repairButton.withBadge(canRepair && repairButton.getWidth() >= 190 ? label("LISTO", "READY") : "");
-            repairButton.setMessage(Component.literal(canRepair ? recoveryLabel(entry.recovery())
-                    : label("NADA QUE REPARAR", "NOTHING TO REPAIR")));
+            String message = canRepair ? recoveryLabel(entry.recovery()) : label("NADA QUE REPARAR", "NOTHING TO REPAIR");
+            String badge = canRepair && repairButton.getWidth() >= 190 ? label("LISTO", "READY") : "";
+            // Se llama en cada cuadro: solo se toca el botón cuando cambia algo.
+            if (!message.equals(repairMessageCache) || repairActiveCache != canRepair) {
+                repairButton.active = canRepair;
+                repairButton.setSelected(canRepair);
+                repairButton.setMessage(Component.literal(message));
+                repairMessageCache = message;
+                repairActiveCache = canRepair;
+            }
+            if (!badge.equals(repairBadgeCache)) {
+                repairButton.withBadge(badge);
+                repairBadgeCache = badge;
+            }
         }
     }
 
@@ -192,7 +212,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
         SiegePaper.sheet(g, listX, panelY, listW, sheetBottom - panelY, accent);
         renderHeader(g);
         renderEntries(g, mouseX, mouseY);
-        if (split) renderSelectedDetail(g);
+        renderReportFoot(g);
 
         super.render(g, mouseX, mouseY, partialTick);
 
@@ -200,24 +220,74 @@ public final class SiegeDiagnosticsScreen extends Screen {
         refreshButtons();
     }
 
+    /**
+     * Pie del parte: lo que hace cada tecla y el estado del cliente.
+     *
+     * La nota de teclas no ocupa una fila de mandos —los mandos están abajo— y
+     * el estado se lee aquí, en el mismo orden que en la portada y la tira.
+     */
+    private void renderReportFoot(GuiGraphics g) {
+        int y = sheetBottom - 13;
+        int left = listX + 12;
+        int right = listX + listW - 12;
+        g.fill(left, y - 4, right, y - 3, SiegePaper.rule());
+        boolean repaired = repairedNote != null && System.currentTimeMillis() < repairedUntil;
+        String hint = repaired
+                ? label("PUNTO ATENDIDO · ", "POINT RESOLVED · ") + repairedNote
+                : label("ENTER: ", "ENTER: ") + label("REPARAR EL PUNTO", "REPAIR THE POINT")
+                + " · " + label("CTRL+C: COPIAR", "CTRL+C: COPY");
+        List<SiegeStatusLine.Segment> segments = SiegeStatusLine.fit(
+                SiegeStatusLine.segments(spanish(), SiegeCommandStrip.fields()),
+                Math.max(0, (right - left) / 2), font::width);
+        String status = SiegeStatusLine.join(segments);
+        int statusWidth = status.isEmpty() ? 0 : font.width(status);
+        int hintRoom = Math.max(40, right - left - (statusWidth > 0 ? statusWidth + 10 : 0));
+        g.drawString(font, SiegeTextFit.cutPlain(hint, hintRoom), left, y,
+                repaired ? SiegePaper.tint(SiegeTheme.GREEN) : SiegePaper.muted(), false);
+        if (statusWidth > 0) {
+            int sx = right - statusWidth;
+            int separator = font.width("  ·  ");
+            for (SiegeStatusLine.Segment segment : segments) {
+                g.drawString(font, segment.text(), sx, y, SiegePaper.tint(segment.accent()), false);
+                sx += font.width(segment.text()) + separator;
+            }
+        }
+    }
+
     private void renderHeader(GuiGraphics g) {
-        String detail = SiegeDiagnosticReport.priorityLabel(highestSeverity(), spanish());
+        String detail = SiegeTextFit.cutPlain(SiegeDiagnosticReport.priorityLabel(highestSeverity(), spanish()),
+                Math.max(40, width / 4));
         SiegeDiagnosticReport.Entry chosen = selectedEntry();
         if (chosen != null && chosen.recovery() != SiegeDiagnosticReport.Recovery.NONE)
-            detail += " · " + recoveryLabel(chosen.recovery());
+            detail += " · " + SiegeTextFit.cutPlain(recoveryLabel(chosen.recovery()), Math.max(40, width / 4));
         SiegeScreenChrome.renderLetterhead(g, this, width, Math.min(88, Math.max(58, width / 7)) + 18, width - 10,
                 label("PARTE DE REVISIÓN", "INSPECTION REPORT"), detail, SiegeRuntimeStatus.healthAccent());
+
+        int x = listX + 12, w = listW - 24;
         int critical = SiegeDiagnosticReport.errors(spanish());
         int attention = SiegeDiagnosticReport.warnings(spanish()) + SiegeDiagnosticReport.notices(spanish());
-        String summary = critical + attention == 0 ? label("Todo en orden", "All in order")
-                : (critical == 0 ? "" : critical + label(critical == 1 ? " crítico" : " críticos", " critical"))
-                + (critical > 0 && attention > 0 ? " · " : "")
-                + (attention == 0 ? "" : attention + label(" por atender", attention == 1 ? " needs attention" : " need attention"));
-        int x = listX + 12, w = listW - 24;
-        g.drawString(font, summary, x + w - font.width(summary), panelY + 9, SiegePaper.tint(SiegeRuntimeStatus.healthAccent()), false);
-        g.drawString(font, fit(label("PUNTOS REVISADOS: ", "POINTS CHECKED: ") + report().size(), w - font.width(summary) - 8),
-                x, panelY + 9, SiegePaper.muted(), false);
-        g.fill(x, panelY + 20, x + w, panelY + 21, SiegePaper.rule());
+        int fine = Math.max(0, report().size() - critical - attention);
+        // Los tres recuentos del parte, con su marca al margen: se leen como la
+        // escala de un informe, no como una frase suelta.
+        int cell = Math.max(1, w / 3);
+        ledgerCount(g, x, panelY + 7, cell - 8, label("CRÍTICOS", "CRITICAL"), critical, SiegeTheme.RED);
+        ledgerCount(g, x + cell, panelY + 7, cell - 8, label("POR ATENDER", "NEEDS ATTENTION"),
+                attention, SiegeTheme.ORANGE);
+        ledgerCount(g, x + cell * 2, panelY + 7, w - cell * 2, label("EN ORDEN", "IN ORDER"), fine, SiegeTheme.GREEN);
+        g.fill(x, panelY + 33, x + w, panelY + 34, SiegePaper.rule());
+        g.drawString(font, fit(label("PUNTOS REVISADOS: ", "POINTS CHECKED: ") + report().size(), w),
+                x, panelY + 22, SiegePaper.muted(), false);
+    }
+
+    /** Recuento del parte: marca de color, rótulo en versalitas y cifra en tinta. */
+    private void ledgerCount(GuiGraphics g, int x, int y, int width, String label, int count, int accent) {
+        if (width < 24) return;
+        int tone = SiegePaper.tint(count == 0 ? SiegeTheme.MUTED : accent);
+        g.fill(x, y + 1, x + 2, y + 9, tone);
+        String name = SiegeTextFit.cutPlain(label, Math.max(12, width - font.width(Integer.toString(count)) - 10));
+        g.drawString(font, name, x + 6, y, count == 0 ? SiegePaper.muted() : tone, false);
+        String value = Integer.toString(count);
+        g.drawString(font, value, x + width - font.width(value), y, count == 0 ? SiegePaper.muted() : SiegePaper.ink(), false);
     }
 
     private SiegeDiagnosticReport.Severity highestSeverity() {
@@ -249,29 +319,31 @@ public final class SiegeDiagnosticsScreen extends Screen {
             g.fill(left, y + h - 1, right, y + h, SiegePaper.rule());
             if (selected) g.fill(left, y, left + 2, y + h - 1, tone);
 
-            int x = left + 7, w = right - x - 5;
+            // Margen del informe: número de la observación y su marca de prioridad.
+            String number = String.format(java.util.Locale.ROOT, "%02d", i + 1);
+            g.drawString(font, number, left + 2, y + 4, selected ? tone : SiegePaper.muted(), false);
+            g.fill(left + 17, y + 4, left + 19, y + h - 5, tone);
+
+            int x = left + 26, w = right - x - 4;
             String priority = SiegeDiagnosticReport.priorityLabel(entry.severity(), spanish());
-            int priorityX = right - 5 - font.width(priority);
-            g.drawString(font, priority, priorityX, y + 5, tone, false);
-            String title = fit(entry.title(), priorityX - x - 6);
-            g.drawString(font, title, x, y + 5, SiegePaper.ink(), false);
-            if (split) {
-                g.drawString(font, SiegeTextFit.records(entry.detail(), w), x, y + 16, SiegePaper.muted(), false);
-            } else if (selected) {
-                int line = y + 19;
+            int priorityX = right - 4 - font.width(priority);
+            g.drawString(font, priority, priorityX, y + 4, tone, false);
+            String title = fit(entry.title(), Math.max(30, priorityX - x - 8));
+            g.drawString(font, title, x, y + 4, SiegePaper.ink(), false);
+            if (selected) {
+                int line = y + 17;
                 for (Passage passage : opened) {
+                    // Los tres bloques del punto se componen como apartados del
+                    // parte, no como renglones de un expediente.
                     if (passage.heading() != null) {
-                        g.drawString(font, passage.heading(), x, line, SiegePaper.tint(passage.accent()), false);
+                        SiegePaper.subhead(g, x, line - 1, w, passage.heading(), passage.accent());
                     } else g.drawString(font, passage.text(), x, line, SiegePaper.ink(), false);
                     line += passage.height();
                 }
             } else {
-                // Lo encontrado acompana al nombre solo cuando entra completo.
-                int column = Math.max(x + font.width(title) + 10, x + w * 32 / 100);
-                // Solo datos enteros: el resto se lee al abrir el punto.
-                String summary = priorityX - column < 60 ? "" : SiegeTextFit.records(entry.detail(), priorityX - column - 8);
-                if (!summary.endsWith("…"))
-                    g.drawString(font, summary, column, y + 5, SiegePaper.muted(), false);
+                // Lo encontrado acompaña al nombre solo cuando entra completo.
+                String summary = SiegeTextFit.records(entry.detail(), w);
+                if (!summary.endsWith("…")) g.drawString(font, summary, x, y + 14, SiegePaper.muted(), false);
             }
         }
         g.disableScissor();
@@ -290,8 +362,8 @@ public final class SiegeDiagnosticsScreen extends Screen {
 
     /** Corta la ficha del punto elegido y calcula cuanto mide la lista con ella abierta. */
     private void measure() {
-        SiegeDiagnosticReport.Entry entry = split ? null : selectedEntry();
-        int w = Math.max(40, listW - 30);
+        SiegeDiagnosticReport.Entry entry = selectedEntry();
+        int w = Math.max(40, listW - 50);
         if (entry == null) opened = List.of();
         else if (entry != openedEntry || w != openedWidth) {
             List<Passage> next = new ArrayList<>();
@@ -307,43 +379,10 @@ public final class SiegeDiagnosticsScreen extends Screen {
     }
 
     private void passage(List<Passage> target, String heading, String body, int accent, int w) {
-        target.add(new Passage(heading, null, accent, 10));
+        target.add(new Passage(heading, null, accent, 15));
         List<FormattedCharSequence> lines = font.split(Component.literal(body), w);
         for (int i = 0; i < lines.size(); i++)
             target.add(new Passage(null, lines.get(i), accent, i == lines.size() - 1 ? 14 : 10));
-    }
-
-    private void renderSelectedDetail(GuiGraphics g) {
-        SiegeDiagnosticReport.Entry entry = selectedEntry();
-        if (entry == null || detailW < 120) return;
-        int accent = SiegeDiagnosticReport.accent(entry.severity());
-        SiegePaper.sheet(g, detailX, panelY, detailW, sheetBottom - panelY, accent);
-        int x = detailX + 13;
-        int y = panelY + 9;
-        int w = detailW - 25;
-        g.drawString(font, fit(entry.title(), Math.max(30, w - 12 - font.width(SiegeDiagnosticReport.priorityLabel(entry.severity(), spanish())))), x, y, SiegePaper.ink(), false);
-        String priority = SiegeDiagnosticReport.priorityLabel(entry.severity(), spanish());
-        g.drawString(font, priority, x + w - font.width(priority), y, SiegePaper.tint(accent), false);
-        y += 11;
-        g.fill(x, y, x + w, y + 1, SiegePaper.rule());
-        y += 9;
-        y = drawBlock(g, label("ESTADO", "STATE"), entry.detail(), x, y, w, sheetBottom - 8, accent);
-        y = drawBlock(g, label("IMPACTO", "IMPACT"), entry.impact(), x, y + 4, w, sheetBottom - 8, SiegeTheme.GOLD);
-        y = drawBlock(g, label("RECOMENDACIÓN", "RECOMMENDATION"), entry.recommendation(), x, y + 4, w,
-                sheetBottom - 8, SiegeTheme.CYAN);
-        SiegePaper.ruled(g, x, y + 2, w, sheetBottom - 8, font.lineHeight + 3);
-    }
-
-    private int drawBlock(GuiGraphics g, String title, String body, int x, int y, int w, int bottom, int accent) {
-        if (y + font.lineHeight > bottom) return y;
-        g.drawString(font, title, x, y, SiegePaper.tint(accent), false);
-        y += 12;
-        for (FormattedCharSequence line : font.split(Component.literal(body), Math.max(32, w))) {
-            if (y + font.lineHeight > bottom) break;
-            g.drawString(font, line, x, y, SiegePaper.ink(), false);
-            y += font.lineHeight + 2;
-        }
-        return y;
     }
 
     @Override
@@ -436,14 +475,13 @@ public final class SiegeDiagnosticsScreen extends Screen {
     }
 
     private int rowHeight(int index) {
-        if (split) return 29;
-        if (index != selectedIndex) return 18;
-        int h = 19;
+        if (index != selectedIndex) return 24;
+        int h = 20;
         for (Passage passage : opened) h += passage.height();
         return h;
     }
 
-    private int visibleRowCount() { return Math.max(1, (viewportBottom - viewportTop) / (split ? 29 : 18)); }
+    private int visibleRowCount() { return Math.max(1, (viewportBottom - viewportTop) / 24); }
 
     /** Deja el punto elegido, con su ficha abierta, dentro de la hoja. */
     private void revealSelected() {

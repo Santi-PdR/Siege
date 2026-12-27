@@ -45,6 +45,8 @@ public final class SiegeCopyPasteScreen extends Screen {
 
     private int panelX, panelY, panelW, panelH;
     private int rowsTop, rowStep = ROW_STEP, fieldX, fieldW, keyX, keyW;
+    /** Renglón con el cursor dentro, para marcarlo al margen. */
+    private int writingRow = -1;
     private int perPage = 1, page, pageCount = 1;
     private int awaitingSlot = SiegeCopyPasteLibrary.UNBOUND;
     private int hoveredRow = -1;
@@ -311,9 +313,25 @@ public final class SiegeCopyPasteScreen extends Screen {
                 if (!SiegeCopyPaste.library().message(i).isBlank() && !SiegeCopyPaste.library().isBound(i)) noKey++;
             if (noKey > 0) detail += " · " + noKey + label(" SIN TECLA", " NO KEY");
         }
+        // Herramienta de escritura: mientras se escribe, la hoja dice qué ranura
+        // es y cuánto entra. El tope de la ranura llegaba en silencio —el texto
+        // dejaba de aceptarse sin explicar por qué— y aquí se ve en el membrete.
+        writingRow = -1;
+        boolean atLimit = false;
+        for (int i = 0; i < fields.size(); i++) {
+            if (getFocused() != fields.get(i)) continue;
+            writingRow = i;
+            int used = fields.get(i).getValue().length();
+            atLimit = used >= SiegeCopyPasteLibrary.MAX_MESSAGE;
+            detail += " · " + label("ESCRIBIENDO ", "WRITING ")
+                    + String.format(java.util.Locale.ROOT, "%02d", rowSlots.get(i) + 1)
+                    + " " + used + "/" + SiegeCopyPasteLibrary.MAX_MESSAGE;
+            if (atLimit) detail += label(" LLENO", " FULL");
+            break;
+        }
         boolean unsaved = !SiegeCopyPaste.lastSaveSucceeded();
         SiegeScreenChrome.renderLetterhead(g, width, 98, width - 8, label("MIS TEXTOS", "MY TEXTS"), detail,
-                unsaved ? SiegeTheme.ORANGE : SiegeTheme.CYAN, this);
+                atLimit || unsaved ? SiegeTheme.ORANGE : SiegeTheme.CYAN, this);
 
         renderRowGuide(g);
         renderRows(g, mouseX, mouseY);
@@ -371,8 +389,10 @@ public final class SiegeCopyPasteScreen extends Screen {
             boolean written = !SiegeCopyPaste.library().message(slot).isBlank();
             String number = String.format(java.util.Locale.ROOT, "%02d", slot + 1);
             int numberY = y + (ROW_H - font.lineHeight) / 2 + 1;
+            boolean editing = i == writingRow;
             g.drawString(font, number, panelX + 14, numberY,
-                    hot || written ? SiegePaper.ink() : SiegePaper.muted(), false);
+                    editing ? SiegePaper.tint(SiegeTheme.CYAN)
+                            : hot || written ? SiegePaper.ink() : SiegePaper.muted(), false);
             // Solo se marca el renglon escrito: verde si ya tiene tecla, y asi se
             // ve de un vistazo cual quedo sin forma de enviarse.
             if (written) {

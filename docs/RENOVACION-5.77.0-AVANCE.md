@@ -626,3 +626,72 @@ Biblioteca, la Enciclopedia, el Manual o el Atlas.
 Pendiente de prueba en el juego: el peso visual de las acciones de despliegue en barras
 estrechas, la insignia del parte con hallazgos pendientes y el paso de diez en los sliders con
 Mayús. La compilación se valida con el CI del repositorio.
+
+## Etapa 21: el parte, la consola y la hoja de escritura
+
+La etapa 20 corrigió lo que no se veía del estado. Esta vuelve a tres pantallas que ya estaban
+compuestas pero se leían con la gramática de otra: el diagnóstico parecía un índice de biblioteca,
+el reproductor una ficha más y la libreta de mensajes un formulario. Ninguna cambió de función.
+
+### Diagnóstico: un parte de revisión, no un índice
+
+La pantalla repartía el informe en dos hojas —índice a la izquierda, ficha del punto a la derecha—
+y esa es la composición de la Biblioteca. Por eso el punto elegido se leía como un expediente
+aparte y no como una observación del parte.
+
+Ahora hay una sola hoja continua:
+
+- banda de recuentos con los tres números del parte —CRÍTICOS, POR ATENDER y EN ORDEN—, cada uno
+  con su marca al margen y su cifra en tinta; el cero va apagado, así que lo que reclama atención
+  se ve antes de leer una palabra. Debajo queda «PUNTOS REVISADOS: n», que antes se repetía al
+  lado de la prioridad;
+- cada hallazgo lleva su número al margen (`01`, `02`…) y una marca de color del alto de la fila
+  con su prioridad; el nombre y lo encontrado se leen como el renglón de un informe, y lo
+  encontrado solo aparece cuando entra completo —si se corta, se lee al abrir el punto—;
+- el punto elegido se despliega en su sitio con los tres apartados (ESTADO, IMPACTO,
+  RECOMENDACIÓN) compuestos como subtítulos del parte, con su filete, en vez de renglones sueltos.
+
+Atender un punto reabre el parte y el punto desaparece: antes eso parecía un cierre inesperado o
+un renglón perdido. Ahora el pie anuncia «PUNTO ATENDIDO · <título>» durante unos segundos, en
+verde, y después vuelve a la nota de teclas. El pie, además, lleva el estado del puesto en los
+mismos tramos que la portada y la tira —con su color cada uno— en lugar de una frase sola.
+
+Los mandos no se reescriben en cada cuadro: el botón de reparación solo se toca cuando cambia su
+texto, su insignia o su disponibilidad.
+
+### Sala de medios: una consola de emisión
+
+El reproductor se abría con dos renglones de texto seguidos y una barra de progreso sin más
+referencia que sí misma. Ahora la cabecera es una consola:
+
+- una plaqueta dice si sale sonido ahora —AL AIRE con punto que late, o EN SILENCIO— y a su lado
+  va la pieza y, alineado a la derecha, de dónde viene;
+- la barra de tiempo lleva lo transcurrido a la izquierda, lo que falta a la derecha y una marca
+  por pieza del archivo, de modo que se ve en qué tramo de la lista suena;
+- debajo queda el estado del renglón (transición, número de pieza, tiempo y modo), pegado a la
+  barra cuando el alto es escaso para no caer debajo de los mandos.
+
+El aviso de la pantalla (escena fijada, guardado fallido, referencia fuera de la galería) se
+anunciaba al pie del panel, donde tapaba los mandos del reproductor en ventanas bajas. Ahora sale
+en la banda del título, alineado a la derecha, y la descripción de la izquierda le cede el ancho
+que necesita.
+
+### Mis textos: la hoja dice qué se está escribiendo
+
+La libreta escribía en silencio hasta el tope de 256 caracteres de la ranura: el texto dejaba de
+aceptarse sin decir por qué. El membrete añade ahora, mientras hay cursor en un renglón,
+«ESCRIBIENDO nn usado/256», y cuando la ranura está llena lo dice (LLENO) y pasa el membrete al
+naranja. El número del renglón en edición se enciende en cian al margen para no perder de vista
+dónde se escribe; las marcas de tecla y de tramo siguen igual.
+
+### Lo que no se hizo
+
+No se añadieron funciones, modos ni opciones: el parte revisa lo mismo, el reproductor reproduce
+lo mismo y la libreta guarda veinte ranuras como antes. No se tocaron la Biblioteca, la
+Enciclopedia, Intel, el Manual de campo, el Atlas, el Despliegue ni los Ajustes. Las pantallas que
+ya estaban compuestas con su propia gramática —el mapa de progresión, las rutas de raza, el
+registro fotográfico, el tablero de amenazas— se dejaron como estaban.
+
+Pendiente de prueba en el juego: el alto de las filas del parte en ventanas bajas, la lectura de
+la banda de recuentos en escalas de GUI grandes y el aviso del reproductor en la banda del título
+con textos largos. La compilación se valida con el CI del repositorio.
