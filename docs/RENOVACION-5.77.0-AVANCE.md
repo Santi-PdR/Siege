@@ -603,6 +603,12 @@ insignia en cada cuadro.
 - Los sliders se ajustan con las flechas; con Mayús el paso es de diez, para no cruzar una
   escala de cien puntos a razón de una tecla por punto. La pista va en el tooltip del control.
 
+### Mis textos: lo que no se puede enviar se cuenta
+
+La hoja ya marcaba con un punto naranja la ranura escrita sin tecla, pero el membrete solo
+contaba cuántas tenían texto. Ahora, cuando el ancho lo permite, añade «· n SIN TECLA»: un
+mensaje atado a ninguna tecla no se envía en partida, y conviene saberlo antes de necesitarlo.
+
 ### Reproductor: el transporte solo cuando hay algo que transportar
 
 En la sala de medios, ANTERIOR, REINICIAR y SIGUIENTE seguían activos aunque la fuente de música

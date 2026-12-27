@@ -303,6 +303,14 @@ public final class SiegeCopyPasteScreen extends Screen {
         detail += " · " + written + "/" + SiegeCopyPasteLibrary.SLOT_COUNT;
         // En una ventana estrecha queda la cuenta sola antes que un titulo cortado.
         if (width >= 400) detail += " " + label("CON TEXTO", "WITH TEXT");
+        // Un mensaje escrito sin tecla no se puede enviar: la hoja lo cuenta antes
+        // de que el jugador lo descubra en mitad de una partida.
+        if (width >= 520) {
+            int noKey = 0;
+            for (int i = 0; i < SiegeCopyPasteLibrary.SLOT_COUNT; i++)
+                if (!SiegeCopyPaste.library().message(i).isBlank() && !SiegeCopyPaste.library().isBound(i)) noKey++;
+            if (noKey > 0) detail += " · " + noKey + label(" SIN TECLA", " NO KEY");
+        }
         boolean unsaved = !SiegeCopyPaste.lastSaveSucceeded();
         SiegeScreenChrome.renderLetterhead(g, width, 98, width - 8, label("MIS TEXTOS", "MY TEXTS"), detail,
                 unsaved ? SiegeTheme.ORANGE : SiegeTheme.CYAN, this);
