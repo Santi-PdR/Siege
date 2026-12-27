@@ -64,7 +64,7 @@ public final class SiegePersonalMusicScreen extends Screen {
         compact = width < 640 || height < 380;
         int margin = compact ? 7 : Math.max(12, width / 60);
         panelX = margin;
-        panelY = compact ? 31 : 36;
+        panelY = SiegeUiLayout.panelTop(compact);
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 12 : 18));
 

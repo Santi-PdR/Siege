@@ -49,7 +49,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
         int margin = SiegeUiLayout.safeMargin(width, height);
         panelW = Math.min(920, Math.max(280, width - margin * 2));
         panelX = (width - panelW) / 2;
-        panelY = 34;
+        panelY = SiegeUiLayout.panelTop(compact);
         panelBottom = height - (compact ? 7 : 14);
 
         int backW = Math.min(88, Math.max(58, width / 7));

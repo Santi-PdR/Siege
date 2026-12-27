@@ -17,6 +17,9 @@ public final class SiegeTitleScreen extends Screen {
     private int menuWidth;
     private int menuTop;
     private int menuBottom;
+    /** Margen del indice: la columna de siglas a la izquierda de las puertas. */
+    private int indexX = -1;
+    private List<SiegeMainMenu.Slot> slots = List.of();
     private final SiegePreviewClock previewClock = new SiegePreviewClock();
     private long manualIntelPreviewUntil;
     private int previewX = -1;
@@ -35,6 +38,9 @@ public final class SiegeTitleScreen extends Screen {
     private long previewCycleStartedAt;
     private SiegeButton musicButton;
     private String musicTooltipState;
+    /** Placa de Despliegue: el destino se refresca sin reconstruir la portada. */
+    private SiegeButton deploymentButton;
+    private String deploymentCaption;
 
     public SiegeTitleScreen() {
         super(Component.literal("Eternal Craft: SIEGE"));
@@ -45,8 +51,14 @@ public final class SiegeTitleScreen extends Screen {
         SiegeUiSounds.resetHover();
         boolean compact = SiegeUiLayout.compactTitle(width, height);
         int margin = compact ? 9 : Math.max(14, width / 55);
+        // La portada es el indice del archivo: cada puerta lleva al margen la
+        // sigla con la que su seccion encabeza sus propias hojas. La sigla sale
+        // de SiegeNavigationModel, asi que la portada y las pantallas nunca
+        // dicen dos cosas distintas sobre la misma seccion.
+        indexX = margin;
         // One geometry source for every row: no post-hoc listener surgery.
         SiegeMainMenu.Layout layout = SiegeMainMenu.layout(width, height, margin, compact);
+        slots = layout.slots();
         menuX = layout.x();
         menuWidth = layout.width();
         menuTop = layout.top();
@@ -80,7 +92,14 @@ public final class SiegeTitleScreen extends Screen {
                 .withShortcut(compact ? "" : SiegeMainMenu.shortcutFor(item));
         // La portada ya no ofrece "Retomar seccion": la accion principal es
         // Despliegue y el resto son destinos, no un historial interno.
-        if (SiegeMainMenu.isPrimary(item)) button.setPrimary(true);
+        if (SiegeMainMenu.isPrimary(item)) {
+            button.setPrimary(true);
+            // Despliegue no solo es la puerta mas grande: dice a donde lleva y
+            // como esta ese destino antes de que el jugador la abra.
+            deploymentCaption = deploymentHint();
+            deploymentButton = button;
+            button.withSubLabel(deploymentCaption);
+        }
         button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
                 Component.literal(menuHint(item.action(), compact))));
         return button;
@@ -100,26 +119,6 @@ public final class SiegeTitleScreen extends Screen {
             case SETTINGS -> minecraft.setScreen(new SiegeSettingsScreen(this));
             case QUIT -> requestQuit();
         }
-    }
-
-    private static String routeCode(SiegeOperationsIndex.Route route) {
-        return switch (route) {
-            case BRIEFING -> "BRF";
-            case ATLAS -> "ATL";
-            case KNOWLEDGE -> "ENC";
-            case RACES -> "RAC";
-            case PROGRESSION -> "PRG";
-            case THREATS -> "THR";
-            case MEDIA -> "MED";
-            case DEPLOYMENT -> "DEP";
-            case INTEL -> "INT";
-            case ARCHIVE, FIELD_MANUAL -> "FLD";
-            case ARMORY -> "ARM";
-            case COMMAND -> "CMD";
-            case DIAGNOSTICS -> "DIA";
-            case SETTINGS -> "CFG";
-            case BACKGROUNDS -> "BG";
-        };
     }
 
     private String routeTitle(SiegeOperationsIndex.Route route) {
@@ -229,6 +228,10 @@ public final class SiegeTitleScreen extends Screen {
                     (Math.round(veil * left * left) << 24) | 0x00060504);
         }
         graphics.fill(0, 0, width, 1, 0x681E1B16);
+        // El mismo pie de escritorio que las hojas: la portada se apoya en la
+        // mesa como el resto del archivo en vez de terminar en un corte seco.
+        int deskBand = Math.min(72, height / 4);
+        graphics.fillGradient(0, height - deskBand, width, height, 0x00070504, 0x7A070504);
 
         renderTitle(graphics, compact, panelRight);
 
@@ -239,20 +242,31 @@ public final class SiegeTitleScreen extends Screen {
         else {
             previewReading = false;
         }
+        renderIndex(graphics, compact, mouseX, mouseY);
         renderTrackAnnouncement(graphics, compact);
         // Sin chip de estado en la portada: los fallos de la sesion y los avisos
         // internos del cliente no son informacion del jugador. Ese detalle vive
         // en el informe de diagnostico, adonde se entra a proposito.
+        // Volver de Despliegue no reconstruye la portada: el destino se relee
+        // para que la placa no siga anunciando el estado anterior.
+        if (deploymentButton != null) {
+            String caption = deploymentHint();
+            if (!caption.equals(deploymentCaption)) {
+                deploymentCaption = caption;
+                deploymentButton.withSubLabel(caption);
+            }
+        }
         String musicLabel = musicButtonLabel();
         if (musicButton != null && !musicButton.getMessage().getString().equals(musicLabel)) {
             musicButton.setMessage(Component.literal(musicLabel));
             refreshMusicTooltip();
         }
 
-        // The shared menu chrome owns the single, live build label.
-
         super.render(graphics, mouseX, mouseY, partialTick);
         SiegeUiSounds.updateHover(children());
+        // La cubierta entra como las demás hojas: la portada es la primera hoja
+        // del archivo, no una pantalla de otro programa.
+        SiegeScreenChrome.renderOverlay(this, graphics);
 
     }
 
@@ -314,6 +328,77 @@ public final class SiegeTitleScreen extends Screen {
         int dividerHalf = Math.min(110, Math.max(34, mainWidth / 2));
         g.fill(center - dividerHalf, dividerY, center + dividerHalf, dividerY + 1, 0x80655E56);
         g.fill(center - 12, dividerY, center + 12, dividerY + 2, 0xFFD85A4A);
+    }
+
+    /**
+     * Margen del índice.
+     *
+     * Cada puerta lleva al margen la sigla con la que su sección encabeza sus
+     * propias hojas, una regla de margen y el rótulo del bloque. Es lo que
+     * convierte seis botones en el índice de un archivo —y lo que ata la
+     * portada a las hojas que abre: la sigla de aquí es la pestaña de allí—.
+     * Con la ventana baja el rótulo se retira y quedan las siglas: el índice
+     * sigue diciendo qué es cada fila sin pisar el titular.
+     */
+    private void renderIndex(GuiGraphics g, boolean compact, int mouseX, int mouseY) {
+        if (indexX < 0 || slots.isEmpty()) return;
+        int rule = SiegeConfig.highContrast ? 0x66EFE2C8 : 0x3AEFE2C8;
+        if (menuTop >= (compact ? 68 : 90)) {
+            String legend = label("ÍNDICE DE OPERACIONES", "OPERATIONS INDEX");
+            int legendY = menuTop - (compact ? 10 : 12);
+            g.drawString(font, legend, indexX + 3, legendY,
+                    SiegeConfig.highContrast ? 0xFFE9E0CE : 0xFFB4A78F, false);
+            int from = indexX + font.width(legend) + 9;
+            int right = menuX + menuWidth;
+            if (from < right - 8) g.fill(from, legendY + 4, right, legendY + 5, rule);
+        }
+        g.fill(indexX, slots.get(0).y() + 1, indexX + 1, menuBottom - 1, rule);
+        int codeRight = menuX - 5;
+        for (int i = 0; i < slots.size(); i++) {
+            SiegeMainMenu.Slot slot = slots.get(i);
+            String code = sectionCode(slot.item().action());
+            if (code.isEmpty()) continue;
+            int x = codeRight - font.width(code);
+            if (x <= indexX + 1) continue;
+            int y = slot.y() + (slot.height() - font.lineHeight) / 2 + 1;
+            boolean primary = SiegeMainMenu.isPrimary(slot.item());
+            // La sigla del renglón señalado se enciende con el color de su
+            // sección: el índice responde al puntero igual que sus puertas.
+            boolean hot = mouseX >= slot.x() && mouseX < slot.x() + slot.width()
+                    && mouseY >= slot.y() && mouseY < slot.y() + slot.height();
+            if (!hot && i < children().size()) {
+                var child = children().get(i);
+                hot = child instanceof SiegeButton button && button.isFocused();
+            }
+            if (hot) g.fill(x - 3, y - 1, x - 2, y + font.lineHeight - 1, slot.item().accent());
+            g.drawString(font, code, x, y,
+                    hot ? slot.item().accent()
+                            : primary ? 0xFFD85A4A
+                            : SiegeConfig.highContrast ? 0xFFE9E0CE : 0xFF9C9080, false);
+        }
+    }
+
+    /**
+     * Sigla de la sección que abre una puerta.
+     *
+     * No se escribe aquí una segunda tabla: se pregunta a SiegeNavigationModel
+     * por la pantalla de destino, que es la que después encabeza su propia hoja.
+     * Salir no abre ninguna hoja del archivo y lleva su propia sigla.
+     */
+    private String sectionCode(SiegeMainMenu.Action action) {
+        String screen = switch (action) {
+            case DEPLOYMENT -> "SiegeMultiplayerScreen";
+            case BRIEFING -> "SiegeBriefingScreen";
+            case LIBRARY -> "SiegeGuideScreen";
+            case INTEL -> "IntelScreenV3";
+            case MEDIA -> "SiegeMediaRoomScreen";
+            case MINECRAFT_SETTINGS -> "OptionsScreen";
+            case COPYPE -> "SiegeCopyPasteScreen";
+            case SETTINGS -> "SiegeSettingsScreen";
+            case RESUME -> "SiegeTitleScreen";
+            case QUIT -> "";
+        };
+        return screen.isEmpty() ? label("SAL", "EXT") : SiegeNavigationModel.forClassName(screen).acronym();
     }
 
     private void renderTrackAnnouncement(GuiGraphics g, boolean compact) {

@@ -34,7 +34,9 @@ public final class SiegeRaceVariantsScreen extends Screen {
         SiegeUiSounds.resetHover();
         int margin = width < 520 ? 8 : Math.max(14, width / 70);
         panelX = margin;
-        panelY = 34;
+        // Misma banda superior que el resto de las hojas.
+        panelY = SiegeUiLayout.panelTop(SiegeUiLayout.density(width, height) == SiegeUiLayout.Density.ULTRA_COMPACT
+                || SiegeUiLayout.density(width, height) == SiegeUiLayout.Density.COMPACT);
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - 24);
 

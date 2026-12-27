@@ -695,3 +695,83 @@ registro fotográfico, el tablero de amenazas— se dejaron como estaban.
 Pendiente de prueba en el juego: el alto de las filas del parte en ventanas bajas, la lectura de
 la banda de recuentos en escalas de GUI grandes y el aviso del reproductor en la banda del título
 con textos largos. La compilación se valida con el CI del repositorio.
+
+## Etapa 22: la portada y la identidad compartida
+
+Las etapas 15 a 21 trabajaron pantalla por pantalla. Esta mira el conjunto: la portada, que es
+lo primero que se ve, y los elementos que hacen que veinticuatro hojas distintas se lean como el
+mismo archivo. No se tocó ninguna pantalla que ya tuviera su composición resuelta —Atlas,
+Biblioteca, Enciclopedia, Intel, Manual, Diagnóstico y sala de medios quedaron como estaban— y no
+se añadió ninguna función.
+
+### La portada es el índice del archivo
+
+El bloque de seis filas era una lista de botones al margen de una escena: cada uno pesaba lo
+mismo y ninguno decía de qué carpeta salía. Ahora la portada se compone como la primera hoja del
+registro:
+
+- **margen del índice.** Cada puerta lleva a su izquierda la sigla con la que su sección encabeza
+  sus propias hojas —`DEP`, `BRF`, `REF`, `INT`, `MED`, `SYS`, `CPM`, `CFG`, `SAL`—, alineada con
+  el renglón y sobre una regla de margen. Las siglas no se escriben en la portada: se preguntan a
+  `SiegeNavigationModel`, que es la misma tabla que dibuja la pestaña del membrete adentro. Antes
+  había una segunda tabla de siglas en la portada, sin uso y a medio mantener; se retiró;
+- **rótulo del bloque.** «ÍNDICE DE OPERACIONES» con su filete encabeza la columna, como el
+  membrete de una hoja. Con la ventana baja se retira sólo el rótulo: las siglas siguen ahí;
+- **Despliegue, la única acción principal.** Su fila es la única alta: además del nombre lleva
+  debajo el destino y su estado, que es exactamente lo que el jugador necesita para decidir si
+  entra. El destino se relee al volver de Despliegue, así que la placa no queda anunciando un
+  servidor que ya cambió. El resto de las puertas comparten alto, filete y tono, y sólo se
+  encienden al pasar por encima: acompañan a la acción principal en vez de competir con ella;
+- **símbolos sin repetir.** OPCIONES DE MINECRAFT y CONFIGURACIÓN usaban el mismo engranaje, y
+  MIS TEXTOS repetía el símbolo de INTEL. Ahora Minecraft lleva el mundo, MIS TEXTOS la copia y
+  cada engranaje dice una sola cosa.
+
+La portada entra como las demás hojas: la cubierta sube desde el pie con el canto del color de la
+casa y se apoya en el mismo pie de escritorio que las secciones, en vez de terminar en un corte
+seco. El rótulo de la escena de fondo, que iba bajo el titular con una cuenta atrás hasta el
+cambio de fondo, pasó a ser una nota al pie —«ESCENA · nombre», sin cronómetro— en el margen que
+el índice deja libre: qué fondo acompaña es un dato del archivo; cuánto falta para que cambie era
+un indicador.
+
+### Identidad compartida
+
+La coherencia no salió de repetir tarjetas, sino de unificar lo que ya era común:
+
+- **banda superior.** El panel de todas las hojas arranca en el mismo alto
+  (`SiegeUiLayout.panelTop`), que antes era 34 en cuatro pantallas y 31/36 en las demás: al pasar
+  de una sección a otra el panel saltaba dos o tres píxeles. Ahora hay una sola fuente;
+- **siglas y acentos.** La sigla de la portada, la pestaña del membrete y el color del canto de
+  cada sección salen de `SiegeNavigationModel`; una sección no puede llamarse distinto en dos
+  sitios;
+- **botones.** `SiegeButton` admite un segundo renglón en el estilo de portada (el destino de
+  Despliegue) con el mismo tono apagado que el resto de los subtítulos del mod, así que la placa
+  no inventa tipografía;
+- **transiciones.** El velo de entrada se dibuja una sola vez por cuadro: el evento de los menús
+  y la propia pantalla lo pedían los dos, así que la entrada salía con el doble de opacidad y el
+  pie duplicado. `renderOverlay` descarta la segunda petición del mismo cuadro;
+- **voz.** La consola de la sala de medios dice «EN EL AIRE», como el anuncio de la portada y la
+  lista de piezas, en lugar de una tercera variante.
+
+### Revisión de acabado
+
+- ventanas bajas: el índice no puede pisar el titular (el bloque arranca debajo de él y, si la
+  ventana es tan baja que no entra, sube antes que recortar la última puerta); el rótulo del
+  bloque se retira cuando no hay aire y las siglas se quedan;
+- escalas grandes de interfaz: con la portada en modo compacto el margen del índice se angosta
+  (26 px) y las siglas siguen entrando; el botón de música y la nota al pie no se cruzan;
+- márgenes: el pie del panel de Ajustes quedó en el mismo margen que el resto (7/14) y la nota al
+  pie de la cubierta usa el margen del escritorio;
+- se retiró código muerto de la portada (la tabla de siglas sin uso y un comentario sobre un
+  rótulo de compilación que ya no existe).
+
+### Lo que no se hizo
+
+No se añadieron modos, perfiles, opciones ni indicadores; tampoco se recuperó Retomar ni los
+avisos retirados en etapas anteriores. No se recompusieron Atlas, Biblioteca, Enciclopedia, Intel,
+Manual, Diagnóstico, sala de medios, mapa de progresión, rutas de raza, registro fotográfico ni
+tablero de amenazas: su identidad ya era propia y se conserva. No se tocaron los sonidos, la
+música ni el ciclo de conexión.
+
+Pendiente de prueba en el juego: el peso de la placa de Despliegue con nombres de servidor largos
+en ventanas angostas, la lectura de las siglas del índice a escala de GUI 4 y el velo de entrada
+de la portada al abrir el cliente.

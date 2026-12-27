@@ -52,6 +52,12 @@ public final class SiegeUiLayout {
         };
     }
 
+    /**
+     * Banda superior de una hoja: el mismo alto en todas las pantallas, para que
+     * el panel no salte dos o tres píxeles al pasar de una sección a otra.
+     */
+    public static int panelTop(boolean compact) { return compact ? 31 : 36; }
+
     public static int controlHeight(int width, int height) {
         return switch (density(width, height)) {
             case ULTRA_COMPACT -> 17;

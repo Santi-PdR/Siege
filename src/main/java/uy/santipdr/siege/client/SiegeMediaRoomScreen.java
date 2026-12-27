@@ -42,7 +42,7 @@ public final class SiegeMediaRoomScreen extends Screen {
         compact = width < 640 || height < 370;
         int margin = compact ? 7 : Math.max(12, width / 80);
         panelX = margin;
-        panelY = compact ? 31 : 36;
+        panelY = SiegeUiLayout.panelTop(compact);
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 18 : 24));
 
@@ -525,7 +525,8 @@ public final class SiegeMediaRoomScreen extends Screen {
         // de dónde viene y cuánto lleva y le queda. Antes eran dos renglones
         // seguidos de texto y una barra sin más referencias que sí misma.
         boolean playing = SiegeMusic.isActuallyPlaying();
-        String live = playing ? label("AL AIRE", "ON AIR") : label("EN SILENCIO", "SILENT");
+        // Misma voz que el anuncio de la portada y la lista de piezas.
+        String live = playing ? label("EN EL AIRE", "ON AIR") : label("EN SILENCIO", "SILENT");
         int liveTone = playing ? SiegeTheme.RED : SiegeTheme.MUTED;
         int blink = playing && (System.currentTimeMillis() / 600L) % 2L == 0L ? liveTone : SiegeTheme.MUTED;
         g.fill(x, y + 2, x + 3, y + 9, SiegePaper.tint(blink) & 0x00FFFFFF | 0x99000000);

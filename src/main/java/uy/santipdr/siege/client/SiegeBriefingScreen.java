@@ -60,7 +60,7 @@ public final class SiegeBriefingScreen extends Screen {
         compact = width < 620 || height < 360;
         int margin = compact ? 7 : Math.max(12, width / 80);
         panelX = margin;
-        panelY = compact ? 31 : 36;
+        panelY = SiegeUiLayout.panelTop(compact);
         panelW = Math.max(1, width - margin * 2);
         panelH = Math.max(1, height - panelY - (compact ? 17 : 23));
 

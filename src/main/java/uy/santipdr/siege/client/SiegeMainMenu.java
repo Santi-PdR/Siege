@@ -39,6 +39,8 @@ public final class SiegeMainMenu {
 
     public record Layout(List<Slot> slots, int x, int width, int top, int bottom, int rowHeight, int gap) { }
 
+    // Cada puerta lleva un símbolo distinto: dos engranajes en la misma hoja
+    // —y había dos— no dicen cuál abre Minecraft y cuál SIEGE.
     private static final List<Row> ROWS = List.of(
             // Deploy is the primary action: it is the only way into the server, so
             // it gets its own full-width row at the top of the index.
@@ -54,10 +56,10 @@ public final class SiegeMainMenu {
                     new Item(Action.MEDIA, "SALA MULTIMEDIA", "MEDIA ROOM", "MULTIMEDIA", "MEDIA", "music", SiegeTheme.CYAN))),
             // Native game options are directly available from the title screen.
             new Row(List.of(
-                    new Item(Action.MINECRAFT_SETTINGS, "OPCIONES DE MINECRAFT", "MINECRAFT OPTIONS", "MINECRAFT", "MINECRAFT", "settings", SiegeTheme.CYAN),
+                    new Item(Action.MINECRAFT_SETTINGS, "OPCIONES DE MINECRAFT", "MINECRAFT OPTIONS", "MINECRAFT", "MINECRAFT", "world", SiegeTheme.CYAN),
                     // CopyPasteMod keeps its own door: it is used in game, not in settings,
                     // and hiding it there would make the feature undiscoverable.
-                    new Item(Action.COPYPE, "MIS TEXTOS · ATAJOS", "MY TEXTS · HOTKEYS", "MIS TEXTOS", "MY TEXTS", "intel", SiegeTheme.CYAN))),
+                    new Item(Action.COPYPE, "MIS TEXTOS · ATAJOS", "MY TEXTS · HOTKEYS", "MIS TEXTOS", "MY TEXTS", "copy", SiegeTheme.CYAN))),
             // Settings and Quit share the last row so the block always ends aligned.
             new Row(List.of(
                     new Item(Action.SETTINGS, "CONFIGURACIÓN", "SETTINGS", "AJUSTES", "SETTINGS", "settings", SiegeTheme.RED),
@@ -87,19 +89,31 @@ public final class SiegeMainMenu {
     }
 
     /**
+     * Margen del índice: la columna donde la portada escribe la sigla de cada
+     * sección. Forma parte de la composición del menú —no de la pantalla— para
+     * que las puertas y sus siglas no puedan desalinearse.
+     */
+    public static int indexGutter(boolean compact) { return compact ? 26 : 30; }
+
+    /**
      * Uniform geometry: one button height, one gap, paired rows split evenly.
      * Long labels fall back to their short form when they would not fit.
      */
     public static Layout layout(int width, int height, int margin, boolean compact) {
-        int menuWidth = menuWidth(width, margin, compact);
+        int gutter = indexGutter(compact);
+        int menuWidth = menuWidth(width, margin + gutter, compact);
         int buttonHeight = buttonHeight(compact);
         int gap = compact ? 5 : 6;
         // La fila de Despliegue es la accion principal y por eso respira distinto:
-        // un poco mas alta que el resto, sin romper la rejilla.
-        int primaryHeight = buttonHeight + (compact ? 3 : 5);
+        // es la unica que crece y la unica que lleva su destino escrito debajo.
+        int primaryHeight = buttonHeight + (compact ? 10 : 16);
         int total = primaryHeight + buttonHeight * (ROWS.size() - 1) + gap * (ROWS.size() - 1);
-        int desiredTop = compact ? 62 : 96;
-        int top = Math.min(desiredTop, Math.max(34, height - total - 12));
+        // El titular de la portada vive arriba: el indice arranca debajo de el.
+        int minTop = compact ? 52 : 74;
+        int desiredTop = compact ? 72 : 104;
+        int top = Math.min(desiredTop, Math.max(minTop, height - total - 12));
+        // Ventana muy baja: antes que cortar la ultima puerta, el bloque sube.
+        if (top + total > height - 4) top = Math.max(4, height - total - 4);
         int bottom = top + total;
 
         List<Slot> slots = new ArrayList<>();
@@ -112,13 +126,13 @@ public final class SiegeMainMenu {
             int count = row.items().size();
             int cellWidth = count == 1 ? menuWidth : Math.max(1, (menuWidth - gap) / 2);
             for (int column = 0; column < count; column++) {
-                int x = margin + column * (cellWidth + gap);
-                int w = column == count - 1 ? margin + menuWidth - x : cellWidth;
+                int x = margin + gutter + column * (cellWidth + gap);
+                int w = column == count - 1 ? margin + gutter + menuWidth - x : cellWidth;
                 slots.add(new Slot(row.items().get(column), x, y, w, rowHeight));
             }
             y += rowHeight + gap;
         }
-        return new Layout(List.copyOf(slots), margin, menuWidth, top, bottom, buttonHeight, gap);
+        return new Layout(List.copyOf(slots), margin + gutter, menuWidth, top, bottom, buttonHeight, gap);
     }
 
     /** La fila de Despliegue, unica accion principal de la portada. */

@@ -466,6 +466,10 @@ public class SiegeButton extends Button {
 
         int pressOffset = pressAmount >= 0.45F ? 1 : 0;
         boolean showIcon = !icon.isEmpty() && w >= 60 && h >= 11;
+        // Portada: el boton principal lleva su destino debajo del nombre. La
+        // fila del indice conserva un solo renglon; solo la accion que abre el
+        // servidor crece para decir a donde va y como esta ese destino.
+        boolean caption = !subLabel.isEmpty() && h >= 22 && w >= 96;
         if (showIcon)
             SiegeTheme.icon(g, x + 10, y + Math.max(0, (h - 9) / 2) + pressOffset, icon,
                     !active ? 0xFF6E6557 : hot ? blend(accent, 0xFFFFFFFF, 0.18F) : 0xFFB9A684);
@@ -481,12 +485,19 @@ public class SiegeButton extends Button {
         String text = fit(font, label, (int)(labelWidth / labelScale));
         int textColor = !active ? 0xFF857B6C : hot || selected ? 0xFFFFF8E8 : 0xFFE9E0CE;
 
+        int labelTop = caption ? y + Math.max(2, (h - 21) / 2) + pressOffset
+                : y + Math.max(1, (h - Math.round((font.lineHeight - 1) * labelScale)) / 2) + pressOffset;
         g.pose().pushPose();
-        g.pose().translate(x + labelLeft + pressOffset,
-                y + Math.max(1, (h - Math.round((font.lineHeight - 1) * labelScale)) / 2) + pressOffset, 0);
+        g.pose().translate(x + labelLeft + pressOffset, labelTop, 0);
         g.pose().scale(labelScale, labelScale, 1);
         g.drawString(font, text, 0, 0, textColor, false);
         g.pose().popPose();
+        if (caption) {
+            String sub = fit(font, subLabel, Math.max(8, w - labelLeft - hintRoom - 2));
+            g.drawString(font, sub, x + labelLeft + pressOffset,
+                    labelTop + Math.max(font.lineHeight, 9) + 1,
+                    !active ? 0xFF6E6557 : hot || selected ? SiegeTheme.FOCUS : 0xFFAC9F8B, false);
+        }
 
         int labelRight = x + labelLeft + Math.round(font.width(text) * labelScale) + pressOffset;
         int hx = x + w - 6 - font.width(hint);

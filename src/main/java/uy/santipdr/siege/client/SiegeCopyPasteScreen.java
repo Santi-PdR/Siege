@@ -75,7 +75,9 @@ public final class SiegeCopyPasteScreen extends Screen {
         SiegeCopyPaste.ensureLoaded();
         panelW = Math.min(PANEL_MAX_W, Math.max(1, width - 16));
         panelX = (width - panelW) / 2;
-        panelY = 34;
+        // Misma banda superior que el resto de las hojas.
+        panelY = SiegeUiLayout.panelTop(SiegeUiLayout.density(width, height) == SiegeUiLayout.Density.ULTRA_COMPACT
+                || SiegeUiLayout.density(width, height) == SiegeUiLayout.Density.COMPACT);
 
         // Los primeros 20 px de la hoja son la cabecera N.o / MENSAJE / TECLA.
         rowsTop = panelY + 20;

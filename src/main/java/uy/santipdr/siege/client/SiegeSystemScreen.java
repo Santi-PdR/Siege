@@ -50,7 +50,7 @@ public final class SiegeSystemScreen extends Screen {
         int margin = SiegeUiLayout.safeMargin(width, height);
         panelW = Math.max(270, Math.min(920, width - margin * 2));
         panelX = (width - panelW) / 2;
-        panelY = 34;
+        panelY = SiegeUiLayout.panelTop(compact);
         panelBottom = height - (compact ? 7 : 14);
         contentX = panelX;
         contentW = panelW;

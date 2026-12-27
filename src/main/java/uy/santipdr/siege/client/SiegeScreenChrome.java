@@ -27,6 +27,9 @@ public final class SiegeScreenChrome {
     private static final Map<Screen, Entrance> ENTRANCES = new WeakHashMap<>();
     /** Ultima pantalla dibujada: sirve para saber si se baja o se vuelve. */
     private static Screen lastRendered;
+    /** Ultimo velo dibujado y cuando: evita pintarlo dos veces en el mismo cuadro. */
+    private static Screen overlayScreen;
+    private static long overlayNs;
 
     private SiegeScreenChrome() { }
 
@@ -95,10 +98,48 @@ public final class SiegeScreenChrome {
         return SiegeNavigationModel.parentOf(current) != null ? 1 : 0;
     }
 
+    /**
+     * Entrada común de las hojas.
+     *
+     * La portada también entra así: es la cubierta del mismo archivo, no una
+     * ventana aparte. El rótulo de la escena de fondo se retiró de aquí —en la
+     * portada la escena se ve entera y rotando, y su nombre se lee en Fondos y
+     * en la sala de medios, donde es un dato y no un adorno.
+     */
     public static void renderOverlay(Screen screen, GuiGraphics g) {
+        // El evento de menú y la propia pantalla pueden pedir el velo en el mismo
+        // cuadro: dibujarlo dos veces oscurecía la entrada y duplicaba el pie.
+        long now = System.nanoTime();
+        if (screen == overlayScreen && now - overlayNs < 2_000_000L) return;
+        overlayScreen = screen;
+        overlayNs = now;
         renderEntrance(screen, g);
         if (screen instanceof SiegeTitleScreen && screen.width >= 520 && screen.height >= 300)
-            renderSceneTag(screen, g, spanish());
+            renderCoverCaption(screen, g, spanish());
+    }
+
+    /**
+     * Pie de la cubierta: qué escena está detrás, en voz baja.
+     *
+     * Antes este rótulo iba bajo el titular y contaba los segundos que faltaban
+     * para el cambio de fondo: en la portada eso era un cronómetro, no un dato
+     * del archivo. Ahora es una nota al pie —escena y nada más— en el margen
+     * que el índice deja libre, y el nombre completo vive en Fondos y en la
+     * sala de medios, donde se elige.
+     */
+    private static void renderCoverCaption(Screen screen, GuiGraphics g, boolean spanish) {
+        long now = System.currentTimeMillis();
+        int index = SiegeBackgrounds.currentIndex(now);
+        var font = Minecraft.getInstance().font;
+        String text = (spanish ? "ESCENA" : "SCENE") + " · " + SiegeBackgrounds.name(index, spanish);
+        int accent = SiegeBackgrounds.isAnomaly(index) ? SiegeTheme.GOLD
+                : SiegeBackgrounds.isFeatured(index) ? SiegeTheme.CYAN : SiegeTheme.MUTED;
+        int x = SiegeUiLayout.density(screen.width, screen.height) == SiegeUiLayout.Density.ULTRA_COMPACT ? 8 : 12;
+        int y = screen.height - 15;
+        int room = Math.max(60, screen.width / 2 - x);
+        g.fill(x, y + 1, x + 2, y + 8, SiegePaper.tint(accent));
+        g.drawString(font, fit(text, room - 8), x + 6, y,
+                SiegeConfig.highContrast ? 0xFFE9E0CE : 0xFF9C9080, false);
     }
 
     public static void renderHeader(GuiGraphics g, Screen screen, int x, int y, int width, String detail) {
@@ -328,27 +369,6 @@ public final class SiegeScreenChrome {
         int edge = focused ? 0xFFA88A55 : SiegeConfig.highContrast ? 0xFFB9AF9D : hovered ? 0xFF7A6C56 : 0xFF534838;
         SiegeTheme.frame(g, x, y, width, height, edge);
         if (focused) g.fill(x, y + height - 1, x + width, y + height, SiegeTheme.FOCUS);
-    }
-
-    private static void renderSceneTag(Screen screen, GuiGraphics g, boolean spanish) {
-        if (screen.width < 520 || screen.height < 300) return;
-        long now = System.currentTimeMillis();
-        int index = SiegeBackgrounds.currentIndex(now);
-        var font = Minecraft.getInstance().font;
-        String kind = SiegeBackgrounds.sceneTag(index, spanish);
-        String name = SiegeBackgrounds.name(index, spanish);
-        long remaining = SiegeBackgrounds.rotationRemainingMs(now);
-        String countdown = remaining < 0L ? "" : " · " + Math.max(0L, (remaining + 999L) / 1_000L) + "s";
-        String text = kind + " · " + name + countdown;
-        int accent = SiegeBackgrounds.isAnomaly(index) ? SiegeTheme.GOLD
-                : SiegeBackgrounds.isFeatured(index) ? SiegeTheme.CYAN : SiegeTheme.MUTED;
-        int w = Math.min(screen.width / 3, Math.max(128, font.width(text) + 14));
-        int x = screen.width - w - 7;
-        int y = 34;
-        g.fill(x, y, x + w, y + 13, SiegeConfig.highContrast ? 0xF70A0907 : 0xD90E0D0A);
-        g.fill(x, y, x + 2, y + 13, accent);
-        g.drawString(font, fit(text, w - 10), x + 6, y + 2,
-                SiegeBackgrounds.isAnomaly(index) ? SiegeTheme.GOLD : SiegeTheme.MUTED, false);
     }
 
     private static String fit(String value, int width) { return SiegeTextFit.cut(value, width); }

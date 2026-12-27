@@ -72,7 +72,7 @@ public final class SiegeSettingsScreen extends Screen {
         panelX = (width - panelWidth) / 2;
         // El carril de cabecera vive en la banda superior; la hoja empieza en sheetY.
         panelY = compact ? 3 : 14;
-        panelBottom = height - (compact ? 6 : 14);
+        panelBottom = height - (compact ? 7 : 14);
 
         addRenderableWidget(new SiegeButton(8, 7, Math.min(88, Math.max(58, width / 7)), 19,
                 Component.literal(label("VOLVER", "BACK")), b -> onClose(), ACCENT)
