@@ -366,10 +366,8 @@ public final class SiegeTitleScreen extends Screen {
             // sección: el índice responde al puntero igual que sus puertas.
             boolean hot = mouseX >= slot.x() && mouseX < slot.x() + slot.width()
                     && mouseY >= slot.y() && mouseY < slot.y() + slot.height();
-            if (!hot && i < children().size()) {
-                var child = children().get(i);
-                hot = child instanceof SiegeButton button && button.isFocused();
-            }
+            // El teclado también enciende la sigla de la puerta enfocada.
+            if (!hot && i < children().size()) hot = getFocused() == children().get(i);
             if (hot) g.fill(x - 3, y - 1, x - 2, y + font.lineHeight - 1, slot.item().accent());
             g.drawString(font, code, x, y,
                     hot ? slot.item().accent()
@@ -409,9 +407,11 @@ public final class SiegeTitleScreen extends Screen {
         long noticeDuration = SiegeMusic.trackAnnouncementDurationMs();
         long fadeStart = Math.max(0L, noticeDuration - 1_700L);
         int alpha = age <= fadeStart ? 255 : Math.max(0, 255 - (int) ((age - fadeStart) * 255L / Math.max(1L, noticeDuration - fadeStart)));
-        int boxWidth = menuWidth;
+        // El anuncio ocupa el ancho del índice —margen incluido—, no sólo el de
+        // las puertas: se apoya en el mismo bloque en vez de colgar de él.
+        int x = indexX >= 0 ? indexX : menuX;
+        int boxWidth = menuX + menuWidth - x;
         int boxHeight = compact ? 30 : 34;
-        int x = menuX;
         int y = menuBottom + 8;
         // Keep music clear of the centered title, right-hand dossiers and footer.
         if (y + boxHeight + 18 > height) return;
