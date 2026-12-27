@@ -218,9 +218,15 @@ public final class SiegeSettingsScreen extends Screen {
                         Component.literal(label("REACTIVAR ROTACIÓN", "RESUME ROTATION")),
                         b -> { SiegeConfig.selectedScene = -1; SiegeConfig.animatedBackgrounds = true; SiegeConfig.save(); SiegeUiSounds.confirm(); },
                         SiegeTheme.BLUE).withIcon("play");
-                resume.setTooltip(Tooltip.create(Component.literal(label(
-                        "Quita la escena fijada y retoma el cambio automático de fondos.",
-                        "Unpins the current scene and resumes automatic background rotation."))));
+                // Con la rotación ya en marcha el botón no tendría nada que hacer:
+                // se apaga en vez de prometer un cambio que no existe.
+                boolean rotating = SiegeConfig.selectedScene < 0 && SiegeConfig.animatedBackgrounds;
+                resume.active = !rotating;
+                resume.setTooltip(Tooltip.create(Component.literal(rotating
+                        ? label("La rotación automática ya está en marcha.",
+                                "Automatic rotation is already running.")
+                        : label("Quita la escena fijada y retoma el cambio automático de fondos.",
+                                "Unpins the current scene and resumes automatic background rotation."))));
                 add(resume, y); y += h + gap;
             }
             case AUDIO -> {
@@ -357,8 +363,17 @@ public final class SiegeSettingsScreen extends Screen {
                 add(copyPasteOpenKeyButton, y); y += h + gap;
             }
             case SYSTEM -> {
-                add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("DIAGNÓSTICO Y RECUPERACIÓN", "DIAGNOSTICS & RECOVERY")),
-                        b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeDiagnosticsScreen(this)); }, SiegeRuntimeStatus.healthAccent()).withIcon("overview"), y); y += h + gap;
+                SiegeButton diagnostics = new SiegeButton(0, 0, contentWidth, h,
+                        Component.literal(label("DIAGNÓSTICO Y RECUPERACIÓN", "DIAGNOSTICS & RECOVERY")),
+                        b -> { SiegeUiSounds.confirm(); minecraft.setScreen(new SiegeDiagnosticsScreen(this)); },
+                        SiegeRuntimeStatus.healthAccent()).withIcon("overview");
+                // El recuento de hallazgos se ve antes de abrir el parte.
+                int pending = pendingFindings();
+                diagnostics.withBadge(pending == 0 ? "" : Integer.toString(pending));
+                diagnostics.setTooltip(Tooltip.create(Component.literal(label(
+                        "Parte de revisión y recuperaciones seguras; nada se aplica sin confirmarlo.",
+                        "Inspection report and safe recoveries; nothing is applied without confirmation."))));
+                add(diagnostics, y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("OPCIONES DE MINECRAFT", "MINECRAFT OPTIONS")),
                         b -> { SiegeUiSounds.click(); minecraft.setScreen(new OptionsScreen(this, minecraft.options)); }, SiegeTheme.ORANGE).withIcon("settings"), y); y += h + gap;
                 add(new SiegeButton(0, 0, contentWidth, h, Component.literal(label("BIBLIOTECA SIEGE", "SIEGE LIBRARY")),
@@ -393,8 +408,12 @@ public final class SiegeSettingsScreen extends Screen {
     private void add(AbstractWidget widget, int baseY) {
         if (widget instanceof SiegeSlider slider) slider.onPaper();
         if (widget instanceof SiegeButton button) button.onPaper();
-        if (widget instanceof SiegeSlider)
-            widget.setTooltip(Tooltip.create(Component.literal(help(widget.getMessage().getString()))));
+        if (widget instanceof SiegeSlider slider) {
+            String base = help(widget.getMessage().getString());
+            slider.setTooltip(Tooltip.create(Component.literal(base + "\n" + label(
+                    "Flechas: ajustar · Mayús + flechas: de 10 en 10.",
+                    "Arrows: adjust · Shift + arrows: 10 at a time."))));
+        }
         widget.setX(contentX);
         widget.setWidth(contentWidth);
         addRenderableWidget(widget);
@@ -474,6 +493,12 @@ public final class SiegeSettingsScreen extends Screen {
 
     private boolean onSheet(AbstractWidget widget) {
         return widget.getY() < viewportBottom - 2 && widget.getY() + widget.getHeight() > controlStart + 2;
+    }
+
+    /** Hallazgos pendientes del parte, para que la sección los anuncie. */
+    private int pendingFindings() {
+        return (int)SiegeDiagnosticReport.entries(spanish()).stream()
+                .filter(entry -> entry.severity() != SiegeDiagnosticReport.Severity.OK).count();
     }
 
     private String sourceModeText() {
@@ -881,7 +906,7 @@ public final class SiegeSettingsScreen extends Screen {
             case VISUALS -> "image";
             case AUDIO -> "music";
             case READING -> "intel";
-            case HOTKEYS -> "intel";
+            case HOTKEYS -> "keyboard";
             case SYSTEM -> "settings";
         };
     }

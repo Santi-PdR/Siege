@@ -247,6 +247,10 @@ public final class SiegeMediaRoomScreen extends Screen {
                 b -> { SiegeMusic.nextTrack(); SiegeUiSounds.click(); }, SiegeTheme.CYAN)
                 .withIcon("music").setCompactCenter(true));
         next.setTooltip(Tooltip.create(Component.literal(label("Avanza a la pista siguiente.", "Skip to the next track."))));
+        // Sin pistas en la fuente activa no hay nada que transportar: los tres
+        // mandos se apagan en vez de responder con un aviso tras el clic.
+        boolean transport = !SiegeMusic.trackNames().isEmpty();
+        previous.active = restart.active = next.active = transport;
 
         int half = (contentW - gap) / 2;
         playbackModeButton = addRenderableWidget(new SiegeButton(contentX, y + rowStep, half, 19,

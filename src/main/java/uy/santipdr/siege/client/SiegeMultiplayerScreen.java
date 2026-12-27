@@ -89,10 +89,11 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
                     if (slot == 5) refresh();
                     else original.onPress();
                 }
-            }, slot == 4 ? 0xFFCA7777 : RED)
+            }, actionAccent(slot))
                     .setCompactCenter(true)
                     .setFullHoverFrame(true)
-                    .setTextOffsetY(back ? 0 : -1);
+                    .setTextOffsetY(back ? 0 : -1)
+                    .withIcon(actionIcon(slot));
             if (back) button.withShortcut("Esc");
             button.active = original.active;
             button.setTooltip(Tooltip.create(Component.literal(switch (slot) {
@@ -119,6 +120,18 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
             }
         }
         if (restoreAddress != null) serverSelectionList.setScrollAmount(restoreScroll);
+        // El jugador abre Despliegue para entrar: si nadie eligió nada, el destino
+        // oficial queda señalado y la ficha ya dice qué se puede hacer.
+        if (serverSelectionList.getSelected() == null) {
+            for (var entry : serverSelectionList.children()) {
+                if (entry instanceof ServerSelectionList.OnlineServerEntry online
+                        && sameAddress(online.getServerData().ip, OFFICIAL_ADDRESS)) {
+                    serverSelectionList.setSelected(entry);
+                    syncControls();
+                    break;
+                }
+            }
+        }
         lastSelection = serverSelectionList.getSelected();
         initialSync = true;
         syncControls();
@@ -163,6 +176,45 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
     }
 
     private int backWidth() { return Math.min(88, Math.max(58, width / 7)); }
+
+    /**
+     * Peso de cada acción: conectar es la principal y se distingue del resto;
+     * borrar avisa con su color. Las de consulta comparten el cian de la casa.
+     */
+    private int actionAccent(int slot) {
+        return switch (slot) {
+            case 0 -> SiegeTheme.GOLD;
+            case 4 -> 0xFFCA7777;
+            case 6 -> RED;
+            case 3 -> SiegeTheme.MUTED;
+            default -> SiegeTheme.CYAN;
+        };
+    }
+
+    private String actionIcon(int slot) {
+        return switch (slot) {
+            case 0 -> "connect";
+            case 1 -> "globe";
+            case 2 -> "package";
+            case 3 -> "settings";
+            case 4 -> "warning";
+            case 5 -> "search";
+            default -> "";
+        };
+    }
+
+    /** Qué puede hacer el jugador ahora, según el estado del destino. */
+    private String nextStep(ServerData server) {
+        return switch (SiegeDeploymentStatus.state(server)) {
+            case ONLINE -> label("Doble clic o CONECTAR para entrar.", "Double-click or CONNECT to join.");
+            case QUERYING -> label("Consultando el destino; el estado llega solo.",
+                    "Querying the destination; its state arrives on its own.");
+            case INCOMPATIBLE -> label("El cliente debe usar la misma versión del servidor.",
+                    "This client must run the server's version.");
+            case OFFLINE, NO_RESPONSE -> label("Esperar y volver a consultar con ACTUALIZAR.",
+                    "Wait, then query again with REFRESH.");
+        };
+    }
 
     private ServerData selectedServer() {
         var selected = serverSelectionList.getSelected();
@@ -363,7 +415,12 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
             String motd = SiegeDeploymentStatus.state(server) != SiegeDeploymentStatus.State.QUERYING
                     ? SiegeDeploymentStatus.plain(server.motd) : minecraft.options.hideServerAddress ? "" : server.ip;
             g.drawString(font, fit(motd, w), x, y + 12, SiegePaper.muted(), false);
-            g.drawString(font, fit(SiegeDeploymentStatus.label(server, spanish()), w - 24), x, y + 23, tone, false);
+            // El destino que el registro fija en primer lugar se reconoce también
+            // en el renglón, no solo al abrir su ficha.
+            String state = sameAddress(server.ip, OFFICIAL_ADDRESS)
+                    ? label("OFICIAL · ", "OFFICIAL · ") + SiegeDeploymentStatus.label(server, spanish())
+                    : SiegeDeploymentStatus.label(server, spanish());
+            g.drawString(font, fit(state, w - 24), x, y + 23, tone, false);
             signal(g, right - 21, y + 22, server, tone);
         }
         int content = entries.size() * 36 + 4, room = layout.bottom() - layout.top();
@@ -503,10 +560,11 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         int routeY = Math.max(next + 3, layout.bottom() - 42);
         if (routeY + 24 < layout.bottom()) {
             g.fill(x + 13, routeY, x + w - 10, routeY + 1, SiegePaper.rule());
-            String route = label("Doble clic o CONECTAR para entrar.", "Double-click or CONNECT to join.");
+            // La ruta y el paso siguiente dependen del estado: no es lo mismo un
+            // destino disponible que uno apagado o con otra versión.
+            String route = SiegeDeploymentStatus.routeStep(server, spanish());
             g.drawString(font, fit(route, w - 27), x + 13, routeY + 6, color, false);
-            String source = label("ACTUALIZAR repite la consulta.", "REFRESH repeats the query.");
-            g.drawString(font, fit(source, w - 27), x + 13, routeY + 18, SiegePaper.muted(), false);
+            g.drawString(font, fit(nextStep(server), w - 27), x + 13, routeY + 18, SiegePaper.muted(), false);
         }
 
         // Sin consultar todavia, el juego deja este dato en null.

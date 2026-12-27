@@ -555,3 +555,68 @@ que cada registro cita.
 Pendiente de prueba en el juego: la entrada del artículo en escalas de GUI distintas, el
 aspecto del epígrafe del manual y el pie de procedencia en hojas cortas. La compilación se
 valida con el CI del repositorio.
+
+## Etapa 20: interacción, configuración y despliegue
+
+Las etapas anteriores trabajaron las pantallas de consulta y lectura. Esta vuelve a las de uso
+cotidiano: desplegarse, ajustar el cliente y saber en qué estado está el puesto. No se rehizo
+ninguna estructura existente; se corrigieron los puntos donde el estado real no se veía o la
+acción principal no se distinguía.
+
+### Despliegue: la acción principal y el paso siguiente
+
+El registro de destinos ya estaba compuesto como hoja; lo que faltaba era la jerarquía de las
+acciones. Todas compartían el rojo de la casa, así que CONECTAR —la única que hace lo que el
+jugador vino a hacer— se veía igual que AGREGAR o ACTUALIZAR. Ahora cada mandato declara su
+peso: CONECTAR lleva el oro de la acción principal y su icono de conexión, las de registro y
+consulta van en cian con icono propio, EDITAR queda en tinta apagada por ser rutina, ELIMINAR
+avisa en su rojo y VOLVER conserva el rojo de salida.
+
+La hoja se abre con el destino oficial ya señalado cuando nadie había elegido nada: antes el
+primer cuadro mostraba «Sin destino elegido» y CONECTAR apagado, y el jugador tenía que señalar
+la fila que el propio registro fija en primer lugar. Si había un destino recordado, se conserva
+ese, como hasta ahora.
+
+El registro también distingue el destino oficial en su propio renglón: su línea de estado
+empieza con «OFICIAL ·» en el color del estado, así que la fila que el archivo fija en primer
+lugar se reconoce sin abrir la ficha.
+
+El pie de la ficha de destino dejó de ser una frase fija. `SiegeDeploymentStatus.routeStep`
+—que ya existía sin usarse— escribe la ruta según el estado (DESTINO → ESTADO → CONECTAR, o
+BLOQUEADO, o ESPERAR) y debajo va el paso siguiente en palabras: entrar, esperar la consulta,
+igualar la versión del cliente o volver a consultar. Un destino apagado y uno con otra versión
+ya no se leen igual.
+
+### Estado del puesto: el parte se anuncia antes de abrirlo
+
+El acta contaba los hallazgos en su primer renglón, pero el botón que abre el parte de revisión
+—en el acta y en Ajustes > Sistema— no decía nada, y había que entrar para saber si había algo
+pendiente. El recuento se calcula una vez al abrir la hoja y se estampa en el botón; cuando no
+hay nada, no lleva insignia. Con eso desaparece además un `refreshButtons` que solo borraba la
+insignia en cada cuadro.
+
+### Ajustes: controles que dicen su estado
+
+- REACTIVAR ROTACIÓN se apaga cuando la rotación automática ya está en marcha, con el motivo en
+  el tooltip: un botón que no tiene nada que hacer no debe prometer un cambio.
+- ATAJOS deja de compartir el icono de LECTURA y usa el teclado, que es lo que contiene.
+- Los sliders se ajustan con las flechas; con Mayús el paso es de diez, para no cruzar una
+  escala de cien puntos a razón de una tecla por punto. La pista va en el tooltip del control.
+
+### Reproductor: el transporte solo cuando hay algo que transportar
+
+En la sala de medios, ANTERIOR, REINICIAR y SIGUIENTE seguían activos aunque la fuente de música
+elegida no tuviera ninguna pista; el clic solo servía para descubrir que no había nada. Ahora se
+apagan cuando la lista proyectada está vacía, igual que el resto de los mandos de SIEGE cuando
+no tienen destino.
+
+### Lo que no se hizo
+
+No se añadieron opciones, perfiles ni modos: los ajustes son los mismos y se guardan igual. No
+se tocó la conexión —el guardado de servidores, el ping, la confirmación y el ciclo de conexión
+siguen siendo de Minecraft— ni se cambió la estructura del registro de Inteligencia, la
+Biblioteca, la Enciclopedia, el Manual o el Atlas.
+
+Pendiente de prueba en el juego: el peso visual de las acciones de despliegue en barras
+estrechas, la insignia del parte con hallazgos pendientes y el paso de diez en los sliders con
+Mayús. La compilación se valida con el CI del repositorio.

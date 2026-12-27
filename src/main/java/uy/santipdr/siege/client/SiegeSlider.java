@@ -186,7 +186,10 @@ public final class SiegeSlider extends AbstractSliderButton {
         if (!active || !visible || !isFocused()) return false;
         int before = lastPercent;
         if (keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT) {
-            value = clamp(lastPercent + (keyCode == GLFW.GLFW_KEY_LEFT ? -1 : 1)) / 100.0;
+            // Un ajuste de 0 a 100 a un punto por pulsación obligaba a cien teclas
+            // para cruzar la escala; con Mayús se avanza de diez en diez.
+            int step = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? 10 : 1;
+            value = clamp(lastPercent + (keyCode == GLFW.GLFW_KEY_LEFT ? -step : step)) / 100.0;
             applyValue();
             updateMessage();
             if (before != lastPercent) {

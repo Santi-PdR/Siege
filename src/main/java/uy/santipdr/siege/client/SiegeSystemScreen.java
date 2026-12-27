@@ -119,8 +119,21 @@ public final class SiegeSystemScreen extends Screen {
                 "Abre las opciones generales de Minecraft.", "Open Minecraft's general options."))));
     }
 
+    /**
+     * Hallazgos pendientes del parte.
+     *
+     * El acta ya los cuenta en su primer renglón; el botón que abre el parte no
+     * lo decía, así que había que entrar para saber si había algo que revisar.
+     */
+    private int pendingFindings() {
+        return (int)SiegeDiagnosticReport.entries(spanish()).stream()
+                .filter(entry -> entry.severity() != SiegeDiagnosticReport.Severity.OK).count();
+    }
+
     private void refreshButtons() {
-        if (diagnosticsButton != null) diagnosticsButton.withBadge("");
+        if (diagnosticsButton == null) return;
+        int pending = pendingFindings();
+        diagnosticsButton.withBadge(pending == 0 ? "" : Integer.toString(pending));
     }
 
     @Override
@@ -131,7 +144,6 @@ public final class SiegeSystemScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
 
         SiegeUiSounds.updateHover(children());
-        refreshButtons();
     }
 
     private void renderHeader(GuiGraphics g) {
