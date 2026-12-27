@@ -237,12 +237,11 @@ public final class SiegeArchiveScreen extends Screen {
         return entry != null && layout.article().h() >= 110 ? 13 : 0;
     }
 
-    /** Procedencia al pie: de dónde sale la ficha y en qué hoja del fondo está. */
+    /** Procedencia al pie: de dónde sale la ficha y a qué cuaderno pertenece. */
     private String footLine() {
         if (entry == null) return "";
         return label("FUENTE · ", "SOURCE · ") + entry.source().label(spanish())
-                + " · " + entry.category().title(spanish())
-                + " · " + label("HOJA ", "SHEET ") + (page + 1);
+                + " · " + entry.category().title(spanish());
     }
 
     private void addLine(String value, int color, int after) {

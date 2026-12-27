@@ -538,8 +538,8 @@ expediente que ya estaba.
 Los cuerpos del manual ya venían escritos como un documento —un epígrafe en mayúsculas y su
 párrafo—, pero se dibujaban igual que el cuerpo. Ahora el epígrafe se compone como epígrafe,
 con aire antes y después, y el párrafo queda como cuerpo. Al pie de cada hoja va su
-procedencia: fuente, categoría y número de hoja, con el filete que cierra el texto y sin pisar
-la barra de scroll.
+procedencia: fuente y cuaderno, con el filete que cierra el texto y sin pisar la barra de
+scroll (el folio de la hoja sigue en la franja de arriba, para no decirlo dos veces).
 
 La navegación acompaña la lectura: AvPág/RePág avanzan una pantalla de texto mientras quede
 hoja por delante y solo pasan la página del fondo al llegar al extremo; Inicio/Fin van
