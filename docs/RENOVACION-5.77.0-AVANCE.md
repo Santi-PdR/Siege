@@ -799,9 +799,11 @@ las hojas pasan por ella:
 - **viñeteado.** Los cantos se hunden en la mesa con cuatro velos suaves en vez de un marco. La
   escena deja de llegar al borde del monitor y el papel del centro gana profundidad. Con contraste
   alto sube un punto para no perder los bordes de los paneles;
-- **profundidad de los paneles.** `SiegeTheme.panel` gana la misma sombra corta que ya llevaba la
-  hoja de papel: las capas de una pantalla comparten una sola luz en vez de apoyarse planas sobre
-  el fondo.
+- **profundidad de los paneles.** `SiegeTheme.panel` recibe un canto interior: la luz entra por
+  arriba a la izquierda y el panel se hunde en su borde inferior derecho en vez de apoyarse plano.
+  El sombreado queda dentro del rectángulo del panel —el contrato de dibujo comprueba que no invada
+  lo que tiene al lado—, así que las capas de una pantalla comparten una sola luz sin robar
+  espacio a los controles vecinos.
 
 ### Cada sección con su lámina
 

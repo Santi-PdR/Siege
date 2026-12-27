@@ -33,14 +33,15 @@ public final class SiegeTheme {
 
     public static void panel(GuiGraphics g, int x, int y, int w, int h, int accent) {
         if (w < 6 || h < 6) return;
-        // Sombra corta: el panel se apoya sobre la escena en vez de flotar sobre
-        // ella. Es la misma que ya lleva la hoja de papel, para que las capas de
-        // una pantalla tengan una sola luz.
-        g.fill(x + 2, y + 3, x + w + 2, y + h + 3, 0x38000000);
         g.fill(x, y, x + w, y + h, SURFACE);
         // El borde superior recibe la luz del escritorio; el inferior, la sombra.
         g.fill(x + 1, y + 1, x + w - 1, y + Math.min(h - 1, 12), 0x0CFFF0D0);
         g.fill(x + 1, y + 1, x + w - 1, y + Math.min(h - 1, 5), 0x0CFFF0D0);
+        // Canto interior: la luz entra por arriba a la izquierda y el panel se
+        // hunde en su borde inferior derecho. La profundidad queda dentro del
+        // rectángulo del panel, así que no invade lo que tiene al lado.
+        g.fill(x + w - 2, y + 2, x + w, y + h - 1, 0x24000000);
+        g.fill(x + 1, y + h - 3, x + w - 1, y + h - 1, 0x3A000000);
         frame(g, x, y, w, h, 0xFF574D3F);
         g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x40C9B48C);
         g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0xFF0E0C0A);
