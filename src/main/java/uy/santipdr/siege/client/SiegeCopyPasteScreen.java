@@ -292,7 +292,7 @@ public final class SiegeCopyPasteScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
-        SiegeScreenChrome.renderDesk(g, width, height);
+        SiegeScreenChrome.renderDesk(g, width, height, this);
         SiegePaper.sheet(g, panelX, panelY, panelW, panelH, SiegeTheme.CYAN);
 
         // El membrete dice si la libreta esta en disco, que es lo unico que la

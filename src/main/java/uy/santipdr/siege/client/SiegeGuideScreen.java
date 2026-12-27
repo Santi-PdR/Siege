@@ -719,7 +719,7 @@ public final class SiegeGuideScreen extends Screen {
     @Override public void tick() { search.tick(); }
 
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        SiegeMusic.ensurePlaying(); SiegeScreenChrome.renderDesk(g, width, height);
+        SiegeMusic.ensurePlaying(); SiegeScreenChrome.renderDesk(g, width, height, this);
         // El manual es una seccion de la biblioteca, no una ventana: el titulo lo
         // dice sin cambiar de identidad.
         String title = manual ? label("BIBLIOTECA SIEGE · MANUAL DE CAMPO", "SIEGE LIBRARY · FIELD MANUAL")

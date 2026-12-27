@@ -39,6 +39,21 @@ public final class SiegeScreenChrome {
      * mesa, con el canto de la sección marcando el borde. Antes era un velo
      * parejo y la pantalla no daba sensación de llegar de ninguna parte.
      */
+    /**
+     * ¿La hoja todavía se está asentando?
+     *
+     * Lo usa la capa de eventos para no sumar su propio velo de entrada sobre el
+     * deslizamiento de la hoja: dos fundidos a la vez ensuciaban el cambio y
+     * oscurecían de más. Con un solo lenguaje de entrada —la hoja que se
+     * asienta— el paso entre pantallas se lee limpio.
+     */
+    public static boolean transitioning(Screen screen) {
+        if (screen == null) return false;
+        if (SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes || !SiegeConfig.menuEffects) return false;
+        Entrance entry = ENTRANCES.get(screen);
+        return entry != null && System.nanoTime() - entry.startNs() < ENTRANCE_NS;
+    }
+
     private static void renderEntrance(Screen screen, GuiGraphics g) {
         if (screen == null || SiegeConfig.reducedMotion || SiegeConfig.reduceFlashes || !SiegeConfig.menuEffects) {
             ENTRANCES.remove(screen);
@@ -195,12 +210,67 @@ public final class SiegeScreenChrome {
         g.drawString(font, fit(title, leftRoom), x + 9, y + 4, ink, false);
     }
 
-    /** Escritorio comun: la escena queda detras, en penumbra, y no compite con el papel. */
+    /**
+     * Escritorio de una hoja: la escena de su sección, quieta y encuadrada, bajo
+     * el velo de lectura, con el pie que la apoya en la mesa.
+     *
+     * El encuadre sale de la sección —`SiegeBackgrounds.framingFor`—, así que dos
+     * pantallas no muestran el mismo recorte de la misma escena. Adentro de una
+     * hoja el fondo no deriva: el movimiento lento se queda en la portada y en
+     * las previsualizaciones, donde la escena es lo que se mira.
+     */
+    public static void renderDesk(GuiGraphics g, int width, int height, Screen screen) {
+        String code = "";
+        if (screen != null) {
+            SiegeNavigationModel.Descriptor descriptor =
+                    SiegeNavigationModel.forClassName(screen.getClass().getName());
+            if (descriptor != null) code = descriptor.acronym();
+        }
+        SiegeBackgrounds.renderDeskScene(g, width, height, System.currentTimeMillis(),
+                SiegeBackgrounds.framingFor(code), code);
+        renderDeskSurface(g, width, height);
+    }
+
+    /** Escritorio sin sección conocida: encuadre neutro, mismo velo y mismo pie. */
     public static void renderDesk(GuiGraphics g, int width, int height) {
-        SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
+        SiegeBackgrounds.renderDeskScene(g, width, height, System.currentTimeMillis(),
+                SiegeBackgrounds.Framing.COVER);
+        renderDeskSurface(g, width, height);
+    }
+
+    private static void renderDeskSurface(GuiGraphics g, int width, int height) {
         g.fill(0, 0, width, height, SiegeConfig.highContrast ? 0xE0070605 : 0xB40D0A07);
+        renderVignette(g, width, height);
         int band = Math.min(64, height / 4);
         g.fillGradient(0, height - band, width, height, 0x00070504, 0x90070504);
+    }
+
+    /**
+     * Viñeteado del escritorio.
+     *
+     * Oscurece los cantos para que la escena se hunda en la mesa y el papel del
+     * centro gane profundidad. Son cuatro velos suaves —arriba y los dos
+     * costados—, no un marco: con contraste alto suben un punto para no perder
+     * los bordes de los paneles.
+     */
+    public static void renderVignette(GuiGraphics g, int width, int height) {
+        if (width < 48 || height < 48) return;
+        int edge = SiegeConfig.highContrast ? 0x5C000000 : 0x3A000000;
+        int alpha = (edge >>> 24);
+        int top = Math.max(14, height / 10);
+        g.fillGradient(0, 0, width, top, edge, 0x00000000);
+        // Los costados van en columnas escalonadas: el degradado de Minecraft es
+        // vertical y aquí hace falta uno horizontal.
+        int side = Math.max(18, width / 7);
+        int steps = 6;
+        for (int i = 0; i < steps; i++) {
+            int shade = Math.round(alpha * (1.0F - i / (float)steps) * 0.55F) << 24;
+            if (shade == 0) continue;
+            int from = i * side / steps;
+            int to = (i + 1) * side / steps;
+            g.fill(from, 0, to, height, shade);
+            g.fill(width - to, 0, width - from, height, shade);
+        }
     }
 
     /**

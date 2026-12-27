@@ -292,7 +292,7 @@ public final class SiegeArchiveScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
-        SiegeScreenChrome.renderDesk(g, width, height);
+        SiegeScreenChrome.renderDesk(g, width, height, this);
 
         String rawTitle = label("MANUAL DE CAMPO", "FIELD MANUAL");
         String count = entries.size() + "/" + totalEntries + " " + label("REGISTROS", "RECORDS");

@@ -775,3 +775,104 @@ música ni el ciclo de conexión.
 Pendiente de prueba en el juego: el peso de la placa de Despliegue con nombres de servidor largos
 en ventanas angostas, la lectura de las siglas del índice a escala de GUI 4 y el velo de entrada
 de la portada al abrir el cliente.
+
+## Etapa 23: la mesa, las láminas y la entrada
+
+La etapa 22 unificó lo que todas las hojas comparten. Esta se ocupa de lo que hay **debajo**: el
+escritorio sobre el que se apoya el archivo, la lámina que le toca a cada sección y la forma en que
+una hoja entra y sale. No se generó ni se sustituyó ninguna imagen: se trabajó con las 21 escenas
+del catálogo y los 22 archivos que ya estaban en `gui/backgrounds`, con la biblioteca musical
+intacta y sin inventar recursos ni ambientes que no existieran.
+
+### Un solo escritorio
+
+Cada pantalla resolvía el fondo a su manera. Ahora hay una sola definición —`renderDesk`— y todas
+las hojas pasan por ella:
+
+- **Intel** dibujaba la escena y encima un velo propio más claro (`0xA0090807`) para que los
+  expedientes se leyeran sobre un fondo casi visible. Usa el mismo escritorio que el resto: velo
+  de lectura, viñeteado y lámina encuadrada. Los expedientes ganan contraste y la sección deja de
+  parecer de otra casa;
+- **Despliegue** tomaba la cubierta en movimiento con un velo distinto (`0x92000000`). Es la misma
+  clase de pantalla que las demás —membrete, listas, panel de estado— y ahora entra como hoja: su
+  encuadre, su lámina y el velo común. La cubierta queda donde corresponde, en la portada;
+- **viñeteado.** Los cantos se hunden en la mesa con cuatro velos suaves en vez de un marco. La
+  escena deja de llegar al borde del monitor y el papel del centro gana profundidad. Con contraste
+  alto sube un punto para no perder los bordes de los paneles;
+- **profundidad de los paneles.** `SiegeTheme.panel` gana la misma sombra corta que ya llevaba la
+  hoja de papel: las capas de una pantalla comparten una sola luz en vez de apoyarse planas sobre
+  el fondo.
+
+### Cada sección con su lámina
+
+El archivo tiene una sola colección y rota despacio, así que todas las secciones mostraban el mismo
+cuadro en el mismo instante y sólo cambiaba el velo. Ahora cada sección tiene dos cosas propias:
+
+- **su lámina.** Un desplazamiento fijo sobre la rotación —`ENC` 3, `INT` 5, `ATL` 6, `DEP` 8,
+  `RAC` 9, `DIA` 11, `PRG` 12, `CFG` 14, `THR` 15, `FLD` 18, `CPM` 20— hace que dos secciones no
+  coincidan nunca en la misma escena. La colección sigue girando una vez y avanza todas las láminas
+  a la vez, como una caja de copias que se pasa de hoja en hoja. Si el jugador **fija** una escena,
+  manda esa en todas partes y sólo cambia el encuadre: su elección no se contradice adentro;
+- **su encuadre.** `Framing` acerca la copia (1,02 a 1,18) y elige qué parte se ve. La biblioteca
+  deja aire a la izquierda donde apoya su índice; el manual de campo y el tablero de amenazas se
+  acercan; el mapa de progresión baja el encuadre; la sala de medios y los ajustes dejan la escena
+  entera. Es el mismo archivo visto desde otro ángulo, no otra imagen.
+
+### La escena adentro de una hoja no se mueve
+
+La deriva lenta tenía sentido en la portada, donde la escena es lo que se mira, y no adentro de una
+hoja, donde hay un texto. Ahora la portada y las previsualizaciones conservan el movimiento que el
+jugador configuró, y **adentro de una hoja la escena queda quieta**: el encuadre y la lámina
+cambian al cambiar de sección, pero nada se desplaza detrás de un párrafo. La rotación y su fundido
+siguen igual —son parte de la ambientación elegida—, y movimiento reducido o reducir destellos la
+anulan como antes. La ayuda de Ajustes lo dice con esas palabras.
+
+### Composición de las escenas
+
+Los sesgos de penumbra del catálogo se ajustaron donde la imagen trae su propio rótulo. Los carteles
+DVN y sus tres tratamientos —`stronghold_red_alert` entre ellos, que es el cartel con «DUMMIES
+NOOBS» grabado en la imagen— llevan de 3 a 4 puntos más de velo: su tipografía no compite con el
+membrete de la pantalla. Las escenas oscuras del archivo conservan el velo normal, y `earth_orbit`
+mantiene el suyo porque el resplandor del horizonte cae justo donde apoya el membrete. Cuando el
+jugador pide más contraste o contraste alto, el velo efectivo sube por encima de todos estos
+valores.
+
+### Las copias montadas
+
+Las láminas montadas del inspector, la sala de medios, el boletín y la galería —`SiegePlate`—
+recibieron una caída de luz: un filo claro arriba y una sombra breve en el pie. La imagen deja de ser
+un rectángulo pegado y se lee como una copia bajo el mismo foco que el escritorio. Es tenue a
+propósito; no tapa la imagen ni la oscurece.
+
+### Una sola entrada
+
+Al cambiar de pantalla se sumaban dos efectos: el deslizamiento de la hoja —con su canto del color
+de la sección— y, encima, el velo de la capa de eventos. El resultado era un doble fundido que
+oscurecía de más y ensuciaba el paso. Ahora la capa de eventos pregunta si la hoja todavía se está
+asentando (`SiegeScreenChrome.transitioning`) y, si es así, no suma su velo. Queda un solo lenguaje
+de entrada: la hoja se asienta de costado al bajar a un expediente y al volver, y desde el pie al
+entrar a una sección. Los flujos nativos de Minecraft —crear mundo, conectar— conservan su velo
+propio porque no tienen hoja. Con movimiento reducido, reducir destellos o efectos apagados no hay
+ninguno de los dos.
+
+### Sonido
+
+No se añadieron sonidos, ambientes ni pistas: la biblioteca queda como está. Se corrigió un uso
+fuera de contexto: cambiar de pieza en la sala de medios —anterior, siguiente, desde el principio—
+sonaba con el clic de un botón cualquiera, mientras la portada y la mezcla usaban la marca de
+pista. Ahora las tres transportes suenan con `ui.track`, como el resto del mod. La música no se
+reinicia al cambiar de pantalla: `SiegeMusic.tick` corre en el tick del cliente y cada hoja sólo
+pide `ensurePlaying`, que no vuelve a arrancar lo que ya suena; los cambios de pista siguen
+fundiéndose en vez de cortarse.
+
+### Lo que no se hizo
+
+No se generaron imágenes, ni se sustituyeron fondos propios por material genérico, ni se inventaron
+escenas para llenar espacios. No se añadieron opciones, perfiles ni indicadores; no se recuperó
+Retomar ni ningún aviso retirado. No se recompusieron las pantallas que ya tenían su composición
+resuelta: sólo cambió lo que hay detrás de ellas. No se tocó la conexión al servidor, la selección
+de pistas ni los archivos de audio.
+
+Pendiente de prueba en el juego: el peso real del viñeteado y del velo de cada sección en monitores
+claros y con brillo alto, la lectura de las láminas DVN más cargadas detrás del membrete, y que el
+paso entre dos secciones con encuadres opuestos no se perciba como un salto al entrar y salir.

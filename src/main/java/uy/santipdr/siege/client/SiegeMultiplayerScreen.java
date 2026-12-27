@@ -304,8 +304,10 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
 
     @Override
     public void renderBackground(GuiGraphics g) {
-        SiegeBackgrounds.renderCover(g, width, height, System.currentTimeMillis());
-        g.fill(0, 0, width, height, 0x92000000);
+        // Despliegue es una hoja más del archivo: mismo escritorio, mismo velo y
+        // su propia lámina encuadrada, en vez de la cubierta en movimiento con un
+        // velo distinto al del resto de las secciones.
+        SiegeScreenChrome.renderDesk(g, width, height, this);
     }
 
     @Override

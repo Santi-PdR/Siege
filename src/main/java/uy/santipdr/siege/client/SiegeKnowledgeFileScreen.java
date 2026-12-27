@@ -419,7 +419,7 @@ public final class SiegeKnowledgeFileScreen extends Screen implements SiegeScree
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
-        SiegeScreenChrome.renderDesk(g, width, height);
+        SiegeScreenChrome.renderDesk(g, width, height, this);
         int accent = entry == null ? SiegeTheme.MUTED : domainAccent(entry.domain());
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, accent);
 

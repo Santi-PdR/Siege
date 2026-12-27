@@ -213,7 +213,11 @@ public final class SiegeTitleScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
-        SiegeBackgrounds.render(graphics, width, height, System.currentTimeMillis());
+        // La cubierta usa su propio encuadre —un poco más cerca que el archivo—
+        // y conserva la deriva lenta que le da vida; las hojas usan el suyo y se
+        // quedan quietas.
+        SiegeBackgrounds.renderFramed(graphics, width, height, System.currentTimeMillis(),
+                SiegeBackgrounds.framingFor("HOME"));
 
         boolean compact = SiegeUiLayout.compactTitle(width, height);
         int panelRight = Math.min(width, menuX + menuWidth + (compact ? 12 : 18));
@@ -228,6 +232,9 @@ public final class SiegeTitleScreen extends Screen {
                     (Math.round(veil * left * left) << 24) | 0x00060504);
         }
         graphics.fill(0, 0, width, 1, 0x681E1B16);
+        // El viñeteado común hunde los cantos de la escena en la mesa; la portada
+        // es la cubierta del mismo archivo, así que comparte esa profundidad.
+        SiegeScreenChrome.renderVignette(graphics, width, height);
         // El mismo pie de escritorio que las hojas: la portada se apoya en la
         // mesa como el resto del archivo en vez de terminar en un corte seco.
         int deskBand = Math.min(72, height / 4);

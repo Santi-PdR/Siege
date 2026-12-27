@@ -209,8 +209,12 @@ public final class SiegeMenuThemeEvents {
             transitionScreen = screen;
             openedAt = System.nanoTime() / 1_000_000L;
         }
-        int alpha = SiegeMenuPolicy.entryShade(System.nanoTime() / 1_000_000L - openedAt,
-                SiegeConfig.menuEffects && !SiegeConfig.reduceFlashes, SiegeConfig.reducedMotion);
+        // Una sola entrada por cambio de pantalla: si la hoja ya se está asentando
+        // con su propio deslizamiento, no se suma encima el velo de la capa de
+        // eventos (era el doble fundido que oscurecía la entrada).
+        int alpha = SiegeScreenChrome.transitioning(screen) ? 0
+                : SiegeMenuPolicy.entryShade(System.nanoTime() / 1_000_000L - openedAt,
+                        SiegeConfig.menuEffects && !SiegeConfig.reduceFlashes, SiegeConfig.reducedMotion);
         if (alpha > 0) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 500);

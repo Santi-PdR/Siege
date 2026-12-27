@@ -327,7 +327,7 @@ public final class SiegeAtlasScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
-        SiegeScreenChrome.renderDesk(g, width, height);
+        SiegeScreenChrome.renderDesk(g, width, height, this);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, tabAccent(view));
 
         SiegeScreenChrome.renderLetterhead(g, this, width, compact ? 78 : 104, width - 10,

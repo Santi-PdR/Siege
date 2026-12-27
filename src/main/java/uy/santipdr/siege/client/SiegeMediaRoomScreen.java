@@ -233,18 +233,20 @@ public final class SiegeMediaRoomScreen extends Screen {
         int y = contentY + (tightControls() ? 40 : 52);
         int rowStep = tightControls() ? 22 : 25;
         int w = Math.max(46, (contentW - gap * 2) / 3);
+        // Cambiar de pieza suena con la misma marca que la portada y la mezcla de
+        // audio (ui.track), no con el clic de un botón cualquiera.
         SiegeButton previous = addRenderableWidget(new SiegeButton(contentX, y, w, 19, Component.literal(label("ANTERIOR", "PREVIOUS")),
-                b -> { SiegeMusic.previousTrack(); SiegeUiSounds.click(); }, SiegeTheme.CYAN)
+                b -> { SiegeMusic.previousTrack(); SiegeUiSounds.nextTrack(); }, SiegeTheme.CYAN)
                 .withIcon("back").setCompactCenter(true));
         previous.setTooltip(Tooltip.create(Component.literal(label("Reproduce la pista anterior.", "Play the previous track."))));
         SiegeButton restart = addRenderableWidget(new SiegeButton(contentX + w + gap, y, w, 19, Component.literal(label("REINICIAR", "RESTART")),
-                b -> { SiegeMusic.restartTrack(); SiegeUiSounds.click(); }, SiegeTheme.GOLD)
+                b -> { SiegeMusic.restartTrack(); SiegeUiSounds.nextTrack(); }, SiegeTheme.GOLD)
                 .withIcon("music").setCompactCenter(true));
         restart.setTooltip(Tooltip.create(Component.literal(label("Vuelve al inicio de la pista actual.", "Restart the current track from the beginning."))));
         SiegeButton next = addRenderableWidget(new SiegeButton(contentX + (w + gap) * 2, y,
                 contentX + contentW - (contentX + (w + gap) * 2), 19,
                 Component.literal(label("SIGUIENTE", "NEXT")),
-                b -> { SiegeMusic.nextTrack(); SiegeUiSounds.click(); }, SiegeTheme.CYAN)
+                b -> { SiegeMusic.nextTrack(); SiegeUiSounds.nextTrack(); }, SiegeTheme.CYAN)
                 .withIcon("music").setCompactCenter(true));
         next.setTooltip(Tooltip.create(Component.literal(label("Avanza a la pista siguiente.", "Skip to the next track."))));
         // Sin pistas en la fuente activa no hay nada que transportar: los tres
@@ -469,7 +471,7 @@ public final class SiegeMediaRoomScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
-        SiegeScreenChrome.renderDesk(g, width, height);
+        SiegeScreenChrome.renderDesk(g, width, height, this);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, SiegeTheme.CYAN);
         SiegeScreenChrome.renderLetterhead(g, this, width, compact ? 78 : 104, width - (compact ? 78 : 112) - 18,
                 label("SALA MULTIMEDIA", "MEDIA ROOM"), modeLabel(mode), modeAccent(mode));

@@ -421,7 +421,7 @@ public final class SiegeThreatBoardScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        SiegeMusic.ensurePlaying(); SiegeScreenChrome.renderDesk(g, width, height);
+        SiegeMusic.ensurePlaying(); SiegeScreenChrome.renderDesk(g, width, height, this);
         SiegeTheme.panel(g, panelX, panelY, panelW, panelH, modeAccent(mode));
         SiegeScreenChrome.renderLetterhead(g, this, width, compact ? 78 : 104, width - 10,
                 label("TABLERO DE AMENAZAS", "THREAT BOARD"),

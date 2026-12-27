@@ -531,7 +531,7 @@ public final class SiegeSettingsScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         SiegeMusic.ensurePlaying();
         layoutControls();
-        SiegeScreenChrome.renderDesk(g, width, height);
+        SiegeScreenChrome.renderDesk(g, width, height, this);
         int sheetX = contentX - 12;
         SiegePaper.sheet(g, sheetX, sheetY, panelX + panelWidth - sheetX, panelBottom - sheetY, sectionAccent(section));
 
@@ -752,8 +752,8 @@ public final class SiegeSettingsScreen extends Screen {
                 "Activa la rotación de escenas. Al apagarla, la escena actual queda fija.",
                 "Enables scene rotation. Turning it off keeps the current scene in place.");
         if (text.contains("MOVIMIENTO DEL FONDO") || text.contains("BACKGROUND MOTION")) return label(
-                "Define cuánto se desplazan lentamente las escenas. Movimiento reducido y Reducir destellos lo anulan.",
-                "Sets how much scenes drift slowly. Reduced Motion and Reduce Flashes override it.");
+                "Define cuánto se desplaza la escena de la portada y de las previsualizaciones; dentro de una hoja la escena queda quieta para no competir con la lectura. Movimiento reducido y Reducir destellos lo anulan.",
+                "Sets how much the cover scene and previews drift; inside a sheet the scene stays still so it never competes with reading. Reduced Motion and Reduce Flashes override it.");
         if (text.contains("DURACIÓN DE ESCENA") || text.contains("SCENE DURATION")) return label(
                 "Tiempo que una escena permanece activa antes de pasar a la siguiente.",
                 "How long a scene remains active before rotating to the next one.");

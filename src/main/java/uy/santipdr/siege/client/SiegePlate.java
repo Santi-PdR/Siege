@@ -26,6 +26,7 @@ final class SiegePlate {
         mount(g, x, y, w, h, innerW, innerH, band, caption,
                 SiegeBackgrounds.sourceTag(scene, SiegeUiText.spanish()), accent);
         SiegeBackgrounds.renderContainedRegion(g, x + margin, y + margin, innerW, innerH, scene, 1.0F);
+        wash(g, x + margin, y + margin, innerW, innerH);
         frame(g, x + margin, y + margin, innerW, innerH, accent);
     }
 
@@ -45,6 +46,7 @@ final class SiegePlate {
         if (innerW < 8 || innerH < 6) return;
         mount(g, x, y, w, h, innerW, innerH, band, caption, source, accent);
         g.blit(texture, x + margin, y + margin, innerW, innerH, 0, 0, sourceW, sourceH, sourceW, sourceH);
+        wash(g, x + margin, y + margin, innerW, innerH);
         frame(g, x + margin, y + margin, innerW, innerH, accent);
     }
 
@@ -66,6 +68,19 @@ final class SiegePlate {
         if (source == null || source.isBlank()) return;
         int sourceX = x + w - 4 - font.width(source);
         if (sourceX > x + 6 + font.width(text) + 4) g.drawString(font, source, sourceX, bandY + 2, accent, false);
+    }
+
+    /**
+     * Caída de luz de la copia.
+     *
+     * Un filo claro arriba y una sombra suave en el pie: la imagen deja de ser un
+     * rectángulo pegado y se lee como una copia montada bajo el mismo foco que el
+     * resto del escritorio. Es tenue a propósito: no debe tapar la imagen.
+     */
+    private static void wash(GuiGraphics g, int x, int y, int w, int h) {
+        if (w < 6 || h < 8) return;
+        g.fillGradient(x, y + h - Math.max(6, h / 4), x + w, y + h, 0x00000000, 0x46000000);
+        g.fill(x, y, x + w, y + 1, 0x22FFF3DE);
     }
 
     /** Filete y marcas de registro del borde de la copia. */

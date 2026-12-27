@@ -580,9 +580,11 @@ public final class IntelScreenV3 extends Screen {
         portraitW = 0;
         summaryMax = 0; summaryUp.visible = summaryDown.visible = false;
         bodyBottom = detailBodyTop = maxDetailScroll = 0;
-        SiegeBackgrounds.render(g, width, height, System.currentTimeMillis());
+        // El mismo escritorio que el resto de las hojas: escena encuadrada para
+        // Intel, velo de lectura y viñeteado, en vez de un velo propio más claro
+        // que dejaba la escena compitiendo con los expedientes.
+        SiegeScreenChrome.renderDesk(g, width, height, this);
         int accent = categoryAccent(category);
-        g.fill(0, 0, width, height, 0xA0090807);
 
         if (wide) renderWideChrome(g, accent); else renderCompactChrome(g, accent);
 

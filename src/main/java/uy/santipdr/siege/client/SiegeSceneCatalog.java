@@ -37,17 +37,24 @@ public final class SiegeSceneCatalog {
     private static final int DVN_W = 768;
     private static final int DVN_H = 432;
 
+    /**
+     * Los sesgos de penumbra son parte de la composición, no un ajuste global: los
+     * carteles DVN y sus tratamientos traen su propio rótulo dentro de la imagen y
+     * necesitan más velo para no competir con el encabezado de la pantalla, mientras
+     * que las escenas oscuras del archivo aguantan el velo normal. Cuando el jugador
+     * pide más contraste, el velo efectivo sube por encima de estos valores.
+     */
     private static final List<Scene> SCENES = List.of(
             legacy("dummies_assault", "Asalto de Dummies", "Dummies Assault", 2),
-            dvn("dvn_official_01", "DVN · Escena oficial 01", "DVN · Official Scene 01", 1),
-            dvn("dvn_official_02", "DVN · Escena oficial 02", "DVN · Official Scene 02", 2),
-            dvn("dvn_official_03", "DVN · Escena oficial 03", "DVN · Official Scene 03", 1),
-            dvn("dvn_official_04", "DVN · Escena oficial 04", "DVN · Official Scene 04", 2),
-            dvn("dvn_official_05", "DVN · Escena oficial 05", "DVN · Official Scene 05", 1),
-            dvn("dvn_official_06", "DVN · Escena oficial 06", "DVN · Official Scene 06", 2),
-            generated("nucleus_interference", "SIEGE · Interferencia del Núcleo", "SIEGE · Nucleus Interference", 1),
+            dvn("dvn_official_01", "DVN · Escena oficial 01", "DVN · Official Scene 01", 4),
+            dvn("dvn_official_02", "DVN · Escena oficial 02", "DVN · Official Scene 02", 3),
+            dvn("dvn_official_03", "DVN · Escena oficial 03", "DVN · Official Scene 03", 3),
+            dvn("dvn_official_04", "DVN · Escena oficial 04", "DVN · Official Scene 04", 3),
+            dvn("dvn_official_05", "DVN · Escena oficial 05", "DVN · Official Scene 05", 3),
+            dvn("dvn_official_06", "DVN · Escena oficial 06", "DVN · Official Scene 06", 3),
+            generated("nucleus_interference", "SIEGE · Interferencia del Núcleo", "SIEGE · Nucleus Interference", 3),
             generated("tesla_breach", "SIEGE · Ruptura Tesla", "SIEGE · Tesla Breach", 0),
-            generated("stronghold_red_alert", "SIEGE · Stronghold en alerta roja", "SIEGE · Stronghold Red Alert", 1),
+            generated("stronghold_red_alert", "SIEGE · Stronghold en alerta roja", "SIEGE · Stronghold Red Alert", 4),
             legacy("anniversary", "Aniversario", "Anniversary", 0),
             legacy("frontline_19", "Frente 19", "Frontline 19", 3),
             legacy("cyborg", "Cíborg", "Cyborg", 4),

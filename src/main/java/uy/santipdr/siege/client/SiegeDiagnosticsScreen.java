@@ -206,7 +206,7 @@ public final class SiegeDiagnosticsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        SiegeScreenChrome.renderDesk(g, width, height);
+        SiegeScreenChrome.renderDesk(g, width, height, this);
 
         int accent = SiegeRuntimeStatus.healthAccent();
         SiegePaper.sheet(g, listX, panelY, listW, sheetBottom - panelY, accent);

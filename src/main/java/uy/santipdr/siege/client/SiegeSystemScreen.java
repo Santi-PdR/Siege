@@ -138,7 +138,7 @@ public final class SiegeSystemScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        SiegeScreenChrome.renderDesk(g, width, height);
+        SiegeScreenChrome.renderDesk(g, width, height, this);
         renderHeader(g);
         renderRecord(g);
         super.render(g, mouseX, mouseY, partialTick);
