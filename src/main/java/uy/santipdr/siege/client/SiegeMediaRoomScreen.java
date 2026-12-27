@@ -527,8 +527,8 @@ public final class SiegeMediaRoomScreen extends Screen {
         boolean playing = SiegeMusic.isActuallyPlaying();
         String live = playing ? label("AL AIRE", "ON AIR") : label("EN SILENCIO", "SILENT");
         int liveTone = playing ? SiegeTheme.RED : SiegeTheme.MUTED;
-        int dot = playing && (System.currentTimeMillis() / 600L) % 2L == 0L ? liveTone : SiegeTheme.MUTED;
-        g.fill(x, y + 2, x + 3, y + 9, SiegePaper.tint(dot) & 0x00FFFFFF | 0x99000000);
+        int blink = playing && (System.currentTimeMillis() / 600L) % 2L == 0L ? liveTone : SiegeTheme.MUTED;
+        g.fill(x, y + 2, x + 3, y + 9, SiegePaper.tint(blink) & 0x00FFFFFF | 0x99000000);
         g.drawString(font, live, x + 7, y, SiegePaper.tint(liveTone), false);
         int nameX = x + 7 + font.width(live) + 9;
         String origin = "[" + SiegeMenuAudio.currentOriginLabel(spanish()) + "]";
