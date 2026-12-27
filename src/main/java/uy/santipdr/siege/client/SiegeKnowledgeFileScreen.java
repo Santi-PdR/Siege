@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /** Full player-facing explanation for one current SIEGE topic. */
 public final class SiegeKnowledgeFileScreen extends Screen implements SiegeScreenChrome.Trail {
@@ -17,7 +18,6 @@ public final class SiegeKnowledgeFileScreen extends Screen implements SiegeScree
     private boolean compact;
     private static final int MARGIN_STEP = 13;
     private int marginW;
-    private final SiegeSheet sheet = new SiegeSheet();
     /**
      * Parrafos del cuerpo y linea donde empiezan, para saltar con 1-9.
      *
@@ -33,6 +33,19 @@ public final class SiegeKnowledgeFileScreen extends Screen implements SiegeScree
     private int folioTotal;
     private final List<String> sectionNames = new ArrayList<>();
     private final List<Integer> sectionLines = new ArrayList<>();
+    /**
+     * Artículo compuesto: sumario, cuerpo y procedencia en una sola columna.
+     *
+     * La hoja cortaba el resumen y el cuerpo como un bloque uniforme; ahora el
+     * sumario abre con su marca al margen, los epígrafes internos —si la ficha los
+     * trae— se componen como epígrafes y la fuente cierra el texto.
+     */
+    private record ArticleLine(FormattedCharSequence text, String plain, int style) { }
+    private static final int STYLE_BODY = 0, STYLE_LEDE = 1, STYLE_HEADING = 2, STYLE_BLANK = 3,
+            STYLE_SOURCE = 4;
+    private final List<ArticleLine> articleLines = new ArrayList<>();
+    /** Renglón del filete que cierra el sumario, o -1. */
+    private int ledeEnd = -1;
 
     public SiegeKnowledgeFileScreen(Screen parent, SiegeKnowledgeData.Entry entry) {
         super(Component.literal("SIEGE // INFO"));
@@ -266,24 +279,62 @@ public final class SiegeKnowledgeFileScreen extends Screen implements SiegeScree
     /**
      * Indice de parrafos: nombre corto y linea donde empieza cada uno.
      *
-     * Se mide con el mismo ancho de corte que el dibujo para que el salto caiga
-     * exactamente donde el jugador ve el parrafo.
+     * Se toma de la composición real del artículo —mismo ancho de corte que el
+     * dibujo— para que el salto caiga exactamente donde el jugador ve el párrafo.
      */
     private void indexParagraphs() {
+        composeArticle();
+    }
+
+    /**
+     * Compone el artículo: sumario como entrada, cuerpo por párrafos y la fuente
+     * al pie. Los índices de sección salen de la misma composición, así que el
+     * salto con 1-9 cae exactamente donde se ve el párrafo.
+     */
+    private void composeArticle() {
+        articleLines.clear();
         sectionNames.clear();
         sectionLines.clear();
+        ledeEnd = -1;
         if (entry == null) return;
-        SiegeSheet measure = new SiegeSheet();
-        String[] paragraphs = entry.body(spanish()).split("\\n\\n", -1);
-        int line = 0;
-        for (int i = 0; i < paragraphs.length; i++) {
-            String paragraph = paragraphs[i];
-            if (!paragraph.isBlank()) {
-                sectionNames.add(paragraphTitle(paragraph));
-                sectionLines.add(line + 1);
-            }
-            line += measure.set(font, paragraph, bodyWidth()).size() + 1;
+        int width = Math.max(24, bodyWidth());
+        String summary = entry.summary(spanish()).strip();
+        if (!summary.isBlank()) {
+            for (FormattedCharSequence line : font.split(Component.literal(summary), width))
+                articleLines.add(new ArticleLine(line, "", STYLE_LEDE));
+            ledeEnd = articleLines.size();
+            articleLines.add(blankLine());
         }
+        for (String paragraph : entry.body(spanish()).split("\\n\\n", -1)) {
+            String clean = paragraph.strip();
+            if (clean.isEmpty()) continue;
+            if (!articleLines.isEmpty() && articleLines.get(articleLines.size() - 1).style() != STYLE_BLANK)
+                articleLines.add(blankLine());
+            if (SiegeSheet.heading(clean)) {
+                articleLines.add(new ArticleLine(Component.literal(clean).getVisualOrderText(), clean, STYLE_HEADING));
+                continue;
+            }
+            sectionNames.add(paragraphTitle(clean));
+            sectionLines.add(articleLines.size() + 1);
+            for (FormattedCharSequence line : font.split(Component.literal(clean), width))
+                articleLines.add(new ArticleLine(line, "", STYLE_BODY));
+        }
+        String source = sourceLine();
+        if (!source.isBlank()) {
+            articleLines.add(blankLine());
+            articleLines.add(new ArticleLine(Component.literal(source).getVisualOrderText(), source, STYLE_SOURCE));
+        }
+    }
+
+    private ArticleLine blankLine() {
+        return new ArticleLine(Component.empty().getVisualOrderText(), "", STYLE_BLANK);
+    }
+
+    /** Procedencia: la sección, la fecha y el grado que declara el registro. */
+    private String sourceLine() {
+        if (entry == null) return "";
+        String provenance = SiegeKnowledgeRegistry.provenanceOf(entry.id(), spanish());
+        return provenance.isBlank() ? "" : label("FUENTE · ", "SOURCE · ") + provenance;
     }
 
     /** Nombre corto del parrafo: su primera frase, recortada para el indice. */
@@ -340,14 +391,16 @@ public final class SiegeKnowledgeFileScreen extends Screen implements SiegeScree
     /** Primer renglon del cuerpo: la franja de identificacion, cuando cabe, lo baja. */
     private int bodyTop() { return contentY + 7 + bodyInset; }
 
+    /** Paso de renglón del artículo; con lectura cómoda la hoja respira más. */
+    private int lineStep() { return SiegeConfig.comfortableReading ? 14 : 11; }
+
     private int visibleBodyLines() {
-        return SiegeSheet.visibleLines(font, bodyTop(), contentY + contentH - (openRecord() ? 16 : 6));
+        int bottom = contentY + contentH - (openRecord() ? 16 : 6);
+        return Math.max(1, 1 + Math.floorDiv(bottom - bodyTop() - font.lineHeight, lineStep()));
     }
 
-    /** Lineas del cuerpo con el mismo corte que el dibujo. */
-    private int lineCount() {
-        return entry == null ? 0 : sheet.set(font, entry.body(spanish()), bodyWidth()).size();
-    }
+    /** Lineas del articulo compuesto, con el mismo corte que el dibujo. */
+    private int lineCount() { return articleLines.size(); }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
@@ -374,21 +427,19 @@ public final class SiegeKnowledgeFileScreen extends Screen implements SiegeScree
         String meta = entry == null ? "--" : entry.domain().label(spanish());
         SiegeScreenChrome.renderLetterhead(g, this, width, compact ? 78 : 104, width - 10, title, meta, accent);
         if (entry != null) {
-            // Sin indice al margen hay dos renglones: el resumen los usa si los
-            // necesita, y las teclas 1-9 siguen saltando de apartado.
-            String[] summary = marginW > 0 || sectionNames.size() < 2
-                    ? new String[] {SiegeTextFit.sentences(entry.summary(spanish()), panelW - 24 - sealW())}
-                    : SiegeTextFit.twoLines(font, entry.summary(spanish()), panelW - 24 - sealW());
-            for (int i = 0; i < summary.length; i++)
-                g.drawString(font, summary[i], panelX + 12, panelY + 8 + i * 12, SiegeTheme.MUTED, false);
+            // La franja identifica el expediente —zona y dominio—; el sumario ya
+            // abre el artículo dentro de la hoja, así que no se repite dos veces.
+            String strip = SiegeTextFit.records(zoneLabel() + " · " + entry.domain().label(spanish()),
+                    Math.max(40, panelW - 24 - sealW()));
+            g.drawString(font, strip, panelX + 12, panelY + 8, SiegeTheme.MUTED, false);
             // Sello de la ficha: la confianza del registro, estampada donde el ojo
             // busca la clasificacion antes de empezar a leer.
             if (sealW() > 0) SiegeDocument.seal(g, panelX + panelW - 8 - sealW(), panelY + 6, sealW(),
                     entry.critical() ? label("CRÍTICO", "CRITICAL") : shortConfidence(),
                     entry.critical() ? SiegeTheme.RED : confidenceAccent(confidence()));
             if (marginW > 0) renderMargin(g, mouseX, mouseY, accent);
-            else if (sectionNames.size() > 1 && summary.length == 1)
-                g.drawString(font, fit(indexLine(), panelW - 24), panelX + 12, panelY + 20, accent, false);
+            else if (sectionNames.size() > 1)
+                g.drawString(font, fit(indexLine(), panelW - 22), panelX + 12, panelY + 20, accent, false);
         }
 
         SiegeDocument.sheet(g, contentX - 3, contentY - 3, contentW + 6, contentH + 6,
@@ -468,9 +519,39 @@ public final class SiegeKnowledgeFileScreen extends Screen implements SiegeScree
 
     private void renderContent(GuiGraphics g, int accent) {
         if (entry == null) return;
+        int top = bodyTop();
         int bottom = contentY + contentH - (openRecord() ? 16 : 6);
-        offset = sheet.set(font, entry.body(spanish()), bodyWidth())
-                .render(g, font, contentX + 8, bodyTop(), bodyWidth(), bottom, offset, accent);
+        int step = lineStep();
+        int width = bodyWidth();
+        int visible = visibleBodyLines();
+        int max = Math.max(0, articleLines.size() - visible);
+        offset = Math.max(0, Math.min(max, offset));
+        SiegePaper.ruled(g, contentX + 8, top, Math.max(8, width - 10), bottom, step);
+        g.enableScissor(contentX + 4, top - 1, contentX + 10 + width, bottom);
+        int y = top;
+        for (int i = offset; i < articleLines.size() && y + font.lineHeight <= bottom + 1; i++) {
+            ArticleLine line = articleLines.get(i);
+            switch (line.style()) {
+                case STYLE_LEDE -> {
+                    // Entrada del artículo: marca al margen y tinta suave, para que
+                    // el resumen se lea como arranque y no como un renglón más.
+                    g.fill(contentX + 2, y, contentX + 4, y + font.lineHeight + 1, SiegePaper.tint(accent));
+                    g.drawString(font, line.text(), contentX + 8, y, SiegePaper.muted(), false);
+                }
+                case STYLE_HEADING -> SiegePaper.subhead(g, contentX + 8, y, width, line.plain(), accent);
+                case STYLE_SOURCE -> SiegePaper.provenance(g, contentX + 8, y + 2, width - 8,
+                        line.plain(), accent);
+                case STYLE_BLANK -> {
+                    // El filete que cierra el sumario cae en su renglón en blanco.
+                    if (i == ledeEnd) g.fill(contentX + 8, y + 5, contentX + 8 + width, y + 6, SiegePaper.rule());
+                }
+                default -> g.drawString(font, line.text(), contentX + 8, y, SiegePaper.ink(), false);
+            }
+            y += step;
+        }
+        g.disableScissor();
+        SiegeScreenChrome.renderScroll(g, contentX + 8 + width - 2, top, bottom - top, offset, visible,
+                articleLines.size(), SiegePaper.tint(accent));
         SiegeReadingTrail.remember(entry.id(), offset);
         renderEndOfRecords(g);
     }

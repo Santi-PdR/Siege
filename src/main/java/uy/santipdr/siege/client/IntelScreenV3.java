@@ -18,6 +18,9 @@ import java.util.Map;
 /** Third-generation responsive Intel database. */
 public final class IntelScreenV3 extends Screen {
     private static final int BOSS_FRAME_COUNT = 6;
+    /** Renglón de expediente: nombre arriba, código y vida debajo. */
+    private static final int ENTRY_ROW_H = 21;
+    private static final int ENTRY_ROW_STEP = 24;
     private static final List<String> CATEGORIES = List.of(
             "UNIT", "ADVANCED", "TANK", "BOSS", "ELITE", "SUPER-UNIT", "UNKNOWN"
     );
@@ -163,6 +166,9 @@ public final class IntelScreenV3 extends Screen {
         for (String value : CATEGORIES) {
             SiegeButton button = new SiegeButton(margin, y, sidebarWidth - margin * 2, buttonHeight,
                     Component.literal(categoryLabel(value)), b -> setCategory(value), categoryAccent(value));
+            // El rótulo ya lleva el recuento; el tooltip lo dice en palabras.
+            button.setTooltip(Tooltip.create(Component.literal(categoryFullName(value) + "\n"
+                    + dossierCount(categoryCount(value)) + label(" en el catálogo", " in the catalog"))));
             categoryButtons.add(button);
             addRenderableWidget(button);
             y += buttonHeight + gap;
@@ -195,6 +201,8 @@ public final class IntelScreenV3 extends Screen {
             int y = categoryTop + row * (buttonHeight + 2);
             SiegeButton button = new SiegeButton(x, y, buttonWidth, buttonHeight,
                     Component.literal(categoryLabel(value)), b -> setCategory(value), categoryAccent(value));
+            button.setTooltip(Tooltip.create(Component.literal(categoryFullName(value) + "\n"
+                    + dossierCount(categoryCount(value)) + label(" en el catálogo", " in the catalog"))));
             categoryButtons.add(button);
             addRenderableWidget(button);
         }
@@ -384,16 +392,18 @@ public final class IntelScreenV3 extends Screen {
         for (int i = listOffset; i < files.size() && i < listOffset + visible; i++) {
             int index = i;
             IntelEntry entry = files.get(i);
-            String row = entry.code() + " · " + entry.name() + " · " + IntelPresentation.compactHp(entry.hp());
-            SiegeButton button = new SiegeButton(10, y, sidebarWidth - 20, 19,
-                    Component.literal(row),
-                    b -> selectEntry(index), categoryAccent(entry.category())).setTwoLine(true);
+            // Dos renglones: el nombre manda y el código con la vida va debajo. En
+            // una sola línea el nombre se truncaba justo en las barras estrechas.
+            SiegeButton button = new SiegeButton(10, y, sidebarWidth - 20, ENTRY_ROW_H,
+                    Component.literal(entry.name()),
+                    b -> selectEntry(index), categoryAccent(entry.category()))
+                    .withSubLabel(entry.code() + " · " + IntelPresentation.compactHp(entry.hp()));
             button.setTooltip(Tooltip.create(Component.literal(entry.code() + " · " + entry.name() + " · HP " + IntelPresentation.hpLabel(entry.hp(), spanish())
                     + " · " + entry.text(spanish()).status())));
             button.setSelected(i == selected);
             entryButtons.add(button);
             addRenderableWidget(button);
-            y += 22;
+            y += ENTRY_ROW_STEP;
         }
         refreshEntrySelection();
     }
@@ -450,7 +460,18 @@ public final class IntelScreenV3 extends Screen {
     }
 
     private int visibleEntries() {
-        return Math.max(0, (listBottom - (listTop + 22)) / 22);
+        return Math.max(0, (listBottom - (listTop + 22)) / ENTRY_ROW_STEP);
+    }
+
+    /** Cuántos expedientes declara el catálogo en una categoría. */
+    private int categoryCount(String value) {
+        return IntelCatalog.filtered(value).size();
+    }
+
+    /** La misma cuenta en palabras, para el tooltip del botón. */
+    private String dossierCount(int count) {
+        if (count == 1) return label("1 expediente", "1 dossier");
+        return count + label(" expedientes", " dossiers");
     }
 
     private List<IntelEntry> filtered() {

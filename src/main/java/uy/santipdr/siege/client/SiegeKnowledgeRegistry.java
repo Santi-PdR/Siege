@@ -144,6 +144,24 @@ public final class SiegeKnowledgeRegistry {
         SiegeKnowledgeData.Entry entry = id == null ? null : CURRENT_BY_ID.get(id);
         return entry == null ? SiegeKnowledgeData.Confidence.UNCONFIRMED : entry.confidence();
     }
+    /**
+     * Procedencia declarada del registro original, ya publicada.
+     *
+     * La copia visible no lleva fuentes —no son texto de lectura—, pero la hoja
+     * necesita decir de dónde sale el dato y de cuándo es. Se publica solo la
+     * sección, la fecha y el grado de confianza; las notas internas se quedan.
+     */
+    public static String provenanceOf(String id, boolean spanish) {
+        SiegeKnowledgeData.Entry entry = id == null ? null : CURRENT_BY_ID.get(id);
+        if (entry == null || entry.sources().isEmpty()) return "";
+        SiegeKnowledgeData.Source source = entry.sources().get(0);
+        StringBuilder out = new StringBuilder();
+        if (!source.section().isBlank()) out.append(source.section()).append(" · ");
+        if (!source.date().isBlank()) out.append(source.date()).append(" · ");
+        out.append(source.confidence().label(spanish));
+        return out.toString();
+    }
+
     public static List<SiegeKnowledgeData.Entry> maintenanceEntries() { return MAINTENANCE; }
 
     /**

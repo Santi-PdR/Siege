@@ -97,6 +97,34 @@ final class SiegePaper {
         g.fill(x, y + 28, x + Math.min(34, width), y + 30, tint(accent));
     }
 
+    /**
+     * Encabezado de apartado dentro de un documento.
+     *
+     * Los cuerpos del manual ya traían sus epígrafes en mayúsculas, pero se
+     * dibujaban como un renglón más: mismo tamaño, mismo aire. Aquí el epígrafe
+     * tiene marca al margen, filete hasta el canto y un renglón de aire antes y
+     * después, así que se lee como lo que es.
+     */
+    static void subhead(GuiGraphics g, int x, int y, int width, String text, int accent) {
+        if (width < 24 || text == null || text.isBlank()) return;
+        var font = Minecraft.getInstance().font;
+        int tone = tint(accent);
+        String label = SiegeTextFit.cutPlain(text.trim(), Math.max(12, width - 12));
+        g.fill(x, y + 2, x + 2, y + 10, tone);
+        g.drawString(font, label, x + 7, y + 2, tone, false);
+        int ruleX = x + 9 + font.width(label);
+        if (ruleX < x + width) g.fill(ruleX, y + 6, x + width, y + 7, rule());
+    }
+
+    /** Renglón de procedencia: la fuente del registro, en voz baja y al pie. */
+    static void provenance(GuiGraphics g, int x, int y, int width, String text, int accent) {
+        if (width < 30 || text == null || text.isBlank()) return;
+        var font = Minecraft.getInstance().font;
+        g.fill(x, y - 3, x + width, y - 2, rule());
+        g.fill(x, y - 3, x + Math.min(26, width), y - 2, tint(accent));
+        g.drawString(font, SiegeTextFit.cutPlain(text, width), x, y, muted(), false);
+    }
+
     /** Sello al pie de la hoja: abre el expediente completo. */
     static void stamp(GuiGraphics g, int x, int y, int width, int height, String text, int accent, boolean hot) {
         var font = Minecraft.getInstance().font;

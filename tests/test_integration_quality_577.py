@@ -34,7 +34,7 @@ assert "SiegeConfig.reduceFlashes" in chrome
 knowledge = source("SiegeKnowledgeFileScreen")
 read_sheet = source("SiegeSheet")
 assert "private int visibleBodyLines()" in knowledge
-assert "new SiegeSheet()" in knowledge
+assert "composeArticle()" in knowledge and "SiegeSheet.heading(" in knowledge
 assert "Math.floorDiv(bottom - top - font.lineHeight, font.lineHeight + LEADING)" in read_sheet and "LEADING = 2;" in read_sheet
 assert 'entry.body(spanish()).split("\\\\n\\\\n", -1)' in knowledge
 assert "if (paragraph.isBlank())" in read_sheet and "next.add(new Line(blank, false));" in read_sheet

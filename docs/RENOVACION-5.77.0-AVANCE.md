@@ -493,3 +493,65 @@ declara.
 
 Pendiente de prueba en el juego: el escudo a escalas de GUI distintas y la entrada de la
 lámina al cambiar de raza. La compilación se valida con el CI del repositorio.
+
+## Etapa 19: consultar y leer — Enciclopedia, Intel y Manual de campo
+
+Las tres secciones de consulta ya tenían su material y su navegación; lo que faltaba era que
+el contenido pesara más que el marco. El atlas conserva su lenguaje heráldico y ninguna de
+estas pantallas lo copia: la enciclopedia compone documentos, Intel compone expedientes
+operativos y el manual compone hojas impresas.
+
+### Enciclopedia: el artículo abre con su entrada
+
+La ficha compuesta sustituye al bloque de texto uniforme. El sumario pasa a ser la **entrada**
+del artículo —tinta suave y una marca de acento al margen—, un filete la cierra y debajo
+empieza el cuerpo por párrafos, con el aire entre párrafos que el papel rayado ya marcaba. Los
+epígrafes internos, si una ficha los trae, se componen como epígrafes (`SiegePaper.subhead`:
+marca al margen, filete hasta el canto y aire alrededor) en lugar de leerse como un renglón
+más. El texto cierra con su **procedencia** —sección, fecha y grado que declara el registro—
+publicada por `SiegeKnowledgeRegistry.provenanceOf`, que expone solo esos tres datos y deja
+las notas internas donde estaban.
+
+La franja superior dejó de repetir el sumario: ahora identifica el expediente (zona y dominio)
+porque la entrada ya lo dice dentro de la hoja. El índice de apartados y el salto con 1-9
+salen de la misma composición, así que caen exactamente donde se ve el párrafo, y
+`SiegeConfig.comfortableReading` da más aire al renglón también aquí.
+
+El índice de la enciclopedia es además escaparate: la ficha elegida muestra su ilustración
+—la misma lámina del artículo— cuando hay hueco real para ella, y la entrada de dos renglones
+con su marca al margen sobre el cuerpo. Las filas de una pestaña que mezcla dominios (Sistemas
+reúne ocho) llevan el dominio bajo el título, y el pie se limita a dos referencias: el índice
+no debe competir con el texto.
+
+### Intel: cuánto hay antes de entrar
+
+Cada categoría del panel ya lleva su recuento en el rótulo; ahora el tooltip lo dice en
+palabras —«23 expedientes en el catálogo»— para que el material reunido se mida antes de
+abrirlo. Las filas de expediente pasan a dos
+renglones —nombre arriba, código y vida debajo—, así que en las barras laterales estrechas el
+nombre ya no se trunca justo cuando importa. La ficha en sí no cambia: su cabecera, el retrato
+montado, el resumen táctico, la cédula controlada y el cuerpo con su scroll siguen siendo el
+expediente que ya estaba.
+
+### Manual de campo: la hoja se lee como documento
+
+Los cuerpos del manual ya venían escritos como un documento —un epígrafe en mayúsculas y su
+párrafo—, pero se dibujaban igual que el cuerpo. Ahora el epígrafe se compone como epígrafe,
+con aire antes y después, y el párrafo queda como cuerpo. Al pie de cada hoja va su
+procedencia: fuente, categoría y número de hoja, con el filete que cierra el texto y sin pisar
+la barra de scroll.
+
+La navegación acompaña la lectura: AvPág/RePág avanzan una pantalla de texto mientras quede
+hoja por delante y solo pasan la página del fondo al llegar al extremo; Inicio/Fin van
+directos a los extremos. Antes, AvPág cambiaba de ficha aunque el artículo siguiera cortado.
+
+### Lo que no se hizo
+
+No se añadieron sistemas ni datos: las láminas, los retratos y los cuerpos son los que ya
+tenía el archivo. No se replicó el escudo del atlas ni su fila de dos renglones con emblema, y
+no se rellenó ningún pie con coincidencias de palabras: las referencias siguen saliendo de las
+que cada registro cita.
+
+Pendiente de prueba en el juego: la entrada del artículo en escalas de GUI distintas, el
+aspecto del epígrafe del manual y el pie de procedencia en hojas cortas. La compilación se
+valida con el CI del repositorio.

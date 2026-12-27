@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /** Current player-facing SIEGE encyclopedia. Old/editorial records stay outside the normal UI. */
 public final class SiegeKnowledgeScreen extends Screen {
@@ -18,6 +19,8 @@ public final class SiegeKnowledgeScreen extends Screen {
     private final String requestedId;
     private final List<SiegeButton> entryButtons = new ArrayList<>();
     private List<SiegeKnowledgeData.Entry> visibleEntries = List.of();
+    /** La pestaña mezcla dominios: cada fila dice el suyo bajo el título. */
+    private boolean mixedDomains;
     /** Expedientes que cita el elegido: se consultan desde el mismo indice. */
     private List<SiegeKnowledgeData.Entry> detailRefs = List.of();
     private String refsFor = "";
@@ -32,6 +35,9 @@ public final class SiegeKnowledgeScreen extends Screen {
     private int panelX, panelY, panelW, panelH;
     private int listX, listY, listW, detailX, detailY, detailW, detailH;
     private boolean compact;
+    /** Ilustración de la ficha seleccionada, si tiene una montada. */
+    private SiegeArticleArt.Art art;
+    private String artFor = "";
     /** Raza del atlas que ilustra la ficha seleccionada, si la hay. */
     private String raceId, raceName, raceFor = "";
     private final SiegeSheet sheet = new SiegeSheet();
@@ -198,6 +204,9 @@ public final class SiegeKnowledgeScreen extends Screen {
             }
         }
 
+        // En una pestaña que mezcla dominios —Sistemas reúne ocho— el renglón de
+        // cada fila dice a cuál pertenece el expediente.
+        mixedDomains = visibleEntries.stream().map(SiegeKnowledgeData.Entry::domain).distinct().count() > 1;
         int maxOffset = Math.max(0, visibleEntries.size() - entryButtons.size());
         listOffset = Math.max(0, Math.min(maxOffset, listOffset));
         if (selected == null || visibleEntries.stream().noneMatch(e -> e.id().equals(selected.id()))) {
@@ -278,6 +287,7 @@ public final class SiegeKnowledgeScreen extends Screen {
             // La marca dice en que campo pego la busqueda: abrir fichas para
             // descubrir que solo nombraban el tema de pasada costaba tiempo.
             button.withBadge(matchBadge(entry));
+            button.withSubLabel(mixedDomains ? entry.domain().label(spanish()) : "");
         }
     }
 
@@ -573,6 +583,28 @@ public final class SiegeKnowledgeScreen extends Screen {
         return -1;
     }
 
+    /**
+     * Ancho de la ilustración de la ficha elegida.
+     *
+     * El índice es también escaparate: ver la lámina mientras se recorre la lista
+     * ahorra abrir artículos solo para reconocerlos. Solo aparece cuando el hueco
+     * de lectura es de verdad amplio; si no, el texto recupera todo el ancho.
+     */
+    private int artWidth() {
+        if (art == null || detailH < 120) return 0;
+        int room = detailY + detailH - 6 - footBlock() - (detailY + 41);
+        if (detailW < 420 || room < 110) return 0;
+        int width = Math.min(196, Math.max(104, detailW * 30 / 100));
+        return width * 9 / 16 + 11 <= room ? width : 0;
+    }
+
+    private void renderArt(GuiGraphics g, int x, int y, int width) {
+        int height = width * 9 / 16 + 11;
+        if (art.scene() >= 0) SiegePlate.scene(g, x, y, width, height, art.scene(), art.caption(spanish()), SiegeTheme.CYAN);
+        else SiegePlate.picture(g, x, y, width, height, art.texture(), art.sourceW(), art.sourceH(),
+                art.caption(spanish()), art.source(spanish()), SiegeTheme.CYAN);
+    }
+
     private void renderDetail(GuiGraphics g, int mouseX, int mouseY) {
         if (selected == null) {
             g.drawString(font, fit(label("Ningún tema seleccionado.", "No topic selected."), Math.max(0, detailW - 16)),
@@ -596,8 +628,14 @@ public final class SiegeKnowledgeScreen extends Screen {
             g.drawString(font, fit(selected.title(spanish()), textW), x, y, SiegePaper.ink(), false);
         }
         if (!selected.id().equals(refsFor)) {
-            detailRefs = SiegeKnowledgeRegistry.relatedTo(selected, 3);
+            // Dos referencias bastan en el índice: el pie no debe competir con el
+            // texto, y la ficha abierta ya ofrece sus propios enlaces.
+            detailRefs = SiegeKnowledgeRegistry.relatedTo(selected, 2);
             refsFor = selected.id();
+        }
+        if (!selected.id().equals(artFor)) {
+            art = SiegeArticleArt.forEntry(selected.id());
+            artFor = selected.id();
         }
         if (!selected.id().equals(raceFor)) {
             var race = SiegeRaceAtlasData.forKnowledge(selected.id());
@@ -605,8 +643,26 @@ public final class SiegeKnowledgeScreen extends Screen {
             raceName = race == null ? "" : race.name();
             raceFor = selected.id();
         }
-        detailOffset = sheet.set(font, selected.summary(spanish()) + "\n\n" + selected.body(spanish()), textW)
-                .render(g, font, x, top, textW, detailY + detailH - 6 - footBlock(), detailOffset, accent);
+        int artW = artWidth();
+        int columnW = Math.max(60, textW - (artW > 0 ? artW + 10 : 0));
+        if (artW > 0) renderArt(g, detailX + detailW - 8 - artW, top, artW);
+        // Entrada del artículo: el sumario en tinta suave con su marca al margen,
+        // y el cuerpo debajo. Así el índice ya distingue título, entrada y texto.
+        int bodyTop = top;
+        if (detailH >= 100) {
+            List<FormattedCharSequence> lede = font.split(Component.literal(selected.summary(spanish())),
+                    Math.max(30, columnW));
+            int lines = Math.min(2, lede.size());
+            for (int i = 0; i < lines; i++)
+                g.drawString(font, lede.get(i), x, bodyTop + i * 10, SiegePaper.muted(), false);
+            // La marca va en el margen de la hoja: la entrada queda alineada con el
+            // cuerpo y aun así se distingue de él.
+            if (lines > 0) g.fill(x - 4, bodyTop, x - 2, bodyTop + lines * 10 - 1, SiegePaper.tint(accent));
+            bodyTop += lines * 10 + 7;
+        }
+        if (bodyTop < detailY + detailH - 6 - footBlock())
+            detailOffset = sheet.set(font, selected.body(spanish()), columnW)
+                    .render(g, font, x, bodyTop, columnW, detailY + detailH - 6 - footBlock(), detailOffset, accent);
         renderRaceLink(g, mouseX, mouseY);
         renderDetailRefs(g, mouseX, mouseY, accent);
     }

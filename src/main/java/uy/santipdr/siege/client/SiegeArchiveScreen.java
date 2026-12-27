@@ -30,7 +30,9 @@ public final class SiegeArchiveScreen extends Screen {
     private double wheelRemainder;
     private String query = "";
 
-    private record Line(int y, FormattedCharSequence text, int color, int spacing) { }
+    /** Un renglón de la página: cuerpo, o epígrafe de apartado con su aire. */
+    private record Line(int y, FormattedCharSequence text, String plain, int color, int spacing,
+                        boolean heading) { }
 
     public SiegeArchiveScreen(Screen parent) {
         super(Component.literal("SIEGE // FIELD MANUAL"));
@@ -117,8 +119,10 @@ public final class SiegeArchiveScreen extends Screen {
                 Component.literal("↑"), b -> move(-Math.max(24, article.h() - 30)), SiegeTheme.GOLD).setCompactCenter(true));
         down = addRenderableWidget(new SiegeButton(article.x() + 36, layout.footerY(), 32, 18,
                 Component.literal("↓"), b -> move(Math.max(24, article.h() - 30)), SiegeTheme.GOLD).setCompactCenter(true));
-        up.setTooltip(Tooltip.create(text("Subir lectura", "Scroll up")));
-        down.setTooltip(Tooltip.create(text("Bajar lectura", "Scroll down")));
+        up.setTooltip(Tooltip.create(text("Sube la lectura de la hoja · RePág salta al principio",
+                "Scroll the sheet up · PgUp jumps to the top")));
+        down.setTooltip(Tooltip.create(text("Baja la lectura de la hoja · AvPág salta al final",
+                "Scroll the sheet down · PgDn jumps to the end")));
 
         refresh();
     }
@@ -197,27 +201,67 @@ public final class SiegeArchiveScreen extends Screen {
         }
         textTop = contentHeight;
 
+        // Los cuerpos del manual vienen escritos como un documento: un epígrafe en
+        // mayúsculas y su párrafo. El epígrafe se compone como epígrafe —marca al
+        // margen, filete y aire— y el párrafo queda como cuerpo.
         for (String paragraph : entry.body(spanish()).split("\n\n")) {
+            if (paragraph.isBlank()) continue;
             int split = paragraph.indexOf('\n');
             if (split >= 0) {
-                addLine(paragraph.substring(0, split), sourceColor(entry.source()), 12);
-                addLine(paragraph.substring(split + 1), SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK, 24);
+                addHeading(paragraph.substring(0, split));
+                addLine(paragraph.substring(split + 1), bodyInk(), 20);
             } else {
-                addLine(paragraph, SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK, 24);
+                addLine(paragraph, bodyInk(), 20);
             }
         }
 
-        maxScroll = Math.max(0, contentHeight - Math.max(1, layout.article().h() - 16));
+        maxScroll = Math.max(0, contentHeight - Math.max(1, layout.article().h() - 16 - footH()));
         scroll = SiegeUiLayout.clampScroll(scroll, maxScroll);
+    }
+
+    private int bodyInk() { return SiegeConfig.highContrast ? 0xFFFFFFFF : SiegeTheme.INK; }
+
+    /** Una pantalla de lectura, alineada al renglón para no cortar frases a medias. */
+    private int readerStep() {
+        int step = 12;
+        return Math.max(step, Math.max(1, (layout.article().h() - 24) / step - 1) * step);
+    }
+
+    /**
+     * Pie de página del documento: alto reservado para la procedencia.
+     *
+     * Un manual impreso no termina en la última línea del texto: lleva su fuente y
+     * su hoja al pie. Se reserva el renglón para que el cuerpo no lo pise.
+     */
+    private int footH() {
+        return entry != null && layout.article().h() >= 110 ? 13 : 0;
+    }
+
+    /** Procedencia al pie: de dónde sale la ficha y en qué hoja del fondo está. */
+    private String footLine() {
+        if (entry == null) return "";
+        return label("FUENTE · ", "SOURCE · ") + entry.source().label(spanish())
+                + " · " + entry.category().title(spanish())
+                + " · " + label("HOJA ", "SHEET ") + (page + 1);
     }
 
     private void addLine(String value, int color, int after) {
         int wrap = Math.max(1, layout.article().w() - 28);
         for (var line : font.split(Component.literal(value), wrap)) {
-            lines.add(new Line(contentHeight, line, color, 12));
+            lines.add(new Line(contentHeight, line, value, color, 12, false));
             contentHeight += 12;
         }
         contentHeight += Math.max(0, after - 12);
+    }
+
+    /** Epígrafe de apartado: aire antes, el renglón y un poco de aire después. */
+    private void addHeading(String value) {
+        String clean = value.strip();
+        if (clean.isEmpty()) return;
+        contentHeight += 6;
+        lines.add(new Line(contentHeight, Component.literal(clean).getVisualOrderText(), clean,
+                sourceColor(entry.source()), 12, true));
+        contentHeight += 11 + 5;
     }
 
     private void remember() {
@@ -266,7 +310,8 @@ public final class SiegeArchiveScreen extends Screen {
                 entry == null ? "" : SiegeDocument.folio(SiegeNavigationModel.Section.FIELD_MANUAL,
                         entries.indexOf(entry) + 1, entries.size()),
                 entry == null ? "" : label("HOJA " + (page + 1), "SHEET " + (page + 1)), accent);
-        g.enableScissor(article.x() + 2, article.y() + 21, article.right() - 2, article.bottom() - 2);
+        int bodyFloor = article.bottom() - 2 - footH();
+        g.enableScissor(article.x() + 2, article.y() + 21, article.right() - 2, bodyFloor);
         if (entry == null) {
             String empty = label("SIN COINCIDENCIAS · Prueba otra palabra o categoría",
                     "NO MATCHES · Try another word or category");
@@ -277,16 +322,22 @@ public final class SiegeArchiveScreen extends Screen {
         } else {
             int first = article.y() + 21 + textTop - scroll;
             if (first < article.y()) first += (article.y() - first + 11) / 12 * 12 - 12;
-            SiegePaper.ruled(g, article.x() + 8, first, article.w() - 28, article.bottom() - 2, 12);
+            SiegePaper.ruled(g, article.x() + 8, first, article.w() - 28, bodyFloor, 12);
             if (titled && scroll < 36) SiegePaper.title(g, article.x() + 8, article.y() + 21 - scroll, article.w() - 28,
                     entry.title(spanish()), entry.source().label(spanish()), accent);
             for (Line line : lines) {
                 int y = article.y() + 21 + line.y() - scroll;
-                if (y + 10 < article.y() || y >= article.bottom()) continue;
-                g.drawString(font, line.text(), article.x() + 8, y, SiegePaper.tint(line.color()), false);
+                if (y + 12 < article.y() || y >= bodyFloor) continue;
+                if (line.heading()) {
+                    SiegePaper.subhead(g, article.x() + 8, y, article.w() - 28, line.plain(), line.color());
+                } else {
+                    g.drawString(font, line.text(), article.x() + 8, y, SiegePaper.tint(line.color()), false);
+                }
             }
         }
         g.disableScissor();
+        if (footH() > 0) SiegePaper.provenance(g, article.x() + 8, article.bottom() - 12,
+                article.w() - 28, footLine(), accent);
 
         up.active = scroll > 0;
         down.active = scroll < maxScroll;
@@ -436,14 +487,18 @@ public final class SiegeArchiveScreen extends Screen {
         }
         SiegeListKeys.Action action = SiegeListKeys.action(keyCode, modifiers);
         if (action == SiegeListKeys.Action.NONE) return super.keyPressed(keyCode, scanCode, modifiers);
+        // AvPág/RePág acompañan la lectura antes que cambiar de ficha: mientras
+        // quede hoja por delante avanzan una pantalla de texto y solo al llegar
+        // al extremo pasan la página del fondo. Inicio/Fin van a los extremos.
         if (action == SiegeListKeys.Action.PAGE_UP || action == SiegeListKeys.Action.FIRST) {
-            if (page > 0) turnPage(-1);
-            else scroll = 0;
+            if (scroll > 0) scroll = action == SiegeListKeys.Action.FIRST ? 0 : Math.max(0, scroll - readerStep());
+            else if (page > 0) turnPage(-1);
             return true;
         }
         if (action == SiegeListKeys.Action.PAGE_DOWN || action == SiegeListKeys.Action.LAST) {
-            if (page < lastPage()) turnPage(1);
-            else scroll = maxScroll;
+            if (scroll < maxScroll) scroll = action == SiegeListKeys.Action.LAST ? maxScroll
+                    : Math.min(maxScroll, scroll + readerStep());
+            else if (page < lastPage()) turnPage(1);
             return true;
         }
         int step = Math.max(12, font.lineHeight + 2);
