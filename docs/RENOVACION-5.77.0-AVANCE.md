@@ -878,3 +878,43 @@ de pistas ni los archivos de audio.
 Pendiente de prueba en el juego: el peso real del viñeteado y del velo de cada sección en monitores
 claros y con brillo alto, la lectura de las láminas DVN más cargadas detrás del membrete, y que el
 paso entre dos secciones con encuadres opuestos no se perciba como un salto al entrar y salir.
+
+## Cierre: SIEGE 5.77.0 estable
+
+Con la etapa 23 se cierra la renovación. A partir de aquí el desarrollo queda congelado: solo se
+toca lo que rompa algo o lo que haga falta para publicar. Esta pasada no rediseñó ninguna pantalla,
+no añadió funciones y no retiró contenido.
+
+### Errores corregidos en el cierre
+
+- **franja de fondo al borde de la escena.** El encuadre por sección mueve la copia a un costado y
+  la deriva de la portada suma su propio desplazamiento. Cada uno por separado estaba dentro del
+  margen, pero juntos podían pasar el recorte y dejar ver el fondo vacío en el canto. Ahora el
+  desplazamiento se limita al sobrante real de la copia, así que la escena siempre cubre la ventana;
+- **sombreado fuera de su rectángulo.** La profundidad de los paneles se dibujaba dos píxeles por
+  fuera del panel; el contrato de dibujo lo detectó en la compilación. Pasó a ser un canto interior.
+
+### Revisión de estabilidad
+
+Se revisó el proyecto entero, no solo lo tocado: simetría de lectura y escritura de los 43 ajustes,
+cobertura de `resetDefaults` sobre todo lo que carga `load`, bloques `catch` vacíos, botones sin
+acción, `TODO` pendientes, pares de `pushPose`/`popPose` y `enableScissor`/`disableScissor`,
+desbordes de índices en listas, `String.format` con argumentos desalineados, referencias a texturas
+que no existen, claves de idioma en los 14 archivos, sonidos registrados contra `sounds.json`,
+formato de paquete (15, el de 1.20.1), dependencias externas (solo slf4j, provista por Forge) y la
+compatibilidad de `mods.toml` con Forge 47. No aparecieron más defectos que los dos de arriba.
+
+### Publicación
+
+Se añadió al flujo manual un paso opcional de publicación: la comprobación normal sigue sin publicar
+nada y el JAR queda como artefacto de Actions; cuando quien lanza la ejecución marca
+`publish_release`, un trabajo aparte —con permiso de escritura solo en ese trabajo— descarga el JAR
+que acaba de auditar la misma ejecución, calcula su SHA-256 y crea o actualiza la release con la
+etiqueta indicada. El JAR adjunto nunca es el de una compilación anterior.
+
+### Límite de esta comprobación
+
+No se pudo iniciar Minecraft en el entorno de cierre: no hay JDK, ni dependencias de Forge, ni
+cliente. La compilación completa de Forge, la auditoría del JAR real y las 45 baterías de contratos
+sí se ejecutaron sobre este archivo; el recorrido jugando queda pendiente y así se declara en las
+notas de la publicación y en el README.

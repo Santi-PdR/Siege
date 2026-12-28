@@ -2,16 +2,24 @@
 
 Mod cliente para **Minecraft Forge 1.20.1**, compilado con Java 17. SIEGE reemplaza la experiencia de menú con una interfaz táctica y reúne Biblioteca de Referencia, Intel, navegación, música personal, herramientas de diagnóstico y accesibilidad. No requiere instalarse en el servidor ni modifica mundos o protocolo.
 
-## Estado de esta rama
+## Versión estable
 
-**SIEGE 5.77.0 — en desarrollo, no publicada** · [Continuidad y estado actual](docs/CONTINUIDAD-5.77.0.md) · [Notas de trabajo](docs/CHANGELOG-5.77.0.md) · [Historial completo](docs/README.md)
+**SIEGE 5.77.0 — estable** · [Notas de la publicación](docs/NOTAS-PUBLICACION-5.77.0.md) · [Continuidad y estado](docs/CONTINUIDAD-5.77.0.md) · [Historial completo](docs/README.md)
 
-La última versión publicada que documenta este README sigue siendo **SIEGE 5.71.0**. Los enlaces de descarga y los datos de verificación que siguen pertenecen exclusivamente a esa publicación previa; no describen ni validan el estado de esta rama.
+Cierra la renovación: 23 etapas sobre interfaz, contenido, legibilidad, movimiento y sonido, sin
+funciones nuevas al final y sin recursos inventados. Es de cliente: no se instala en el servidor ni
+modifica mundos o protocolo.
 
-- **Descargar el mod (.jar):** [siege-menu-5.71.0.jar](https://github.com/Santi-PdR/Siege/releases/download/v5.71.0/siege-menu-5.71.0.jar)
-- **Página de la versión:** [GitHub Releases — v5.71.0](https://github.com/Santi-PdR/Siege/releases/tag/v5.71.0)
-- **SHA-256:** `b3f45a7ac4f878ab1d826f3452a012de672e1629262b52883d72afcc8375e63a`
-- **Build:** [GitHub Actions](https://github.com/Santi-PdR/Siege/actions/runs/49812619922), completado correctamente desde el commit `30a0ca455dc08ec9e132cf9c20691c3c3dcfb1f4`.
+- **Descargar el mod (.jar):** [siege-menu-5.77.0.jar](https://github.com/Santi-PdR/Siege/releases/download/v5.77.0/siege-menu-5.77.0.jar)
+- **Página de la versión:** [GitHub Releases — v5.77.0](https://github.com/Santi-PdR/Siege/releases/tag/v5.77.0)
+- **SHA-256:** en las notas de esa publicación, junto al tamaño y al número de compilación que
+  produjo exactamente ese archivo.
+- **Build:** GitHub Actions, compilación completa de Forge y auditoría del JAR en el mismo run que
+  adjuntó el archivo.
+
+La publicación anterior, **SIEGE 5.71.0**
+([notas](https://github.com/Santi-PdR/Siege/releases/tag/v5.71.0)), queda como referencia histórica:
+los enlaces y verificaciones de esa versión describen únicamente ese archivo.
 
 ## Instalación
 

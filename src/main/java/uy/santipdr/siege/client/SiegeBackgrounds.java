@@ -435,6 +435,14 @@ public final class SiegeBackgrounds {
             x += Math.round(travel * availableX * dirX * 0.72F);
             y += Math.round(travel * availableY * dirY * 0.58F);
         }
+        // El recorte nunca debe dejar ver el fondo vacío. El encuadre de sección
+        // mueve la copia a un costado y la deriva suma su propio desplazamiento:
+        // sin este tope, la portada podía abrir una franja negra en el canto
+        // cuando el acercamiento del encuadre superaba el margen del paneo.
+        if (cover) {
+            x = drawW <= w ? (w - drawW) / 2 : Math.max(w - drawW, Math.min(x, 0));
+            y = drawH <= h ? (h - drawH) / 2 : Math.max(h - drawH, Math.min(y, 0));
+        }
 
         g.blit(texture, x, y, drawW, drawH, 0, 0, sourceW, sourceH, sourceW, sourceH);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);

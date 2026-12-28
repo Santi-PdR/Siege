@@ -1,8 +1,21 @@
 name: Manual Forge validation (Java 17)
 
-# Manual only: no push, pull-request, tag, publication, or repository mutation.
+# Manual only. La comprobación no publica nada: la release solo se crea cuando
+# quien lo lanza marca `publish_release`, y entonces el JAR que se adjunta es el
+# que esta misma compilación acaba de auditar (nunca el de un run anterior).
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publicar la release con el JAR auditado de esta compilación'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Etiqueta de la publicación (por ejemplo v5.77.0)'
+        default: 'v5.77.0'
+      release_name:
+        description: 'Título de la publicación'
+        default: 'SIEGE 5.77.0'
 
 concurrency:
   group: siege-build-${{ github.ref }}
@@ -366,3 +379,62 @@ jobs:
           name: siege-menu-${{ github.sha }}
           path: build/libs/siege-menu-5.77.0.jar
           if-no-files-found: error
+
+  publish:
+    # Sin `publish_release` la ejecución termina en la comprobación y el JAR
+    # queda solo como artefacto de Actions. Publicar es una decisión explícita.
+    if: ${{ inputs.publish_release }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: siege-menu-*
+          merge-multiple: true
+          path: dist
+
+      - name: Verify the published JAR is the audited build
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n "s/^version = '\([^']*\)'.*/\1/p" build.gradle 2>/dev/null || true)"
+          test -f "dist/siege-menu-${version}.jar"
+          test "$(stat -c%s "dist/siege-menu-${version}.jar")" -gt 10000000
+          sha256sum "dist/siege-menu-${version}.jar" | tee dist/SHA256.txt
+
+      - name: Create the official release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          TITLE: ${{ inputs.release_name }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n "s/^version = '\([^']*\)'.*/\1/p" build.gradle | head -n 1)"
+          jar="dist/siege-menu-${version}.jar"
+          digest="$(cut -d' ' -f1 dist/SHA256.txt)"
+          {
+            cat "docs/NOTAS-PUBLICACION-${version}.md"
+            echo
+            echo "### Verificación de este archivo"
+            echo
+            echo '```text'
+            echo "Nombre:  $(basename "$jar")"
+            echo "Tamaño:  $(stat -c%s "$jar") bytes"
+            echo "SHA-256: ${digest}"
+            echo "Compilación: run ${GITHUB_RUN_ID} sobre el commit ${GITHUB_SHA}"
+            echo '```'
+          } > dist/notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "La release $TAG ya existe; se actualiza el JAR adjunto." >&2
+            gh release upload "$TAG" "$jar" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file dist/notes.md
+          else
+            gh release create "$TAG" "$jar" --target "$GITHUB_SHA" --title "$TITLE" --notes-file dist/notes.md
+          fi
+          gh release view "$TAG" --json tagName,name,url,assets --jq '"release \(.tagName) \(.url) — " + ([.assets[] | .name + " " + (.size|tostring)] | join(", "))'

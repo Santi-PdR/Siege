@@ -102,12 +102,12 @@
    ]
   },
   {
-   "motivo": "La tira inferior dejo de dibujarse en toda pantalla (SiegeCommandStrip.render vacio), y con ella los tramos que resumia; el Parte de revision muestra los puntos completos.",
+   "motivo": "La tira inferior dejo de dibujarse en toda pantalla (SiegeCommandStrip.render vacio) por decision de las etapas 20-22: la portada no muestra estados tecnicos y solo conserva la nota de escena. El Parte de revision sigue mostrando los puntos completos.",
    "claves": [
     "566:125",
     "567:559",
     "570:139",
-    "570:141[0]"
+    "570:141[1]"
    ]
   },
   {
@@ -192,7 +192,6 @@
     "014:108",
     "050:75",
     "567:208[2]",
-    "567:339",
     "567:340",
     "567:406"
    ]
@@ -226,6 +225,19 @@
    "motivo": "Escribir para buscar quedo siempre activo; no hay interruptor que consultar.",
    "claves": [
     "570:119"
+   ]
+  },
+  {
+   "motivo": "Procedencia visible en la Enciclopedia: desde la etapa 19 la ficha dice de donde sale el dato en palabras (seccion, fecha y grado de confianza) y SiegeKnowledgeFileScreen tiene su propio sourceLine() legible; la prohibicion literal apuntaba al ayudante tecnico de SiegeKnowledgeData.",
+   "claves": [
+    "040:70[0]"
+   ]
+  },
+  {
+   "motivo": "La portada quedo con cinco filas y una de ellas es doble (Despliegue con su destino), como fija test_new_iteration_features.py; los contratos de 5.64 y 5.67 contaban seis filas de una puerta cada una.",
+   "claves": [
+    "564:148",
+    "567:466"
    ]
   }
  ]

@@ -126,6 +126,14 @@ assert "Secondary action must not advertise a key that opens another destination
 for marker in ("ENTRANCE_NS", "System.nanoTime()", "SiegeConfig.reducedMotion", "SiegeConfig.menuEffects", "renderEntrance(screen, g)"):
     assert marker in chrome, marker
 assert "workflow_dispatch:" in workflow
-assert "publish_release:" not in workflow
+# Hasta 5.77.0 este contrato prohibía publicar desde el flujo. La versión estable
+# pidió lo contrario, así que el contrato guarda la garantía que importa: la
+# comprobación normal no publica nada (la opción nace en falso) y el permiso de
+# escritura no se concede al flujo entero, solo al trabajo que publica.
+assert "publish_release:" in workflow
+assert "default: false" in workflow.split("publish_release:", 1)[1][:200]
+assert "contents: write" not in workflow.split("jobs:", 1)[0]
+assert "contents: read" in workflow.split("jobs:", 1)[0]
+assert "if: ${{ inputs.publish_release }}" in workflow
 assert "workflow_dispatch" in workflow.split("jobs:", 1)[0]
 print("Screen quality: search, counts, detail previews, accessible transitions and navigation aids are covered across reference, media and intel screens")

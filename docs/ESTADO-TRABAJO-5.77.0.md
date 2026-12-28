@@ -1,5 +1,10 @@
 # Inventario del árbol al cierre documental
 
+> **Documento histórico.** Esta instantánea corresponde a una etapa intermedia de la
+> renovación y no describe el árbol publicado. El estado vigente es **SIEGE 5.77.0 —
+> estable**: véanse [notas de la publicación](NOTAS-PUBLICACION-5.77.0.md),
+> [continuidad](CONTINUIDAD-5.77.0.md) y el árbol actual del repositorio.
+
 Instantánea informativa, no un manifiesto de archivos que deban revertirse, eliminarse o añadirse a Git. El contenido puede cambiar tras este cierre; consultar `git status --short -uall` de nuevo. Se incluyen todos los archivos no ignorados conocidos a este punto, incluidos los documentos de cierre. Las rutas ignoradas no aparecen; los OGG preparados son ignorados y pueden faltar en otro entorno. Las eliminaciones son preexistentes. Este documento y otros archivos no seguidos también deben trasladarse.
 
 - Rama: `arena/726d64a1-siege`
