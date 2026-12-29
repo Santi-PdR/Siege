@@ -46,7 +46,11 @@ for height in range(60, 501):
     assert predicted == max(1, actual), (height, predicted, actual)
 copy = source("SiegeCopyPaste")
 assert "if (loadFailed) { lastSaveSucceeded = false; return false; }" in copy
-assert "Never import over, or overwrite, an unreadable existing file" in copy
+# Un archivo ilegible no se pisa ni se borra: se aparta con otro nombre y la
+# libreta vuelve a poder guardar (antes quedaba bloqueada para siempre).
+assert ".ilegible-" in copy and "Files.move(own, target)" in copy, "el archivo ilegible debe apartarse"
+set_aside = copy.split("private static void setAside")[1].split("\n    }\n")[0]
+assert "Files.delete" not in set_aside, "apartar no puede borrar la libreta del jugador"
 assert "LIBRARY = previous;" in copy and "dirty = previousDirty;" in copy
 copy_screen = source("SiegeCopyPasteScreen")
 assert copy_screen.count("SiegeCopyPaste.markDirty();") >= 3

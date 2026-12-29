@@ -71,15 +71,39 @@ public final class SiegeCopyPaste {
             }
             if (!Files.notExists(own)) throw new java.io.IOException("CopyPaste file is inaccessible");
         } catch (Exception unreadable) {
-            loadFailed = true;
-            lastSaveSucceeded = false;
+            // El archivo está, pero no se puede leer (formato viejo, texto cortado).
+            // Antes la pantalla se quedaba en "ERROR DE ARCHIVO" para siempre y no
+            // dejaba guardar nada. Se aparta con otro nombre —nunca se borra— y la
+            // libreta arranca vacía, que es lo único que deja al jugador trabajar.
             SiegeFaults.record("CPS", unreadable);
-            return; // Never import over, or overwrite, an unreadable existing file.
+            setAside(own);
+            loadFailed = false;
+            lastSaveSucceeded = true;
+            persistedContent = "";
+            persistedFileExists = false;
+            importLegacy();
+            return;
         }
         persistedContent = "";
         persistedFileExists = false;
         lastSaveSucceeded = true;
         importLegacy();
+    }
+
+    /**
+     * Aparta un archivo ilegible sin destruirlo: se renombra al lado del original.
+     *
+     * El jugador puede recuperarlo a mano, y su libreta vuelve a funcionar en vez
+     * de quedar bloqueada por un archivo que ya no se puede decodificar.
+     */
+    private static void setAside(Path own) {
+        try {
+            Path target = own.resolveSibling(own.getFileName() + ".ilegible-" + System.currentTimeMillis() + ".bak");
+            Files.move(own, target);
+            SiegeFaults.record("CPS", "archivo ilegible apartado como " + target.getFileName());
+        } catch (Exception ignored) {
+            SiegeFaults.record("CPS", ignored);
+        }
     }
 
     /**

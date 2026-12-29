@@ -410,8 +410,13 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
             String players = SiegeDeploymentStatus.plain(server.status);
             boolean live = SiegeDeploymentStatus.state(server) == SiegeDeploymentStatus.State.ONLINE;
             if (live && !players.isEmpty()) players += label(" jugadores", " players");
-            if (font.width(players) > w / 2) players = "";
-            g.drawString(font, players, right - 6 - font.width(players), y + 1, SiegePaper.muted(), false);
+            // El estado va en la propia fila: desde la lista no se sabía si el
+            // servidor estaba abierto, y había que abrir la ficha de la derecha.
+            String state = SiegeTextFit.cutPlain(SiegeDeploymentStatus.label(server, spanish()), Math.max(70, w / 2));
+            String rightText = live && !players.isEmpty() ? state + " · " + players : state;
+            if (font.width(rightText) > w / 2) rightText = font.width(state) <= w / 2 ? state : "";
+            g.drawString(font, rightText, right - 6 - font.width(rightText), y + 1,
+                    SiegePaper.tint(SiegeDeploymentStatus.accent(server)), false);
             g.drawString(font, fit(SiegeDeploymentStatus.plain(server.name), w - font.width(players) - 8), x, y + 1, SiegePaper.ink(), false);
             // Mientras consulta, el juego repite "Consultando" en ese renglon: la direccion dice mas.
             String motd = SiegeDeploymentStatus.state(server) != SiegeDeploymentStatus.State.QUERYING

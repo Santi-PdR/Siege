@@ -480,9 +480,18 @@ public final class SiegeMediaRoomScreen extends Screen {
         boolean notice = System.currentTimeMillis() < mediaNoticeUntil && !mediaNotice.isBlank();
         int noticeWidth = notice ? Math.min(panelW / 2, font.width(mediaNotice) + 12) : 0;
         int captionRoom = Math.max(80, panelW - 24 - (noticeWidth > 0 ? noticeWidth + 10 : 0));
-        g.drawString(font, fit(mode == Mode.BUNDLED
-                        ? label("Lo que suena y la escena que lo acompaña.", "What is playing and the scene behind it.")
-                        : label("Ctrl+C copia la referencia elegida.", "Ctrl+C copies the chosen reference."), captionRoom),
+        // Cada pestaña dice en una línea qué hace: antes solo había un atajo de
+        // teclado ahí y no quedaba claro qué se estaba mirando ni qué hacía ACTIVAR.
+        g.drawString(font, fit(switch (mode) {
+                    case BUNDLED -> label("Lo que suena ahora y la escena que lo acompaña.",
+                            "What is playing now and the scene behind it.");
+                    case MOODS -> label("Cada ambiente fija una escena y su pista: ACTIVAR deja ese fondo.",
+                            "Each ambience fixes a scene and its track: ACTIVATE keeps that backdrop.");
+                    case DVN_AUDIO -> label("Las pistas del archivo, una por una.",
+                            "The archive tracks, one by one.");
+                    case VISUALS -> label("Las láminas del archivo, sin música.",
+                            "The archive plates, without music.");
+                }, captionRoom),
                 panelX + 12, panelY + 8, SiegeTheme.MUTED, false);
         if (notice) {
             int nx = panelX + panelW - 12 - noticeWidth;

@@ -440,11 +440,9 @@ public final class SiegeGuideScreen extends Screen {
                     // La marca de coincidencia comparte la fila: se aparta a la
                     // derecha para que el titulo no se corte a mitad de palabra.
                     .withBadge(query.isBlank() ? "" : matchBadge(item)).setTwoLine(true);
-            // Vista previa: la lista dice que el registro trae imagen sin abrirlo.
-            if (!item.images().isEmpty()) {
-                var art = item.images().get(0);
-                button.withThumbnail(texture(art), art.width(), art.height());
-            }
+            // La fila ya no monta una miniatura: en una lista de 22 px se comía
+            // las primeras letras del título. Las imágenes se ven en la hoja y en
+            // la galería, que es donde se miran.
             button.setTooltip(Tooltip.create(Component.literal(item.title(spanish()) + " · "
                     + (SiegeConfig.isGuideBookmarked(item.id())
                             ? label("Guardado · B quita", "Bookmarked · B removes")
@@ -764,8 +762,20 @@ public final class SiegeGuideScreen extends Screen {
                 else {
                     var box = imageBox(block);
                     var art = block.art();
-                    g.blit(texture(art), box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
-                    if (a.contains(mouseX, mouseY) && box.contains(mouseX, mouseY)) SiegeTheme.frame(g, box.x(), box.y(), box.w(), box.h(), SiegeTheme.GOLD);
+                    ResourceLocation photo = texture(art);
+                    if (box.w() > 2 && box.h() > 2) {
+                        if (SiegeTextures.drawable(photo)) {
+                            g.blit(photo, box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
+                            SiegeTheme.frame(g, box.x(), box.y(), box.w(), box.h(), SiegePaper.rule());
+                            if (a.contains(mouseX, mouseY) && box.contains(mouseX, mouseY))
+                                SiegeTheme.frame(g, box.x(), box.y(), box.w(), box.h(), SiegeTheme.GOLD);
+                        } else {
+                            // Ni un hueco mudo: se dice que la copia no se pudo montar.
+                            g.drawString(font, SiegeTextFit.cutPlain(
+                                            label("IMAGEN NO DISPONIBLE", "IMAGE UNAVAILABLE"), box.w() - 8),
+                                    box.x() + 4, box.y() + 4, SiegePaper.muted(), false);
+                        }
+                    }
                 }
             }
             renderLevels(g, a);
