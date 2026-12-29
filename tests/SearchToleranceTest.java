@@ -16,6 +16,10 @@ public final class SearchToleranceTest {
             throw new AssertionError("inventó \"" + query + "\" en \"" + content + "\"");
     }
 
+    private static void fail(String message) {
+        throw new AssertionError(message);
+    }
+
     public static void main(String[] args) {
         hits("artillero", "El ARTILLERO dispara desde la loma");
         hits("artillro", "El artillero dispara desde la loma");   // una letra de menos
