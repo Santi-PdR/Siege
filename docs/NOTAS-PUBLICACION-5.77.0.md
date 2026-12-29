@@ -153,6 +153,22 @@ ejemplo con sombreadores de terceros).
    código anda y todas las texturas propias salen rosa. Ese caso ya no puede
    publicarse sin que la auditoría lo detenga.
 
+### El archivo adjunto se reconstruyó
+
+La release `v5.77.0` conserva la etiqueta y el número: lo que cambió es el JAR
+adjunto, que ahora incluye esta defensa y pasa la auditoría más estricta. El
+archivo publicado queda identificado así y conviene compararlo antes de instalarlo:
+
+```text
+Nombre:  siege-menu-5.77.0.jar
+Tamaño:  56831047 bytes
+SHA-256: 595406a65fdfb41a8f07d7d7010688cbda2a249874ba4927e331b3e5ccdcecc5
+Build:   run 52616601818 sobre 8a0bf19
+```
+
+El anterior (56 827 592 bytes, `ac449a…df5506`, run 52316250775) auditaba en verde
+pero no distinguía por qué una textura no se dibujaba; no hace falta conservarlo.
+
 ### Cómo se lee ahora desde el juego
 
 En la portada, abrir **Diagnóstico**: si aparece `RES: falta la textura …`, el
