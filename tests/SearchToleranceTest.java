@@ -1,3 +1,5 @@
+import uy.santipdr.siege.client.IntelSearch;
+
 /** La búsqueda del menú tiene que encontrar con un error de tipeo y no inventar. */
 public final class SearchToleranceTest {
     private static int checks;
