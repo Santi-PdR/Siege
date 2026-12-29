@@ -55,6 +55,8 @@ public final class SiegeGuideScreen extends Screen {
     private SiegeButton prevPage, nextPage, up, down, pictures, copyEntry, reveal, bookmarkEntryButton, favoritesOnlyButton;
     /** Hasta cuándo se muestra el aviso de "copiado" sobre la hoja. */
     private long copyNoticeUntil;
+    private String notice = "";
+    private boolean approximate;
     private boolean favoritesOnly;
     private boolean previousManual;
     private SiegeGuideData.Category previousCategory = SiegeGuideData.Category.BRIEFING;
@@ -331,6 +333,7 @@ public final class SiegeGuideScreen extends Screen {
         }
         out.append("SIEGE · BIBLIOTECA DE REFERENCIA");
         minecraft.keyboardHandler.setClipboard(out.toString());
+        notice = text("FICHA COPIADA", "ENTRY COPIED");
         copyNoticeUntil = System.currentTimeMillis() + 2_500L;
         SiegeUiSounds.confirm();
     }
@@ -389,6 +392,35 @@ public final class SiegeGuideScreen extends Screen {
         return all;
     }
 
+    /**
+     * Qué queda de la búsqueda cuando la exacta no devolvió nada.
+     *
+     * Acepta un error de tipeo por palabra larga, así «artillro» o «nucleoo»
+     * siguen llevando a la ficha. El resultado se avisa como aproximado.
+     */
+    private List<SiegeGuideData.Entry> entriesNear(String query) {
+        if (manual) return List.of();
+        if (category == SiegeGuideData.Category.BRIEFING) {
+            List<SiegeGuideData.Entry> near = new ArrayList<>();
+            for (SiegeGuideData.Entry item : briefingEntries())
+                if (IntelSearch.matchesLoose(query, item.title(spanish()) + " " + item.body(spanish())))
+                    near.add(item);
+            return near;
+        }
+        List<SiegeGuideData.Entry> near = new ArrayList<>(SiegeGuideData.entriesLoose(category, query, spanish()));
+        for (SiegeGuideData.Entry item : SiegeGuideSupplemental.entries(category, "", spanish())) {
+            if (near.contains(item)) continue;
+            if (IntelSearch.matchesLoose(query, item.title(spanish()) + " " + item.body(spanish()))) near.add(item);
+        }
+        return near;
+    }
+
+    /** Aviso corto en el pie de la hoja. */
+    private void announce(String message) {
+        notice = message;
+        copyNoticeUntil = System.currentTimeMillis() + 2_500L;
+    }
+
     private void refreshEntries() {
         List<SiegeGuideData.Entry> merged;
         if (favoritesOnly) {
@@ -414,6 +446,12 @@ public final class SiegeGuideScreen extends Screen {
         } else {
             merged = new ArrayList<>(SiegeGuideSupplemental.entries(category, query, spanish()));
             merged.addAll(SiegeGuideData.entries(category, query, spanish()));
+        }
+        approximate = false;
+        if (!favoritesOnly && merged.isEmpty() && !query.isBlank()) {
+            merged = entriesNear(query);
+            approximate = !merged.isEmpty();
+            if (approximate) announce(text("BÚSQUEDA APROXIMADA", "APPROXIMATE SEARCH"));
         }
         if (favoritesOnly) merged.removeIf(item -> !SiegeConfig.isGuideBookmarked(item.id()));
         if (favoritesOnlyButton != null) favoritesOnlyButton.setSelected(favoritesOnly);
@@ -820,8 +858,8 @@ public final class SiegeGuideScreen extends Screen {
             renderLevels(g, a);
         }
         g.disableScissor();
-        if (System.currentTimeMillis() < copyNoticeUntil) {
-            String copied = text("FICHA COPIADA", "ENTRY COPIED");
+        if (System.currentTimeMillis() < copyNoticeUntil && !notice.isBlank()) {
+            String copied = notice;
             int noticeX = a.right() - 10 - font.width(copied);
             g.fill(noticeX - 4, a.y() + 8, a.right() - 6, a.y() + 22, 0xCC171410);
             g.drawString(font, copied, noticeX, a.y() + 11, SiegePaper.tint(SiegeTheme.GOLD), false);

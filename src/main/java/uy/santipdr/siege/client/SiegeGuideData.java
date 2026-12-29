@@ -188,4 +188,17 @@ public final class SiegeGuideData {
         return ENTRIES.stream().filter(e -> e.category() == category)
             .filter(e -> matcher.test(e.title(es) + " " + (e.spoiler() ? "" : e.body(es)))).toList();
     }
+
+    /**
+     * Las mismas entradas, con la pasada tolerante a un error de tipeo.
+     *
+     * La pantalla la usa sólo cuando {@link #entries} devolvió cero, y lo avisa, para
+     * no llenar la lista de parecidos cuando la búsqueda exacta ya tenía respuesta.
+     */
+    public static List<Entry> entriesLoose(Category category, String query, boolean es) {
+        if (query == null || query.isBlank()) return List.of();
+        var matcher = IntelSearch.compileLoose(query);
+        return ENTRIES.stream().filter(e -> e.category() == category)
+            .filter(e -> matcher.test(e.title(es) + " " + (e.spoiler() ? "" : e.body(es)))).toList();
+    }
 }

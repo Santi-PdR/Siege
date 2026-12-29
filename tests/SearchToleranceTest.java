@@ -6,13 +6,13 @@ public final class SearchToleranceTest {
 
     private static void hits(String query, String content) {
         checks++;
-        if (!IntelSearch.matches(query, content))
+        if (!IntelSearch.matchesLoose(query, content))
             throw new AssertionError("no encontró \"" + query + "\" en \"" + content + "\"");
     }
 
     private static void misses(String query, String content) {
         checks++;
-        if (IntelSearch.matches(query, content))
+        if (IntelSearch.matchesLoose(query, content))
             throw new AssertionError("inventó \"" + query + "\" en \"" + content + "\"");
     }
 
@@ -26,6 +26,8 @@ public final class SearchToleranceTest {
         hits("\"ventana de respuesta\"", "La ventana de respuesta es de 0,1 s");
         misses("zapador", "El artillero dispara desde la loma");
         misses("tanque", "Sniper con rifle de precisión");
+        // La pasada exacta sigue siendo exacta: sólo la tolerante adivina.
+        if (IntelSearch.matches("artillro", "El artillero dispara")) fail("la búsqueda exacta no debe adivinar");
         misses("hp -90", "Sniper · HP 90");                       // la exclusión sigue mandando
         System.out.println("Búsqueda tolerante: " + checks + " comprobaciones (typos, acentos, frases y exclusiones)");
     }

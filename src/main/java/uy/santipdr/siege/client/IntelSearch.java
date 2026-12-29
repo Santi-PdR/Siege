@@ -23,21 +23,28 @@ public final class IntelSearch {
     }
     public static boolean matches(String query, String content) { return compile(query).test(content); }
 
-    /**
-     * Búsqueda literal y, si no hay nada, una segunda pasada tolerante.
-     *
-     * La primera pasada es exacta (y es la que manda cuando encuentra algo). La
-     * segunda acepta **un** error de tipeo por palabra de cuatro letras o más, que
-     * es lo que evita quedarse sin resultados por escribir «artillro» o
-     * «nucleoo». Una palabra corta no se tolera: con tres letras, un cambio ya es
-     * otra palabra y la lista se llenaría de ruido.
-     */
     public static Predicate<String> compile(String query) {
+        List<Term> terms = terms(query);
+        return content -> strict(normalize(content), terms);
+    }
+
+    /**
+     * Pasada tolerante, **sólo** para cuando la exacta no encontró nada.
+     *
+     * Acepta un error de tipeo por palabra de cuatro letras o más: así «artillro»
+     * o «nucleoo» siguen encontrando la ficha. No se mezcla con la búsqueda
+     * normal porque una lista con aproximaciones de más es peor que una vacía: la
+     * pantalla decide cuándo usarla y lo avisa.
+     */
+    public static boolean matchesLoose(String query, String content) {
+        return compileLoose(query).test(content);
+    }
+
+    public static Predicate<String> compileLoose(String query) {
         List<Term> terms = terms(query);
         return content -> {
             String haystack = normalize(content);
-            if (strict(haystack, terms)) return true;
-            return tolerant(haystack, terms);
+            return strict(haystack, terms) || tolerant(haystack, terms);
         };
     }
 
