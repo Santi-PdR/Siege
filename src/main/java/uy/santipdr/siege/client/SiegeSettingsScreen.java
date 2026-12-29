@@ -315,6 +315,8 @@ public final class SiegeSettingsScreen extends Screen {
                         () -> SiegeConfig.intelReadingMode = !SiegeConfig.intelReadingMode, GOLD, h), y); y += h + gap;
                 add(toggle(label("LECTURA CÓMODA", "COMFORTABLE READING"), () -> SiegeConfig.comfortableReading,
                         () -> SiegeConfig.comfortableReading = !SiegeConfig.comfortableReading, GOLD, h), y); y += h + gap;
+                add(toggle(label("SPOILERS A LA VISTA", "SPOILERS VISIBLE"), () -> SiegeConfig.revealSpoilers,
+                        () -> SiegeConfig.revealSpoilers = !SiegeConfig.revealSpoilers, SiegeTheme.RED, h), y); y += h + gap;
                 add(toggle(label("PAPEL OSCURO", "DARK PAPER"), () -> SiegeConfig.darkIntelPaper,
                         () -> SiegeConfig.darkIntelPaper = !SiegeConfig.darkIntelPaper, GOLD, h), y); y += h + gap;
                 add(toggle(label("INTEL EN PORTADA", "HOME INTEL"), () -> SiegeConfig.mainMenuIntel,

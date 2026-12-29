@@ -54,6 +54,8 @@ public final class SiegeConfig {
     public static boolean reducedMotion = false;
     public static boolean reduceFlashes = false;
     public static boolean highContrast = false;
+    /** Muestra el contenido marcado como spoiler sin pedirlo ficha por ficha. */
+    public static boolean revealSpoilers = false;
     public static boolean titleInterference = true;
     public static boolean trackAnnouncements = true;
     public static boolean pauseIntelOnHover = true;
@@ -156,6 +158,7 @@ public final class SiegeConfig {
         int loadedRevision = integer(p, "settingsRevision", 0, 0, SETTINGS_REVISION);
         autoRotateIntel = bool(p, "autoRotateIntel", true);
         music = bool(p, "music", true);
+        revealSpoilers = bool(p, "revealSpoilers", false);
         musicVolume = integer(p, "musicVolume", 75, 0, 100);
         uiSounds = bool(p, "uiSounds", true);
         menuEffects = bool(p, "menuEffects", true);
@@ -216,6 +219,7 @@ public final class SiegeConfig {
         p.setProperty("hoverSounds", Boolean.toString(hoverSounds));
         p.setProperty("autoRotateIntel", Boolean.toString(autoRotateIntel));
         p.setProperty("music", Boolean.toString(music));
+        p.setProperty("revealSpoilers", Boolean.toString(revealSpoilers));
         p.setProperty("musicVolume", Integer.toString(musicVolume));
         p.setProperty("uiSounds", Boolean.toString(uiSounds));
         p.setProperty("menuEffects", Boolean.toString(menuEffects));
@@ -446,6 +450,7 @@ public final class SiegeConfig {
         hoverSounds = true;
         autoRotateIntel = true;
         music = true;
+        revealSpoilers = false;
         musicVolume = 75;
         uiSounds = true;
         menuEffects = true;

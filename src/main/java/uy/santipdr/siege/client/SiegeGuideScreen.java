@@ -52,7 +52,9 @@ public final class SiegeGuideScreen extends Screen {
     private EditBox search;
     private String query = "";
     private SiegeGuideLayout layout;
-    private SiegeButton prevPage, nextPage, up, down, pictures, reveal, bookmarkEntryButton, favoritesOnlyButton;
+    private SiegeButton prevPage, nextPage, up, down, pictures, copyEntry, reveal, bookmarkEntryButton, favoritesOnlyButton;
+    /** Hasta cuándo se muestra el aviso de "copiado" sobre la hoja. */
+    private long copyNoticeUntil;
     private boolean favoritesOnly;
     private boolean previousManual;
     private SiegeGuideData.Category previousCategory = SiegeGuideData.Category.BRIEFING;
@@ -281,9 +283,16 @@ public final class SiegeGuideScreen extends Screen {
         int mediaX = a.x() + 56;
         // Keep a usable hit target instead of shrinking the media control to a
         // one-pixel sliver on very narrow logical viewports.
-        int imageW = Math.max(24, Math.min(104, bookmarkX - mediaX - 8));
+        // La copia ocupa un tercio del hueco y las imágenes el resto: la ficha
+        // entera se puede pegar en un chat sin transcribirla a mano.
+        int copyW = Math.max(24, Math.min(64, (bookmarkX - mediaX - 8) / 3));
+        int imageW = Math.max(24, Math.min(104, bookmarkX - mediaX - 8 - copyW - 4));
         pictures = addRenderableWidget(new SiegeButton(mediaX, layout.footerY(), imageW, 18,
                 text("IMÁGENES", "IMAGES"), b -> openImage(0), SiegeTheme.GOLD).setCompactCenter(true));
+        copyEntry = addRenderableWidget(new SiegeButton(mediaX + imageW + 4, layout.footerY(), copyW, 18,
+                text("COPIAR", "COPY"), b -> copyEntry(), SiegeTheme.GOLD).setCompactCenter(true));
+        copyEntry.setTooltip(Tooltip.create(text(
+                "Copia esta ficha entera al portapapeles", "Copy this whole entry to the clipboard")));
         pictures.setTooltip(Tooltip.create(text("Abrir las fotografías a tamaño completo", "Open the photographs at full size")));
         bookmarkEntryButton = addRenderableWidget(new SiegeButton(bookmarkX, layout.footerY(), bookmarkW, 18,
                 Component.literal("★"), b -> toggleBookmark(), SiegeTheme.GOLD).withShortcut("B")
@@ -299,6 +308,31 @@ public final class SiegeGuideScreen extends Screen {
                 "Muestra el contenido oculto de esta entrada; se revela solo para esta sesión.",
                 "Show this entry's hidden content; it is revealed for this session only.")));
         refreshEntries();
+    }
+
+    /**
+     * Copia la ficha entera al portapapeles.
+     *
+     * Título, sección y cuerpo en texto plano: es lo que se pega en un chat o en
+     * una nota, sin arrastrar formato ni el índice de secciones de la hoja.
+     */
+    private void copyEntry() {
+        if (entry == null) return;
+        String body = entry.body(spanish()).replace("\r", "");
+        StringBuilder out = new StringBuilder();
+        out.append(entry.title(spanish()));
+        out.append(" · ").append(entry.category().title(spanish()));
+        out.append('\n');
+        if (!body.isBlank()) out.append(body.trim()).append('\n');
+        if (!entry.images().isEmpty()) {
+            out.append('\n');
+            for (SiegeGuideData.Art art : entry.images())
+                out.append("· ").append(art.caption(spanish())).append('\n');
+        }
+        out.append("SIEGE · BIBLIOTECA DE REFERENCIA");
+        minecraft.keyboardHandler.setClipboard(out.toString());
+        copyNoticeUntil = System.currentTimeMillis() + 2_500L;
+        SiegeUiSounds.confirm();
     }
 
     private void toggleBookmark() {
@@ -331,7 +365,9 @@ public final class SiegeGuideScreen extends Screen {
         return (SiegeConfig.isGuideBookmarked(item.id()) ? "★ " : "") + source + item.title(spanish());
     }
 
-    private boolean locked() { return entry != null && entry.spoiler() && !revealed.contains(entry.id()); }
+    private boolean locked() {
+        return entry != null && entry.spoiler() && !revealed.contains(entry.id()) && !SiegeConfig.revealSpoilers;
+    }
     private void remember() { if (entry != null) positions.put(entry.id(), scroll); }
 
     /** Full reference index used by the saved-items view. */
@@ -784,6 +820,12 @@ public final class SiegeGuideScreen extends Screen {
             renderLevels(g, a);
         }
         g.disableScissor();
+        if (System.currentTimeMillis() < copyNoticeUntil) {
+            String copied = text("FICHA COPIADA", "ENTRY COPIED");
+            int noticeX = a.right() - 10 - font.width(copied);
+            g.fill(noticeX - 4, a.y() + 8, a.right() - 6, a.y() + 22, 0xCC171410);
+            g.drawString(font, copied, noticeX, a.y() + 11, SiegePaper.tint(SiegeTheme.GOLD), false);
+        }
         up.active = scroll > 0; down.active = scroll < maxScroll;
         reveal.visible = locked();
         if (maxScroll > 0) {
