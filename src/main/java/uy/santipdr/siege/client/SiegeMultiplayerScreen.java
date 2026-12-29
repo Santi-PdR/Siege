@@ -412,9 +412,9 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
             if (live && !players.isEmpty()) players += label(" jugadores", " players");
             // El estado va en la propia fila: desde la lista no se sabía si el
             // servidor estaba abierto, y había que abrir la ficha de la derecha.
-            String state = SiegeTextFit.cutPlain(SiegeDeploymentStatus.label(server, spanish()), Math.max(70, w / 2));
-            String rightText = live && !players.isEmpty() ? state + " · " + players : state;
-            if (font.width(rightText) > w / 2) rightText = font.width(state) <= w / 2 ? state : "";
+            String stateLabel = SiegeTextFit.cutPlain(SiegeDeploymentStatus.label(server, spanish()), Math.max(70, w / 2));
+            String rightText = live && !players.isEmpty() ? stateLabel + " · " + players : stateLabel;
+            if (font.width(rightText) > w / 2) rightText = font.width(stateLabel) <= w / 2 ? stateLabel : "";
             g.drawString(font, rightText, right - 6 - font.width(rightText), y + 1,
                     SiegePaper.tint(SiegeDeploymentStatus.accent(server)), false);
             g.drawString(font, fit(SiegeDeploymentStatus.plain(server.name), w - font.width(players) - 8), x, y + 1, SiegePaper.ink(), false);
