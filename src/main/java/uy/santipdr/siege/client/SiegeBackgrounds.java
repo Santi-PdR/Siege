@@ -393,6 +393,7 @@ public final class SiegeBackgrounds {
     private static void drawScene(GuiGraphics g, ResourceLocation texture, int w, int h, float alpha,
                                   int sceneIndex, float progress, boolean allowPan, boolean cover, Framing framing) {
         if (w <= 0 || h <= 0 || alpha <= 0.0F) return;
+        if (!SiegeTextures.drawable(texture)) return;
         RenderSystem.enableBlend();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, Math.max(0.0F, Math.min(1.0F, alpha)));
 

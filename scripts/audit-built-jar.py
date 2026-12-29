@@ -96,8 +96,20 @@ def main() -> None:
         bad_member = archive.testzip()
         require(bad_member is None, f"ZIP CRC failure at {bad_member}")
         names = set(archive.namelist())
-        for required_path in ("META-INF/MANIFEST.MF", "META-INF/mods.toml", "assets/siege/sounds.json"):
+        for required_path in ("META-INF/MANIFEST.MF", "META-INF/mods.toml", "assets/siege/sounds.json",
+                              "pack.mcmeta"):
             require(required_path in names, f"missing {required_path}")
+        # Sin pack.mcmeta en la raiz, Minecraft descarta el paquete de recursos del
+        # mod: la pantalla se dibuja igual y todas las texturas propias salen con el
+        # rosa de "falta". No es una advertencia, es el mod sin imagenes.
+        try:
+            metadata = json.loads(archive.read("pack.mcmeta").decode("utf-8"))
+        except Exception as exc:
+            raise SystemExit(f"JAR audit failed: pack.mcmeta is not valid JSON: {exc}") from exc
+        pack = metadata.get("pack") if isinstance(metadata, dict) else None
+        require(isinstance(pack, dict), "pack.mcmeta has no pack section")
+        require(pack.get("pack_format") == 15, f"pack.mcmeta declares pack_format {pack.get('pack_format')}, expected 15")
+        require(bool(str(pack.get("description", "")).strip()), "pack.mcmeta has no description")
         manifest = archive.read("META-INF/MANIFEST.MF").decode("utf-8", "replace")
         require(re.search(r"(?m)^Manifest-Version:\s*1\.0\s*$", manifest) is not None,
                 "manifest is missing Manifest-Version: 1.0")
@@ -129,6 +141,19 @@ def main() -> None:
         require(bool(image_entries), "no GUI images in JAR")
         for name in image_entries:
             read_image(archive, name)
+        # Inventario por familia: un JAR con las escenas pero sin retratos ni laminas
+        # se dibuja igual de roto que uno vacio, y eso no lo ve ninguna otra prueba.
+        inventory = {
+            "escenas": ("assets/siege/textures/gui/backgrounds/", 22),
+            "retratos y fichas": ("assets/siege/textures/gui/intel/", 24),
+            "laminas de la guia": ("assets/siege/textures/gui/guide/", 12),
+            "marco de la portada": ("assets/siege/textures/gui/title/", 1),
+        }
+        for family, (prefix, minimum) in inventory.items():
+            found = [name for name in image_entries if name.startswith(prefix)]
+            require(len(found) >= minimum,
+                    f"only {len(found)} {family} images in JAR, expected at least {minimum}")
+        require(len(image_entries) >= 115, f"only {len(image_entries)} images in JAR, expected at least 115")
 
         scenes = parse_scene_catalog()
         for scene, (expected_width, expected_height) in scenes.items():

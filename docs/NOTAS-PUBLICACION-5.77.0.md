@@ -109,3 +109,55 @@ scene-crop gap plus a panel shadow that drew outside its rectangle. All original
 music and features are preserved. Full Forge build, JAR audit, 45 Python contracts and the Java
 suites were run for this exact JAR; **the game itself was not launched in the build environment**,
 so an in-game pass is still pending on a real installation.
+
+## Revisión del 23 de diciembre: la pantalla en magenta
+
+Un jugador informó que, en su partida, la portada y la Biblioteca mostraban el
+cuadriculado rosa de Minecraft en lugar de las escenas, los retratos y las
+láminas. Ese cuadriculado es la textura de reemplazo que el motor pinta cuando no
+puede usar la textura pedida, así que el informe fue directo a los recursos.
+
+### Lo que se comprobó del archivo publicado
+
+- Las 126 imágenes de `assets/siege/textures` están en Git y las 126 se abren sin
+  error desde el propio repositorio (ninguna es un puntero ni un archivo cortado).
+- El JAR de 5.71 guardado en `dist/` tenía 437 PNG: la diferencia con el árbol
+  actual son las 316 copias del carrete de Third Justice (retirado, en
+  `.gitignore`) y los OGG, no recursos de la interfaz que falten.
+- La auditoría del JAR recorre el catálogo de escenas completo (legacy, DVN,
+  generadas, compactas y tejado) y exige la medida exacta de cada una; el archivo
+  se construyó con esa auditoría en verde.
+- `src/main/resources/pack.mcmeta` está versionado y llega a la raíz del JAR.
+
+Con eso, el archivo publicado contiene los recursos. Que la partida del jugador
+los pintara rosa deja tres causas posibles y muy distintas entre sí, y la mod no
+las distinguía: se veía igual un PNG ausente, un PNG que el motor no puede
+decodificar y una textura que el motor sí carga pero el dibujado pierde (por
+ejemplo con sombreadores de terceros).
+
+### Lo que cambia en el mod
+
+1. `SiegeTextures.state(...)` abre el PNG una vez por textura y por sesión y
+   distingue **presente**, **ausente** e **ilegible**. Se repite la consulta cada
+   cinco segundos para que recargar recursos (F3+T) no deje el resultado viejo.
+2. `SiegeTextures.drawable(...)` es la puerta única: quien va a dibujar pregunta
+   antes. Si la textura no se puede usar, se queda el fondo oscuro del panel en
+   lugar del cuadriculado rosa, que hacía ilegible la pantalla entera.
+3. El motivo queda en el anillo de fallos con el lugar `RES` y el nombre de la
+   textura, así que la pantalla de Diagnóstico y el informe lo nombran sin que el
+   jugador tenga que buscar en el registro del juego.
+4. La auditoría del JAR exige ahora `pack.mcmeta` (JSON válido, `pack_format` 15,
+   con descripción) y un inventario mínimo por familia —22 escenas, 24 retratos y
+   fichas, 12 láminas, 1 marco de portada, 115 imágenes en total—. Sin
+   `pack.mcmeta` en la raíz, Minecraft descarta el paquete de recursos del mod: el
+   código anda y todas las texturas propias salen rosa. Ese caso ya no puede
+   publicarse sin que la auditoría lo detenga.
+
+### Cómo se lee ahora desde el juego
+
+En la portada, abrir **Diagnóstico**: si aparece `RES: falta la textura …`, el
+archivo instalado no es el publicado (o le falta el paquete); si aparece
+`RES: no se pudo abrir la textura …`, el PNG está pero el motor no lo decodifica;
+si no aparece ninguna línea `RES`, los archivos se leen y lo que falla es el
+dibujado (sombreadores, paquetes de recursos de terceros, o el propio archivo
+instalado, que conviene comparar por SHA-256 con el publicado).

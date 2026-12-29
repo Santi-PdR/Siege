@@ -45,7 +45,9 @@ final class SiegePlate {
         int innerH = h - margin * 2 - band;
         if (innerW < 8 || innerH < 6) return;
         mount(g, x, y, w, h, innerW, innerH, band, caption, source, accent);
-        g.blit(texture, x + margin, y + margin, innerW, innerH, 0, 0, sourceW, sourceH, sourceW, sourceH);
+        if (SiegeTextures.drawable(texture)) {
+            g.blit(texture, x + margin, y + margin, innerW, innerH, 0, 0, sourceW, sourceH, sourceW, sourceH);
+        }
         wash(g, x + margin, y + margin, innerW, innerH);
         frame(g, x + margin, y + margin, innerW, innerH, accent);
     }

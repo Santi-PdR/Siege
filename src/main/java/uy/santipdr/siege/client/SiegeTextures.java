@@ -72,4 +72,77 @@ final class SiegeTextures {
     static boolean exists(String raw) {
         return exists(texture(raw));
     }
+
+    /** Cómo está una textura propia: presente y legible, ausente o ilegible. */
+    enum State { PRESENT, ABSENT, BROKEN }
+
+    /** Resultado ya averiguado, con el momento para poder repetirlo tras una recarga. */
+    private record Cached(State state, long atMs) { }
+
+    private static final java.util.Map<ResourceLocation, Cached> STATES = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long RETRY_MS = 5_000L;
+
+    /**
+     * Comprueba que la textura no solo esté en el paquete, sino que Minecraft
+     * pueda decodificarla.
+     *
+     * {@link #exists} pregunta por el archivo y alcanza para elegir un respaldo,
+     * pero no dice si el motor pudo abrirlo: un PNG ilegible se dibuja como la
+     * textura rosa de "falta". Aquí se decodifica una vez por textura y se
+     * recuerda el resultado, con una ventana corta para volver a preguntar tras
+     * recargar recursos.
+     */
+    static State state(ResourceLocation texture) {
+        if (texture == null) return State.ABSENT;
+        Cached cached = STATES.get(texture);
+        long now = System.currentTimeMillis();
+        if (cached != null && now - cached.atMs() < RETRY_MS) return cached.state();
+        State state = probe(texture);
+        STATES.put(texture, new Cached(state, now));
+        return state;
+    }
+
+    /** Texturas ya avisadas: el informe nombra cada una una sola vez. */
+    private static final java.util.Set<ResourceLocation> REPORTED =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * ¿Se puede dibujar esta textura?
+     *
+     * Si el PNG no está o el motor no pudo abrirlo, Minecraft pinta su textura
+     * rosa de "falta" y la pantalla entera se vuelve ilegible. Quien dibuja puede
+     * preguntar antes y dejar su fondo, que es lo que el jugador espera; aquí
+     * queda además el motivo anotado para que el informe lo nombre.
+     */
+    static boolean drawable(ResourceLocation texture) {
+        if (texture == null) return false;
+        State state = state(texture);
+        if (state == State.PRESENT) return true;
+        if (REPORTED.add(texture)) {
+            SiegeFaults.record("RES", (state == State.ABSENT
+                    ? "falta la textura " : "no se pudo abrir la textura ") + texture);
+        }
+        return false;
+    }
+
+    private static State probe(ResourceLocation texture) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null) return State.ABSENT;
+        ResourceLocation file = new ResourceLocation(texture.getNamespace(), texture.getPath() + ".png");
+        try {
+            var resource = minecraft.getResourceManager().getResource(file);
+            if (resource.isEmpty()) return State.ABSENT;
+            try (var stream = resource.get().open()) {
+                com.mojang.blaze3d.platform.NativeImage image =
+                        com.mojang.blaze3d.platform.NativeImage.read(stream);
+                if (image == null) return State.BROKEN;
+                int width = image.getWidth();
+                int height = image.getHeight();
+                image.close();
+                return width > 0 && height > 0 ? State.PRESENT : State.BROKEN;
+            }
+        } catch (java.io.IOException | RuntimeException unreadable) {
+            return State.BROKEN;
+        }
+    }
 }
