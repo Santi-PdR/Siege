@@ -13,8 +13,16 @@ public final class SiegeDeploymentStatus {
         if (server == null || !server.pinged || server.ping < -1) return State.QUERYING;
         if (offlineMarker(server)) return State.OFFLINE;
         if (server.ping < 0) return State.NO_RESPONSE;
-        if (server.protocol != SharedConstants.getCurrentVersion().getProtocolVersion()) return State.INCOMPATIBLE;
+        // Un protocolo distinto ya no es un estado propio: el servidor contestó,
+        // está abierto y el jugador puede intentarlo. La diferencia se avisa como
+        // nota en la ficha, sin rotular la lista con "VERSIÓN INCOMPATIBLE".
         return State.ONLINE;
+    }
+
+    /** El servidor está abierto pero declara otro protocolo que este cliente. */
+    public static boolean protocolDiffers(ServerData server) {
+        return server != null && server.pinged && server.ping >= 0
+                && server.protocol != SharedConstants.getCurrentVersion().getProtocolVersion();
     }
 
     public static String label(ServerData server, boolean spanish) {

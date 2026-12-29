@@ -360,27 +360,9 @@ public final class SiegeTitleScreen extends Screen {
             if (from < right - 8) g.fill(from, legendY + 4, right, legendY + 5, rule);
         }
         g.fill(indexX, slots.get(0).y() + 1, indexX + 1, menuBottom - 1, rule);
-        int codeRight = menuX - 5;
-        for (int i = 0; i < slots.size(); i++) {
-            SiegeMainMenu.Slot slot = slots.get(i);
-            String code = sectionCode(slot.item().action());
-            if (code.isEmpty()) continue;
-            int x = codeRight - font.width(code);
-            if (x <= indexX + 1) continue;
-            int y = slot.y() + (slot.height() - font.lineHeight) / 2 + 1;
-            boolean primary = SiegeMainMenu.isPrimary(slot.item());
-            // La sigla del renglón señalado se enciende con el color de su
-            // sección: el índice responde al puntero igual que sus puertas.
-            boolean hot = mouseX >= slot.x() && mouseX < slot.x() + slot.width()
-                    && mouseY >= slot.y() && mouseY < slot.y() + slot.height();
-            // El teclado también enciende la sigla de la puerta enfocada.
-            if (!hot && i < children().size()) hot = getFocused() == children().get(i);
-            if (hot) g.fill(x - 3, y - 1, x - 2, y + font.lineHeight - 1, slot.item().accent());
-            g.drawString(font, code, x, y,
-                    hot ? slot.item().accent()
-                            : primary ? 0xFFD85A4A
-                            : SiegeConfig.highContrast ? 0xFFE9E0CE : 0xFF9C9080, false);
-        }
+        // Las siglas del margen se retiraron: en la columna de 26-30 px se
+        // pisaban entre sí, se recortaban contra el botón y el glifo salía
+        // partido. El índice queda con su regla y su rótulo, que ya dicen qué es.
     }
 
     /**

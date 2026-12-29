@@ -753,19 +753,17 @@ public final class SiegeGuideScreen extends Screen {
             for (Block block : blocks) {
                 int y = a.y() + 21 + block.y() - scroll;
                 if (y + block.h() < a.y() || y >= a.bottom()) continue;
-                if (block.line() == null) {
-                    // Divisor del indice: no hay texto, solo una linea de color.
-                    g.fill(a.x() + 8, y, a.right() - 8, y + Math.max(1, block.h()), SiegePaper.rule());
-                } else if (block.art() == null) {
-                    g.drawString(font, block.line(), a.x() + 8, y, SiegePaper.tint(block.color()), false);
-                }
-                else {
+                if (block.art() != null) {
+                    // La imagen va primero: su bloque tambien trae linea nula, asi
+                    // que antes caia en la rama del divisor y la foto nunca se
+                    // dibujaba: solo quedaba el hueco con una raya arriba.
                     var box = imageBox(block);
                     var art = block.art();
                     ResourceLocation photo = texture(art);
                     if (box.w() > 2 && box.h() > 2) {
                         if (SiegeTextures.drawable(photo)) {
-                            g.blit(photo, box.x(), box.y(), box.w(), box.h(), 0, 0, art.width(), art.height(), art.width(), art.height());
+                            g.blit(photo, box.x(), box.y(), box.w(), box.h(), 0, 0,
+                                    art.width(), art.height(), art.width(), art.height());
                             SiegeTheme.frame(g, box.x(), box.y(), box.w(), box.h(), SiegePaper.rule());
                             if (a.contains(mouseX, mouseY) && box.contains(mouseX, mouseY))
                                 SiegeTheme.frame(g, box.x(), box.y(), box.w(), box.h(), SiegeTheme.GOLD);
@@ -776,6 +774,11 @@ public final class SiegeGuideScreen extends Screen {
                                     box.x() + 4, box.y() + 4, SiegePaper.muted(), false);
                         }
                     }
+                } else if (block.line() == null) {
+                    // Divisor del indice: no hay texto, solo una linea de color.
+                    g.fill(a.x() + 8, y, a.right() - 8, y + Math.max(1, block.h()), SiegePaper.rule());
+                } else {
+                    g.drawString(font, block.line(), a.x() + 8, y, SiegePaper.tint(block.color()), false);
                 }
             }
             renderLevels(g, a);

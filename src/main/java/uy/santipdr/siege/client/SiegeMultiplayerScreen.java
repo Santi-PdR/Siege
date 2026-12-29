@@ -561,7 +561,15 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
             }
             String client = label("CLIENTE: ", "CLIENT: ") + SharedConstants.getCurrentVersion().getName();
             g.drawString(font, fit(client, w - 27), x + 13, next, SiegePaper.tint(RED), false);
-            next += 16;
+            next += 15;
+            // Un servidor abierto con otro protocolo se avisa aqui, en la ficha,
+            // sin rotular la lista entera: la partida la decide el juego al entrar.
+            if (SiegeDeploymentStatus.protocolDiffers(server)) {
+                g.drawString(font, fit(label("El servidor declara otra versión; el juego lo dirá al conectar.",
+                                "The server reports another version; the game will tell you on connect."), w - 27),
+                        x + 13, next, SiegePaper.tint(SiegeTheme.ORANGE), false);
+                next += 15;
+            }
         }
 
         int routeY = Math.max(next + 3, layout.bottom() - 42);

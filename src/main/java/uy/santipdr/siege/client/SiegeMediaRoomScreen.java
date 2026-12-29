@@ -11,7 +11,14 @@ public final class SiegeMediaRoomScreen extends Screen {
     private enum Mode { BUNDLED, MOODS, DVN_AUDIO, VISUALS }
 
     private final Screen parent;
-    private Mode mode = Mode.BUNDLED;
+    /**
+     * Pestañas que se muestran: los fondos con su música y las pistas que hay.
+     *
+     * "Actual" y "Visuales" eran dos formas de mirar lo mismo y se retiraron; el
+     * reproductor sigue en el pie de la hoja, así que no se perdió ningún mando.
+     */
+    private static final Mode[] TABS = { Mode.MOODS, Mode.DVN_AUDIO };
+    private Mode mode = Mode.MOODS;
     private int panelX, panelY, panelW, panelH, contentX, contentY, contentW, contentH;
     private int listOffset;
     private boolean compact;
@@ -64,13 +71,13 @@ public final class SiegeMediaRoomScreen extends Screen {
         int tabX = panelX + 10;
         int gap = 4;
         int tabW = panelW - 20;
-        int count = Mode.values().length;
+        int count = TABS.length;
         int[] names = new int[count];
-        for (int i = 0; i < count; i++) names[i] = font.width(modeLabel(Mode.values()[i]));
+        for (int i = 0; i < count; i++) names[i] = font.width(modeLabel(TABS[i]));
         int[] cells = SiegeUiLayout.tabWidths(names, tabW, gap);
         int tabLeft = tabX;
         for (int i = 0; i < count; i++) {
-            Mode value = Mode.values()[i];
+            Mode value = TABS[i];
             int x = tabLeft;
             int w = cells[i];
             tabLeft += w + gap;
