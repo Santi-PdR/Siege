@@ -165,3 +165,27 @@ pantalla de **Diagnóstico** dice cuál es el caso: `RES: falta la textura …` 
 archivo instalado no es este), `RES: no se pudo abrir la textura …` (el PNG está
 pero el motor no lo decodifica) o ninguna línea `RES` (los archivos se leen y lo
 que falla es el dibujado: paquetes de recursos o sombreadores de terceros).
+
+## Informe del jugador del 29 de diciembre: segunda tanda
+
+Cuatro cosas que se vieron en partida y se corrigieron en el código:
+
+1. **MIS TEXTOS decía «ERROR DE ARCHIVO» y no dejaba guardar.** Un archivo de
+   libreta que ya no se puede decodificar (formato viejo o texto cortado) dejaba la
+   pantalla bloqueada para siempre. Ahora ese archivo se **aparta con otro nombre**
+   —nunca se borra— y la libreta arranca vacía y vuelve a guardar. El motivo queda
+   anotado como `CPS` en el informe.
+2. **La foto de la hoja de la Biblioteca** no se veía y no había forma de saber por
+   qué. Ahora se dibuja con un marco fino y, si el motor no puede montarla, la hoja
+   escribe «IMAGEN NO DISPONIBLE» en su lugar en vez de dejar un hueco mudo.
+3. **La lista de la Biblioteca** montaba una miniatura de 22 px que se comía las
+   primeras letras del título: se quitó. Las imágenes se miran en la hoja y en la
+   galería, que es donde se leen.
+4. **Despliegue** no decía en la lista si el servidor estaba abierto: el estado
+   («EN LÍNEA», «SERVIDOR APAGADO», «VERSIÓN INCOMPATIBLE», «SIN RESPUESTA») ahora
+   va en la propia fila, con el color del estado, y la ficha de la derecha sigue
+   dando el detalle.
+
+Además, la Sala multimedia explica en una línea qué hace cada pestaña
+(ACTUAL / AMBIENTES / REPERTORIO / VISUALES) en el pie del panel, en lugar del
+atajo de teclado que no decía nada.
