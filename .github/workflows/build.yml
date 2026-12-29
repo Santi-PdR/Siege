@@ -95,6 +95,7 @@ jobs:
           python3 tests/test_release_561.py
           python3 tests/test_settings_scroll_contract.py
           python3 tests/test_ui_simplification.py
+          python3 tests/test_texture_paths.py
 
       - name: Check Java syntax of every source file
         run: |

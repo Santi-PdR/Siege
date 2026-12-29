@@ -7,17 +7,17 @@ import uy.santipdr.siege.SiegeMod;
 /**
  * Nombres de textura, en un solo lugar.
  *
- * Minecraft guarda los PNG en {@code assets/<mod>/textures/...}, pero la
- * ResourceLocation que usa el dibujo NO lleva ni el prefijo {@code textures/} ni
- * la extensión {@code .png}: el motor las agrega él mismo. El comprobador de
- * existencia ({@code ResourceManager}), en cambio, sí pide la ruta completa con
- * la extensión.
+ * Minecraft guarda los PNG en {@code assets/<mod>/textures/...} y la
+ * ResourceLocation con la que se dibuja lleva la ruta completa, prefijo
+ * {@code textures/} y extensión {@code .png} incluidos: el motor no agrega nada,
+ * pide exactamente esa ruta al {@code ResourceManager}. Una ruta sin extensión no
+ * existe, y el dibujo pinta el damero de textura faltante.
  *
- * Esa diferencia estaba repartida por seis clases: unas construían la ruta con
- * {@code .png} y la usaban para dibujar (el motor buscaba {@code x.png.png} y no
- * encontraba nada, así que la imagen salía vacía o con el damero de textura
- * faltante) y otras la comprobaban con la ruta corta, que nunca existe. De ahí
- * que una misma imagen apareciera en un visor y no en su vista previa.
+ * Esa era la causa de que la portada, los retratos y las láminas salieran en rosa
+ * en la partida: aquí se construían las ResourceLocation sin {@code .png},
+ * mientras {@link #exists} comprobaba la ruta con extensión y contestaba que sí.
+ * Con las dos mitades de acuerdo -comprobar y dibujar piden lo mismo- la imagen
+ * aparece.
  *
  * Aquí todo se normaliza: se acepta cualquier forma razonable de escribir la
  * ruta y se devuelve siempre la ResourceLocation canónica para dibujar.
@@ -26,15 +26,27 @@ final class SiegeTextures {
     private SiegeTextures() { }
 
     /**
-     * ResourceLocation de una textura del mod.
+     * ResourceLocation de una textura del mod, tal como el motor la busca.
      *
      * Acepta {@code guide/x.png}, {@code textures/gui/guide/x.png},
      * {@code siege:textures/gui/guide/x.png} o {@code gui/guide/x}; todas
-     * terminan en {@code siege:textures/gui/guide/x}.
+     * terminan en {@code siege:textures/gui/guide/x.png}.
      */
     static ResourceLocation texture(String raw) {
+        return new ResourceLocation(SiegeMod.MOD_ID, file(raw));
+    }
+
+    /** La ruta del PNG dentro de {@code assets/<mod>/}, con su extensión. */
+    static String file(String raw) {
         String path = normalize(raw);
-        return new ResourceLocation(SiegeMod.MOD_ID, path);
+        return path.endsWith(".png") || path.endsWith(".PNG") ? path : path + ".png";
+    }
+
+    /** La misma ruta, con {@code .png}; tolera una ResourceLocation vieja sin extensión. */
+    private static ResourceLocation withPng(ResourceLocation texture) {
+        String path = texture.getPath();
+        if (path.endsWith(".png") || path.endsWith(".PNG")) return texture;
+        return new ResourceLocation(texture.getNamespace(), path + ".png");
     }
 
     /** Ruta canónica relativa a {@code assets/<mod>/}, sin extensión. */
@@ -61,8 +73,7 @@ final class SiegeTextures {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null) return false;
         try {
-            ResourceLocation file = new ResourceLocation(texture.getNamespace(), texture.getPath() + ".png");
-            return minecraft.getResourceManager().getResource(file).isPresent();
+            return minecraft.getResourceManager().getResource(withPng(texture)).isPresent();
         } catch (RuntimeException unavailable) {
             return false;
         }
@@ -128,9 +139,8 @@ final class SiegeTextures {
     private static State probe(ResourceLocation texture) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null) return State.ABSENT;
-        ResourceLocation file = new ResourceLocation(texture.getNamespace(), texture.getPath() + ".png");
         try {
-            var resource = minecraft.getResourceManager().getResource(file);
+            var resource = minecraft.getResourceManager().getResource(withPng(texture));
             if (resource.isEmpty()) return State.ABSENT;
             try (var stream = resource.get().open()) {
                 com.mojang.blaze3d.platform.NativeImage image =
