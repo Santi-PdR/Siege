@@ -18,6 +18,7 @@ public final class SiegeSlider extends AbstractSliderButton {
     private double dragOffsetX;
     private int themeAccent = SiegeTheme.RED;
     private java.util.function.IntFunction<String> valueText;
+    private Runnable releasePreview;
     private float hoverAmount;
     private long lastRenderNanos;
     private boolean onPaper;
@@ -41,6 +42,20 @@ public final class SiegeSlider extends AbstractSliderButton {
     }
 
     public SiegeSlider withAccent(int accent) { themeAccent = accent; return this; }
+
+    /**
+     * Qué suena al soltar el control.
+     *
+     * Sirve para oír el volumen recién elegido sin salir del menú: el sonido de
+     * interfaz se reproduce con el valor nuevo, así que es la comprobación real.
+     */
+    public SiegeSlider withReleasePreview(Runnable action) { releasePreview = action; return this; }
+
+    @Override
+    public void onRelease(double mouseX, double mouseY) {
+        super.onRelease(mouseX, mouseY);
+        if (releasePreview != null) releasePreview.run();
+    }
 
     /** Regla graduada impresa en la hoja en vez de una placa oscura. */
     public SiegeSlider onPaper() { onPaper = true; return this; }

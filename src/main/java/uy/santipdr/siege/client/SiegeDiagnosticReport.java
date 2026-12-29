@@ -40,6 +40,21 @@ public final class SiegeDiagnosticReport {
     private SiegeDiagnosticReport() { }
 
     /**
+     * Cuánto hace que ocurrió un fallo, en palabras.
+     *
+     * El informe ya nombraba el último fallo, pero sin decir cuándo: un error de
+     * hace diez minutos y uno de la sesión anterior se leían igual.
+     */
+    static String since(long atMs, boolean spanish) {
+        long seconds = Math.max(0L, (System.currentTimeMillis() - atMs) / 1000L);
+        if (seconds < 90L) return spanish ? "hace " + seconds + " s" : seconds + " s ago";
+        long minutes = seconds / 60L;
+        if (minutes < 90L) return spanish ? "hace " + minutes + " min" : minutes + " min ago";
+        long hours = minutes / 60L;
+        return spanish ? "hace " + hours + " h" : hours + " h ago";
+    }
+
+    /**
      * Ultimo informe armado y la clave con la que se armo.
      *
      * El centro de comando y el diagnostico piden el informe muchas veces por
@@ -283,11 +298,12 @@ public final class SiegeDiagnosticReport {
         } else {
             String places = String.join(", ", SiegeFaults.places());
             String last = faults.get(0).toString();
+            String moment = since(faults.get(0).atMs(), spanish);
             out.add(e("LOG", spanish, "FALLOS INTERNOS", "INTERNAL FAULTS",
                     String.format(LANG, "%d fallo(s) en %s", SiegeFaults.total(), places),
                     String.format(LANG, "%d fault(s) in %s", SiegeFaults.total(), places),
-                    "El último: " + last,
-                    "The last one: " + last,
+                    "El último: " + moment + " · " + last,
+                    "The last one: " + moment + " · " + last,
                     "Si algo falla, reiniciar el juego y reintentar; el fallo no se repite solo.",
                     "If something does not work, restart the game and try again; the fault does not repeat on its own.",
                     Severity.NOTICE, Recovery.NONE));

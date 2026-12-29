@@ -259,7 +259,8 @@ public final class SiegeSettingsScreen extends Screen {
                 add(personal, y); y += h + gap;
                 add(new SiegeSlider(0, 0, 100, sliderH,
                         Component.literal(label("VOLUMEN DE MÚSICA", "MUSIC VOLUME")), SiegeConfig.musicVolume,
-                        SiegeMusic::setVolumeLive).withAccent(GOLD), y); y += sliderH + gap;
+                        SiegeMusic::setVolumeLive).withAccent(GOLD)
+                        .withReleasePreview(SiegeUiSounds::confirm), y); y += sliderH + gap;
                 int third = Math.max(46, (contentWidth - gap * 2) / 3);
                 SiegeButton prev = new SiegeButton(0, 0, third, h, Component.literal("← " + label("ANTERIOR", "PREVIOUS")), b -> { SiegeMusic.previousTrack(); SiegeUiSounds.nextTrack(); }, GOLD).setCompactCenter(true);
                 SiegeButton restart = new SiegeButton(0, 0, third, h, Component.literal(label("REINICIAR", "RESTART")), b -> { SiegeMusic.restartTrack(); SiegeUiSounds.confirm(); }, GOLD).setCompactCenter(true);
@@ -305,7 +306,8 @@ public final class SiegeSettingsScreen extends Screen {
                         () -> SiegeConfig.uiSounds = !SiegeConfig.uiSounds, SiegeTheme.CYAN, h), y); y += h + gap;
                 add(new SiegeSlider(0, 0, 100, sliderH,
                         Component.literal(label("VOLUMEN DE LA INTERFAZ", "UI VOLUME")), SiegeConfig.uiVolume,
-                        p -> SiegeConfig.uiVolume = p).withAccent(SiegeTheme.CYAN), y); y += sliderH + gap;
+                        p -> SiegeConfig.uiVolume = p).withAccent(SiegeTheme.CYAN)
+                        .withReleasePreview(SiegeUiSounds::confirm), y); y += sliderH + gap;
                 add(toggle(label("SONIDO AL SEÑALAR", "HOVER SOUND"), () -> SiegeConfig.hoverSounds,
                         () -> SiegeConfig.hoverSounds = !SiegeConfig.hoverSounds, SiegeTheme.CYAN, h), y); y += h + gap;
             }
