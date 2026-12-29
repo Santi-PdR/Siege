@@ -32,7 +32,8 @@ public final class SearchToleranceTest {
         misses("tanque", "Sniper con rifle de precisión");
         // La pasada exacta sigue siendo exacta: sólo la tolerante adivina.
         if (IntelSearch.matches("artillro", "El artillero dispara")) fail("la búsqueda exacta no debe adivinar");
-        misses("hp -90", "Sniper · HP 90");                       // la exclusión sigue mandando
+        misses("hp !90", "Sniper · HP 90");                        // la exclusión sigue mandando
+        hits("hp !tanque", "Sniper · HP 90");                      // excluir algo que no está no estorba
         System.out.println("Búsqueda tolerante: " + checks + " comprobaciones (typos, acentos, frases y exclusiones)");
     }
 }

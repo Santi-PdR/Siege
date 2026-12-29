@@ -333,7 +333,7 @@ public final class SiegeGuideScreen extends Screen {
         }
         out.append("SIEGE · BIBLIOTECA DE REFERENCIA");
         minecraft.keyboardHandler.setClipboard(out.toString());
-        notice = text("FICHA COPIADA", "ENTRY COPIED");
+        notice = text("FICHA COPIADA", "ENTRY COPIED").getString();
         copyNoticeUntil = System.currentTimeMillis() + 2_500L;
         SiegeUiSounds.confirm();
     }
@@ -451,7 +451,7 @@ public final class SiegeGuideScreen extends Screen {
         if (!favoritesOnly && merged.isEmpty() && !query.isBlank()) {
             merged = entriesNear(query);
             approximate = !merged.isEmpty();
-            if (approximate) announce(text("BÚSQUEDA APROXIMADA", "APPROXIMATE SEARCH"));
+            if (approximate) announce(text("BÚSQUEDA APROXIMADA", "APPROXIMATE SEARCH").getString());
         }
         if (favoritesOnly) merged.removeIf(item -> !SiegeConfig.isGuideBookmarked(item.id()));
         if (favoritesOnlyButton != null) favoritesOnlyButton.setSelected(favoritesOnly);
