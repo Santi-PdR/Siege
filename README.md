@@ -12,11 +12,12 @@ modifica mundos o protocolo.
 
 - **Descargar el mod (.jar):** [siege-menu-5.77.0.jar](https://github.com/Santi-PdR/Siege/releases/download/v5.77.0/siege-menu-5.77.0.jar)
 - **Página de la versión:** [GitHub Releases — v5.77.0](https://github.com/Santi-PdR/Siege/releases/tag/v5.77.0)
-- **Tamaño:** 56 831 646 bytes
-- **SHA-256:** `ace300b3da091aab3347690b24f3265f5532f447f81a98cbb4eb0c665e9b8999`
-- **Build:** [GitHub Actions run 52629995832](https://github.com/Santi-PdR/Siege/actions/runs/52629995832),
+- **Tamaño:** 56 834 142 bytes
+- **SHA-256:** `075ad5fcdb094339584440994f6bf27ea36992dc24b1a99e0909e08eaff0e2e3`
+- **Build:** [GitHub Actions run 52634178755](https://github.com/Santi-PdR/Siege/actions/runs/52634178755),
   compilación completa de Forge y auditoría del JAR en el mismo run que adjuntó el archivo
-  (commit `e80eac7`, etiqueta `v5.77.0`).
+  (commit `c5d670d`, etiqueta `v5.77.0`). Este archivo reemplaza al publicado antes con el mismo
+  número: la etiqueta `v5.77.0` apunta ahora a `c5d670d`.
 
 La publicación anterior, **SIEGE 5.71.0**
 ([notas](https://github.com/Santi-PdR/Siege/releases/tag/v5.71.0)), queda como referencia histórica:
