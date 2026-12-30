@@ -1,7 +1,7 @@
 # SIEGE 5.77.1 — continuidad
 
-**Versión en desarrollo, no publicada.** El archivo vigente es `siege-menu-5.77.0.jar`
-([correcciones de la entrega](../docs/ENTREGA-5.77.0-CORRECCIONES.md)).
+**Versión en desarrollo, no publicada.** El archivo vigente es `siege-menu-5.77.1.jar`
+([correcciones de la entrega](../docs/ENTREGA-5.77.1-CORRECCIONES.md)).
 
-Para el trabajo acumulado de la línea 5.77.0 y sus límites, véanse
-[Continuidad 5.77.0](CONTINUIDAD-5.77.0.md) y el [changelog 5.77.1](CHANGELOG-5.77.1.md).
+Para el trabajo acumulado de la línea 5.77.1 y sus límites, véanse
+[Continuidad 5.77.1](CONTINUIDAD-5.77.1.md) y el [changelog 5.77.1](CHANGELOG-5.77.1.md).

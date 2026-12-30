@@ -1,6 +1,6 @@
-# SIEGE 5.77.0 — correcciones posteriores a la publicación
+# SIEGE 5.77.1 — correcciones posteriores a la publicación
 
-> **Estado del documento:** registro de lo entregado después del cierre de la 5.77.0, con su
+> **Estado del documento:** registro de lo entregado después del cierre de la 5.77.1, con su
 > comprobación. Describe el archivo que está publicado, no el plan de trabajo futuro. Cuando
 > difiera del código, manda el código.
 
@@ -8,14 +8,14 @@
 
 | | |
 |---|---|
-| Archivo | `siege-menu-5.77.0.jar` |
+| Archivo | `siege-menu-5.77.1.jar` |
 | Tamaño | 56 835 501 bytes |
 | SHA-256 | `51f76961d019172aa0e2d87bfb2b7f5140a53577ae0a790b8082e77d01c9a4ff` |
 | Compilación | [run 52652973884](https://github.com/Santi-PdR/Siege/actions/runs/52652973884) |
 | Commit | `47b43a8` |
-| Etiqueta | `v5.77.0` (movida a ese commit) |
+| Etiqueta | `v5.77.1` (movida a ese commit) |
 
-El archivo **reemplaza** al publicado antes con el mismo número. La etiqueta `v5.77.0` apunta al
+El archivo **reemplaza** al publicado antes con el mismo número. La etiqueta `v5.77.1` apunta al
 commit que produjo el JAR adjunto, y el nombre del archivo no cambió: el número de versión es el
 mismo porque la numeración todavía no está liberada (ver el final de este documento).
 
@@ -43,7 +43,7 @@ La compilación del mismo run hizo la compilación completa de Forge, la auditor
 ## Limpieza
 
 Se retiraron seis métodos privados sin ninguna llamada, detectados comparando cada declaración
-privada contra sus usos: `sectionCode` (la tabla de siglas del margen, retirada en la 5.77.0),
+privada contra sus usos: `sectionCode` (la tabla de siglas del margen, retirada en la 5.77.1),
 `compactVersion`, `clamp` y dos atajos `fit` duplicados.
 
 **Deuda declarada, no limpiada:** el estado `INCOMPATIBLE` sigue existiendo en

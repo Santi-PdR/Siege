@@ -11,11 +11,11 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: 'Etiqueta de la publicación (por ejemplo v5.77.0)'
-        default: 'v5.77.0'
+        description: 'Etiqueta de la publicación (por ejemplo v5.77.1)'
+        default: 'v5.77.1'
       release_name:
         description: 'Título de la publicación'
-        default: 'SIEGE 5.77.0'
+        default: 'SIEGE 5.77.1'
 
 concurrency:
   group: siege-build-${{ github.ref }}
@@ -221,7 +221,7 @@ jobs:
           import re, pathlib
           gradle = pathlib.Path("build.gradle").read_text()
           version = re.search(r"^version = '([^']+)'", gradle, re.M).group(1)
-          assert version == "5.77.0", f"version inesperada: {version}"
+          assert version == "5.77.1", f"version inesperada: {version}"
           PY_VERSION
           grep -q 'class SiegeKnowledgeExpansion50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeExpansion50.java
           grep -q 'class SiegeKnowledgeCorpus50' src/main/java/uy/santipdr/siege/client/SiegeKnowledgeCorpus50.java
@@ -373,13 +373,13 @@ jobs:
         shell: bash
         run: |
           version="$(sed -n "s/^version = '\([^']*\)'.*/\1/p" build.gradle | head -n 1)"
-          test "$version" = "5.77.0"
+          test "$version" = "5.77.1"
           python3 scripts/audit-built-jar.py "build/libs/siege-menu-${version}.jar"
 
       - uses: actions/upload-artifact@v7
         with:
           name: siege-menu-${{ github.sha }}
-          path: build/libs/siege-menu-5.77.0.jar
+          path: build/libs/siege-menu-5.77.1.jar
           if-no-files-found: error
 
   publish:

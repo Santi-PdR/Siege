@@ -1,6 +1,6 @@
 # SIEGE 5.77.1 — historial
 
-Versión **en desarrollo**: todavía no publicada. Lo entregado en la línea 5.77.0 está en [CHANGELOG-5.77.0](CHANGELOG-5.77.0.md) y en las [correcciones de la entrega](ENTREGA-5.77.0-CORRECCIONES.md).
+Versión **en desarrollo**: todavía no publicada. Lo entregado en la línea 5.77.1 está en [CHANGELOG-5.77.1](CHANGELOG-5.77.1.md) y en las [correcciones de la entrega](ENTREGA-5.77.1-CORRECCIONES.md).
 
 ## Cambios acumulados para la 5.77.1
 

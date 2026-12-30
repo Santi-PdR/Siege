@@ -2,11 +2,11 @@
 
 > Este documento se crea antes de que exista el número: sirve de base para la tanda que libera
 > la numeración. **La 5.77.1 todavía no está publicada.** Mientras la etiqueta `v5.77.1` no exista,
-> el archivo vigente es `siege-menu-5.77.0.jar` (ver [correcciones de la 5.77.0](ENTREGA-5.77.0-CORRECCIONES.md)).
+> el archivo vigente es `siege-menu-5.77.1.jar` (ver [correcciones de la 5.77.1](ENTREGA-5.77.1-CORRECCIONES.md)).
 
 ## Qué va a incluir
 
-Lo acumulado después del cierre de la 5.77.0, ya en el árbol y verificado en la rama:
+Lo acumulado después del cierre de la 5.77.1, ya en el árbol y verificado en la rama:
 
 - Fallos de audio con el nombre de la pista que los causó.
 - Cola de reproducción visible en la consola del reproductor; elegir una pieza la adelanta.

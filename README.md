@@ -4,25 +4,25 @@ Mod cliente para **Minecraft Forge 1.20.1**, compilado con Java 17. SIEGE reempl
 
 ## Versión estable
 
-**SIEGE 5.77.0 — estable** · [Notas de la publicación](docs/NOTAS-PUBLICACION-5.77.0.md) · [Continuidad y estado](docs/CONTINUIDAD-5.77.0.md) · [Historial completo](docs/README.md)
+**SIEGE 5.77.1 — estable** · [Notas de la publicación](docs/NOTAS-PUBLICACION-5.77.1.md) · [Continuidad y estado](docs/CONTINUIDAD-5.77.1.md) · [Historial completo](docs/README.md)
 
 Cierra la renovación: 23 etapas sobre interfaz, contenido, legibilidad, movimiento y sonido, sin
 funciones nuevas al final y sin recursos inventados. Es de cliente: no se instala en el servidor ni
 modifica mundos o protocolo.
 
-- **Descargar el mod (.jar):** [siege-menu-5.77.0.jar](https://github.com/Santi-PdR/Siege/releases/download/v5.77.0/siege-menu-5.77.0.jar)
-- **Página de la versión:** [GitHub Releases — v5.77.0](https://github.com/Santi-PdR/Siege/releases/tag/v5.77.0)
+- **Descargar el mod (.jar):** [siege-menu-5.77.1.jar](https://github.com/Santi-PdR/Siege/releases/download/v5.77.1/siege-menu-5.77.1.jar)
+- **Página de la versión:** [GitHub Releases — v5.77.1](https://github.com/Santi-PdR/Siege/releases/tag/v5.77.1)
 - **Tamaño:** 56 835 501 bytes
 - **SHA-256:** `51f76961d019172aa0e2d87bfb2b7f5140a53577ae0a790b8082e77d01c9a4ff`
 - **Build:** [GitHub Actions run 52652973884](https://github.com/Santi-PdR/Siege/actions/runs/52652973884),
   compilación completa de Forge y auditoría del JAR en el mismo run que adjuntó el archivo
-  (commit `47b43a8`, etiqueta `v5.77.0`). Este archivo reemplaza al publicado antes con el mismo
-  número: la etiqueta `v5.77.0` apunta ahora a `c5d670d`.
+  (commit `47b43a8`, etiqueta `v5.77.1`). Este archivo reemplaza al publicado antes con el mismo
+  número: la etiqueta `v5.77.1` apunta ahora a `c5d670d`.
 
 **Correcciones de esta entrega:** fallos de audio con el nombre de la pista, cola de reproducción
 visible, aviso de música atenuada, volumen que se comprueba de oído, fecha del último fallo, barra
 de nivel en la sala y retiro de seis métodos sin uso. El detalle, con lo que falta y por qué, está en
-[Entrega 5.77.0 — correcciones](docs/ENTREGA-5.77.0-CORRECCIONES.md).
+[Entrega 5.77.1 — correcciones](docs/ENTREGA-5.77.1-CORRECCIONES.md).
 
 La publicación anterior, **SIEGE 5.71.0**
 ([notas](https://github.com/Santi-PdR/Siege/releases/tag/v5.71.0)), queda como referencia histórica:
@@ -54,11 +54,11 @@ El detalle y el historial de cada tanda están en los [changelogs](docs/README.m
 
 ## Desarrollo y comprobaciones
 
-La renovación está incompleta. El estado, las restricciones y los resultados vigentes se reúnen en [Continuidad 5.77.0](docs/CONTINUIDAD-5.77.0.md); las cifras de tandas anteriores no validan el árbol actual.
+La renovación está incompleta. El estado, las restricciones y los resultados vigentes se reúnen en [Continuidad 5.77.1](docs/CONTINUIDAD-5.77.1.md); las cifras de tandas anteriores no validan el árbol actual.
 
 - Última batería registrada, anterior a este cierre documental: **29 scripts Python pasan y 11 fallan**, excluyendo `test_installer.py`; `test_release_577.py` pasa tras preparar los OGG ignorados. Las causas concretas y sus límites están en el documento de continuidad.
 - Tree-sitter analizó 114 fuentes Java y 103 pruebas/stubs sin errores sintácticos. No equivale a compilar ni a ejecutar código.
-- Existen registros históricos de pruebas Java con ECJ, dobles y FFmpeg en el [changelog](docs/CHANGELOG-5.77.0.md), correspondientes a un estado anterior. **No validan los cambios posteriores**; las pruebas Java preparadas durante las últimas etapas no se compilaron ni ejecutaron.
+- Existen registros históricos de pruebas Java con ECJ, dobles y FFmpeg en el [changelog](docs/CHANGELOG-5.77.1.md), correspondientes a un estado anterior. **No validan los cambios posteriores**; las pruebas Java preparadas durante las últimas etapas no se compilaron ni ejecutaron.
 - No se validaron el build Forge, el cliente, la salida OpenAL/PCM ni las interfaces de la versión actual. La prohibición vigente incluye compilar, generar JAR, iniciar Minecraft y ejecutar Actions.
 - Las dos imágenes originales Third Justice se conservaron; los OGG generados se ignoran en Git y pueden faltar en otra sesión. No se deben modificar los masters.
 
