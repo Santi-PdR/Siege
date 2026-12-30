@@ -238,10 +238,17 @@ public final class SiegeRaceAtlasData {
         return ranked.stream().limit(safeLimit).map(Ranked::race).toList();
     }
 
+    /**
+     * La escalera completa, de común a emblema, en orden de puesto.
+     *
+     * Se declara acá y no con {@code values()} porque el enum conserva el orden
+     * historico que fijan las pruebas; la escalera muestra la escala real.
+     */
     public static List<Rarity> rarityOrder() {
         return List.of(Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.ULTRA_RARE,
-                Rarity.LEGENDARY, Rarity.OBSAINAN, Rarity.MYTHIC, Rarity.GODLY,
-                Rarity.ETERNAL, Rarity.FABLED);
+                Rarity.EPIC, Rarity.LEGENDARY, Rarity.OBSAINAN, Rarity.MYTHIC, Rarity.GODLY,
+                Rarity.ETERNAL, Rarity.FABLED, Rarity.GALAXY, Rarity.EXOTIC, Rarity.SECRET,
+                Rarity.BADGE);
     }
 
     public static long knownRarityCount() {
