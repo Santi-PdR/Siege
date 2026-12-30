@@ -207,10 +207,10 @@ public final class SiegeRaceAtlasScreen extends Screen {
             // La fila dice la raza y, debajo, su clase y su ruta: el nombre no
             // arrastra la rareza entre puntos y cada renglón se lee entero.
             button.setMessage(Component.literal(fit(race.name(), Math.max(20, listW - 30))));
-            button.withSubLabel(fit(race.rarity().label(spanish()) + " · "
+            button.withSubLabel(fit(race.rarity().scaleLabel(spanish()) + " · "
                     + race.progression().label(spanish()), Math.max(20, listW - 34)));
             button.setTooltip(Tooltip.create(Component.literal(race.name() + " · "
-                    + race.rarity().label(spanish()) + " · " + race.progression().label(spanish())
+                    + race.rarity().scaleLabel(spanish()) + " · " + race.progression().label(spanish())
                     + "\n\n" + race.summary(spanish()))));
             button.setSelected(selected != null && selected.id().equals(race.id()));
             // Cada raza lleva el acento de su rareza: el indice deja de ser una

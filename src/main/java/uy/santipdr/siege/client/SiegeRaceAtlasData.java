@@ -8,25 +8,47 @@ import java.util.Locale;
 
 /** Current, non-personal race catalog used by the SIEGE 5.10 Race Atlas. */
 public final class SiegeRaceAtlasData {
+    /**
+     * Escala de rareza del servidor, de común a emblema.
+     *
+     * El orden de los valores no es la escala: los primeros conservan el puesto
+     * historico que fijan las pruebas, y cada valor declara su numero real en
+     * {@code tier}. La pantalla muestra ese numero, que es el de la escala.
+     */
     public enum Rarity {
-        COMMON("COMÚN", "COMMON", 0xFFB9AF9D),
-        UNCOMMON("POCO COMÚN", "UNCOMMON", 0xFF9DB583),
-        RARE("RARO", "RARE", 0xFF93B7B0),
-        ULTRA_RARE("ULTRA RARO", "ULTRA RARE", 0xFF93A5C4),
-        LEGENDARY("LEGENDARIO", "LEGENDARY", 0xFFD2AC68),
-        OBSAINAN("OBSAINAN", "OBSAINAN", 0xFFD9935A),
-        MYTHIC("MÍTICO", "MYTHIC", 0xFFC48AB8),
-        GODLY("GODLY", "GODLY", 0xFFE2705F),
-        ETERNAL("ETERNAL", "ETERNAL", 0xFFF0D66B),
-        FABLED("FABLED", "FABLED", 0xFFFFFFFF),
-        HIDDEN("OCULTA", "HIDDEN", 0xFFA3998A),
-        UNKNOWN("DESCONOCIDA", "UNKNOWN", 0xFF968C7C);
+        COMMON("COMÚN", "COMMON", 0xFF4FC3F7, 1),
+        UNCOMMON("NO COMÚN", "UNCOMMON", 0xFFF57C00, 2),
+        RARE("RARO", "RARE", 0xFFFFD400, 3),
+        ULTRA_RARE("ULTRA-RARO", "ULTRA-RARE", 0xFFE53935, 4),
+        LEGENDARY("LEGENDARIO", "LEGENDARY", 0xFFFFC93C, 6),
+        OBSAINAN("OBSIDIAN", "OBSIDIAN", 0xFF6B7280, 7),
+        MYTHIC("MÍTICO", "MYTHIC", 0xFFC62828, 8),
+        GODLY("GODLY", "GODLY", 0xFFF2C6D4, 9),
+        ETERNAL("ETERNAL", "ETERNAL", 0xFFFF8A00, 10),
+        FABLED("FAKLED", "FAKLED", 0xFF7FE3D4, 11),
+        HIDDEN("OCULTA", "HIDDEN", 0xFFA3998A, 0),
+        UNKNOWN("DESCONOCIDA", "UNKNOWN", 0xFF968C7C, 0),
+        EPIC("ÉPICO", "EPIC", 0xFF9C4DFF, 5),
+        GALAXY("GALAXY", "GALAXY", 0xFFC79A4E, 12),
+        EXOTIC("EXOTIC", "EXOTIC", 0xFFE040FB, 13),
+        SECRET("SECRET", "SECRET", 0xFFD5D8DC, 14),
+        BADGE("EMBLEMA", "BADGE", 0xFF7CDB4A, 15);
 
         private final String es, en;
         private final int accent;
-        Rarity(String es, String en, int accent) { this.es = es; this.en = en; this.accent = accent; }
+        private final int tier;
+        Rarity(String es, String en, int accent, int tier) {
+            this.es = es; this.en = en; this.accent = accent; this.tier = tier;
+        }
         public String label(boolean spanish) { return spanish ? es : en; }
         public int accent() { return accent; }
+        /** Puesto en la escala, de 1 a 15. Cero en las que no tienen puesto. */
+        public int tier() { return tier; }
+        /** Etiqueta con el puesto: «ÉPICO · rareza 5». */
+        public String scaleLabel(boolean spanish) {
+            return tier <= 0 ? label(spanish)
+                    : label(spanish) + " · " + (spanish ? "rareza " : "rarity ") + tier;
+        }
     }
 
     public enum Progression {

@@ -28,21 +28,20 @@ public final class SiegeDeploymentStatus {
     public static String label(ServerData server, boolean spanish) {
         return switch (state(server)) {
             case QUERYING -> spanish ? "CONSULTANDO…" : "QUERYING…";
-            case OFFLINE -> spanish ? "SERVIDOR APAGADO" : "SERVER OFFLINE";
-            case NO_RESPONSE -> spanish ? "SIN RESPUESTA" : "NO RESPONSE";
+            case OFFLINE -> spanish ? "CERRADO" : "CLOSED";
+            case NO_RESPONSE -> spanish ? "SIN RESPUESTA · CERRADO O CAÍDO" : "NO RESPONSE · CLOSED OR CRASHED";
             case INCOMPATIBLE -> spanish ? "VERSIÓN INCOMPATIBLE" : "INCOMPATIBLE VERSION";
-            case ONLINE -> (modsDiffer(server) ? spanish ? "MODS DISTINTOS" : "MODS DIFFER"
-                    : spanish ? "EN LÍNEA" : "ONLINE") + " · " + server.ping + " ms";
+            case ONLINE -> (spanish ? "ABIERTO" : "OPEN") + " · " + server.ping + " ms";
         };
     }
 
     public static String deploymentLabel(ServerData server, boolean spanish) {
         return switch (state(server)) {
-            case ONLINE -> modsDiffer(server) ? spanish ? "EN LÍNEA, CON OTROS MODS" : "ONLINE, WITH OTHER MODS"
-                    : spanish ? "DESTINO DISPONIBLE" : "DESTINATION AVAILABLE";
+            case ONLINE -> spanish ? "DESTINO ABIERTO" : "DESTINATION OPEN";
             case QUERYING -> spanish ? "VERIFICANDO DESTINO" : "CHECKING DESTINATION";
             case INCOMPATIBLE -> spanish ? "CLIENTE INCOMPATIBLE" : "CLIENT INCOMPATIBLE";
-            case OFFLINE, NO_RESPONSE -> spanish ? "DESTINO NO DISPONIBLE" : "DESTINATION UNAVAILABLE";
+            case OFFLINE -> spanish ? "DESTINO CERRADO" : "DESTINATION CLOSED";
+            case NO_RESPONSE -> spanish ? "SIN RESPUESTA · CERRADO O CAÍDO" : "NO RESPONSE · CLOSED OR CRASHED";
         };
     }
 
@@ -51,7 +50,8 @@ public final class SiegeDeploymentStatus {
             case QUERYING -> spanish ? "DESTINO → VERIFICANDO" : "DESTINATION → CHECKING";
             case ONLINE -> spanish ? "DESTINO → ESTADO → CONECTAR" : "DESTINATION → STATUS → CONNECT";
             case INCOMPATIBLE -> spanish ? "DESTINO → VERSIÓN → BLOQUEADO" : "DESTINATION → VERSION → BLOCKED";
-            case OFFLINE, NO_RESPONSE -> spanish ? "DESTINO → SIN RESPUESTA → ESPERAR" : "DESTINATION → NO RESPONSE → WAIT";
+            case OFFLINE -> spanish ? "DESTINO → CERRADO → ESPERAR" : "DESTINATION → CLOSED → WAIT";
+            case NO_RESPONSE -> spanish ? "DESTINO → SIN RESPUESTA → REINTENTAR" : "DESTINATION → NO RESPONSE → RETRY";
         };
     }
 
@@ -114,25 +114,6 @@ public final class SiegeDeploymentStatus {
     }
 
     /** Motivo que da Forge; vacio si no avisa. No bloquea nada: el servidor decide. */
-    public static String modsNotice(ServerData server, boolean spanish) {
-        if (!modsDiffer(server)) return "";
-        if ("VANILLA".equals(server.forgeData.type()))
-            return spanish ? "El servidor no usa Forge y alguno de los mods instalados lo exige."
-                    : "The server does not run Forge and an installed mod requires it.";
-        String reason = server.forgeData.extraReason() == null ? "" : server.forgeData.extraReason();
-        if (reason.endsWith("extraservermods")) return spanish ? "El servidor usa mods que faltan en este equipo."
-                : "The server uses mods missing from this client.";
-        if (reason.endsWith("modsincompatible")) return spanish ? "Este equipo tiene mods que faltan en el servidor."
-                : "This client has mods missing from the server.";
-        if (reason.endsWith("networkincompatible")) return spanish ? "Los mods de red del servidor y de este equipo no coinciden."
-                : "Network mods on the server and this client do not match.";
-        if (reason.endsWith("serveroutdated")) return spanish ? "El servidor usa una versión de Forge anterior."
-                : "The server runs an older Forge version.";
-        if (reason.endsWith("clientoutdated")) return spanish ? "El servidor usa una versión de Forge más nueva."
-                : "The server runs a newer Forge version.";
-        return spanish ? "La lista de mods no coincide con la del servidor." : "The mod list does not match the server.";
-    }
-
     /** Texto del servidor en un renglon, sin codigos de color: un blanco no se lee sobre papel. */
     public static String plain(String value) {
         return value == null ? "" : value.replaceAll("\u00A7.", "").replace('\n', ' ').trim();

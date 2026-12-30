@@ -211,8 +211,10 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
                     "Querying the destination; its state arrives on its own.");
             case INCOMPATIBLE -> label("El cliente debe usar la misma versión del servidor.",
                     "This client must run the server's version.");
-            case OFFLINE, NO_RESPONSE -> label("Esperar y volver a consultar con ACTUALIZAR.",
-                    "Wait, then query again with REFRESH.");
+            case OFFLINE -> label("El servidor figura apagado; no admite entrada ahora.",
+                    "The server is listed as off: you cannot join right now.");
+            case NO_RESPONSE -> label("El servidor no contesta: cerrado o caído. Reintentar con ACTUALIZAR.",
+                    "The server does not answer: closed or crashed. Try REFRESH.");
         };
     }
 
@@ -547,9 +549,6 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
                 entryTooltip = List.of(Component.literal(OFFICIAL_ADDRESS));
             next += 16;
         }
-
-        String mods = SiegeDeploymentStatus.modsNotice(server, spanish());
-        if (!mods.isEmpty()) next = drawWrapped(g, mods, x + 13, next, w - 27, layout.bottom() - 48, SiegePaper.tint(SiegeTheme.ORANGE)) + 4;
 
         if (server.pinged && server.ping >= 0 && !SiegeDeploymentStatus.offlineMarker(server)
                 && server.protocol != SharedConstants.getCurrentVersion().getProtocolVersion()) {
