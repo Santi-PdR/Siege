@@ -1,15 +1,15 @@
 # Documentación de SIEGE
 
-Este índice reúne la documentación versionada y de diseño del proyecto. El estado y las restricciones vigentes están en el [documento de continuidad](CONTINUIDAD-5.77.8.md) y el [README principal](../README.md); los changelogs y planes de QA antiguos se conservan como historial, no como especificación del comportamiento actual.
+Este índice reúne la documentación versionada y de diseño del proyecto. El estado y las restricciones vigentes están en el [documento de continuidad](CONTINUIDAD-5.77.9.md) y el [README principal](../README.md); los changelogs y planes de QA antiguos se conservan como historial, no como especificación del comportamiento actual.
 
 ## Trabajo en curso
 
-- **[Continuidad 5.77.8 — estado, restricciones y próximos pasos](CONTINUIDAD-5.77.8.md)**
-- [Inventario del árbol de trabajo al cierre](ESTADO-TRABAJO-5.77.8.md)
-- [SIEGE 5.77.8 — historial de trabajo, en desarrollo](CHANGELOG-5.77.8.md)
-- [Auditoría etapa 3](AUDITORIA-5.77.8-ETAPA3.md) · [etapa 4](AUDITORIA-5.77.8-ETAPA4.md) · [etapa 5](AUDITORIA-5.77.8-ETAPA5.md)
-- [Renovación — avance, no terminada](RENOVACION-5.77.8-AVANCE.md)
-- **[Entrega 5.77.8 — correcciones posteriores y archivo publicado](ENTREGA-5.77.8-CORRECCIONES.md)**
+- **[Continuidad 5.77.9 — estado, restricciones y próximos pasos](CONTINUIDAD-5.77.9.md)**
+- [Inventario del árbol de trabajo al cierre](ESTADO-TRABAJO-5.77.9.md)
+- [SIEGE 5.77.9 — historial de trabajo, en desarrollo](CHANGELOG-5.77.9.md)
+- [Auditoría etapa 3](AUDITORIA-5.77.9-ETAPA3.md) · [etapa 4](AUDITORIA-5.77.9-ETAPA4.md) · [etapa 5](AUDITORIA-5.77.9-ETAPA5.md)
+- [Renovación — avance, no terminada](RENOVACION-5.77.9-AVANCE.md)
+- **[Entrega 5.77.9 — correcciones posteriores y archivo publicado](ENTREGA-5.77.9-CORRECCIONES.md)**
 
 ## Última versión publicada
 
@@ -22,7 +22,7 @@ Este índice reúne la documentación versionada y de diseño del proyecto. El e
 
 ### 5.x
 
-- [5.77.8](CHANGELOG-5.77.8.md) · [5.76.0](CHANGELOG-5.76.0.md) · [5.75.0](CHANGELOG-5.75.0.md) · [5.74.0](CHANGELOG-5.74.0.md) · [5.73.0](CHANGELOG-5.73.0.md) · [5.68.0](CHANGELOG-5.68.0.md) · [5.67.0](CHANGELOG-5.67.0.md) · [Mejoras 5.67.0](MEJORAS-5.67.0.md)
+- [5.77.9](CHANGELOG-5.77.9.md) · [5.76.0](CHANGELOG-5.76.0.md) · [5.75.0](CHANGELOG-5.75.0.md) · [5.74.0](CHANGELOG-5.74.0.md) · [5.73.0](CHANGELOG-5.73.0.md) · [5.68.0](CHANGELOG-5.68.0.md) · [5.67.0](CHANGELOG-5.67.0.md) · [Mejoras 5.67.0](MEJORAS-5.67.0.md)
 - [5.66.0](CHANGELOG-5.66.0.md) · [5.65.0](CHANGELOG-5.65.0.md) · [5.64.0](CHANGELOG-5.64.0.md) · [5.63.0](CHANGELOG-5.63.0.md)
 - [5.62.0](CHANGELOG-5.62.0.md) · [5.61.0](CHANGELOG-5.61.0.md) · [5.60.0](CHANGELOG-5.60.0.md)
 - [5.50.0](CHANGELOG-5.50.0.md) · [5.40.0](CHANGELOG-5.40.0.md) · [5.30.0](CHANGELOG-5.30.0.md) · [5.10.0](CHANGELOG-5.10.0.md) · [5.0.0](CHANGELOG-5.0.0.md)

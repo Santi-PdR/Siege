@@ -35,6 +35,8 @@ public final class SiegeGuideScreen extends Screen {
     private final Screen parent;
     private final Mode mode;
     private SiegeGuideData.Category category;
+    /** Seccion donde quedo la guia la ultima vez: reabrir no deberia devolver a la portada. */
+    private static SiegeGuideData.Category lastSection;
     /** MANUAL es una seccion de esta pantalla, no una categoria de datos. */
     private boolean manual;
     private SiegeArchiveData.Category manualCategory = SiegeArchiveData.Category.MISSIONS;
@@ -102,7 +104,9 @@ public final class SiegeGuideScreen extends Screen {
         super(Component.literal("SIEGE"));
         this.parent = parent;
         this.mode = Mode.LIBRARY;
-        this.category = section == null ? SiegeGuideData.Category.BRIEFING : section;
+        this.category = section == null
+                ? lastSection == null ? SiegeGuideData.Category.BRIEFING : lastSection
+                : section;
         this.manual = false;
     }
 
@@ -371,7 +375,8 @@ public final class SiegeGuideScreen extends Screen {
     private boolean locked() {
         return entry != null && entry.spoiler() && !revealed.contains(entry.id()) && !SiegeConfig.revealSpoilers;
     }
-    private void remember() { if (entry != null) positions.put(entry.id(), scroll); }
+    private void remember() {
+        lastSection = category; if (entry != null) positions.put(entry.id(), scroll); }
 
     /** Full reference index used by the saved-items view. */
     private List<SiegeGuideData.Entry> allGuideEntries() {
