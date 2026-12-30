@@ -1121,7 +1121,11 @@ public final class SiegeMenuAudio {
             long age = Math.max(0L, nowMs() - meterPeakAtMs);
             return Math.max(0.0F, Math.min(1.0F, signal * (float) Math.exp(-age / 420.0)));
         }
-        return Math.max(0.0F, Math.min(1.0F, outputGain));
+        // Si todavía no se aplicó ganancia (primera apertura de la sala), la barra
+        // muestra el volumen configurado en vez de quedarse vacía sin motivo.
+        float gain = outputGain > 0.001F ? outputGain
+                : SiegeConfig.clampVolume(SiegeConfig.musicVolume) / 100.0F;
+        return Math.max(0.0F, Math.min(1.0F, gain));
     }
 
 
