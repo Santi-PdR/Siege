@@ -12,17 +12,16 @@ modifica mundos o protocolo.
 
 - **Descargar el mod (.jar):** [siege-menu-5.77.1.jar](https://github.com/Santi-PdR/Siege/releases/download/v5.77.1/siege-menu-5.77.1.jar)
 - **Página de la versión:** [GitHub Releases — v5.77.1](https://github.com/Santi-PdR/Siege/releases/tag/v5.77.1)
-- **Tamaño:** 56 835 501 bytes
-- **SHA-256:** `51f76961d019172aa0e2d87bfb2b7f5140a53577ae0a790b8082e77d01c9a4ff`
-- **Build:** [GitHub Actions run 52652973884](https://github.com/Santi-PdR/Siege/actions/runs/52652973884),
+- **Tamaño:** 56 835 447 bytes
+- **SHA-256:** `6dbd3155d614cafb9c0b738a0db2d303e8ea96b52b890871cfc06fa4b4bd3ff5`
+- **Build:** [GitHub Actions run 52670200181](https://github.com/Santi-PdR/Siege/actions/runs/52670200181),
   compilación completa de Forge y auditoría del JAR en el mismo run que adjuntó el archivo
-  (commit `47b43a8`, etiqueta `v5.77.1`). Este archivo reemplaza al publicado antes con el mismo
-  número: la etiqueta `v5.77.1` apunta ahora a `c5d670d`.
+  (commit `18f181e`, etiqueta `v5.77.1`).
 
 **Correcciones de esta entrega:** fallos de audio con el nombre de la pista, cola de reproducción
 visible, aviso de música atenuada, volumen que se comprueba de oído, fecha del último fallo, barra
 de nivel en la sala y retiro de seis métodos sin uso. El detalle, con lo que falta y por qué, está en
-[Entrega 5.77.1 — correcciones](docs/ENTREGA-5.77.1-CORRECCIONES.md).
+[Entrega 5.77.0 — correcciones](docs/ENTREGA-5.77.0-CORRECCIONES.md).
 
 La publicación anterior, **SIEGE 5.71.0**
 ([notas](https://github.com/Santi-PdR/Siege/releases/tag/v5.71.0)), queda como referencia histórica:
