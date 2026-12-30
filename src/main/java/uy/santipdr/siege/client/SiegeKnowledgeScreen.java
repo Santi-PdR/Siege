@@ -233,9 +233,7 @@ public final class SiegeKnowledgeScreen extends Screen {
         return inBody ? label("TXT", "TXT") : "";
     }
 
-    private boolean belongsToMode(SiegeKnowledgeData.Entry entry) {
-        return belongs(mode, entry);
-    }
+
 
     /** Misma pertenencia, para preguntar por otra pestaña sin cambiar de pestaña. */
     private boolean belongs(Mode mode, SiegeKnowledgeData.Entry entry) {

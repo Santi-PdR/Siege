@@ -290,7 +290,7 @@ public final class SiegeRaceVariantsScreen extends Screen {
                 .render(g, font, x, top + 34, w, panelY + panelH - 14, 0, SiegeTheme.GOLD);
     }
 
-    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
+
     @Override public void onClose() { SiegeUiSounds.back(); if (minecraft != null) minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
 

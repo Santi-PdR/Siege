@@ -588,7 +588,13 @@ public final class SiegeMediaRoomScreen extends Screen {
                 + " · " + SiegeMusic.currentTrackNumber() + "/" + SiegeMusic.trackCount()
                 + (next.isEmpty() ? "" : " · " + label("PRÓXIMAS ", "NEXT ") + next)
                 + " · " + SiegeMusic.currentTimeLabel() + " · " + SiegeMenuAudio.modeLabel(spanish());
-        g.drawString(font, SiegeTextFit.records(progress, w), x, stateY, SiegeTheme.MUTED, false);
+        // Barra de nivel: de un vistazo se ve si hay salida y cuánta.
+        int meterW = 14;
+        int meterFill = Math.round(meterW * Math.max(0.0F, Math.min(1.0F, SiegeMenuAudio.meterLevel())));
+        g.fill(x, stateY + 1, x + meterW, stateY + 5, 0xFF302B22);
+        if (meterFill > 0) g.fill(x, stateY + 1, x + meterFill, stateY + 5, SiegeTheme.GREEN);
+        g.drawString(font, SiegeTextFit.records(progress, Math.max(0, w - meterW - 6)),
+                x + meterW + 6, stateY, SiegeTheme.MUTED, false);
 
         int sceneY = sceneTextY();
         long now = System.currentTimeMillis();

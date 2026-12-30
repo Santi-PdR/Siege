@@ -330,7 +330,7 @@ public final class SiegeBriefingScreen extends Screen {
         return read;
     }
 
-    private String fit(String value, int width) { return SiegeTextFit.cut(value, width); }
+
 
     @Override public void onClose() { SiegeUiSounds.back(); minecraft.setScreen(parent); }
 

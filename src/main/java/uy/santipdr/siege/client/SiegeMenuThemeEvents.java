@@ -68,13 +68,7 @@ public final class SiegeMenuThemeEvents {
         return SiegeUiText.spanish();
     }
 
-    private static String compactVersion(String full) {
-        if (full == null || full.isBlank()) return "DEV";
-        int firstDot = full.indexOf('.');
-        if (firstDot < 0) return full;
-        int secondDot = full.indexOf('.', firstDot + 1);
-        return secondDot < 0 ? full : full.substring(0, secondDot);
-    }
+
 
     @SubscribeEvent
     public static void opening(ScreenEvent.Opening event) {

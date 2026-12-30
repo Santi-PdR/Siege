@@ -125,9 +125,7 @@ public final class SiegeStatusLine {
         return "";
     }
 
-    private static int clamp(int value) {
-        return Math.max(0, Math.min(100, value));
-    }
+
 
     /** Medidor de ancho de texto inyectable: mantiene el modelo libre de Minecraft. */
     public interface WidthMeasure {

@@ -45,6 +45,11 @@ public final class SiegeMenuAudio {
 
     private static final List<String> queue = new ArrayList<>();
     private static final List<Runnable> listeners = new ArrayList<>();
+    /** Pico medido del ultimo bloque propio, para el medidor de la sala. */
+    private static volatile float meterPeak;
+    private static volatile long meterPeakAtMs;
+    /** Ganancia de salida realmente aplicada (volumen x fundido x atenuacion). */
+    private static volatile float outputGain;
 
     private static SiegeSoundTrackSource activeSource;
     private static String activeEntryKey = "";
@@ -968,6 +973,10 @@ public final class SiegeMenuAudio {
             if (pcmResampler == null)
                 pcmResampler = new SiegePcmMixer.Resampler(SiegePcmMixer.CHANNELS, rate, SiegePcmMixer.SAMPLE_RATE);
             float[] resampled = pcmResampler.process(stereo);
+            // Medir la senal antes de convertirla: es el unico punto donde el mod
+            // tiene las muestras en la mano, sin adivinar por el canal del juego.
+            float peak = SiegePcmMixer.peak(resampled);
+            if (peak > 0.002F) { meterPeak = peak; meterPeakAtMs = nowMs(); }
             sectorBytes = SiegePcmMixer.toPcm16(resampled);
             sectorOffset = 0;
             sectorFrame = pcmFrameCursor;
@@ -1099,6 +1108,22 @@ public final class SiegeMenuAudio {
     }
 
     public static boolean ducked() { return duckTarget < 1.0F; }
+    /**
+     * Nivel para la barra de la sala, de 0 a 1.
+     *
+     * Si hay señal propia medida se usa esa, con caída suave para que no parpadee.
+     * Cuando suena una pista del archivo el mod no puede leer sus muestras, así que
+     * la barra muestra la ganancia de salida, que es lo que efectivamente aplica.
+     */
+    public static float meterLevel() {
+        float signal = meterPeak;
+        if (signal > 0.004F) {
+            long age = Math.max(0L, nowMs() - meterPeakAtMs);
+            return Math.max(0.0F, Math.min(1.0F, signal * (float) Math.exp(-age / 420.0)));
+        }
+        return Math.max(0.0F, Math.min(1.0F, outputGain));
+    }
+
 
     /** Rampa de la atenuacion: unos 300 ms, sin tocar la configuracion de volumen. */
     private static void easeDuck() {
@@ -1115,6 +1140,7 @@ public final class SiegeMenuAudio {
     private static void applyLiveVolume() {
         float configured = SiegeConfig.clampVolume(SiegeConfig.musicVolume) / 100.0F;
         float gain = configured * Math.max(0.0F, Math.min(1.0F, fadeGain)) * duckLevel;
+        outputGain = gain;
         if (activeInstance instanceof SiegeTrackSound sound) sound.setGain(gain);
         float mixed = gain * PCM_GAIN;
         pcmFixedGain = Float.isFinite(mixed) ? Math.max(0, Math.min(4096, Math.round(mixed * 4096.0F))) : 0;
