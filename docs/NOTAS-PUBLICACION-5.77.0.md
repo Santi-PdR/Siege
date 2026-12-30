@@ -1,6 +1,6 @@
-# SIEGE 5.77.5 — versión estable
+# SIEGE 5.77.6 — versión estable
 
-**Eternal Craft: SIEGE Menu 5.77.5** para **Minecraft 1.20.1 · Forge 47.x · Java 17**.
+**Eternal Craft: SIEGE Menu 5.77.6** para **Minecraft 1.20.1 · Forge 47.x · Java 17**.
 Mod de cliente: no se instala en el servidor, no cambia el protocolo ni toca los mundos.
 
 Este es el cierre de la renovación: veintitrés etapas de trabajo sobre interfaz, contenido,
@@ -102,7 +102,7 @@ personal, si la usas, en su propia carpeta del cliente.
 
 ## English summary
 
-**SIEGE 5.77.5** is the stable release of the menu overhaul for **Minecraft 1.20.1 / Forge 47.x /
+**SIEGE 5.77.6** is the stable release of the menu overhaul for **Minecraft 1.20.1 / Forge 47.x /
 Java 17**. Client-side only. It unifies the shared desk background, gives every section its own
 plate and crop, keeps scenes still while reading, removes the double entrance fade, and fixes a
 scene-crop gap plus a panel shadow that drew outside its rectangle. All original artwork, sounds,

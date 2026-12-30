@@ -31,7 +31,8 @@ public final class SiegeDeploymentStatus {
             case OFFLINE -> spanish ? "CERRADO" : "CLOSED";
             case NO_RESPONSE -> spanish ? "SIN RESPUESTA · CERRADO O CAÍDO" : "NO RESPONSE · CLOSED OR CRASHED";
             case INCOMPATIBLE -> spanish ? "VERSIÓN INCOMPATIBLE" : "INCOMPATIBLE VERSION";
-            case ONLINE -> (spanish ? "ABIERTO" : "OPEN") + " · " + server.ping + " ms";
+            case ONLINE -> (spanish ? "ABIERTO" : "OPEN") + " · " + server.ping + " ms"
+                    + (protocolDiffers(server) ? spanish ? " · OTRA VERSIÓN" : " · OTHER VERSION" : "");
         };
     }
 

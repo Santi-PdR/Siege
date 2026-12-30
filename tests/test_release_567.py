@@ -26,7 +26,7 @@ def read(relative):
 
 # Later releases retired the Operations Hub and Command Palette, which this
 # archived gate still references. Preserve text-fit and navigation guarantees.
-if "version = '5.77.5'" in read("build.gradle"):
+if "version = '5.77.6'" in read("build.gradle"):
     text = read("src/main/java/uy/santipdr/siege/client/SiegeUiText.java")
     fit = read("src/main/java/uy/santipdr/siege/client/SiegeTextFit.java")
     assert "public static boolean spanish()" in text
