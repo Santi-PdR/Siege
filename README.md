@@ -19,6 +19,11 @@ modifica mundos o protocolo.
   (commit `65b5a46`, etiqueta `v5.77.0`). Este archivo reemplaza al publicado antes con el mismo
   número: la etiqueta `v5.77.0` apunta ahora a `c5d670d`.
 
+**Correcciones de esta entrega:** fallos de audio con el nombre de la pista, cola de reproducción
+visible, aviso de música atenuada, volumen que se comprueba de oído, fecha del último fallo, barra
+de nivel en la sala y retiro de seis métodos sin uso. El detalle, con lo que falta y por qué, está en
+[Entrega 5.77.0 — correcciones](docs/ENTREGA-5.77.0-CORRECCIONES.md).
+
 La publicación anterior, **SIEGE 5.71.0**
 ([notas](https://github.com/Santi-PdR/Siege/releases/tag/v5.71.0)), queda como referencia histórica:
 los enlaces y verificaciones de esa versión describen únicamente ese archivo.

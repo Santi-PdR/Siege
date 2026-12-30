@@ -9,6 +9,7 @@ Este índice reúne la documentación versionada y de diseño del proyecto. El e
 - [SIEGE 5.77.0 — historial de trabajo, en desarrollo](CHANGELOG-5.77.0.md)
 - [Auditoría etapa 3](AUDITORIA-5.77.0-ETAPA3.md) · [etapa 4](AUDITORIA-5.77.0-ETAPA4.md) · [etapa 5](AUDITORIA-5.77.0-ETAPA5.md)
 - [Renovación — avance, no terminada](RENOVACION-5.77.0-AVANCE.md)
+- **[Entrega 5.77.0 — correcciones posteriores y archivo publicado](ENTREGA-5.77.0-CORRECCIONES.md)**
 
 ## Última versión publicada
 
