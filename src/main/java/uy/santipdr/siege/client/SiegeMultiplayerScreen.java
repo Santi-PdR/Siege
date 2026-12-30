@@ -542,6 +542,12 @@ public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
         g.drawString(font, fit(SiegeDeploymentStatus.latencyLabel(server, spanish()), w - 27),
                 x + 13, next, SiegePaper.muted(), false);
         next += 15;
+        // Si contesto, queda anotado; el renglon dice cuando se lo vio la ultima vez.
+        if (SiegeDeploymentStatus.state(server) == SiegeDeploymentStatus.State.ONLINE)
+            SiegeConfig.markServerSeen(server.ip);
+        g.drawString(font, fit(SiegeDeploymentStatus.lastSeenLabel(server, spanish()), w - 27),
+                x + 13, next, SiegePaper.muted(), false);
+        next += 15;
 
         if (official) {
             g.drawString(font, fit(OFFICIAL_ADDRESS, w - 27), x + 13, next, SiegePaper.muted(), false);

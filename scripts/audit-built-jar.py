@@ -13,7 +13,7 @@ import tempfile
 
 from PIL import Image
 
-VERSION = "5.77.4"
+VERSION = "5.77.5"
 LANG_PREFIX = "assets/siege/lang/"
 TEXTURE_PREFIX = "assets/siege/textures/"
 SOUND_PREFIX = "assets/siege/sounds/"
@@ -114,7 +114,7 @@ def main() -> None:
         require(re.search(r"(?m)^Manifest-Version:\s*1\.0\s*$", manifest) is not None,
                 "manifest is missing Manifest-Version: 1.0")
         mods = archive.read("META-INF/mods.toml").decode("utf-8", "replace")
-        require(VERSION in mods, "mods.toml does not declare version 5.77.4")
+        require(VERSION in mods, "mods.toml does not declare version 5.77.5")
         feature_classes = (
             "SiegeAudioImporter", "SiegeMenuAudio", "SiegeMusic", "SiegePcmMixer",
             "SiegePersonalLibrary", "SiegePersonalMusic", "SiegePersonalMusicScreen",

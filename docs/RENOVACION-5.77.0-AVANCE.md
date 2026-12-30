@@ -1,6 +1,6 @@
-# SIEGE 5.77.4 — avance de renovación
+# SIEGE 5.77.5 — avance de renovación
 
-> Este informe describe la última pasada de código previa al cierre documental. El punto de entrada para continuar y el inventario del árbol se encuentran en el documento de continuidad. [Continuidad](CONTINUIDAD-5.77.4.md).
+> Este informe describe la última pasada de código previa al cierre documental. El punto de entrada para continuar y el inventario del árbol se encuentran en el documento de continuidad. [Continuidad](CONTINUIDAD-5.77.5.md).
 
 Este documento registra una primera pasada sobre el trabajo acumulado; **no certifica una renovación integral terminada**. No se modificaron las pruebas históricas ni se reintrodujeron los sistemas retirados.
 
@@ -347,7 +347,7 @@ proyecto, no del entorno:
   <https://github.com/Santi-PdR/Siege/actions/runs/52002781735/artifacts/17932204451>.
   Corresponde al commit `be4b256`, que contiene todas las correcciones de código; el commit
   de esta documentación es posterior y no cambia fuentes ni recursos.
-- El `build/libs/siege-menu-5.77.4.jar` pasó `scripts/audit-built-jar.py` antes de subirse.
+- El `build/libs/siege-menu-5.77.5.jar` pasó `scripts/audit-built-jar.py` antes de subirse.
 - El commit de esta documentación también se compiló (run
   [52003234535](https://github.com/Santi-PdR/Siege/actions/runs/52003234535), **success**,
   artefacto `siege-menu-473f2c6…`, 56 752 760 bytes). Como solo cambia documentación, el
@@ -879,7 +879,7 @@ Pendiente de prueba en el juego: el peso real del viñeteado y del velo de cada 
 claros y con brillo alto, la lectura de las láminas DVN más cargadas detrás del membrete, y que el
 paso entre dos secciones con encuadres opuestos no se perciba como un salto al entrar y salir.
 
-## Cierre: SIEGE 5.77.4 estable
+## Cierre: SIEGE 5.77.5 estable
 
 Con la etapa 23 se cierra la renovación. A partir de aquí el desarrollo queda congelado: solo se
 toca lo que rompa algo o lo que haga falta para publicar. Esta pasada no rediseñó ninguna pantalla,

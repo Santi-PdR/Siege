@@ -77,6 +77,8 @@ public final class SiegeConfig {
     public static int copyPasteOpenKey = 346;
     /** Bookmarked entries and scene favorites are personal data, so preference resets preserve them. */
     private static final Set<String> guideBookmarks = new LinkedHashSet<>();
+    /** Cuando se consulto por ultima vez cada servidor, por direccion. */
+    private static final java.util.Map<String, Long> seenServers = new java.util.LinkedHashMap<>();
     private static final Set<String> sceneFavorites = new LinkedHashSet<>();
 
     private static Properties lastSaved;
@@ -179,6 +181,7 @@ public final class SiegeConfig {
         copyPasteEnabled = bool(p, "copyPasteEnabled", true);
         copyPasteOpenKey = integer(p, "copyPasteOpenKey", 346, 0, 348);
         loadGuideBookmarks(p.getProperty("guideBookmarks", ""));
+        loadSeenServers(p.getProperty("seenServers", ""));
         loadSceneFavorites(p.getProperty("sceneFavorites", ""));
         scanlineIntensity = integer(p, "scanlineIntensity", 55, 0, 100);
         interferenceIntensity = integer(p, "interferenceIntensity", 55, 0, 100);
@@ -240,6 +243,7 @@ public final class SiegeConfig {
         p.setProperty("copyPasteEnabled", Boolean.toString(copyPasteEnabled));
         p.setProperty("copyPasteOpenKey", Integer.toString(copyPasteOpenKey));
         p.setProperty("guideBookmarks", String.join("|", new TreeSet<>(guideBookmarks)));
+        p.setProperty("seenServers", seenServersText());
         p.setProperty("sceneFavorites", String.join("|", new TreeSet<>(sceneFavorites)));
         p.setProperty("scanlineIntensity", Integer.toString(scanlineIntensity));
         p.setProperty("interferenceIntensity", Integer.toString(interferenceIntensity));
@@ -360,6 +364,7 @@ public final class SiegeConfig {
 
     private static void loadGuideBookmarks(String stored) {
         guideBookmarks.clear();
+        seenServers.clear();
         if (stored == null || stored.isBlank()) return;
         for (String rawId : stored.split("\\|")) {
             if (guideBookmarks.size() >= 512) break;
@@ -504,5 +509,49 @@ public final class SiegeConfig {
     private static int integer(Properties p, String key, int fallback, int min, int max) {
         try { return Math.max(min, Math.min(max, Integer.parseInt(p.getProperty(key, Integer.toString(fallback)).trim()))); }
         catch (NumberFormatException ignored) { return fallback; }
+    }
+
+    /** Anota que este servidor acaba de contestar. Guarda las doce ultimas direcciones. */
+    public static synchronized void markServerSeen(String address) {
+        if (address == null || address.isBlank()) return;
+        long now = System.currentTimeMillis();
+        Long previous = seenServers.remove(address);
+        seenServers.put(address, now);
+        // Se llama al dibujar la ficha: sin esta guarda se escribiria el archivo en
+        // cada cuadro. Con menos de un minuto desde la ultima anotacion, no se toca.
+        while (seenServers.size() > 12) {
+            var first = seenServers.keySet().iterator();
+            first.next();
+            first.remove();
+        }
+        if (previous == null || now - previous > 60_000L) save();
+    }
+
+    /** Cuando se lo vio por ultima vez, en milisegundos. Cero si no hay dato. */
+    public static synchronized long serverSeenAt(String address) {
+        return address == null ? 0L : seenServers.getOrDefault(address, 0L);
+    }
+
+    private static String seenServersText() {
+        StringBuilder out = new StringBuilder();
+        for (var entry : seenServers.entrySet()) {
+            if (out.length() > 0) out.append(';');
+            out.append(entry.getKey()).append('=').append(entry.getValue());
+        }
+        return out.toString();
+    }
+
+    private static void loadSeenServers(String raw) {
+        seenServers.clear();
+        if (raw == null || raw.isBlank()) return;
+        for (String part : raw.split(";")) {
+            int split = part.lastIndexOf('=');
+            if (split <= 0 || split == part.length() - 1) continue;
+            try {
+                seenServers.put(part.substring(0, split), Long.parseLong(part.substring(split + 1).trim()));
+            } catch (NumberFormatException ignored) {
+                SiegeFaults.record("CFG", "hora de servidor ilegible");
+            }
+        }
     }
 }

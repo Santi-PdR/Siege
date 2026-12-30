@@ -1,6 +1,6 @@
-# SIEGE 5.77.4 — notas de auditoría, etapa 3
+# SIEGE 5.77.5 — notas de auditoría, etapa 3
 
-> Esta etapa es histórica: la configuración, la selección de cola y PCM cambiaron después. En particular, la etapa 4 incorporó comparación optimista de contenido en Ajustes y `ChannelAccess` con sectores de hasta 50 ms. Esos cambios no eliminan las carreras ni sustituyen validación funcional. [Continuidad](CONTINUIDAD-5.77.4.md).
+> Esta etapa es histórica: la configuración, la selección de cola y PCM cambiaron después. En particular, la etapa 4 incorporó comparación optimista de contenido en Ajustes y `ChannelAccess` con sectores de hasta 50 ms. Esos cambios no eliminan las carreras ni sustituyen validación funcional. [Continuidad](CONTINUIDAD-5.77.5.md).
 
 Estas observaciones proceden de lectura de código y pruebas estáticas; no se compiló ni se ejecutaron Java, Forge, Minecraft u OpenAL. No son una certificación funcional.
 

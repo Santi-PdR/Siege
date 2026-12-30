@@ -65,6 +65,19 @@ public final class SiegeDeploymentStatus {
         return spanish ? "COMPATIBILIDAD SIN CONFIRMAR" : "COMPATIBILITY UNCONFIRMED";
     }
 
+    /**
+     * Cuando contesto por ultima vez este destino.
+     *
+     * La ficha ya decia el estado de ahora; esto dice desde cuando se sabe. Se
+     * guarda por direccion, asi que sobrevive a cerrar el juego.
+     */
+    public static String lastSeenLabel(ServerData server, boolean spanish) {
+        if (server == null || server.ip == null) return spanish ? "VISTO —" : "SEEN —";
+        long at = SiegeConfig.serverSeenAt(server.ip);
+        if (at <= 0L) return spanish ? "SIN REGISTRO PREVIO" : "NO EARLIER RECORD";
+        return (spanish ? "VISTO " : "SEEN ") + SiegeDiagnosticReport.since(at, spanish);
+    }
+
     public static String latencyLabel(ServerData server, boolean spanish) {
         if (state(server) != State.ONLINE) return spanish ? "LATENCIA —" : "LATENCY —";
         long ping = Math.max(0, server.ping);
