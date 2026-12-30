@@ -15,7 +15,7 @@ read = lambda p: (ROOT / p).read_text(encoding="utf-8")
 # The historical gate required a separate client-wiring abstraction and an
 # alternate key-help mapping. 5.73 intentionally keeps one direct, configurable
 # CopyPaste entry key and removes the redundant F1 help binding.
-if "version = '5.77.3'" in read("build.gradle"):
+if "version = '5.77.4'" in read("build.gradle"):
     client = ROOT / "src/main/java/uy/santipdr/siege/client"
     config = read("src/main/java/uy/santipdr/siege/client/SiegeConfig.java")
     settings = read("src/main/java/uy/santipdr/siege/client/SiegeSettingsScreen.java")

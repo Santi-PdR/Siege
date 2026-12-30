@@ -236,7 +236,11 @@ public final class SiegeRaceAtlasScreen extends Screen {
     /** Rótulo de un peldaño: la rareza y cuántas razas del catálogo la tienen. */
     private String rarityItem(SiegeRaceAtlasData.Rarity rarity) {
         int count = countOf(rarity);
-        return count > 0 ? rarity.label(spanish()) + " " + count : rarity.label(spanish());
+        // El puesto delante, igual que en la ficha («5 · ÉPICO»): así el número que
+        // se lee al abrir una raza se puede buscar en la escalera.
+        String base = rarity.tier() > 0 ? rarity.tier() + " · " + rarity.label(spanish())
+                : rarity.label(spanish());
+        return count > 0 ? base + " " + count : base;
     }
 
     private int countOf(SiegeRaceAtlasData.Rarity rarity) {
