@@ -1,0 +1,35 @@
+# SIEGE 5.77.2 — notas de la publicación (en preparación)
+
+> Este documento se crea antes de que exista el número: sirve de base para la tanda que libera
+> la numeración. **La 5.77.2 todavía no está publicada.** Mientras la etiqueta `v5.77.2` no exista,
+> el archivo vigente es `siege-menu-5.77.2.jar` (ver [correcciones de la 5.77.2](ENTREGA-5.77.2-CORRECCIONES.md)).
+
+## Qué va a incluir
+
+Lo acumulado después del cierre de la 5.77.2, ya en el árbol y verificado en la rama:
+
+- Fallos de audio con el nombre de la pista que los causó.
+- Cola de reproducción visible en la consola del reproductor; elegir una pieza la adelanta.
+- Aviso «ATENUADA» cuando una pregunta del juego baja la música.
+- Volumen que se comprueba de oído al soltar el control.
+- Fecha del último fallo en el informe de revisión.
+- Barra de nivel en la sala, alimentada por la medición de audio que antes no se usaba.
+- Retiro de seis métodos privados sin llamadas.
+
+## Qué falta para publicarla
+
+1. Subir la versión en `build.gradle`, en el flujo de construcción y en las pruebas que la fijan.
+2. Crear la continuidad y el changelog de la 5.77.2, y enlazarlos desde el índice.
+3. Añadir al registro `tests/historical_contracts_577.json` las entradas que correspondan, con su
+   motivo, para que los contratos viejos se salten en vez de fallar.
+4. Batería completa en verde y flujo de Forge completo antes de crear la etiqueta `v5.77.2`.
+
+No se publica nada hasta que los cuatro pasos estén cerrados.
+
+## Lo que agrega esta versión
+
+- **Rarezas completas:** escala de quince puestos, del común al emblema, con sus colores; la ficha
+  de cada raza muestra el puesto («ÉPICO · rareza 5»).
+- **Despliegue claro:** el estado dice ABIERTO, CERRADO, SIN RESPUESTA (cerrado o caído) o
+  CONSULTANDO, y la ficha explica qué hacer en cada caso.
+- **Sin aviso de mods distintos:** se retiró el rótulo y la nota.
