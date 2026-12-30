@@ -29,7 +29,7 @@ SCENE_SCREEN = read("src/main/java/uy/santipdr/siege/client/SiegeSceneScreen.jav
 APPROVED = read("docs/MUSIC-CANDIDATES-5.60.md")
 WORKFLOW = read(".github/workflows/build.yml")
 
-version = re.search(r"version = '5\.(\d+)\.0'", BUILD)
+version = re.search(r"version = '5\.(\d+)\.\d+'", BUILD)
 assert version and int(version.group(1)) >= 60
 
 # Rejected 5.40/5.50 generated audio must not be active, registered or rebuilt.
