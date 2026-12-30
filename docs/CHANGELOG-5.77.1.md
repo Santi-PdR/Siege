@@ -1,8 +1,8 @@
-# SIEGE 5.77.1 — historial
+# SIEGE 5.77.2 — historial
 
-Versión **en desarrollo**: todavía no publicada. Lo entregado en la línea 5.77.1 está en [CHANGELOG-5.77.1](CHANGELOG-5.77.1.md) y en las [correcciones de la entrega](ENTREGA-5.77.1-CORRECCIONES.md).
+Versión **en desarrollo**: todavía no publicada. Lo entregado en la línea 5.77.2 está en [CHANGELOG-5.77.2](CHANGELOG-5.77.2.md) y en las [correcciones de la entrega](ENTREGA-5.77.2-CORRECCIONES.md).
 
-## Cambios acumulados para la 5.77.1
+## Cambios acumulados para la 5.77.2
 
 - Fallos de audio con el nombre de la pista que los causó.
 - Cola de reproducción visible; elegir una pieza la adelanta.
