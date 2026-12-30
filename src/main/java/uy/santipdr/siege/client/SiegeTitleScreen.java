@@ -372,21 +372,6 @@ public final class SiegeTitleScreen extends Screen {
      * por la pantalla de destino, que es la que después encabeza su propia hoja.
      * Salir no abre ninguna hoja del archivo y lleva su propia sigla.
      */
-    private String sectionCode(SiegeMainMenu.Action action) {
-        String screen = switch (action) {
-            case DEPLOYMENT -> "SiegeMultiplayerScreen";
-            case BRIEFING -> "SiegeBriefingScreen";
-            case LIBRARY -> "SiegeGuideScreen";
-            case INTEL -> "IntelScreenV3";
-            case MEDIA -> "SiegeMediaRoomScreen";
-            case MINECRAFT_SETTINGS -> "OptionsScreen";
-            case COPYPE -> "SiegeCopyPasteScreen";
-            case SETTINGS -> "SiegeSettingsScreen";
-            case RESUME -> "SiegeTitleScreen";
-            case QUIT -> "";
-        };
-        return screen.isEmpty() ? label("SAL", "EXT") : SiegeNavigationModel.forClassName(screen).acronym();
-    }
 
     private void renderTrackAnnouncement(GuiGraphics g, boolean compact) {
         if (!SiegeConfig.trackAnnouncements) return;
