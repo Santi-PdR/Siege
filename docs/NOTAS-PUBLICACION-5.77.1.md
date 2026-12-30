@@ -1,12 +1,12 @@
-# SIEGE 5.77.6 — notas de la publicación (en preparación)
+# SIEGE 5.77.7 — notas de la publicación (en preparación)
 
 > Este documento se crea antes de que exista el número: sirve de base para la tanda que libera
-> la numeración. **La 5.77.6 todavía no está publicada.** Mientras la etiqueta `v5.77.6` no exista,
-> el archivo vigente es `siege-menu-5.77.6.jar` (ver [correcciones de la 5.77.6](ENTREGA-5.77.6-CORRECCIONES.md)).
+> la numeración. **La 5.77.7 todavía no está publicada.** Mientras la etiqueta `v5.77.7` no exista,
+> el archivo vigente es `siege-menu-5.77.7.jar` (ver [correcciones de la 5.77.7](ENTREGA-5.77.7-CORRECCIONES.md)).
 
 ## Qué va a incluir
 
-Lo acumulado después del cierre de la 5.77.6, ya en el árbol y verificado en la rama:
+Lo acumulado después del cierre de la 5.77.7, ya en el árbol y verificado en la rama:
 
 - Fallos de audio con el nombre de la pista que los causó.
 - Cola de reproducción visible en la consola del reproductor; elegir una pieza la adelanta.
@@ -19,9 +19,9 @@ Lo acumulado después del cierre de la 5.77.6, ya en el árbol y verificado en l
 ## Qué falta para publicarla
 
 1. Subir la versión en `build.gradle`, en el flujo de construcción y en las pruebas que la fijan.
-2. Crear la continuidad y el changelog de la 5.77.6, y enlazarlos desde el índice.
+2. Crear la continuidad y el changelog de la 5.77.7, y enlazarlos desde el índice.
 3. Añadir al registro `tests/historical_contracts_577.json` las entradas que correspondan, con su
    motivo, para que los contratos viejos se salten en vez de fallar.
-4. Batería completa en verde y flujo de Forge completo antes de crear la etiqueta `v5.77.6`.
+4. Batería completa en verde y flujo de Forge completo antes de crear la etiqueta `v5.77.7`.
 
 No se publica nada hasta que los cuatro pasos estén cerrados.

@@ -858,7 +858,9 @@ public final class SiegeGuideScreen extends Screen {
             renderLevels(g, a);
         }
         g.disableScissor();
-        if (System.currentTimeMillis() < copyNoticeUntil && !notice.isBlank()) {
+        // La busqueda aproximada no se avisa con temporizador: mientras los
+        // resultados sean aproximados, el aviso tiene que seguir a la vista.
+        if ((approximate || System.currentTimeMillis() < copyNoticeUntil) && !notice.isBlank()) {
             String copied = notice;
             int noticeX = a.right() - 10 - font.width(copied);
             g.fill(noticeX - 4, a.y() + 8, a.right() - 6, a.y() + 22, 0xCC171410);

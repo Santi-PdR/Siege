@@ -1,9 +1,9 @@
 # Inventario del árbol al cierre documental
 
 > **Documento histórico.** Esta instantánea corresponde a una etapa intermedia de la
-> renovación y no describe el árbol publicado. El estado vigente es **SIEGE 5.77.6 —
-> estable**: véanse [notas de la publicación](NOTAS-PUBLICACION-5.77.6.md),
-> [continuidad](CONTINUIDAD-5.77.6.md) y el árbol actual del repositorio.
+> renovación y no describe el árbol publicado. El estado vigente es **SIEGE 5.77.7 —
+> estable**: véanse [notas de la publicación](NOTAS-PUBLICACION-5.77.7.md),
+> [continuidad](CONTINUIDAD-5.77.7.md) y el árbol actual del repositorio.
 
 Instantánea informativa, no un manifiesto de archivos que deban revertirse, eliminarse o añadirse a Git. El contenido puede cambiar tras este cierre; consultar `git status --short -uall` de nuevo. Se incluyen todos los archivos no ignorados conocidos a este punto, incluidos los documentos de cierre. Las rutas ignoradas no aparecen; los OGG preparados son ignorados y pueden faltar en otro entorno. Las eliminaciones son preexistentes. Este documento y otros archivos no seguidos también deben trasladarse.
 
@@ -164,17 +164,17 @@ En el campo de dos caracteres de `git status --porcelain`, ` M` indica modificac
  M tests/test_screen_quality.py
  M tests/test_surface_tooltips.py
  M tests/test_ui_simplification.py
-?? docs/AUDITORIA-5.77.6-ETAPA3.md
-?? docs/AUDITORIA-5.77.6-ETAPA4.md
-?? docs/AUDITORIA-5.77.6-ETAPA5.md
+?? docs/AUDITORIA-5.77.7-ETAPA3.md
+?? docs/AUDITORIA-5.77.7-ETAPA4.md
+?? docs/AUDITORIA-5.77.7-ETAPA5.md
 ?? docs/CHANGELOG-5.73.0.md
 ?? docs/CHANGELOG-5.74.0.md
 ?? docs/CHANGELOG-5.75.0.md
 ?? docs/CHANGELOG-5.76.0.md
-?? docs/CHANGELOG-5.77.6.md
-?? docs/CONTINUIDAD-5.77.6.md
-?? docs/ESTADO-TRABAJO-5.77.6.md
-?? docs/RENOVACION-5.77.6-AVANCE.md
+?? docs/CHANGELOG-5.77.7.md
+?? docs/CONTINUIDAD-5.77.7.md
+?? docs/ESTADO-TRABAJO-5.77.7.md
+?? docs/RENOVACION-5.77.7-AVANCE.md
 ?? scripts/audit-built-jar.py
 ?? scripts/audit-dvn-source-media.py
 ?? scripts/prepare-backgrounds-output.py
