@@ -148,6 +148,9 @@ public final class SiegeMusic {
     public static long currentDurationMs() { return SiegeMenuAudio.currentDurationMs(); }
     public static long currentRemainingMs() { return SiegeMenuAudio.currentRemainingMs(); }
     public static String currentTimeLabel() { return SiegeMenuAudio.currentTimeLabel(); }
+    /** Las próximas pistas de la cola, para mostrarlas en la sala. */
+    public static List<String> upcomingNames(int count) { return SiegeMenuAudio.upcomingNames(count); }
+
     public static boolean isActuallyPlaying() { return SiegeMenuAudio.isActuallyPlaying(); }
     public static String transitionLabel(boolean spanish) { return SiegeMenuAudio.transitionLabel(spanish); }
     public static long trackAnnouncementAgeMs() { return SiegeMenuAudio.trackAnnouncementAgeMs(); }

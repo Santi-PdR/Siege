@@ -544,8 +544,12 @@ public final class SiegeMediaRoomScreen extends Screen {
         // seguidos de texto y una barra sin más referencias que sí misma.
         boolean playing = SiegeMusic.isActuallyPlaying();
         // Misma voz que el anuncio de la portada y la lista de piezas.
-        String live = playing ? label("EN EL AIRE", "ON AIR") : label("EN SILENCIO", "SILENT");
-        int liveTone = playing ? SiegeTheme.RED : SiegeTheme.MUTED;
+        // Si la musica esta atenuada se dice: antes bajaba sola al abrir una
+        // pregunta y parecia que el volumen fallaba.
+        boolean ducked = SiegeMenuAudio.ducked();
+        String live = ducked ? label("ATENUADA", "DUCKED")
+                : playing ? label("EN EL AIRE", "ON AIR") : label("EN SILENCIO", "SILENT");
+        int liveTone = playing && !ducked ? SiegeTheme.RED : SiegeTheme.MUTED;
         int blink = playing && (System.currentTimeMillis() / 600L) % 2L == 0L ? liveTone : SiegeTheme.MUTED;
         g.fill(x, y + 2, x + 3, y + 9, SiegePaper.tint(blink) & 0x00FFFFFF | 0x99000000);
         g.drawString(font, live, x + 7, y, SiegePaper.tint(liveTone), false);
@@ -578,8 +582,11 @@ public final class SiegeMediaRoomScreen extends Screen {
         // Con poco alto los mandos suben: el estado se pega a la barra en vez de
         // quedar debajo de ellos.
         int stateY = tightControls() ? barY + 7 : barY + 14;
+        // La cola deja de ser invisible: dice que viene, antes del tiempo y el modo.
+        String next = String.join(" › ", SiegeMusic.upcomingNames(3));
         String progress = label("ESTADO: ", "STATE: ") + SiegeMusic.transitionLabel(spanish())
                 + " · " + SiegeMusic.currentTrackNumber() + "/" + SiegeMusic.trackCount()
+                + (next.isEmpty() ? "" : " · " + label("PRÓXIMAS ", "NEXT ") + next)
                 + " · " + SiegeMusic.currentTimeLabel() + " · " + SiegeMenuAudio.modeLabel(spanish());
         g.drawString(font, SiegeTextFit.records(progress, w), x, stateY, SiegeTheme.MUTED, false);
 

@@ -805,7 +805,7 @@ public final class SiegeMenuAudio {
                 // The file disappeared after the ready-list snapshot. This is
                 // a personal PCM source, not a bundled SoundInstance source.
                 invalidatePersonalProjection();
-                SiegeFaults.record("AUD", "personal track is no longer available");
+                SiegeFaults.record("AUD", "personal track is no longer available: " + entry.title());
                 return false;
             }
             activeSource = source;
@@ -840,7 +840,7 @@ public final class SiegeMenuAudio {
                 // The file can vanish or become unreadable after it was listed.
                 hardStop();
                 invalidatePersonalProjection();
-                SiegeFaults.record("AUD", "unable to open personal track");
+                SiegeFaults.record("AUD", "unable to open personal track: " + entry.title());
                 return false;
             }
             // Publish gain before the audio executor can pull the first buffer.
@@ -856,7 +856,7 @@ public final class SiegeMenuAudio {
             if (!sinkActive) {
                 // Retain the identity for bounded backend recovery, but never
                 // announce a track that could not acquire an output channel.
-                SiegeFaults.record("AUD", "personal audio output unavailable");
+                SiegeFaults.record("AUD", "personal audio output unavailable: " + entry.title());
                 return false;
             }
         } else {
@@ -1067,6 +1067,35 @@ public final class SiegeMenuAudio {
     /** Baja la musica mientras el jugador lee una pregunta del juego y la devuelve al cerrarla. */
     public static void duck(boolean lowered) {
         duckTarget = lowered ? DUCK_GAIN : 1.0F;
+    }
+
+
+    /**
+     * Qué suena después, en orden de salida.
+     *
+     * La cola se barajaba sola y no había manera de verla: si al jugador no le
+     * gustaba la que venía, no tenía forma de saberlo hasta que sonaba. Ahora la
+     * sala muestra las próximas y basta elegir otra de la lista para que suene ya.
+     */
+    public static synchronized List<String> upcomingKeys(int count) {
+        List<String> out = new ArrayList<>();
+        for (String key : queue) {
+            if (key == null || key.equals(activeEntryKey) || out.contains(key)) continue;
+            out.add(key);
+            if (out.size() >= Math.max(0, count)) break;
+        }
+        return List.copyOf(out);
+    }
+
+    /** Las próximas pistas con su nombre visible. */
+    public static synchronized List<String> upcomingNames(int count) {
+        List<Entry> audible = audibleEntries();
+        List<String> out = new ArrayList<>();
+        for (String key : upcomingKeys(count)) {
+            int slot = uniqueIndex(audible, key);
+            if (slot >= 0) out.add(audible.get(slot).title());
+        }
+        return List.copyOf(out);
     }
 
     public static boolean ducked() { return duckTarget < 1.0F; }
