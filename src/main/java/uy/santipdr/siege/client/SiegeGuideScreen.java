@@ -37,6 +37,8 @@ public final class SiegeGuideScreen extends Screen {
     private SiegeGuideData.Category category;
     /** Seccion donde quedo la guia la ultima vez: reabrir no deberia devolver a la portada. */
     private static SiegeGuideData.Category lastSection;
+    /** Seccion que si tiene coincidencias cuando la abierta no tiene ninguna. */
+    private SiegeGuideData.Category suggestion;
     /** MANUAL es una seccion de esta pantalla, no una categoria de datos. */
     private boolean manual;
     /** Ultima seccion del manual abierta, para que reabrir caiga donde estaba. */
@@ -473,8 +475,16 @@ public final class SiegeGuideScreen extends Screen {
                 if (where.length() > 0) where.append(" · ");
                 where.append(other.name());
             }
+            suggestion = null;
+            for (SiegeGuideData.Category other : categories()) {
+                if (other != category && !SiegeGuideData.entries(other, query, spanish()).isEmpty()) {
+                    suggestion = other;
+                    break;
+                }
+            }
             if (where.length() > 0) announce((spanish() ? "ESTÁ EN " : "FOUND IN ") + where);
         }
+        if (!merged.isEmpty()) suggestion = null;
         entries = List.copyOf(merged);
         if (entry == null || !entries.contains(entry)) entry = entries.isEmpty() ? null : entries.get(0);
         if (entry != null) page = entries.indexOf(entry) / layout.capacity();
@@ -612,6 +622,12 @@ public final class SiegeGuideScreen extends Screen {
                 contentHeight += 10;
                 lines(label("Borrar la búsqueda con × devuelve el índice completo.",
                         "Clearing the search with × brings the full index back."), SiegeTheme.MUTED);
+                contentHeight += 10;
+                if (suggestion != null) {
+                    String target = suggestion.title(spanish());
+                    lines(label("Intro abre " + target + ".", "Enter opens " + target + "."), SiegeTheme.GOLD);
+                    contentHeight += 10;
+                }
             } else {
                 lines(label("Sección sin entradas.", "Section has no entries."), SiegeTheme.MUTED);
             }
@@ -961,6 +977,15 @@ public final class SiegeGuideScreen extends Screen {
         if (search != null && search.isFocused()) {
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
                 setFocused(null);
+                return true;
+            }
+            // Con la busqueda puesta y la seccion vacia, Intro lleva a la que si
+            // tiene coincidencias: el aviso de la 5.77.12 deja de ser solo texto.
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER && entries.isEmpty() && suggestion != null) {
+                // Se conserva la consulta: el jugador quiere ver esos resultados, no
+                // empezar de cero en otra pestana.
+                remember(); favoritesOnly = false; manual = false; category = suggestion;
+                entry = null; page = scroll = 0; refreshEntries(); SiegeUiSounds.category();
                 return true;
             }
             return super.keyPressed(keyCode, scanCode, modifiers);
