@@ -348,6 +348,37 @@ def anonymous(node) -> bool:
     return False
 
 
+def duplicate_fields(node, path, problems, outer=""):
+    """Un campo declarado dos veces en el mismo tipo no compila.
+
+    Los nombres se guardaban en un conjunto, asi que el segundo quedaba tragado
+    sin ruido: paso con ``opened`` en el diagnostico, una hora y una lista con
+    el mismo nombre. La compilacion de Forge lo atajo, no esta comprobacion.
+    """
+    if node.type not in TYPE_NODES:
+        return
+    name = text(node.child_by_field_name("name"))
+    where = f"{outer}.{name}" if outer else name
+    body = node.child_by_field_name("body")
+    members = list(body.named_children) if body else []
+    seen: dict[str, int] = {}
+    for member in members:
+        if member.type not in ("field_declaration", "constant_declaration"):
+            continue
+        for child in member.named_children:
+            if child.type != "variable_declarator":
+                continue
+            line = child.start_point[0] + 1
+            field = text(child.child_by_field_name("name"))
+            if field in seen:
+                problems.append(f"{path.name}:{line} campo repetido {field} en {where} (ya estaba en la linea {seen[field]})")
+            else:
+                seen[field] = line
+    for member in members:
+        if member.type in TYPE_NODES:
+            duplicate_fields(member, path, problems, where)
+
+
 def main() -> int:
     registry: dict[str, Type] = {}
     trees = []
@@ -363,6 +394,8 @@ def main() -> int:
             if node.type in TYPE_NODES:
                 inspect(node, None, registry, path, problems)
         check_names(tree.root_node, registry, path, problems)
+        for node in tree.root_node.named_children:
+            duplicate_fields(node, path, problems)
     for problem in dict.fromkeys(problems):
         print(problem)
     if not problems:

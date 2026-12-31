@@ -1,8 +1,8 @@
-# SIEGE 5.77.14 — historial
+# SIEGE 5.77.15 — historial
 
-Versión **en desarrollo**: todavía no publicada. Lo entregado en la línea 5.77.14 está en [CHANGELOG-5.77.14](CHANGELOG-5.77.14.md) y en las [correcciones de la entrega](ENTREGA-5.77.14-CORRECCIONES.md).
+Versión **en desarrollo**: todavía no publicada. Lo entregado en la línea 5.77.15 está en [CHANGELOG-5.77.15](CHANGELOG-5.77.15.md) y en las [correcciones de la entrega](ENTREGA-5.77.15-CORRECCIONES.md).
 
-## Cambios acumulados para la 5.77.14
+## Cambios acumulados para la 5.77.15
 
 - Fallos de audio con el nombre de la pista que los causó.
 - Cola de reproducción visible; elegir una pieza la adelanta.
