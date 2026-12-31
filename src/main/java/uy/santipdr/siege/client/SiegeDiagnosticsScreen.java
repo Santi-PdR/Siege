@@ -18,6 +18,9 @@ import net.minecraft.util.FormattedCharSequence;
  * elegido se leía como un expediente más en vez de como una observación del parte.
  */
 public final class SiegeDiagnosticsScreen extends Screen {
+    /** Hora de apertura del parte: los datos son de ese momento, no del cuadro actual. */
+    private final String opened = String.format(java.util.Locale.ROOT, "%02d:%02d",
+            java.time.LocalTime.now().getHour(), java.time.LocalTime.now().getMinute());
     private final Screen parent;
     private int panelX, panelY, panelW, panelBottom;
     private int sheetBottom, viewportTop, viewportBottom, listX, listW;
@@ -275,7 +278,8 @@ public final class SiegeDiagnosticsScreen extends Screen {
                 attention, SiegeTheme.ORANGE);
         ledgerCount(g, x + cell * 2, panelY + 7, w - cell * 2, label("EN ORDEN", "IN ORDER"), fine, SiegeTheme.GREEN);
         g.fill(x, panelY + 33, x + w, panelY + 34, SiegePaper.rule());
-        g.drawString(font, fit(label("PUNTOS REVISADOS: ", "POINTS CHECKED: ") + report().size(), w),
+        g.drawString(font, fit(label("PUNTOS REVISADOS: ", "POINTS CHECKED: ") + report().size()
+                + " · " + label("PARTE DE LAS ", "REPORT OF ") + opened, w),
                 x, panelY + 22, SiegePaper.muted(), false);
     }
 
