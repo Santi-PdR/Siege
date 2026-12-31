@@ -12,7 +12,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 public final class SiegeTitleScreen extends Screen {
-    private static final int ACCENT = SiegeTheme.CYAN;
+    private static final int ACCENT = 0xFF93B7B0;
     private int menuX;
     private int menuWidth;
     private int menuTop;
@@ -334,7 +334,7 @@ public final class SiegeTitleScreen extends Screen {
         int dividerY = subY + Math.round(font.lineHeight * subScale) + 5;
         int dividerHalf = Math.min(110, Math.max(34, mainWidth / 2));
         g.fill(center - dividerHalf, dividerY, center + dividerHalf, dividerY + 1, 0x80655E56);
-        g.fill(center - 12, dividerY, center + 12, dividerY + 2, SiegeTheme.RED);
+        g.fill(center - 12, dividerY, center + 12, dividerY + 2, 0xFFD85A4A);
     }
 
     /**

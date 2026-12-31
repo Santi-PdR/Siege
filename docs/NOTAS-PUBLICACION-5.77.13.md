@@ -87,6 +87,6 @@ No se publica nada hasta que los cuatro pasos estén cerrados.
 
 ## Una sola paleta
 
-- Cuarenta y seis colores estaban escritos a mano en siete pantallas: el cian, el rojo y el ámbar
+- Nueve colores estaban escritos a mano en tres pantallas: el cian, el rojo y el ámbar
   del tema viviían duplicados. Ahora todos nombran al tema, así que un ajuste de paleta alcanza a
   todo el menú en vez de dejar pantallas atrás.

@@ -5,9 +5,9 @@ import java.util.List;
 /** Natural-language progression map for SIEGE 5.00. */
 public final class SiegeProgressionData {
     public enum Status {
-        CONFIRMED("CONOCIDO", "KNOWN", SiegeTheme.GREEN),
-        PARTIAL("INCOMPLETO", "INCOMPLETE", SiegeTheme.GOLD),
-        VARIABLE("DEPENDE DE LA RAZA", "RACE-DEPENDENT", SiegeTheme.CYAN);
+        CONFIRMED("CONOCIDO", "KNOWN", 0xFF9DB583),
+        PARTIAL("INCOMPLETO", "INCOMPLETE", 0xFFD2AC68),
+        VARIABLE("DEPENDE DE LA RAZA", "RACE-DEPENDENT", 0xFF93B7B0);
         private final String es, en;
         private final int accent;
         Status(String es, String en, int accent) { this.es = es; this.en = en; this.accent = accent; }
