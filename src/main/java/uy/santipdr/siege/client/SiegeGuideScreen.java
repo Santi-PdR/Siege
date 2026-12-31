@@ -39,7 +39,10 @@ public final class SiegeGuideScreen extends Screen {
     private static SiegeGuideData.Category lastSection;
     /** MANUAL es una seccion de esta pantalla, no una categoria de datos. */
     private boolean manual;
-    private SiegeArchiveData.Category manualCategory = SiegeArchiveData.Category.MISSIONS;
+    /** Ultima seccion del manual abierta, para que reabrir caiga donde estaba. */
+    private static SiegeArchiveData.Category lastManual;
+    private SiegeArchiveData.Category manualCategory =
+            lastManual == null ? SiegeArchiveData.Category.MISSIONS : lastManual;
     private SiegeGuideData.Entry entry;
     private List<SiegeGuideData.Entry> entries = List.of();
     private final List<SiegeButton> entryButtons = new ArrayList<>();
@@ -376,7 +379,8 @@ public final class SiegeGuideScreen extends Screen {
         return entry != null && entry.spoiler() && !revealed.contains(entry.id()) && !SiegeConfig.revealSpoilers;
     }
     private void remember() {
-        lastSection = category; if (entry != null) positions.put(entry.id(), scroll); }
+        lastSection = category; lastManual = manualCategory;
+        if (entry != null) positions.put(entry.id(), scroll); }
 
     /** Full reference index used by the saved-items view. */
     private List<SiegeGuideData.Entry> allGuideEntries() {
