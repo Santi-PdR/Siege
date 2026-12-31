@@ -74,6 +74,9 @@ public final class SiegeDeploymentStatus {
      */
     public static String lastSeenLabel(ServerData server, boolean spanish) {
         if (server == null || server.ip == null) return spanish ? "VISTO —" : "SEEN —";
+        // Con el servidor contestando ahora, "visto hace cinco minutos" seria una
+        // contradiccion en la misma ficha: se dice que se lo esta viendo.
+        if (state(server) == State.ONLINE) return spanish ? "VISTO AHORA" : "SEEN NOW";
         long at = SiegeConfig.serverSeenAt(server.ip);
         if (at <= 0L) return spanish ? "SIN REGISTRO PREVIO" : "NO EARLIER RECORD";
         return (spanish ? "VISTO " : "SEEN ") + SiegeDiagnosticReport.since(at, spanish);
