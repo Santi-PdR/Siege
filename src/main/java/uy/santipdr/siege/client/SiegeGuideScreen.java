@@ -471,13 +471,13 @@ public final class SiegeGuideScreen extends Screen {
         if (merged.isEmpty() && !query.isBlank() && !favoritesOnly) {
             StringBuilder where = new StringBuilder();
             for (SiegeGuideData.Category other : categories()) {
-                if (other == category || SiegeGuideData.entries(other, query, spanish()).isEmpty()) continue;
+                if (other == category || !sectionHas(other, query)) continue;
                 if (where.length() > 0) where.append(" · ");
                 where.append(other.name());
             }
             suggestion = null;
             for (SiegeGuideData.Category other : categories()) {
-                if (other != category && !SiegeGuideData.entries(other, query, spanish()).isEmpty()) {
+                if (other != category && sectionHas(other, query)) {
                     suggestion = other;
                     break;
                 }
@@ -564,6 +564,18 @@ public final class SiegeGuideScreen extends Screen {
      * Epigrafe de apartado con el mismo trato que el manual: marca al margen y
      * filete hasta el canto. En la ficha se dibujaba como un renglon dorado mas.
      */
+    /**
+     * Si una seccion tiene coincidencias para la consulta.
+     *
+     * El aviso de la 5.77.12 miraba solo una de las dos fuentes de la guia; el
+     * suplemento (textos de apoyo) quedaba fuera y una seccion con resultados
+     * podia figurar como vacia.
+     */
+    private boolean sectionHas(SiegeGuideData.Category target, String query) {
+        if (!SiegeGuideSupplemental.entries(target, query, spanish()).isEmpty()) return true;
+        return !SiegeGuideData.entries(target, query, spanish()).isEmpty();
+    }
+
     private void heading(String value) {
         if (value == null || value.isBlank()) return;
         contentHeight += 6;

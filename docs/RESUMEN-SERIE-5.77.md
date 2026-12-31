@@ -1,6 +1,6 @@
 # Serie 5.77, de un vistazo
 
-Recorrido de lo que cambió en el menú entre la 5.77.0 y la 5.77.18, en el orden en que salió.
+Recorrido de lo que cambió en el menú entre la 5.77.0 y la 5.77.19, en el orden en que salió.
 Cada versión tiene su nota en `docs/NOTAS-PUBLICACION-<version>.md` y su entrada en
 `docs/CHANGELOG-<version>.md`.
 
@@ -21,7 +21,7 @@ Cada versión tiene su nota en `docs/NOTAS-PUBLICACION-<version>.md` y su entrad
 | 5.77.12 | La búsqueda avisa en qué sección sí está lo que no encuentra. |
 | 5.77.13 | Nueve colores copiados a mano pasan a nombrar al tema. |
 | 5.77.14 | El parte del diagnóstico lleva su hora de apertura. |
-| 5.77.18 | La verificación detecta un campo declarado dos veces en el mismo tipo. |
+| 5.77.19 | La verificación detecta un campo declarado dos veces en el mismo tipo. |
 
 ## Lo que queda pendiente, y por qué
 
