@@ -12,11 +12,11 @@ modifica mundos o protocolo.
 
 - **Descargar el mod (.jar):** [siege-menu-5.77.16.jar](https://github.com/Santi-PdR/Siege/releases/download/v5.77.16/siege-menu-5.77.16.jar)
 - **Página de la versión:** [GitHub Releases — v5.77.16](https://github.com/Santi-PdR/Siege/releases/tag/v5.77.16)
-- **Tamaño:** 56 837 322 bytes
-- **SHA-256:** `40d4b6f268d34ce37d574beb675b122ad64bf947d8564c256b37406455e21526`
-- **Build:** [GitHub Actions run 52670200181](https://github.com/Santi-PdR/Siege/actions/runs/52904021275),
+- **Tamaño:** 56 837 519 bytes
+- **SHA-256:** `7e3d6acc12941f6e69d1526393cd433fa8d03ddf7c866e472647ef7b57f884f1`
+- **Build:** [GitHub Actions run 52670200181](https://github.com/Santi-PdR/Siege/actions/runs/52905290832),
   compilación completa de Forge y auditoría del JAR en el mismo run que adjuntó el archivo
-  (commit `87481ab`, etiqueta `v5.77.16`).
+  (commit `f87e8c9`, etiqueta `v5.77.16`).
 
 **Correcciones de esta entrega:** fallos de audio con el nombre de la pista, cola de reproducción
 visible, aviso de música atenuada, volumen que se comprueba de oído, fecha del último fallo, barra
