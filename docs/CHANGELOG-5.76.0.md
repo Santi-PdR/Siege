@@ -1,6 +1,6 @@
 # SIEGE 5.76.0 — versión anterior
 
-> Resumen de la iteración local anterior, no publicada. Sus verificaciones no describen el estado actual de 5.77.10.
+> Resumen de la iteración local anterior, no publicada. Sus verificaciones no describen el estado actual de 5.77.11.
 
 ## Cambios
 

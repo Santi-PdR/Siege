@@ -1,0 +1,81 @@
+# SIEGE 5.77.11 — notas de la publicación (en preparación)
+
+> Este documento se crea antes de que exista el número: sirve de base para la tanda que libera
+> la numeración. **La 5.77.11 todavía no está publicada.** Mientras la etiqueta `v5.77.11` no exista,
+> el archivo vigente es `siege-menu-5.77.11.jar` (ver [correcciones de la 5.77.11](ENTREGA-5.77.11-CORRECCIONES.md)).
+
+## Qué va a incluir
+
+Lo acumulado después del cierre de la 5.77.11, ya en el árbol y verificado en la rama:
+
+- Fallos de audio con el nombre de la pista que los causó.
+- Cola de reproducción visible en la consola del reproductor; elegir una pieza la adelanta.
+- Aviso «ATENUADA» cuando una pregunta del juego baja la música.
+- Volumen que se comprueba de oído al soltar el control.
+- Fecha del último fallo en el informe de revisión.
+- Barra de nivel en la sala, alimentada por la medición de audio que antes no se usaba.
+- Retiro de seis métodos privados sin llamadas.
+
+## Qué falta para publicarla
+
+1. Subir la versión en `build.gradle`, en el flujo de construcción y en las pruebas que la fijan.
+2. Crear la continuidad y el changelog de la 5.77.11, y enlazarlos desde el índice.
+3. Añadir al registro `tests/historical_contracts_577.json` las entradas que correspondan, con su
+   motivo, para que los contratos viejos se salten en vez de fallar.
+4. Batería completa en verde y flujo de Forge completo antes de crear la etiqueta `v5.77.11`.
+
+No se publica nada hasta que los cuatro pasos estén cerrados.
+
+## Lo que agrega esta versión
+
+- **Rarezas completas:** escala de quince puestos, del común al emblema, con sus colores; la ficha
+  de cada raza muestra el puesto («ÉPICO · rareza 5»).
+- **Despliegue claro:** el estado dice ABIERTO, CERRADO, SIN RESPUESTA (cerrado o caído) o
+  CONSULTANDO, y la ficha explica qué hacer en cada caso.
+- **Sin aviso de mods distintos:** se retiró el rótulo y la nota.
+
+## Escalera de rarezas completa
+
+- La escalera del atlas muestra los quince puestos en orden, del común al emblema, con el
+  recuento de razas de cada uno. Antes se cortaba en diez.
+
+## La escalera muestra el puesto
+
+- Cada renglón de la escalera lleva delante su número (1 a 15), igual que la ficha de la raza,
+  para poder cruzar lo que se lee al abrir una raza con la escalera completa.
+
+## Cuando se vio cada servidor
+
+- La ficha del destino dice «VISTO hace 5 min» o «SIN REGISTRO PREVIO», y el dato se guarda por
+  dirección: sobrevive a cerrar el juego. Se anota sólo cuando el servidor contesta.
+
+## Otra versión, sin dramatismo
+
+- Si el servidor está abierto pero declara otro protocolo, el estado dice «ABIERTO · 35 ms ·
+  OTRA VERSIÓN». Es un dato, no un bloqueo: no dice «incompatible» ni impide intentar entrar.
+
+## El aviso de búsqueda aproximada no se apaga solo
+
+- Cuando la Biblioteca muestra resultados aproximados, el aviso permanece mientras dure esa
+  búsqueda, en vez de desaparecer a los dos segundos y dejar al jugador sin saber por qué la lista
+  no coincide con lo escrito.
+
+## Limpieza de restos
+
+- Fuera dos métodos privados sin llamadas que quedaron de las tandas anteriores: la tabla de
+  siglas del margen en la portada y un atajo de texto en los eventos del tema.
+
+## La guía se abre donde la dejaste
+
+- Si cerraste la guía en Items, vuelve a Items y no al inicio. Se recuerda mientras el juego esté
+  abierto; no se escribe nada en el disco.
+
+## El manual también recuerda su sección
+
+- Cerrar el manual en Razas y reabrirlo devuelve a Razas, además de la sección principal de la
+  guía. Mismo criterio: memoria de sesión, sin escribir en disco.
+
+## La hoja deja de verse plana
+
+- El canto de color de cada hoja ya no corta en seco: las dos filas siguientes se desvanecen hacia
+  el papel. Afecta a todas las pantallas a la vez, porque se pinta en un solo lugar.

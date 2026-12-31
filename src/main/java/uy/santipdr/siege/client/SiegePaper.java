@@ -69,6 +69,11 @@ final class SiegePaper {
         g.fill(x + w - 1, y + 2, x + w, y + h, edge);
         g.fill(x, y + h - 1, x + w, y + h, edge);
         g.fill(x, y, x + w, y + 2, accent);
+        // El canto de la seccion se desvanece hacia el papel en dos filas: la hoja
+        // deja de verse plana sin dibujar un bisel.
+        int rgb = accent & 0xFFFFFF;
+        g.fill(x, y + 2, x + w, y + 3, rgb | (dark() ? 0x3A000000 : 0x2E000000));
+        g.fill(x, y + 3, x + w, y + 4, rgb | (dark() ? 0x16000000 : 0x14000000));
         // Margen de cuaderno, siempre por fuera de la columna de texto.
         if (ruledMargin && w >= 180 && h >= 60) g.fill(x + 6, y + 6, x + 7, y + h - 5, dark() ? 0x55A0564B : 0x559E3B31);
     }
