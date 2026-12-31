@@ -1,6 +1,6 @@
-# SIEGE 5.77.11 — revisión integral en desarrollo
+# SIEGE 5.77.12 — revisión integral en desarrollo
 
-> **Historial cronológico, no especificación del estado actual.** Trabajo local no publicado en `arena/726d64a1-siege`. Los resultados, implementaciones y limitaciones de cada bloque corresponden a su momento y pueden haber sido reemplazados posteriormente. Para el estado y restricciones vigentes, véase [Continuidad 5.77.11](CONTINUIDAD-5.77.11.md), las auditorías [etapa 3](AUDITORIA-5.77.11-ETAPA3.md), [etapa 4](AUDITORIA-5.77.11-ETAPA4.md), [etapa 5](AUDITORIA-5.77.11-ETAPA5.md) y el [avance de renovación](RENOVACION-5.77.11-AVANCE.md). La última batería registrada tiene 29 aprobados y 11 fallos; las pruebas Java históricas no validan los cambios actuales.
+> **Historial cronológico, no especificación del estado actual.** Trabajo local no publicado en `arena/726d64a1-siege`. Los resultados, implementaciones y limitaciones de cada bloque corresponden a su momento y pueden haber sido reemplazados posteriormente. Para el estado y restricciones vigentes, véase [Continuidad 5.77.12](CONTINUIDAD-5.77.12.md), las auditorías [etapa 3](AUDITORIA-5.77.12-ETAPA3.md), [etapa 4](AUDITORIA-5.77.12-ETAPA4.md), [etapa 5](AUDITORIA-5.77.12-ETAPA5.md) y el [avance de renovación](RENOVACION-5.77.12-AVANCE.md). La última batería registrada tiene 29 aprobados y 11 fallos; las pruebas Java históricas no validan los cambios actuales.
 
 ## Música personal: reproducción y recuperación — primera revisión histórica
 
@@ -65,7 +65,7 @@ Se mantienen las diez mejoras ya entregadas en la iteración previa: acceso dire
 
 ### Archivos tocados en esta continuación
 
-`SiegeRouteHistory.java`, `SiegeMainMenu.java`, `SiegeTitleScreen.java`, `SiegeConfig.java`, `SiegeSceneScreen.java`, `SiegeImportQueue.java`, `SiegePersonalMusicScreen.java`, `SiegeMediaRoomScreen.java`, `docs/CHANGELOG-5.77.11.md`; contratos/regresiones en `OperationsIndexTest.java`, `NavigationIdentityTest.java`, `ConfigRegressionTest.java`, `PersonalMusicTest.java` y `tests/test_iteration_577_additions.py`.
+`SiegeRouteHistory.java`, `SiegeMainMenu.java`, `SiegeTitleScreen.java`, `SiegeConfig.java`, `SiegeSceneScreen.java`, `SiegeImportQueue.java`, `SiegePersonalMusicScreen.java`, `SiegeMediaRoomScreen.java`, `docs/CHANGELOG-5.77.12.md`; contratos/regresiones en `OperationsIndexTest.java`, `NavigationIdentityTest.java`, `ConfigRegressionTest.java`, `PersonalMusicTest.java` y `tests/test_iteration_577_additions.py`.
 
 ### Validación de esta continuación
 

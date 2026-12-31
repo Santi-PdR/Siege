@@ -464,6 +464,17 @@ public final class SiegeGuideScreen extends Screen {
         }
         if (favoritesOnly) merged.removeIf(item -> !SiegeConfig.isGuideBookmarked(item.id()));
         if (favoritesOnlyButton != null) favoritesOnlyButton.setSelected(favoritesOnly);
+        // Sin resultados en la seccion abierta, decir en cual si los hay: el dato
+        // puede estar a una pestana de distancia y el aviso evita buscarlo a ciegas.
+        if (merged.isEmpty() && !query.isBlank() && !favoritesOnly) {
+            StringBuilder where = new StringBuilder();
+            for (SiegeGuideData.Category other : categories()) {
+                if (other == category || SiegeGuideData.entries(other, query, spanish()).isEmpty()) continue;
+                if (where.length() > 0) where.append(" · ");
+                where.append(other.name());
+            }
+            if (where.length() > 0) announce((spanish() ? "ESTÁ EN " : "FOUND IN ") + where);
+        }
         entries = List.copyOf(merged);
         if (entry == null || !entries.contains(entry)) entry = entries.isEmpty() ? null : entries.get(0);
         if (entry != null) page = entries.indexOf(entry) / layout.capacity();
