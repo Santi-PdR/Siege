@@ -126,7 +126,7 @@ assert "Secondary action must not advertise a key that opens another destination
 for marker in ("ENTRANCE_NS", "System.nanoTime()", "SiegeConfig.reducedMotion", "SiegeConfig.menuEffects", "renderEntrance(screen, g)"):
     assert marker in chrome, marker
 assert "workflow_dispatch:" in workflow
-# Hasta 5.77.23 este contrato prohibía publicar desde el flujo. La versión estable
+# Hasta 5.77.24 este contrato prohibía publicar desde el flujo. La versión estable
 # pidió lo contrario, así que el contrato guarda la garantía que importa: la
 # comprobación normal no publica nada (la opción nace en falso) y el permiso de
 # escritura no se concede al flujo entero, solo al trabajo que publica.

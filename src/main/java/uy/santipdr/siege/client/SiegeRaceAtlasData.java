@@ -51,10 +51,23 @@ public final class SiegeRaceAtlasData {
         public int accent() { return accent; }
         /** Puesto en la escala, de 1 a 22. Cero en las que no tienen puesto. */
         public int tier() { return tier; }
+        /**
+         * Grupo de la tabla: visibles del 1 al 11, ocultos del 12 al 21 y el
+         * emblema en el 22. Es la jerarquia que el servidor publica, no una
+         * invencion: los ocultos se descubren, el emblema se concede.
+         */
+        public String group(boolean spanish) {
+            if (tier <= 0) return "";
+            if (tier <= 11) return spanish ? "VISIBLE" : "VISIBLE";
+            return tier >= 22 ? spanish ? "EMBLEMA" : "EMBLEM" : spanish ? "OCULTO" : "HIDDEN";
+        }
+
         /** Etiqueta con el puesto: «ÉPICO · rareza 5». */
         public String scaleLabel(boolean spanish) {
-            return tier <= 0 ? label(spanish)
-                    : label(spanish) + " · " + (spanish ? "rareza " : "rarity ") + tier;
+            if (tier <= 0) return label(spanish);
+            String base = label(spanish) + " · " + (spanish ? "rareza " : "rarity ") + tier;
+            // Los ocultos y el emblema agregan su grupo: la tabla los separa con linea.
+            return tier >= 12 ? base + " · " + group(spanish) : base;
         }
     }
 

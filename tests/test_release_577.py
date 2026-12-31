@@ -25,8 +25,8 @@ PERSONAL_LIBRARY = (CLIENT / "SiegePersonalLibrary.java").read_text(encoding="ut
 PERSONAL_SCREEN = (CLIENT / "SiegePersonalMusicScreen.java").read_text(encoding="utf-8")
 AUDIO_IMPORTER = (CLIENT / "SiegeAudioImporter.java").read_text(encoding="utf-8")
 
-assert re.search(r"^version = '5\.77\.23'$", BUILD, re.M)
-assert 'assert version == "5.77.23"' in WORKFLOW
+assert re.search(r"^version = '5\.77\.24'$", BUILD, re.M)
+assert 'assert version == "5.77.24"' in WORKFLOW
 assert '"META-INF/MANIFEST.MF"' in JAR_AUDIT
 assert 'Manifest-Version:' in JAR_AUDIT
 for feature_class in ("SiegeAudioImporter", "SiegeMenuAudio", "SiegeMusic", "SiegePcmMixer",

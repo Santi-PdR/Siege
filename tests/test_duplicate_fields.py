@@ -1,6 +1,6 @@
 """El chequeo de simbolos avisa de un campo declarado dos veces en el mismo tipo.
 
-Traza: en la 5.77.23 una hora y una lista se llamaron ``opened`` en la misma
+Traza: en la 5.77.24 una hora y una lista se llamaron ``opened`` en la misma
 pantalla. Los nombres vivian en un conjunto, asi que el segundo se perdia sin
 ruido y solo lo atajo la compilacion de Forge. Esta prueba fija que ahora se ve.
 """
