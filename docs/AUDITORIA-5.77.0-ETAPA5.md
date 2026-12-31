@@ -1,6 +1,6 @@
-# SIEGE 5.77.15 — quinta etapa
+# SIEGE 5.77.16 — quinta etapa
 
-> Esta etapa es histórica; la última pasada de renovación y la batería posterior se describen en el avance y el documento de continuidad. La readopción y la validación PCM siguen pendientes. [Continuidad](CONTINUIDAD-5.77.15.md).
+> Esta etapa es histórica; la última pasada de renovación y la batería posterior se describen en el avance y el documento de continuidad. La readopción y la validación PCM siguen pendientes. [Continuidad](CONTINUIDAD-5.77.16.md).
 
 ## Alcance y cambios
 

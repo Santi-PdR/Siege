@@ -96,5 +96,8 @@ print(f"SIEGE 5.68 {len(numeros)} mejoras documentadas y enlazadas")
 guide_screen = source("SiegeGuideScreen.java")
 assert "if (block.line() == null)" in guide_screen, \
     "el divisor del indice vuelve a pasar una linea nula a drawString"
-assert "blocks.add(new Block(contentHeight, 1, null, 0xFF2A3035, null))" in guide_screen
+# El bloque lleva desde la 5.77.16 un ultimo campo con el texto del epigrafe; el
+# divisor del indice lo deja nulo. Lo que esta prueba cuida es que exista el
+# divisor sin texto y con su color, no la forma exacta de la firma.
+assert "blocks.add(new Block(contentHeight, 1, null, 0xFF2A3035, null, null))" in guide_screen
 print("SIEGE 5.68 el divisor del indice no dibuja texto nulo")

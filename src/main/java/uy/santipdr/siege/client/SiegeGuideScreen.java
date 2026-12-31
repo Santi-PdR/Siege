@@ -69,7 +69,7 @@ public final class SiegeGuideScreen extends Screen {
     private int page, scroll, maxScroll, contentHeight, thumbY, thumbHeight, grab;
     private boolean dragging;
     private double wheelRemainder;
-    private record Block(int y, int h, FormattedCharSequence line, int color, SiegeGuideData.Art art) { }
+    private record Block(int y, int h, FormattedCharSequence line, int color, SiegeGuideData.Art art, String head) { }
 
     /**
      * Una dificultad del servidor, ya separada en sus tres datos: nombre, presión
@@ -550,9 +550,21 @@ public final class SiegeGuideScreen extends Screen {
             setFocused(null);
     }
 
+    /**
+     * Epigrafe de apartado con el mismo trato que el manual: marca al margen y
+     * filete hasta el canto. En la ficha se dibujaba como un renglon dorado mas.
+     */
+    private void heading(String value) {
+        if (value == null || value.isBlank()) return;
+        contentHeight += 6;
+        blocks.add(new Block(contentHeight, 15, null, SiegeTheme.GOLD, null,
+                value.toUpperCase(java.util.Locale.ROOT)));
+        contentHeight += 15;
+    }
+
     private void lines(String value, int color) {
         for (var line : font.split(Component.literal(value), Math.max(1, layout.article().w() - 26))) {
-            blocks.add(new Block(contentHeight, 12, line, color, null)); contentHeight += 12;
+            blocks.add(new Block(contentHeight, 12, line, color, null, null)); contentHeight += 12;
         }
     }
 
@@ -613,7 +625,7 @@ public final class SiegeGuideScreen extends Screen {
         if (titled) contentHeight = TITLE_H;
         else {
             lines(entry.title(spanish()), SiegeTheme.GOLD);
-            blocks.add(new Block(contentHeight + 2, 1, null, SiegeTheme.RULE, null)); contentHeight += 12;
+            blocks.add(new Block(contentHeight + 2, 1, null, SiegeTheme.RULE, null, null)); contentHeight += 12;
         }
         textTop = contentHeight;
         addIndex(indexOfSections());
@@ -634,7 +646,8 @@ public final class SiegeGuideScreen extends Screen {
                     sectionAnchors.add(contentHeight);
                     sectionNames.add(head);
                 }
-                lines(head, SiegeTheme.GOLD);
+                if (isSectionHead(head)) heading(head);
+                else lines(head, SiegeTheme.GOLD);
                 lines(paragraph.substring(split + 1), SiegeTheme.INK);
             } else lines(paragraph, SiegeTheme.INK);
             contentHeight += 12;
@@ -750,7 +763,7 @@ public final class SiegeGuideScreen extends Screen {
         contentHeight += 6;
         // Un divisor de un pixel: solo color, sin texto. Se dibuja aparte para
         // no pasarle una linea nula a drawString (crash de 5.68.0).
-        blocks.add(new Block(contentHeight, 1, null, 0xFF2A3035, null));
+        blocks.add(new Block(contentHeight, 1, null, 0xFF2A3035, null, null));
         contentHeight += 6;
     }
 
@@ -788,7 +801,7 @@ public final class SiegeGuideScreen extends Screen {
         for (var art : entry.images()) {
             int imageH = Math.max(38, Math.min(220, layout.article().h() * 2 / 3));
             // El alto se completa hasta el renglon siguiente para no torcer el rayado.
-            blocks.add(new Block(contentHeight, imageH, null, 0, art)); contentHeight += (imageH + 5 + 11) / 12 * 12;
+            blocks.add(new Block(contentHeight, imageH, null, 0, art, null)); contentHeight += (imageH + 5 + 11) / 12 * 12;
             lines(art.caption(spanish()), SiegeTheme.MUTED); contentHeight += 12;
         }
     }
@@ -868,6 +881,8 @@ public final class SiegeGuideScreen extends Screen {
                                     box.x() + 4, box.y() + 4, SiegePaper.muted(), false);
                         }
                     }
+                } else if (block.head() != null) {
+                    SiegePaper.subhead(g, a.x() + 8, y, a.w() - 26, block.head(), accent);
                 } else if (block.line() == null) {
                     // Divisor del indice: no hay texto, solo una linea de color.
                     g.fill(a.x() + 8, y, a.right() - 8, y + Math.max(1, block.h()), SiegePaper.rule());

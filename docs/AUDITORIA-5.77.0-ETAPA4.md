@@ -1,6 +1,6 @@
-# SIEGE 5.77.15 — desarrollo de la cuarta etapa
+# SIEGE 5.77.16 — desarrollo de la cuarta etapa
 
-> Esta etapa es histórica. Para la batería y el estado más recientes, véanse la etapa 5, el avance de renovación y el documento de continuidad; su resultado de 27/11 no es la última batería. [Continuidad](CONTINUIDAD-5.77.15.md).
+> Esta etapa es histórica. Para la batería y el estado más recientes, véanse la etapa 5, el avance de renovación y el documento de continuidad; su resultado de 27/11 no es la última batería. [Continuidad](CONTINUIDAD-5.77.16.md).
 
 Este documento describe una implementación y comprobaciones estáticas. No se compiló el proyecto ni se ejecutaron Java, Minecraft, Forge o OpenAL durante esta etapa; no es una certificación funcional.
 
