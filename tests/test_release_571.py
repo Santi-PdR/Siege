@@ -9,11 +9,11 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 SCREEN = (ROOT / "src/main/java/uy/santipdr/siege/client/SiegeSettingsScreen.java").read_text(encoding="utf-8")
 LAYOUT = (ROOT / "src/main/java/uy/santipdr/siege/client/SiegeSettingsLayout.java").read_text(encoding="utf-8")
 TEST = (ROOT / "tests/SettingsLayoutTest.java").read_text(encoding="utf-8")
-CHANGELOG = ROOT / "docs/CHANGELOG-5.77.12.md"
+CHANGELOG = ROOT / "docs/CHANGELOG-5.77.13.md"
 RESEARCH = ROOT / "docs/CHANGELOG-5.71.0.md"
 
 version = re.search(r"^version = '(\d+\.\d+\.\d+)'", GRADLE, re.M).group(1)
-assert version == "5.77.12", version
+assert version == "5.77.13", version
 assert f'assert version == "{version}"' in WORKFLOW
 assert f"docs/CHANGELOG-{version}.md" in README
 assert CHANGELOG.is_file() and RESEARCH.is_file()

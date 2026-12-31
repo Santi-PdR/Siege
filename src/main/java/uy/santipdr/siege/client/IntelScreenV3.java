@@ -242,7 +242,7 @@ public final class IntelScreenV3 extends Screen {
         });
         addRenderableWidget(search);
         clearSearch = addRenderableWidget(new SiegeButton(x + searchW + 4, y, small, 18,
-                Component.literal("×"), b -> { search.setValue(""); setFocused(search); SiegeUiSounds.click(); }, 0xFFD85A4A));
+                Component.literal("×"), b -> { search.setValue(""); setFocused(search); SiegeUiSounds.click(); }, SiegeTheme.RED));
         clearSearch.setTooltip(Tooltip.create(Component.literal(label("Limpiar búsqueda", "Clear search"))));
         readingButton = addRenderableWidget(new SiegeButton(twoRows ? x : x + searchW + small + 8, twoRows ? y + 22 : y, modeW, 18,
                 Component.literal(readingLabel(modeW)), b -> {
@@ -261,7 +261,7 @@ public final class IntelScreenV3 extends Screen {
                         SiegeUiSounds.click();
                         minecraft.setScreen(new IntelPortraitScreen(this, files, selected));
                     }
-                }, 0xFF93B7B0).setCompactCenter(inspectW < 76));
+                }, SiegeTheme.CYAN).setCompactCenter(inspectW < 76));
         inspectButton.setTooltip(Tooltip.create(Component.literal(label("Ver el documento completo con zoom", "View the complete document with zoom"))));
         addRenderableWidget(new SiegeButton(x + space - guideW, twoRows ? y + 22 : y, guideW, 18,
                 Component.literal(label("GUÍA", "GUIDE")), b -> {
@@ -274,19 +274,19 @@ public final class IntelScreenV3 extends Screen {
     private void initReadingActions() {
         summaryUp = addRenderableWidget(new SiegeButton(0, 0, 24, 16, Component.literal("↑"), b -> {
             summaryScroll = Math.max(0, summaryScroll - 1); SiegeUiSounds.click();
-        }, 0xFF93B7B0));
+        }, SiegeTheme.CYAN));
         summaryDown = addRenderableWidget(new SiegeButton(0, 0, 24, 16, Component.literal("↓"), b -> {
             summaryScroll = Math.min(summaryMax, summaryScroll + 1); SiegeUiSounds.click();
-        }, 0xFF93B7B0));
+        }, SiegeTheme.CYAN));
         summaryUp.setTooltip(Tooltip.create(Component.literal(label("Subir ficha táctica", "Scroll tactical brief up"))));
         summaryDown.setTooltip(Tooltip.create(Component.literal(label("Bajar ficha táctica", "Scroll tactical brief down"))));
         summaryUp.visible = summaryDown.visible = false;
         readStart = addRenderableWidget(new SiegeButton(6, height - 26, 24, 16, Component.literal("↑"), b -> {
             detailScroll = 0; SiegeUiSounds.click();
-        }, 0xFF93B7B0));
+        }, SiegeTheme.CYAN));
         readEnd = addRenderableWidget(new SiegeButton(34, height - 26, 24, 16, Component.literal("↓"), b -> {
             detailScroll = maxDetailScroll; SiegeUiSounds.click();
-        }, 0xFF93B7B0));
+        }, SiegeTheme.CYAN));
         readStart.setTooltip(Tooltip.create(Component.literal(label("Inicio del texto", "Start of text"))));
         readEnd.setTooltip(Tooltip.create(Component.literal(label("Final del texto", "End of text"))));
         readStart.visible = readEnd.visible = false;

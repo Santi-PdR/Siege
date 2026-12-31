@@ -13,8 +13,8 @@ import net.minecraft.network.chat.Component;
 
 /** SIEGE settings: five clear sections with one responsive control language. */
 public final class SiegeSettingsScreen extends Screen {
-    private static final int ACCENT = 0xFFD85A4A;
-    private static final int GOLD = 0xFFD2AC68;
+    private static final int ACCENT = SiegeTheme.RED;
+    private static final int GOLD = SiegeTheme.GOLD;
     private static final EnumMap<Section, Integer> SECTION_SCROLL = new EnumMap<>(Section.class);
 
     private final Screen parent;

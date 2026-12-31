@@ -675,11 +675,11 @@ public final class SiegeKnowledgeData {
     public static int confidenceAccent(Confidence confidence) {
         if (confidence == null) return 0xFFAA9F92;
         return switch (confidence) {
-            case STAFF_CONFIRMED -> 0xFF93B7B0;
-            case SYSTEM_OBSERVED -> 0xFF9DB583;
-            case HISTORICAL -> 0xFFD9935A;
+            case STAFF_CONFIRMED -> SiegeTheme.CYAN;
+            case SYSTEM_OBSERVED -> SiegeTheme.GREEN;
+            case HISTORICAL -> SiegeTheme.ORANGE;
             case UNCONFIRMED -> 0xFFAA9F92;
-            case CONTRADICTION -> 0xFFD85A4A;
+            case CONTRADICTION -> SiegeTheme.RED;
         };
     }
 

@@ -19,7 +19,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
  * LAN discovery, entry input, confirmation dialogs and the connection lifecycle.
  */
 public final class SiegeMultiplayerScreen extends JoinMultiplayerScreen {
-    private static final int RED = 0xFFD85A4A;
+    private static final int RED = SiegeTheme.RED;
     private static final String OFFICIAL_ADDRESS = "SiegeTercero.exaroton.me:18736";
     private final Screen parent;
     private final List<Control> controls = new ArrayList<>();

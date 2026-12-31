@@ -31,43 +31,43 @@ public final class SiegeNavigationModel {
     public static Descriptor forClassName(String className) {
         String simple = className == null ? "" : className.substring(className.lastIndexOf('.') + 1);
         return switch (simple) {
-            case "SiegeTitleScreen" -> d(Section.HOME, "PORTADA", "HOME", "HOME", 0xFFD85A4A);
-            case "SiegeBriefingScreen" -> d(Section.BRIEFING, "BRIEFING DE INGRESO", "ENTRY BRIEFING", "BRF", 0xFFD9935A);
-            case "SiegeAtlasScreen" -> d(Section.ATLAS, "ATLAS TÁCTICO", "TACTICAL ATLAS", "ATL", 0xFF9DB583);
+            case "SiegeTitleScreen" -> d(Section.HOME, "PORTADA", "HOME", "HOME", SiegeTheme.RED);
+            case "SiegeBriefingScreen" -> d(Section.BRIEFING, "BRIEFING DE INGRESO", "ENTRY BRIEFING", "BRF", SiegeTheme.ORANGE);
+            case "SiegeAtlasScreen" -> d(Section.ATLAS, "ATLAS TÁCTICO", "TACTICAL ATLAS", "ATL", SiegeTheme.GREEN);
             case "SiegeRaceAtlasScreen", "SiegeRaceVariantsScreen" ->
-                    d(Section.RACES, "ATLAS DE RAZAS", "RACE ATLAS", "RAC", 0xFFD2AC68);
-            case "SiegeProgressionMapScreen" -> d(Section.PROGRESSION, "MAPA DE PROGRESIÓN", "PROGRESSION MAP", "PRG", 0xFFD2AC68);
-            case "SiegeThreatBoardScreen" -> d(Section.THREATS, "TABLERO DE AMENAZAS", "THREAT BOARD", "THR", 0xFFD85A4A);
+                    d(Section.RACES, "ATLAS DE RAZAS", "RACE ATLAS", "RAC", SiegeTheme.GOLD);
+            case "SiegeProgressionMapScreen" -> d(Section.PROGRESSION, "MAPA DE PROGRESIÓN", "PROGRESSION MAP", "PRG", SiegeTheme.GOLD);
+            case "SiegeThreatBoardScreen" -> d(Section.THREATS, "TABLERO DE AMENAZAS", "THREAT BOARD", "THR", SiegeTheme.RED);
             case "SiegeKnowledgeScreen", "SiegeKnowledgeFileScreen" ->
-                    d(Section.KNOWLEDGE, "ENCICLOPEDIA DEL SERVIDOR", "SERVER ENCYCLOPEDIA", "ENC", 0xFF9DB583);
+                    d(Section.KNOWLEDGE, "ENCICLOPEDIA DEL SERVIDOR", "SERVER ENCYCLOPEDIA", "ENC", SiegeTheme.GREEN);
             case "SiegeMultiplayerScreen", "JoinMultiplayerScreen", "DirectJoinServerScreen", "EditServerScreen",
-                 "ConnectScreen", "DisconnectedScreen" -> d(Section.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DEP", 0xFFD85A4A);
-            case "IntelScreenV3" -> d(Section.INTEL, "EXPEDIENTES DE INTEL", "INTEL DOSSIERS", "INT", 0xFFD2AC68);
-            case "SiegeArchiveScreen" -> d(Section.FIELD_MANUAL, "MANUAL DE CAMPO", "FIELD MANUAL", "FLD", 0xFFD9935A);
-            case "SiegeGuideScreen", "SiegeGuideImageScreen" -> d(Section.REFERENCE, "BIBLIOTECA DE REFERENCIA", "REFERENCE LIBRARY", "REF", 0xFFD2AC68);
-            case "SiegePersonalMusicScreen", "SiegeMediaRoomScreen" -> d(Section.MEDIA, "SALA MULTIMEDIA", "MEDIA ROOM", "MED", 0xFF93B7B0);
+                 "ConnectScreen", "DisconnectedScreen" -> d(Section.DEPLOYMENT, "DESPLIEGUE", "DEPLOYMENT", "DEP", SiegeTheme.RED);
+            case "IntelScreenV3" -> d(Section.INTEL, "EXPEDIENTES DE INTEL", "INTEL DOSSIERS", "INT", SiegeTheme.GOLD);
+            case "SiegeArchiveScreen" -> d(Section.FIELD_MANUAL, "MANUAL DE CAMPO", "FIELD MANUAL", "FLD", SiegeTheme.ORANGE);
+            case "SiegeGuideScreen", "SiegeGuideImageScreen" -> d(Section.REFERENCE, "BIBLIOTECA DE REFERENCIA", "REFERENCE LIBRARY", "REF", SiegeTheme.GOLD);
+            case "SiegePersonalMusicScreen", "SiegeMediaRoomScreen" -> d(Section.MEDIA, "SALA MULTIMEDIA", "MEDIA ROOM", "MED", SiegeTheme.CYAN);
             // CopyPasteMod es una seccion propia: antes caia en SISTEMA y la
             // cabecera decia "SIEGE // SISTEMA" adentro de un modulo de chat.
-            case "SiegeCopyPasteScreen" -> d(Section.COPYPASTE, "MIS TEXTOS", "MY TEXTS", "CPM", 0xFF93B7B0);
-            case "SiegeSettingsScreen" -> d(Section.SETTINGS, "CONFIGURACIÓN", "SETTINGS", "CFG", 0xFFD85A4A);
+            case "SiegeCopyPasteScreen" -> d(Section.COPYPASTE, "MIS TEXTOS", "MY TEXTS", "CPM", SiegeTheme.CYAN);
+            case "SiegeSettingsScreen" -> d(Section.SETTINGS, "CONFIGURACIÓN", "SETTINGS", "CFG", SiegeTheme.RED);
             // 5.67: el centro de comando vive dentro de Ajustes > Sistema.
-            case "SiegeSystemScreen" -> d(Section.SETTINGS, "AJUSTES // SISTEMA", "SETTINGS // SYSTEM", "CFG", 0xFFD85A4A);
-            case "SiegeDiagnosticsScreen" -> d(Section.DIAGNOSTICS, "DIAGNÓSTICO", "DIAGNOSTICS", "DIA", 0xFFD9935A);
-            case "SiegeSceneScreen" -> d(Section.BACKGROUNDS, "FONDOS", "BACKGROUNDS", "BG", 0xFF93A5C4);
-            case "IntelPortraitScreen" -> d(Section.INSPECTOR, "INSPECTOR INTEL", "INTEL INSPECTOR", "VIEW", 0xFFD2AC68);
-            case "SoundOptionsScreen" -> d(Section.NATIVE, "MEZCLA DE AUDIO", "AUDIO MIX", "AUD", 0xFFD2AC68);
-            case "VideoSettingsScreen" -> d(Section.NATIVE, "VIDEO", "VIDEO", "VID", 0xFF93B7B0);
-            case "ControlsScreen", "KeyBindsScreen" -> d(Section.NATIVE, "CONTROLES", "CONTROLS", "CTL", 0xFF93A5C4);
-            case "MouseSettingsScreen" -> d(Section.NATIVE, "MOUSE", "MOUSE", "MSE", 0xFF93A5C4);
-            case "AccessibilityOptionsScreen", "AccessibilityOnboardingScreen" -> d(Section.NATIVE, "ACCESIBILIDAD", "ACCESSIBILITY", "ACC", 0xFF9DB583);
-            case "LanguageSelectScreen" -> d(Section.NATIVE, "IDIOMA", "LANGUAGE", "LNG", 0xFF93B7B0);
-            case "PackSelectionScreen" -> d(Section.NATIVE, "RECURSOS", "RESOURCES", "PAK", 0xFFD2AC68);
+            case "SiegeSystemScreen" -> d(Section.SETTINGS, "AJUSTES // SISTEMA", "SETTINGS // SYSTEM", "CFG", SiegeTheme.RED);
+            case "SiegeDiagnosticsScreen" -> d(Section.DIAGNOSTICS, "DIAGNÓSTICO", "DIAGNOSTICS", "DIA", SiegeTheme.ORANGE);
+            case "SiegeSceneScreen" -> d(Section.BACKGROUNDS, "FONDOS", "BACKGROUNDS", "BG", SiegeTheme.BLUE);
+            case "IntelPortraitScreen" -> d(Section.INSPECTOR, "INSPECTOR INTEL", "INTEL INSPECTOR", "VIEW", SiegeTheme.GOLD);
+            case "SoundOptionsScreen" -> d(Section.NATIVE, "MEZCLA DE AUDIO", "AUDIO MIX", "AUD", SiegeTheme.GOLD);
+            case "VideoSettingsScreen" -> d(Section.NATIVE, "VIDEO", "VIDEO", "VID", SiegeTheme.CYAN);
+            case "ControlsScreen", "KeyBindsScreen" -> d(Section.NATIVE, "CONTROLES", "CONTROLS", "CTL", SiegeTheme.BLUE);
+            case "MouseSettingsScreen" -> d(Section.NATIVE, "MOUSE", "MOUSE", "MSE", SiegeTheme.BLUE);
+            case "AccessibilityOptionsScreen", "AccessibilityOnboardingScreen" -> d(Section.NATIVE, "ACCESIBILIDAD", "ACCESSIBILITY", "ACC", SiegeTheme.GREEN);
+            case "LanguageSelectScreen" -> d(Section.NATIVE, "IDIOMA", "LANGUAGE", "LNG", SiegeTheme.CYAN);
+            case "PackSelectionScreen" -> d(Section.NATIVE, "RECURSOS", "RESOURCES", "PAK", SiegeTheme.GOLD);
             case "SelectWorldScreen", "CreateWorldScreen", "EditWorldScreen", "ExperimentsScreen",
                  "OptimizeWorldScreen", "BackupConfirmScreen", "CreateFlatWorldScreen", "PresetFlatWorldScreen" ->
-                    d(Section.NATIVE, "ARCHIVOS DE MUNDO", "WORLD FILES", "WRD", 0xFF9DB583);
+                    d(Section.NATIVE, "ARCHIVOS DE MUNDO", "WORLD FILES", "WRD", SiegeTheme.GREEN);
             case "OptionsScreen", "SkinCustomizationScreen", "OnlineOptionsScreen", "ChatOptionsScreen" ->
-                    d(Section.NATIVE, "SISTEMA", "SYSTEM", "SYS", 0xFFD9935A);
-            default -> d(Section.NATIVE, "SISTEMA", "SYSTEM", "SYS", 0xFF93B7B0);
+                    d(Section.NATIVE, "SISTEMA", "SYSTEM", "SYS", SiegeTheme.ORANGE);
+            default -> d(Section.NATIVE, "SISTEMA", "SYSTEM", "SYS", SiegeTheme.CYAN);
         };
     }
 
