@@ -981,6 +981,12 @@ public final class SiegeGuideScreen extends Screen {
             }
             // Con la busqueda puesta y la seccion vacia, Intro lleva a la que si
             // tiene coincidencias: el aviso de la 5.77.12 deja de ser solo texto.
+            // Con resultados en pantalla, Intro suelta la busqueda: las flechas pasan
+            // a recorrer la ficha, que es lo unico que puede hacer el jugador despues.
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER && !entries.isEmpty()) {
+                setFocused(null);
+                return true;
+            }
             if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER && entries.isEmpty() && suggestion != null) {
                 // Se conserva la consulta: el jugador quiere ver esos resultados, no
                 // empezar de cero en otra pestana.

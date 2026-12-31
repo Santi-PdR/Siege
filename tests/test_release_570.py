@@ -33,14 +33,14 @@ def source(name):
 
 # 5.73 intentionally removes the global F1 key-help subsystem alongside its
 # redundant on-screen guidance. Keep tests for the replacement surfaces.
-if "version = '5.77.17'" in GRADLE:
+if "version = '5.77.18'" in GRADLE:
     settings = source("SiegeSettingsScreen.java")
     keys = source("SiegeCopyPasteKeys.java")
     assert not (CLIENT / "SiegeKeyHints.java").exists()
     assert "key.siege.help" not in keys
     assert "captureCopyPasteOpenKey" in settings
     assert "SiegeCopyPasteKeys.applyOpenKey(selectedKey)" in settings
-    assert "docs/CHANGELOG-5.77.17.md" in README
+    assert "docs/CHANGELOG-5.77.18.md" in README
     print("SIEGE 5.70 F1 help contracts superseded; current controls, text fit and settings gates remain")
     raise SystemExit(0)
 
