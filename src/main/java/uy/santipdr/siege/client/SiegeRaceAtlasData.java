@@ -32,7 +32,14 @@ public final class SiegeRaceAtlasData {
         GALAXY("GALAXY", "GALAXY", 0xFFC79A4E, 12),
         EXOTIC("EXOTIC", "EXOTIC", 0xFFE040FB, 13),
         SECRET("SECRET", "SECRET", 0xFFD5D8DC, 14),
-        BADGE("EMBLEMA", "BADGE", 0xFF7CDB4A, 15);
+        BADGE("EMBLEMA", "BADGE", 0xFF7CDB4A, 22),
+        ECLIPSED("ECLIPSED", "ECLIPSED", 0xFFE8C34A, 15),
+        HEIRLOOM("HEIRLOOM", "HEIRLOOM", 0xFFD4A63C, 16),
+        FROSTVEIL("FROSTVEIL", "FROSTVEIL", 0xFF9FD8F5, 17),
+        SOLEMNED("SOLEMNED", "SOLEMNED", 0xFFE6E6EF, 18),
+        SPADES("SPADES", "SPADES", 0xFFD14A5E, 19),
+        CHROMATIC("CHROMATIC", "CHROMATIC", 0xFF59C8F0, 20),
+        SOVEREIGN("SOVEREIGN", "SOVEREIGN", 0xFF8E7BEF, 21);
 
         private final String es, en;
         private final int accent;
@@ -42,7 +49,7 @@ public final class SiegeRaceAtlasData {
         }
         public String label(boolean spanish) { return spanish ? es : en; }
         public int accent() { return accent; }
-        /** Puesto en la escala, de 1 a 15. Cero en las que no tienen puesto. */
+        /** Puesto en la escala, de 1 a 22. Cero en las que no tienen puesto. */
         public int tier() { return tier; }
         /** Etiqueta con el puesto: «ÉPICO · rareza 5». */
         public String scaleLabel(boolean spanish) {
@@ -248,7 +255,8 @@ public final class SiegeRaceAtlasData {
         return List.of(Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.ULTRA_RARE,
                 Rarity.EPIC, Rarity.LEGENDARY, Rarity.OBSAINAN, Rarity.MYTHIC, Rarity.GODLY,
                 Rarity.ETERNAL, Rarity.FABLED, Rarity.GALAXY, Rarity.EXOTIC, Rarity.SECRET,
-                Rarity.BADGE);
+                Rarity.ECLIPSED, Rarity.HEIRLOOM, Rarity.FROSTVEIL, Rarity.SOLEMNED,
+                Rarity.SPADES, Rarity.CHROMATIC, Rarity.SOVEREIGN, Rarity.BADGE);
     }
 
     public static long knownRarityCount() {

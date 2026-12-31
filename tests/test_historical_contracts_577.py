@@ -2,7 +2,7 @@
 """Ocho pruebas historicas terminan antes de tiempo: aqui se ejecuta lo que saltan.
 
 test_release_014, 040, 050, 562, 564, 566, 567 y 570 hacen ``raise SystemExit(0)``
-en cuanto ven la version 5.77.22, y lo escrito debajo dejaba de comprobarse sin que
+en cuanto ven la version 5.77.23, y lo escrito debajo dejaba de comprobarse sin que
 nadie lo notara. Esta prueba quita esa salida, ejecuta cada sentencia por separado
 (y cada vuelta de los bucles) y compara lo que ya no se cumple con un inventario
 razonado, ``historical_contracts_577.json``:

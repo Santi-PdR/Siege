@@ -35,12 +35,15 @@ public final class RaceAtlasRegressionTest {
         check(unresolved >= 20, "Expected unresolved corpus races to remain explicitly unknown rather than invented");
 
         var order = SiegeRaceAtlasData.rarityOrder();
-        check(order.size() == 15, "Rarity ladder must have the fifteen documented ranks");
+        // La tabla del servidor pasó de quince a veintidós puestos: los ocultos
+        // ECLIPSED a SOVEREIGN se intercalan antes del emblema Badge.
+        check(order.size() == 22, "Rarity ladder must have the twenty-two documented ranks");
         check(order.get(0) == SiegeRaceAtlasData.Rarity.COMMON, "Rarity order must start at Common");
         check(order.get(4) == SiegeRaceAtlasData.Rarity.EPIC, "Epic must sit at rank 5");
         check(order.get(6) == SiegeRaceAtlasData.Rarity.OBSAINAN, "Obsidian position regression");
         check(order.get(9) == SiegeRaceAtlasData.Rarity.ETERNAL, "Eternal position regression");
-        check(order.get(14) == SiegeRaceAtlasData.Rarity.BADGE, "Badge is the highest rank");
+        check(order.get(14) == SiegeRaceAtlasData.Rarity.ECLIPSED, "Eclipsed must sit at rank 15");
+        check(order.get(21) == SiegeRaceAtlasData.Rarity.BADGE, "Badge is the highest rank");
 
         check(SiegeRaceAtlasData.search("Obsainan", 30).stream().anyMatch(r -> r.id().equals("saiyan")),
                 "Obsainan search should surface Saiyan");
