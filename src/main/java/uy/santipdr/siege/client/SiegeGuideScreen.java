@@ -39,6 +39,8 @@ public final class SiegeGuideScreen extends Screen {
     private static SiegeGuideData.Category lastSection;
     /** Seccion que si tiene coincidencias cuando la abierta no tiene ninguna. */
     private SiegeGuideData.Category suggestion;
+    /** El aviso de seccion no se apaga solo: acompana a la consulta que lo provoco. */
+    private boolean stickyNotice;
     /** MANUAL es una seccion de esta pantalla, no una categoria de datos. */
     private boolean manual;
     /** Ultima seccion del manual abierta, para que reabrir caiga donde estaba. */
@@ -459,6 +461,7 @@ public final class SiegeGuideScreen extends Screen {
             merged.addAll(SiegeGuideData.entries(category, query, spanish()));
         }
         approximate = false;
+        stickyNotice = false;
         if (!favoritesOnly && merged.isEmpty() && !query.isBlank()) {
             merged = entriesNear(query);
             approximate = !merged.isEmpty();
@@ -482,7 +485,7 @@ public final class SiegeGuideScreen extends Screen {
                     break;
                 }
             }
-            if (where.length() > 0) announce((spanish() ? "ESTÁ EN " : "FOUND IN ") + where);
+            if (where.length() > 0) { announce((spanish() ? "ESTÁ EN " : "FOUND IN ") + where); stickyNotice = true; }
         }
         if (!merged.isEmpty()) suggestion = null;
         entries = List.copyOf(merged);
@@ -923,7 +926,7 @@ public final class SiegeGuideScreen extends Screen {
         g.disableScissor();
         // La busqueda aproximada no se avisa con temporizador: mientras los
         // resultados sean aproximados, el aviso tiene que seguir a la vista.
-        if ((approximate || System.currentTimeMillis() < copyNoticeUntil) && !notice.isBlank()) {
+        if ((approximate || stickyNotice || System.currentTimeMillis() < copyNoticeUntil) && !notice.isBlank()) {
             String copied = notice;
             int noticeX = a.right() - 10 - font.width(copied);
             g.fill(noticeX - 4, a.y() + 8, a.right() - 6, a.y() + 22, 0xCC171410);
