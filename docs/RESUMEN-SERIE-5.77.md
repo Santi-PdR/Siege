@@ -43,3 +43,8 @@ Cada versión tiene su nota en `docs/NOTAS-PUBLICACION-<version>.md` y su entrad
 | 5.77.22 | «VISTO —» mientras el ping está en curso. |
 | 5.77.24 | La escala de rarezas pasa a veintidós puestos con los siete ocultos nuevos. |
 | 5.77.24 | La ficha dice si la rareza es visible, oculta o emblema. |
+
+## Documentación de conjunto
+
+`docs/DOCUMENTACION-COMPLETA.md` reúne qué es el modmenu, el mapa de pantallas, la escala de
+rarezas, la serie 5.77 completa, cómo se comprueba, cómo se publica y los pendientes con su motivo.
